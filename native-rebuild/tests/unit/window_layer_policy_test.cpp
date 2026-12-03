@@ -8,8 +8,15 @@ namespace {
 int failures=0;
 void Check(bool value,const char* why){if(!value){std::fprintf(stderr,"FAIL: %s\n",why);++failures;}}
 LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){return DefWindowProcW(h,m,w,l);}
-HWND Make(const wchar_t* name,RECT r,DWORD ex=WS_EX_TOOLWINDOW,HWND owner=nullptr,DWORD style=WS_POPUP|WS_VISIBLE){
-    WNDCLASSW c{};c.hInstance=GetModuleHandleW(nullptr);c.lpfnWndProc=Proc;c.lpszClassName=name;RegisterClassW(&c);
+// A fixture that handles the restack request like a real desktop widget, so a
+// test can verify that the watcher repaired the layer without a manual Place.
+LRESULT CALLBACK DesktopWidgetProc(HWND h,UINT m,WPARAM w,LPARAM l){
+    if(m==desktop_level::Message()){desktop_level::Place(h,false);return 0;}
+    return DefWindowProcW(h,m,w,l);
+}
+HWND Make(const wchar_t* name,RECT r,DWORD ex=WS_EX_TOOLWINDOW,HWND owner=nullptr,DWORD style=WS_POPUP|WS_VISIBLE,
+          WNDPROC proc=Proc){
+    WNDCLASSW c{};c.hInstance=GetModuleHandleW(nullptr);c.lpfnWndProc=proc;c.lpszClassName=name;RegisterClassW(&c);
     return CreateWindowExW(ex,name,L"Layer policy fixture",style,r.left,r.top,r.right-r.left,r.bottom-r.top,owner,nullptr,c.hInstance,nullptr);
 }
 void Pump(){MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}}
@@ -550,6 +557,34 @@ void DesktopMenuScenario(){
     desktop_level::foregroundDesktop=nullptr;desktop_level::desktopPlacementAnchor.Reset();
     for(HWND window:{submenu,menu,widget,manager,view,host,app})DestroyWindow(window);
 }
+void DesktopMenuTeardownScenario(){
+    // A foreground handoff during menu teardown can be momentarily empty while
+    // Explorer has already raised the host over the desktop layer. The watcher
+    // must restack on that null event; a manual RequestAll would hide a watch
+    // that only repairs on the next foreground change or desktop timer.
+    using namespace window_layer;
+    constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
+    HWND host=Make(L"LumePolicyTeardownDesktop",{0,0,800,600});
+    HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
+    HWND widget=Make(L"LumeNativeDesktopTeardownWidget",{30,30,230,200},WS_EX_TOOLWINDOW,nullptr,
+        WS_POPUP|WS_VISIBLE,DesktopWidgetProc);
+    Check(Register(widget,Kind::Desktop),"register the teardown restack fixture");
+    desktop_level::foregroundDesktop=nullptr;
+    desktop_level::Watcher::ForegroundChanged(host);
+    desktop_level::Place(widget,true);
+    Pump();
+    Check(desktop_level::Above(widget,host),"teardown fixture starts above the desktop host");
+    // Raise the host the way Explorer does on a click, without touching the
+    // registered widget (its subclass ignores foreign z-order changes).
+    SetWindowPos(host,HWND_TOPMOST,0,0,0,0,flags);SetWindowPos(host,HWND_NOTOPMOST,0,0,0,0,flags);
+    Check(desktop_level::Above(host,widget),"fixture raises the desktop host over the component");
+    desktop_level::Watcher::ForegroundChanged(nullptr);
+    Pump();
+    Check(desktop_level::Above(widget,host)&&IsWindowVisible(widget)&&!IsIconic(widget),
+          "null foreground during menu teardown restacks the component above the raised host");
+    desktop_level::foregroundDesktop=nullptr;desktop_level::desktopPlacementAnchor.Reset();
+    for(HWND window:{widget,view,host})DestroyWindow(window);
+}
 void DesktopShellMenuScenario(){
     // Windows 11's desktop menu is an Explorer XAML island, not a #32768
     // popup. It must keep the desktop interaction without letting a menu
@@ -642,7 +677,7 @@ int main(){
     wchar_t name[80]{};swprintf_s(name,L"LumeLayerPolicy-%lu",GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name,nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop)return 2;
-    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopShellMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
+    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopMenuTeardownScenario();DesktopShellMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
     if(!failures)std::puts("PASS isolated display policy: fullscreen, multimonitor, families, late callbacks and application ceilings");
     return failures?1:0;
 }

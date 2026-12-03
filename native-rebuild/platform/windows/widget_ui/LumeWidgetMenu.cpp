@@ -1255,6 +1255,14 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	if (GetCapture() == state.window)
 		ReleaseCapture();
 	DestroyWindow(state.window);
+	if (!quit && state.keepDesktopFocus && !IsMenuWindow(owner)) {
+		// The click that closes a desktop menu can activate Explorer's host and
+		// raise it above the whole desktop layer. Repair the layer on this
+		// thread now; otherwise the components and their glass stay covered
+		// until a foreground/reorder event or the periodic desktop timer runs,
+		// which the user sees as the organizer flashing.
+		lume::platform::windows::desktop_level::RequestAll(true);
+	}
     if(quit)PostQuitMessage(static_cast<int>(message.wParam));
 	return state.result;
 }

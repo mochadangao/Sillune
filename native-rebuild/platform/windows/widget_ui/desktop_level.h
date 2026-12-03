@@ -621,7 +621,13 @@ private:
         if (GetAncestor(window, GA_PARENT) != GetDesktopWindow()) return;
         wchar_t name[16]{};
         if (!GetClassNameW(window, name, 16) || (wcscmp(name, L"WorkerW") && wcscmp(name, L"Progman"))) return;
-        if (IsDesktopInteractionForeground(GetForegroundWindow(), Host())) {
+        const HWND host = Host();
+        // The sticky state also counts: Explorer can raise the host during a
+        // foreground handoff (a closing menu, a null transition) when the live
+        // foreground is not yet the desktop again. Waiting for the live check
+        // would leave the raised host covering every component until the
+        // periodic desktop timer runs.
+        if ((host && foregroundDesktop == host) || IsDesktopInteractionForeground(GetForegroundWindow(), host)) {
             window_layer::Refresh();
             RequestAll(true);
         }
@@ -637,8 +643,13 @@ public:
         // A null foreground is a transient handoff (for example while a popup
         // is being destroyed). It carries no evidence that the user left the
         // desktop; clearing the sticky state here would restack every desktop
-        // component below a still-raised host.
-        if (!window) return;
+        // component below a still-raised host. The handoff itself is a moment
+        // when Explorer may raise the host, so repair the layer now instead of
+        // waiting for the next foreground change or the desktop timer.
+        if (!window) {
+            if (foregroundDesktop) RequestAll(true);
+            return;
+        }
         const bool wasDesktop = foregroundDesktop != nullptr;
         const HWND host = Host();
         foregroundDesktop = IsDesktopInteractionForeground(window, host) ? host : nullptr;
