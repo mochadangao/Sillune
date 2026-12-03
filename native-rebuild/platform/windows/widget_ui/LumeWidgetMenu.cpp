@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
+#include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/lume_window_ids.h"
 #include "LumeWidgetMenu.h"
 #include "core/dock/dock_model.h"
@@ -9,6 +10,13 @@
 
 #include "resource.h"
 
+#include <shlobj.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
+
+#include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -16,6 +24,16 @@ namespace
 constexpr const wchar_t* kWindowClass = lume::window_ids::WidgetMenuClass;
 constexpr int kRootWidth = 250;
 constexpr int kSubmenuWidth = 170;
+// The organizer deletion submenu carries full sentences ("从收纳盒移除
+// （保留文件）"), which need more room than a generic action submenu.
+constexpr int kOrganizerDeletionWidth = 260;
+// Explorer's desktop commands carry long labels ("在此处打开 Powershell
+// 窗口"); reserve the same range for their command IDs, clear of Lume's.
+constexpr int kShellMenuWidth = 300;
+constexpr UINT kShellCommandFirst = 0x8000;
+constexpr UINT kShellCommandLast = 0x8FFF;
+constexpr unsigned kShellMenuMaxDepth = 4;
+constexpr int kShellMenuLabelLength = 512;
 constexpr int kRootRowHeight = 42;
 constexpr int kSubmenuRowHeight = 32;
 constexpr int kPadding = 8;
@@ -39,7 +57,10 @@ enum class MenuKind
 	SpectrumStyle,
 	WeatherStyle,
 	PerformanceStyle,
-	PanelStyle
+	PanelStyle,
+	// Explorer's desktop menu mirrored into this menu: its children come from
+	// IContextMenu and carry shell command ids, not Lume commands.
+	ShellDesktop
 };
 
 enum class MenuIcon
@@ -59,6 +80,15 @@ enum class MenuIcon
 	Pin
 };
 
+// Shell-extension menus expose their icons as menu bitmaps, not HICONs; keep
+// the copied bitmap alive for as long as the GDI+ view of it can be drawn.
+struct ShellIcon
+{
+	HBITMAP handle = nullptr;
+	std::unique_ptr<Gdiplus::Bitmap> image;
+	~ShellIcon() { if (handle) DeleteObject(handle); }
+};
+
 struct MenuItem
 {
 	std::wstring label;
@@ -69,13 +99,20 @@ struct MenuItem
 	bool checked = false;
 	bool enabled = true;
 	std::vector<MenuItem> children{};
+	std::shared_ptr<ShellIcon> shellIcon{};
 };
+
+struct DesktopShellMenu;
 
 struct OrganizerMenuOptions {
 	bool collapsed = false;
 	bool list = false;
 	bool canDelete = false;
 	bool canRemove = false;
+	// Explorer menu data is built lazily when its submenu opens; ShowOrganizer
+	// owns the object and keeps it alive until the selected command returns.
+	DesktopShellMenu* shellMenu = nullptr;
+	std::vector<std::wstring> shellPaths;
 };
 
 struct MenuState
@@ -96,6 +133,16 @@ struct MenuState
 	UINT result = 0;
 	bool done = false;
 	bool keepOwnerFocus = false;
+	// Desktop menus keep the activation on their desktop owner instead of
+	// taking the foreground themselves. Destroying a foreground menu can hand
+	// the foreground to an unrelated application while Explorer still has the
+	// desktop host raised; that transient would drop every desktop component
+	// behind the host (issue #16).
+	bool keepDesktopFocus = false;
+	// Foreground at the moment the popup was opened. The passive popup never
+	// activates, so a later change away from this window ends the desktop
+	// interaction even if WM_ACTIVATEAPP is not delivered.
+	HWND foregroundAtOpen = nullptr;
 	bool compact = false;
 	int x = 0;
 	int y = 0;
@@ -200,6 +247,228 @@ void AddMaterialItems(MenuState* state)
 	if (dock) state->items.push_back({ L"\u65e0", kMaterialNoneCommand, MenuKind::Material, MenuIcon::None, false, none });
 }
 
+bool IsShellCommand(UINT command)
+{
+	return command >= kShellCommandFirst && command <= kShellCommandLast;
+}
+
+bool HasDesktopShellMenu()
+{
+	const HWND shell = GetShellWindow();
+	// The organizer menu is also exercised on private test desktops, where
+	// there is no Explorer host to supply a desktop menu.
+	return shell && lume::platform::windows::desktop_level::HostsDesktopIcons(shell);
+}
+
+// Explorer's desktop menu is the authoritative source for view, sort,
+// refresh, new and third-party shell commands. Mirror its HMENU into this
+// menu so the organizer keeps its own appearance and passive activation; the
+// IContextMenu must stay alive until the selected command is invoked.
+struct DesktopShellMenu
+{
+	Microsoft::WRL::ComPtr<IShellView> view;
+	// Item menus are resolved from these shell items; keeping the array also
+	// keeps the selected paths alive while the context menu is open.
+	Microsoft::WRL::ComPtr<IShellItemArray> selection;
+	Microsoft::WRL::ComPtr<IContextMenu> context;
+	std::vector<MenuItem> items;
+	bool itemMenu = false;
+};
+
+std::wstring ShellLabel(const wchar_t* raw)
+{
+	std::wstring label;
+	for (const wchar_t* p = raw; p && *p; ++p)
+	{
+		if (*p == L'\t') break;
+		if (*p == L'&')
+		{
+			if (p[1] == L'&') { label.push_back(L'&'); ++p; }
+			continue;
+		}
+		label.push_back(*p);
+	}
+	while (!label.empty() && label.back() == L' ') label.pop_back();
+	return label;
+}
+
+// Windows labels carry the keyboard accelerator in parentheses ("查看(&V)").
+// This menu has no key navigation, so drop the accelerator while keeping real
+// parentheses and a trailing ellipsis.
+std::wstring StripAccelerator(std::wstring label)
+{
+	std::size_t suffix = 0;
+	if (label.size() >= 3 && label.compare(label.size() - 3, 3, L"...") == 0)
+		suffix = 3;
+	else if (!label.empty() && label.back() == L'…')
+		suffix = 1;
+	const std::size_t end = label.size() - suffix;
+	if (end < 3 || label[end - 1] != L')') return label;
+	const std::size_t open = label.rfind(L'(', end - 1);
+	if (open == std::wstring::npos) return label;
+	const std::size_t inner = end - open - 2;
+	if (inner < 1 || inner > 2) return label;
+	for (std::size_t index = open + 1; index < end - 1; ++index)
+	{
+		const wchar_t character = label[index];
+		if (!((character >= L'0' && character <= L'9') ||
+			(character >= L'A' && character <= L'Z') ||
+			(character >= L'a' && character <= L'z'))) return label;
+	}
+	label.erase(open, end - open);
+	while (!label.empty() && label.back() == L' ') label.pop_back();
+	return label;
+}
+
+std::shared_ptr<ShellIcon> ReadShellIcon(HMENU menu, int index)
+{
+	MENUITEMINFOW info{};
+	info.cbSize = sizeof(info);
+	info.fMask = MIIM_BITMAP;
+	if (!GetMenuItemInfoW(menu, index, TRUE, &info) || !info.hbmpItem) return nullptr;
+	const auto marker = reinterpret_cast<INT_PTR>(info.hbmpItem);
+	// HBMMENU_CALLBACK (-1) and the HBMMENU_* values (1..6) are sentinels,
+	// not bitmap handles.
+	if (marker == -1 || (marker >= 1 && marker <= 6)) return nullptr;
+	HBITMAP copy = static_cast<HBITMAP>(
+		CopyImage(info.hbmpItem, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION));
+	if (!copy) return nullptr;
+	auto icon = std::make_shared<ShellIcon>();
+	icon->handle = copy;
+	icon->image = std::make_unique<Gdiplus::Bitmap>(copy, nullptr);
+	if (icon->image->GetLastStatus() != Gdiplus::Ok) return nullptr;
+	return icon;
+}
+
+void ConvertShellMenu(HMENU menu, std::vector<MenuItem>& items, unsigned depth)
+{
+	if (!menu || depth > kShellMenuMaxDepth) return;
+	for (int index = 0, count = GetMenuItemCount(menu); index < count; ++index)
+	{
+		// Explorer's view submenus (查看, 分组依据) and shell-extension submenus
+		// (TortoiseSVN) report MF_SEPARATOR in GetMenuState even though they own a
+		// popup; a real separator never has a child menu, so the submenu wins.
+		HMENU child = GetSubMenu(menu, index);
+		const UINT state = GetMenuState(menu, index, MF_BYPOSITION);
+		if (state == static_cast<UINT>(-1)) continue;
+		if ((state & MF_SEPARATOR) && !child)
+		{
+			if (!items.empty() && !items.back().separator)
+				items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
+			continue;
+		}
+		wchar_t raw[kShellMenuLabelLength]{};
+		GetMenuStringW(menu, index, raw, _countof(raw), MF_BYPOSITION);
+		std::wstring label = StripAccelerator(ShellLabel(raw));
+		if (label.empty() && !child) continue;
+		MenuItem item;
+		item.label = std::move(label);
+		item.enabled = !(state & (MF_DISABLED | MF_GRAYED));
+		item.checked = (state & MF_CHECKED) != 0;
+		item.shellIcon = ReadShellIcon(menu, index);
+		if (child)
+		{
+			item.submenu = MenuKind::ShellDesktop;
+			ConvertShellMenu(child, item.children, depth + 1);
+			if (item.children.empty()) continue;
+		}
+		else
+		{
+			// Explorer reserves this range in QueryContextMenu; ids outside it
+			// belong to a menu item we cannot invoke through this context.
+			const UINT command = GetMenuItemID(menu, index);
+			if (!IsShellCommand(command)) continue;
+			item.command = command;
+		}
+		items.push_back(std::move(item));
+	}
+}
+
+bool QueryShellMenu(DesktopShellMenu& result)
+{
+	if (!result.context) return false;
+	HMENU menu = CreatePopupMenu();
+	if (!menu) return false;
+	const HRESULT added = result.context->QueryContextMenu(menu, 0,
+		kShellCommandFirst, kShellCommandLast, CMF_NORMAL | CMF_EXTENDEDVERBS);
+	if (SUCCEEDED(added)) ConvertShellMenu(menu, result.items, 0);
+	DestroyMenu(menu);
+	while (!result.items.empty() && result.items.back().separator) result.items.pop_back();
+	while (!result.items.empty() && result.items.front().separator) result.items.erase(result.items.begin());
+	return SUCCEEDED(added) && !result.items.empty();
+}
+
+bool BuildBackgroundShellMenu(HWND owner, DesktopShellMenu& result)
+{
+	Microsoft::WRL::ComPtr<IShellFolder> folder;
+	if (FAILED(SHGetDesktopFolder(folder.GetAddressOf())) || !folder) return false;
+	if (FAILED(folder->CreateViewObject(owner, IID_IShellView,
+			reinterpret_cast<void**>(result.view.GetAddressOf()))) || !result.view) return false;
+	if (FAILED(result.view->GetItemObject(SVGIO_BACKGROUND, IID_IContextMenu,
+			reinterpret_cast<void**>(result.context.GetAddressOf()))) || !result.context) return false;
+	return QueryShellMenu(result);
+}
+
+bool BuildItemShellMenu(const std::vector<std::wstring>& paths, DesktopShellMenu& result)
+{
+	// PIDLs are allocated by the shell and must be freed even if a later path
+	// fails to parse.
+	struct Pidls
+	{
+		std::vector<PIDLIST_ABSOLUTE> values;
+		std::vector<PCIDLIST_ABSOLUTE> pointers;
+		~Pidls() { for (PIDLIST_ABSOLUTE pidl : values) CoTaskMemFree(pidl); }
+	} pidls;
+	pidls.values.reserve(paths.size());
+	pidls.pointers.reserve(paths.size());
+	for (const std::wstring& path : paths)
+	{
+		PIDLIST_ABSOLUTE pidl = nullptr;
+		if (FAILED(SHParseDisplayName(path.c_str(), nullptr, &pidl, 0, nullptr)) || !pidl)
+			return false;
+		pidls.values.push_back(pidl);
+		pidls.pointers.push_back(pidl);
+	}
+	if (pidls.pointers.empty()) return false;
+	if (FAILED(SHCreateShellItemArrayFromIDLists(
+			static_cast<UINT>(pidls.pointers.size()), pidls.pointers.data(),
+			result.selection.GetAddressOf())) || !result.selection) return false;
+	if (FAILED(result.selection->BindToHandler(nullptr, BHID_SFUIObject,
+			IID_IContextMenu, reinterpret_cast<void**>(result.context.GetAddressOf()))) ||
+		!result.context) return false;
+	return QueryShellMenu(result);
+}
+
+void BuildDesktopShellMenu(HWND owner, const std::vector<std::wstring>& selectedPaths,
+	DesktopShellMenu& result)
+{
+	result = DesktopShellMenu{};
+	if (!HasDesktopShellMenu()) return;
+	if (!selectedPaths.empty() && BuildItemShellMenu(selectedPaths, result))
+	{
+		result.itemMenu = true;
+		return;
+	}
+	// A selection that no longer resolves (deleted between click and menu)
+	// falls back to the desktop menu instead of showing an empty submenu.
+	result = DesktopShellMenu{};
+	BuildBackgroundShellMenu(owner, result);
+}
+
+void InvokeShellMenuCommand(IContextMenu* context, HWND owner, POINT position, UINT command)
+{
+	if (!context || !IsShellCommand(command)) return;
+	CMINVOKECOMMANDINFOEX info{};
+	info.cbSize = sizeof(info);
+	info.fMask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE;
+	info.hwnd = owner;
+	info.lpVerb = MAKEINTRESOURCEA(command - kShellCommandFirst);
+	info.lpVerbW = MAKEINTRESOURCEW(command - kShellCommandFirst);
+	info.nShow = SW_SHOWNORMAL;
+	info.ptInvoke = position;
+	context->InvokeCommand(reinterpret_cast<LPCMINVOKECOMMANDINFO>(&info));
+}
+
 void AddCalendarThemeItems(MenuState* state)
 {
 	state->items =
@@ -284,7 +553,8 @@ void AddPanelStyleItems(MenuState* state)
 bool IsActionSubmenu(MenuKind kind)
 {
 	return kind == MenuKind::PanelStyle || kind == MenuKind::PerformanceStyle || kind == MenuKind::WeatherStyle || kind == MenuKind::DockSystemIcons || kind == MenuKind::SpectrumStyle || kind == MenuKind::Material || kind == MenuKind::CalendarTheme ||
-		kind == MenuKind::OrganizerDisplay || kind == MenuKind::OrganizerDeletion || kind == MenuKind::TimeStyle;
+		kind == MenuKind::OrganizerDisplay || kind == MenuKind::OrganizerDeletion || kind == MenuKind::TimeStyle ||
+		kind == MenuKind::ShellDesktop;
 }
 
 int ItemHeight(const MenuState* state, const MenuItem& item)
@@ -425,6 +695,20 @@ void DrawMenu(MenuState* state, HDC hdc)
 
 	const int end = min(static_cast<int>(state->items.size()),
 		state->scrollOffset + state->visibleRows);
+	// Shell submenus are text-only unless Explorer supplied menu bitmaps;
+	// reserve the icon column only when at least one row will fill it.
+	bool reserveIcons = state->kind != MenuKind::ShellDesktop;
+	if (!reserveIcons)
+	{
+		for (int index = state->scrollOffset; index < end; ++index)
+		{
+			if (state->items[index].shellIcon)
+			{
+				reserveIcons = true;
+				break;
+			}
+		}
+	}
 	for (int index = state->scrollOffset; index < end; ++index)
 	{
 		const MenuItem& item = state->items[index];
@@ -449,8 +733,16 @@ void DrawMenu(MenuState* state, HDC hdc)
 
 		const float iconX = rect.X + 12.0f;
 		const float iconY = rect.Y + (rect.Height - 18.0f) / 2.0f;
-		DrawIcon(graphics, item.icon, iconX, iconY, item.enabled, theme.foreground);
-		const float textInset = state->compact ? 12.0f : 42.0f;
+		if (item.shellIcon && item.shellIcon->image)
+		{
+			Gdiplus::Image* image = item.shellIcon->image.get();
+			graphics.DrawImage(image, Gdiplus::RectF(iconX, iconY, 18.0f, 18.0f),
+				0.0f, 0.0f, static_cast<Gdiplus::REAL>(image->GetWidth()),
+				static_cast<Gdiplus::REAL>(image->GetHeight()), Gdiplus::UnitPixel);
+		}
+		else
+			DrawIcon(graphics, item.icon, iconX, iconY, item.enabled, theme.foreground);
+		const float textInset = state->compact ? 12.0f : (reserveIcons ? 42.0f : 12.0f);
 		Gdiplus::RectF textRect(rect.X + textInset, rect.Y,
 			rect.Width - textInset - (state->compact ? 12.0f : 26.0f), rect.Height);
 		lume::platform::windows::direct_write::Draw(graphics, item.label, textRect,
@@ -495,14 +787,27 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 void OpenSubmenu(MenuState* state, int index)
 {
 	if (state->childOpen || index < 0 || index >= static_cast<int>(state->items.size())) return;
-	const auto& item = state->items[index];
+	MenuItem& item = state->items[index];
 	if (item.command || item.submenu == MenuKind::Root) return;
 	state->childOpen = true;
+	// Explorer's menu is built only when this submenu actually opens:
+	// QueryContextMenu loads shell extensions and costs hundreds of
+	// milliseconds, while most organizer menu opens never reach this entry.
+	// The result is kept in item.children so reopening it stays instant.
+	const std::vector<MenuItem>* children = item.children.empty() ? nullptr : &item.children;
+	if (item.submenu == MenuKind::ShellDesktop && !children && state->organizer.shellMenu)
+	{
+		BuildDesktopShellMenu(state->owner, state->organizer.shellPaths, *state->organizer.shellMenu);
+		item.children = std::move(state->organizer.shellMenu->items);
+		if (item.children.empty())
+			item.children.push_back({ L"Windows 菜单不可用", 0, MenuKind::Root, MenuIcon::None, false, false, false });
+		children = &item.children;
+	}
 	RECT row = ItemRect(state, index);
 	POINT child = { state->width - Scale(state, kSubmenuOverlap), row.top };
 	ClientToScreen(state->window, &child);
 	const UINT command = ShowPopup(state->window, child, item.submenu,
-		state->x, state->y, state->scalePercent, state->locked, item.children.empty() ? nullptr : &item.children,
+		state->x, state->y, state->scalePercent, state->locked, children,
 		state->frosted, state->calendarTheme, state->timeStyle, false, state->scope, state->organizer, state->clockMaterial);
 	state->childOpen = false;
 	if (command)
@@ -511,7 +816,7 @@ void OpenSubmenu(MenuState* state, int index)
 		state->done = true;
 	}
 	SetCapture(state->window);
-	SetForegroundWindow(state->window);
+	if (!state->keepOwnerFocus && !state->keepDesktopFocus) SetForegroundWindow(state->window);
 }
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
@@ -530,7 +835,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 	switch (message)
 	{
 	case WM_MOUSEACTIVATE:
-		if (state->keepOwnerFocus) return MA_NOACTIVATE;
+		if (state->keepOwnerFocus || state->keepDesktopFocus) return MA_NOACTIVATE;
 		break;
 	case WM_CAPTURECHANGED:
 		if (state->keepOwnerFocus && reinterpret_cast<HWND>(lParam) != window) state->done = true;
@@ -753,6 +1058,12 @@ bool RegisterWindowClass()
 	return registered;
 }
 
+bool IsMenuWindow(HWND window)
+{
+	wchar_t name[64]{};
+	return window && GetClassNameW(window, name, 64) && wcscmp(name, kWindowClass) == 0;
+}
+
 UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	int x, int y, int scalePercent, bool locked,
 	const std::vector<MenuItem>* rootItems, bool frosted, int calendarTheme, int timeStyle, bool compact,
@@ -775,6 +1086,24 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	wchar_t ownerClass[32]{};
 	GetClassNameW(owner, ownerClass, 32);
 	state.keepOwnerFocus = lstrcmpiW(ownerClass, L"EDIT") == 0;
+	if (!state.keepOwnerFocus && IsMenuWindow(owner)) {
+		// A submenu lives under a menu that already made the foreground
+		// decision; activating the submenu itself would undo that decision.
+		auto* parent = reinterpret_cast<MenuState*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+		if (parent && parent->keepDesktopFocus) {
+			state.keepDesktopFocus = true;
+		}
+	} else if (!state.keepOwnerFocus &&
+	           lume::platform::windows::desktop_level::OwnDesktopInteraction(owner) &&
+	           lume::platform::windows::desktop_level::DesktopForeground()) {
+		// Keep activation on the desktop widget, not on the popup. A widget
+		// that deliberately uses WS_EX_NOACTIVATE (the spectrum, clock and
+		// weather) must stay non-activating; mouse capture still works and
+		// keyboard input is best-effort in that case.
+		state.keepDesktopFocus = true;
+		if (!(GetWindowLongPtrW(owner, GWL_EXSTYLE) & WS_EX_NOACTIVATE))
+			SetForegroundWindow(owner);
+	}
 	state.kind = kind;
 	state.scope = scope;
 	state.x = x;
@@ -789,6 +1118,8 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	state.compact = compact && kind == MenuKind::Root;
 	state.rowHeight = state.compact ? 30 : kind == MenuKind::Root ? kRootRowHeight : kSubmenuRowHeight;
 	state.width = state.compact ? 176 : kind == MenuKind::Root ? kRootWidth :
+		kind == MenuKind::OrganizerDeletion ? kOrganizerDeletionWidth :
+		kind == MenuKind::ShellDesktop ? kShellMenuWidth :
 		IsActionSubmenu(kind) ? 190 : kSubmenuWidth;
 	if (rootItems) state.items = *rootItems;
 	else if (kind == MenuKind::Root) AddRootItems(&state);
@@ -813,8 +1144,9 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	else if (kind == MenuKind::OrganizerDeletion)
 	{
 		state.items = {
-			{L"移除图标", LumeWidgetMenu::OrganizerRemoveIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canRemove},
-			{L"删除图标", LumeWidgetMenu::OrganizerDeleteIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canDelete}
+			{L"从收纳盒移除（保留文件）", LumeWidgetMenu::OrganizerRemoveIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canRemove},
+			{L"", 0, MenuKind::Root, MenuIcon::None, true},
+			{L"删除到回收站…", LumeWidgetMenu::OrganizerDeleteIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canDelete}
 		};
 	}
 	else AddMaterialItems(&state);
@@ -853,8 +1185,10 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	position.x = max(position.x, monitorInfo.rcWork.left);
 	position.y = max(position.y, monitorInfo.rcWork.top);
 
+	const bool noActivate = state.keepOwnerFocus || state.keepDesktopFocus;
+	state.foregroundAtOpen = GetForegroundWindow();
 	state.window = CreateWindowEx(
-		WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (state.keepOwnerFocus ? WS_EX_NOACTIVATE : 0),
+		WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (noActivate ? WS_EX_NOACTIVATE : 0),
 		kWindowClass,
 		L"",
 		WS_POPUP,
@@ -879,8 +1213,17 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 		&backdrop, sizeof(backdrop));
 	SetWindowRgn(state.window, CreateRoundRectRgn(0, 0,
 		state.width + 1, state.height + 1, Scale(&state, 10), Scale(&state, 10)), TRUE);
-	ShowWindow(state.window, state.keepOwnerFocus ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
-	if (!state.keepOwnerFocus) SetForegroundWindow(state.window);
+	ShowWindow(state.window, noActivate ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
+	// The layer policy demotes a topmost popup to the bottom of the normal
+	// band so transient windows cannot float over applications. An owned menu
+	// must then return directly above its owner; otherwise it stays under the
+	// owner's glass and the desktop icon host, which clips the part that
+	// extends past the organizer. Application-scope menus are explicit tools
+	// and must stay topmost, so the tray menu cannot fall behind the taskbar.
+	if (scope == LumeWidgetMenu::Scope::Desktop) {
+		lume::platform::windows::desktop_level::KeepAbove(state.window, owner);
+	}
+	if (!noActivate) SetForegroundWindow(state.window);
 	SetCapture(state.window);
 
 	MSG message{};
@@ -892,7 +1235,19 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	{
         const int got=GetMessage(&message,nullptr,0,0);
         if(got<=0){quit=got==0;break;}
-		if (state.keepOwnerFocus && message.message >= WM_KEYFIRST && message.message <= WM_KEYLAST)
+		if (state.keepDesktopFocus && state.foregroundAtOpen) {
+			// The popup never activates, so WM_ACTIVATEAPP is not guaranteed.
+			// Close when a real foreground change (Alt+Tab, another app) ends
+			// the desktop interaction, but keep null/transient values untouched.
+			const HWND foreground = GetForegroundWindow();
+			if (foreground && foreground != state.foregroundAtOpen) {
+				DWORD process = 0;
+				GetWindowThreadProcessId(foreground, &process);
+				if (process != GetCurrentProcessId()) state.done = true;
+			}
+		}
+		if (state.done) break;
+		if (noActivate && message.message >= WM_KEYFIRST && message.message <= WM_KEYLAST)
 			message.hwnd = state.window;
 		TranslateMessage(&message);
 		DispatchMessage(&message);
@@ -1020,21 +1375,41 @@ UINT LumeWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted)
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, false);
 }
-UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove)
+UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove,const std::vector<std::wstring>& selectedPaths)
 {
     std::vector<MenuItem> items{
         {L"显示方式",0,MenuKind::OrganizerDisplay,MenuIcon::Size},
-        {L"新建收纳",3,MenuKind::Root,MenuIcon::Create},
+        {L"新建收纳盒",3,MenuKind::Root,MenuIcon::Create},
         {L"材质设置",0,MenuKind::Material,MenuIcon::Material}
     };
-	items.push_back({L"删除设置",0,MenuKind::OrganizerDeletion,MenuIcon::Close});
+	// An icon submenu with two disabled rows only made the menu longer. Show it
+	// when the click actually selected one or more desktop items.
+	if (canDelete || canRemove)
+		items.push_back({L"图标操作",0,MenuKind::OrganizerDeletion,MenuIcon::None});
     items.insert(items.end(),{
         {L"",0,MenuKind::Root,MenuIcon::None,true},
         {L"打开设置",11,MenuKind::Root,MenuIcon::Settings},
-        {L"锁定位置",12,MenuKind::Root,MenuIcon::Lock,false,locked},
-        {L"关闭组件",1,MenuKind::Root,MenuIcon::Close}
+        {L"锁定收纳盒位置",12,MenuKind::Root,MenuIcon::Lock,false,locked},
+        {L"关闭收纳盒…",1,MenuKind::Root,MenuIcon::Close}
     });
-	return ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,frosted,0,0,false,Scope::Desktop,{collapsed,list,canDelete,canRemove});
+    // Explorer's own commands (view, sort, refresh, new, shell extensions)
+    // stay one submenu away. Without a selection Explorer supplies the desktop
+    // background menu; with a selection it supplies that item's menu. The
+    // submenu is populated lazily when it opens, so the root menu stays quick.
+    DesktopShellMenu shell;
+    const OrganizerMenuOptions options{collapsed,list,canDelete,canRemove,&shell,selectedPaths};
+    if (HasDesktopShellMenu())
+    {
+        const wchar_t* label=selectedPaths.empty()?L"Windows 桌面菜单":L"Windows 图标菜单";
+        items.insert(items.begin(),MenuItem{label,0,MenuKind::ShellDesktop,MenuIcon::Settings});
+    }
+	const UINT command=ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,frosted,0,0,false,Scope::Desktop,options);
+    if (IsShellCommand(command))
+    {
+        InvokeShellMenuCommand(shell.context.Get(), owner, position, command);
+        return 0;
+    }
+    return command;
 }
 
 UINT LumeWidgetMenu::ShowItems(HWND owner, POINT position, const std::vector<Action>& actions, bool compact, Scope scope)

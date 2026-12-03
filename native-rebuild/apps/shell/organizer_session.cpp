@@ -928,10 +928,10 @@ struct OrganizerSession::Impl {
             const auto subject=paths.size()==1
                 ? L"桌面上的“"+std::filesystem::u8path(paths.front()).filename().wstring()+L"”"
                 : L"选中的 "+std::to_wstring(paths.size())+L" 个桌面项目";
-            const auto prompt=L"要将"+subject+L"移入回收站吗？";
+            const auto prompt=L"要将"+subject+L"移入回收站吗？\n\n此操作会删除桌面文件，可从回收站恢复。";
             // Both the confirmation and the Shell operation pump window messages.
             session.applying=true;
-            const int choice=MessageBoxW(hwnd,prompt.c_str(),L"删除图标",MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
+            const int choice=MessageBoxW(hwnd,prompt.c_str(),L"删除文件",MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
             if(choice!=IDOK || !IsWindow(hwnd) || session.stopped){
                 session.applying=false;
                 return;
@@ -965,7 +965,18 @@ struct OrganizerSession::Impl {
             }
             if(command==3){owner.Create(*this);return;}
             if(command==11){owner.Select(id);if(owner.openSettings)owner.openSettings();return;}
-            if(command==1){owner.Close(*this);return;}
+            if(command==1){
+                const auto* collection=Collection();
+                if(collection&&collection->id==organizer::DefaultCollectionId){
+                    // Closing the default collection hides every organizer box;
+                    // make that consequence explicit before the menu action.
+                    const int choice=MessageBoxW(window.Handle(),
+                        L"关闭默认收纳盒后，所有收纳盒都会隐藏。\n可在设置中重新开启。\n\n是否继续？",
+                        L"关闭收纳盒",MB_OKCANCEL|MB_ICONQUESTION|MB_DEFBUTTON2);
+                    if(choice!=IDOK||owner.stopped||!IsWindow(window.Handle()))return;
+                }
+                owner.Close(*this);return;
+            }
             if(command==8||command==9){owner.Native(*this,command==8?WidgetAction::Liquid:WidgetAction::Frosted,window.Bounds());return;}
             if(command==10){owner.Native(*this,WidgetAction::Reset,window.Bounds());return;}
             if(command==12){owner.Native(*this,WidgetAction::Lock,window.Bounds());return;}
@@ -1009,10 +1020,13 @@ struct OrganizerSession::Impl {
             Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
             if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)return;
             const auto paths=SelectedPaths();
+            std::vector<std::wstring> selected;
+            selected.reserve(paths.size());
+            for(const auto& selectedPath:paths)selected.push_back(Wide(selectedPath));
             menu=true;
             const auto command=LumeWidgetMenu::ShowOrganizer(window.Handle(),point,
                 c->mode==organizer::Mode::Collapsed,c->layout==organizer::Layout::List,c->frosted,c->locked,
-                owner.desktopSource.CanRecycle(paths),!paths.empty());
+                owner.desktopSource.CanRecycle(paths),!paths.empty(),selected);
             menu=false;Gdiplus::GdiplusShutdown(token);
             if(command==LumeWidgetMenu::OrganizerDeleteIcon)DeleteIcons(paths);
             else Command(command);

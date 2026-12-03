@@ -32,7 +32,8 @@ test('settings registry rejects ambiguous scope and host message ownership',()=>
 });
 
 test('settings controller checks the current DOM for inline feedback on every update',()=>{
-  let inline=false;const notices=[],root={querySelector:()=>inline?{}:null};
+  let inline=false;const inlineStatus='[data-settings-scope="weather"] .status';
+  const notices=[],root={querySelector:selector=>inline&&selector===inlineStatus?{}:null};
   const controller=createSettingsPageController({root,showNotice:text=>notices.push(text),
     pages:[{scope:'weather',messages:['weather-state'],notice:(_state,options)=>options.hasInlineStatus?null:'error'}]});
   const event={type:'host',message:{type:'weather-state'}},state={weatherStatus:'error'};

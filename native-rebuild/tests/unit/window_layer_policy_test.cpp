@@ -528,6 +528,14 @@ void DesktopMenuScenario(){
         Check(!(GetWindowLongPtrW(widget,GWL_EXSTYLE)&WS_EX_TOPMOST),
               "menu interaction does not make the desktop component topmost");
     }
+    // Destroying a foreground menu can briefly leave no foreground window at
+    // all. That transient must not be mistaken for a user switch away from the
+    // desktop while Explorer still has the host raised.
+    desktop_level::Watcher::ForegroundChanged(nullptr);
+    desktop_level::RequestAll();desktop_level::Place(widget,false);
+    Check(desktop_level::DesktopForeground(host)&&desktop_level::Above(widget,host)&&
+          IsWindowVisible(widget)&&!IsIconic(widget),
+          "null foreground during menu teardown preserves desktop components above the raised host");
     ShowWindow(manager,SW_SHOWNOACTIVATE);
     desktop_level::Watcher::ForegroundChanged(manager);desktop_level::Place(widget,false);
     Check(!desktop_level::DesktopForeground(host)&&!desktop_level::Above(widget,manager),
@@ -541,6 +549,46 @@ void DesktopMenuScenario(){
           "a menu cannot invent a desktop exemption after an application became foreground");
     desktop_level::foregroundDesktop=nullptr;desktop_level::desktopPlacementAnchor.Reset();
     for(HWND window:{submenu,menu,widget,manager,view,host,app})DestroyWindow(window);
+}
+void DesktopShellMenuScenario(){
+    // Windows 11's desktop menu is an Explorer XAML island, not a #32768
+    // popup. It must keep the desktop interaction without letting a menu
+    // from an application do the same.
+    HWND host=Make(L"LumePolicyShellMenuDesktop",{0,0,800,600});
+    HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
+    HWND shellMenu=Make(L"XamlExplorerHostIslandWindow_WASDK",{80,80,260,340},WS_EX_TOOLWINDOW);
+    HWND submenu=Make(L"Xaml_WindowedPopupClass",{260,80,420,240},WS_EX_TOOLWINDOW,shellMenu);
+    HWND ownedMenu=Make(L"XamlExplorerHostIslandWindow_WASDK",{300,80,460,340},WS_EX_TOOLWINDOW,host);
+    HWND appWindow=Make(L"LumePolicyShellMenuApp",{300,80,460,340},WS_EX_TOOLWINDOW);
+    const DWORD shellPid=GetCurrentProcessId();
+    desktop_level::shellProcessOverride=shellPid;
+    desktop_level::foregroundDesktop=host;
+    Check(desktop_level::IsDesktopInteractionForeground(shellMenu,host),
+          "the shell's XAML desktop menu keeps the desktop interaction");
+    Check(desktop_level::IsDesktopInteractionForeground(submenu,host),
+          "the XAML menu's popup keeps the desktop interaction");
+    Check(!desktop_level::IsDesktopInteractionForeground(appWindow,host),
+          "an application window does not keep the desktop interaction");
+    desktop_level::Watcher::ForegroundChanged(shellMenu);
+    Check(desktop_level::DesktopForeground(host),"the shell's XAML desktop menu preserves the desktop foreground");
+    // Lume may start with the desktop already in front, so no foreground
+    // change was seen; ownership still proves the menu belongs to the desktop.
+    desktop_level::foregroundDesktop=nullptr;
+    desktop_level::Watcher::ForegroundChanged(ownedMenu);
+    Check(desktop_level::DesktopForeground(host),"a desktop-owned shell menu restores the desktop interaction");
+    Check(desktop_level::IsDesktopInteractionForeground(ownedMenu,host),
+          "the restored desktop interaction covers the menu");
+    desktop_level::foregroundDesktop=nullptr;
+    Check(!desktop_level::IsDesktopInteractionForeground(shellMenu,host),
+          "an ownerless shell menu needs the desktop's prior foreground");
+    desktop_level::foregroundDesktop=host;
+    desktop_level::shellProcessOverride=shellPid+1;
+    Check(!desktop_level::IsDesktopInteractionForeground(shellMenu,host),
+          "a menu from another process cannot keep the desktop interaction");
+    desktop_level::shellProcessOverride=0;
+    desktop_level::foregroundDesktop=nullptr;
+    desktop_level::desktopPlacementAnchor.Reset();
+    for(HWND window:{appWindow,ownedMenu,submenu,shellMenu,view,host})DestroyWindow(window);
 }
 struct ImmediateRestackFixture { unsigned messages=0; bool nested=false; };
 HWND immediateForeground=nullptr;
@@ -594,7 +642,7 @@ int main(){
     wchar_t name[80]{};swprintf_s(name,L"LumeLayerPolicy-%lu",GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name,nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop)return 2;
-    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
+    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopShellMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
     if(!failures)std::puts("PASS isolated display policy: fullscreen, multimonitor, families, late callbacks and application ceilings");
     return failures?1:0;
 }

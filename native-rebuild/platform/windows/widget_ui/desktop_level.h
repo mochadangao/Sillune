@@ -155,12 +155,60 @@ inline bool OwnDesktopInteraction(HWND window) {
     }
     return false;
 }
+// Isolated policy tests run without Explorer; production identifies the shell
+// by its process.
+inline thread_local DWORD shellProcessOverride = 0;
+inline DWORD ShellProcessId() {
+    if (shellProcessOverride) return shellProcessOverride;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetShellWindow(), &pid);
+    return pid;
+}
+// Explorer's desktop menu is a classic #32768 popup on older builds and a XAML
+// island host on Windows 11; Xaml_WindowedPopupClass carries its submenus.
+// Only the shell's own menus qualify: a menu from an application must not
+// continue the desktop interaction.
+inline constexpr wchar_t ClassicMenuClass[] = L"#32768";
+inline constexpr wchar_t DesktopMenuXamlClass[] = L"XamlExplorerHostIslandWindow_WASDK";
+inline constexpr wchar_t XamlHostClass[] = L"XamlExplorerHostIslandWindow";
+inline constexpr wchar_t XamlPopupClass[] = L"Xaml_WindowedPopupClass";
+inline bool IsDesktopContextMenu(HWND window) {
+    if (!window) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(window, &pid);
+    const DWORD shell = ShellProcessId();
+    if (!pid || !shell || pid != shell) return false;
+    wchar_t name[64]{};
+    return GetClassNameW(window, name, 64) &&
+        (!lstrcmpiW(name, ClassicMenuClass) || !lstrcmpiW(name, DesktopMenuXamlClass) ||
+         !lstrcmpiW(name, XamlHostClass) || !lstrcmpiW(name, XamlPopupClass));
+}
+// A shell menu owned by the desktop host is part of the desktop interaction
+// even before the first foreground change was observed: Lume may start while
+// the desktop already has the foreground.
+inline bool IsMenuOwnedByDesktop(HWND window, HWND host) {
+    if (!window || !host) return false;
+    DWORD menuPid = 0;
+    GetWindowThreadProcessId(window, &menuPid);
+    HWND owner = GetWindow(window, GW_OWNER);
+    for (unsigned depth = 0; owner && depth < 16; ++depth, owner = GetWindow(owner, GW_OWNER)) {
+        if (owner != host && !IsChild(host, owner) && !IsDesktopForegroundWindow(owner, host) &&
+            !HostsDesktopIcons(owner)) continue;
+        DWORD ownerPid = 0;
+        GetWindowThreadProcessId(owner, &ownerPid);
+        if (menuPid && menuPid == ownerPid) return true;
+    }
+    return false;
+}
 inline bool IsDesktopInteractionForeground(HWND window,HWND host) {
-    // Opening a widget's menu continues an existing desktop interaction. It
-    // does not bring back applications that Explorer covered with Win+D. A
-    // menu reached from an application must not create that exemption.
-    return IsDesktopForegroundWindow(window,host)||
-        (host&&foregroundDesktop==host&&OwnDesktopInteraction(window));
+    // Opening a widget's or the desktop's menu continues an existing desktop
+    // interaction. It does not bring back applications that Explorer covered
+    // with Win+D. A menu reached from an application must not create that
+    // exemption.
+    if(IsDesktopForegroundWindow(window,host))return true;
+    if(!host)return false;
+    if(IsDesktopContextMenu(window)&&(foregroundDesktop==host||IsMenuOwnedByDesktop(window,host)))return true;
+    return foregroundDesktop==host&&OwnDesktopInteraction(window);
 }
 inline bool DesktopForeground(HWND host = Host()) {
     const HWND foreground = GetForegroundWindow();
@@ -511,6 +559,9 @@ public:
         window_layer::applicationCeiling=[] { return ApplicationCeiling(Host()); };
         window_layer::desktopForeground=[] { return DesktopForeground(Host()); };
         window_layer::Start(protectFullscreen);
+        // Lume can start while the desktop already has the foreground; the
+        // next foreground change would then be the desktop's own menu.
+        if (const HWND host = Host(); IsDesktopForegroundWindow(GetForegroundWindow(), host)) foregroundDesktop = host;
         SetTimer(window_, PolicyTimer, 250, nullptr);
         Hook();
         // A clicked widget is lifted above other windows. Once the user moves on
@@ -583,6 +634,11 @@ public:
     // Called for every foreground change; public for tests.
     static void ForegroundChanged(HWND window) {
         window_layer::Refresh();
+        // A null foreground is a transient handoff (for example while a popup
+        // is being destroyed). It carries no evidence that the user left the
+        // desktop; clearing the sticky state here would restack every desktop
+        // component below a still-raised host.
+        if (!window) return;
         const bool wasDesktop = foregroundDesktop != nullptr;
         const HWND host = Host();
         foregroundDesktop = IsDesktopInteractionForeground(window, host) ? host : nullptr;

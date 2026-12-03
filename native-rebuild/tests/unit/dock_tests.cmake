@@ -21,7 +21,7 @@ target_link_libraries(lume-window-layer-policy-test PRIVATE user32 gdi32 shell32
 set_target_properties(lume-window-layer-policy-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 lume_enable_native_warnings(lume-window-layer-policy-test)
 add_test(NAME lume-window-layer-policy-test COMMAND lume-window-layer-policy-test)
-set_tests_properties(lume-window-layer-policy-test PROPERTIES TIMEOUT 20 RUN_SERIAL TRUE LABELS "isolated;window-policy")
+set_tests_properties(lume-window-layer-policy-test PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE LABELS "isolated;window-policy")
 add_executable(lume-dock-context-menu-test dock_context_menu_test.cpp)
 target_compile_definitions(lume-dock-context-menu-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(lume-dock-context-menu-test PRIVATE lume-dock-session ole32)

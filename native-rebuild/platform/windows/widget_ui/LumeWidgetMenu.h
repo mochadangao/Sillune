@@ -16,8 +16,12 @@ public:
     // Radial popup has no draggable position; command 13 opens shortcut settings.
 	static UINT ShowRadial(HWND owner, POINT position, bool frosted);
     static constexpr UINT OrganizerRemoveIcon=13, OrganizerDeleteIcon=14;
+    // selectedPaths: desktop items picked before the menu opened. They are
+    // offered to Explorer for an item-specific context menu; empty means the
+    // desktop background menu.
     static UINT ShowOrganizer(HWND, POINT, bool collapsed, bool list, bool frosted, bool locked,
-                              bool canDelete = false, bool canRemove = false);
+                              bool canDelete = false, bool canRemove = false,
+                              const std::vector<std::wstring>& selectedPaths = {});
     // 50 edit, 51 delete, 52 new task, 53 new checklist; other widget commands unchanged.
     static UINT ShowTodayTodo(HWND, POINT, bool item, bool writable, bool canCreate, bool frosted, bool locked, bool solid = false);
     static UINT ShowNotes(HWND owner, POINT position, bool frosted, bool locked);

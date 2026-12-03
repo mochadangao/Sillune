@@ -33,7 +33,7 @@ test("music home renders supplied collections, without fabricated recommendation
     current: { id: "track-1", title: "你的", artist: "歌手", album: "专辑", duration: 163 },
   }, { library: { signedIn: true, recommendations: Array.from({length: 9}, (_, i) => ({id: String(i), title: `歌单 ${i}`, tracks: []})) } });
   assert.match(html, /data-music-home-recommendation-playlists/);
-  assert.match(html, /MusicRecommendationCard--featured/);
+  assert.match(html, /MusicRecommendationGrid--supply/);
   assert.match(html, /data-music-home-track-list/);
   assert.match(html, /歌名\/歌手/);
   assert.match(html, /data-music-home-toolbar/);
@@ -51,10 +51,10 @@ test("music recommendation greeting uses the selected account name safely", () =
   const render = (providerId, selectedAccounts=accounts) => musicPage(initialMusicState(), {
     library:{signedIn:true,providerId,accounts:selectedAccounts,recommendations},
   });
-  assert.match(render("qq"), /Hi 关山 &lt;script&gt;，今日为你推荐/);
+  assert.match(render("qq"), /Hi 关山 &lt;script&gt;，为你推荐/);
   assert.doesNotMatch(render("qq"), /别的用户|<script>/);
-  assert.match(render("netease"), /Hi 别的用户，今日为你推荐/);
-  assert.match(render("qq", [{provider:"qq",status:"signed-in",displayName:""}]), /今日为你推荐/);
+  assert.match(render("netease"), /Hi 别的用户，为你推荐/);
+  assert.match(render("qq", [{provider:"qq",status:"signed-in",displayName:""}]), /为你推荐/);
   assert.doesNotMatch(render("qq", [{provider:"qq",status:"signed-in",displayName:""}]), /Hi|~/);
 });
 

@@ -13,6 +13,7 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <cstring>
+#include <cwchar>
 #include <map>
 #include <filesystem>
 #include <fstream>
@@ -372,7 +373,24 @@ int GroupedClose(){
             !session.Handle(host)&&!session.Running(),"saved disable must actually close the host containing default");
         session.HandlePage(PageCommand::OrganizerEnable);
         Expect(session.Running()&&session.Handle(host),"grouped organizer can reenable without losing its tabs");
-        SendMessageW(session.Handle(host),WM_COMMAND,1,0);Pump();
+        const HWND groupedWindow=session.Handle(host);
+        std::thread closeDriver([&]{
+            const auto deadline=GetTickCount64()+5000;
+            while(GetTickCount64()<deadline){
+                const HWND dialog=GetLastActivePopup(groupedWindow);
+                if(dialog&&dialog!=groupedWindow&&GetWindow(dialog,GW_OWNER)==groupedWindow){
+                    const auto defaultId=SendMessageW(dialog,DM_GETDEFID,0,0);
+                    Expect(HIWORD(defaultId)==DC_HASDEFID&&LOWORD(defaultId)==IDCANCEL,
+                        "default close confirmation keeps cancel as the default");
+                    PostMessageW(dialog,WM_COMMAND,IDOK,0);
+                    return;
+                }
+                Sleep(10);
+            }
+            Expect(false,"expected the owned default-close confirmation dialog");
+        });
+        SendMessageW(groupedWindow,WM_COMMAND,1,0);Pump();
+        closeDriver.join();
         Expect(!session.Running()&&!session.Handle(host)&&!organizer::Find(session.Snapshot(),"default")->enabled,
             "right-click close command on default child tab stops every organizer window");
         organizer::Store store(groupedFiles,OrganizerPathKey);
@@ -637,12 +655,25 @@ int DeleteConfirmation(){
     Expect(session.AddPaths({first.u8string(),second.u8string()}),"collect isolated deletion fixtures");
     const HWND hwnd=session.Handle();
     const auto layout=LayoutOrganizer(420,392,session.Snapshot().collections.front());
+    const auto hasPrompt=[](HWND dialog,const wchar_t* prompt){
+        struct Search{const wchar_t* prompt;bool found;};
+        Search search{prompt,false};
+        EnumChildWindows(dialog,[](HWND child,LPARAM value)->BOOL{
+            auto& search=*reinterpret_cast<Search*>(value);
+            wchar_t text[1024]{};
+            if(GetWindowTextW(child,text,1024)&&wcsstr(text,search.prompt)){
+                search.found=true;return FALSE;
+            }
+            return TRUE;
+        },reinterpret_cast<LPARAM>(&search));
+        return search.found;
+    };
     const auto respond=[&](const wchar_t* prompt,int button){
         std::thread driver([&]{
             const auto deadline=GetTickCount64()+5000;
             while(GetTickCount64()<deadline){
                 const HWND dialog=GetLastActivePopup(hwnd);
-                if(GetWindow(dialog,GW_OWNER)==hwnd && FindWindowExW(dialog,nullptr,L"Static",prompt)){
+                if(GetWindow(dialog,GW_OWNER)==hwnd && hasPrompt(dialog,prompt)){
                     const auto defaultId=SendMessageW(dialog,DM_GETDEFID,0,0);
                     Expect(HIWORD(defaultId)==DC_HASDEFID && LOWORD(defaultId)==IDCANCEL,"cancel is the default choice");
                     Expect(std::filesystem::exists(first)&&std::filesystem::exists(second),"files remain until confirmation");
@@ -774,14 +805,17 @@ int main(int argc,char** argv){
         const auto* collection=organizer::Find(session.Snapshot(),"default");
         Expect(collection&&collection->items.size()==3&&collection->items[1].kind==organizer::ItemKind::Shortcut&&collection->items[1].name==u8"链接","file-drop message accepts real local targets with reference kinds and names");
         Expect(collection->iconScale==70,"new organizer defaults to 70 percent icons");
-        const auto oneColumn=LayoutOrganizer(120,392,*collection);
-        Expect(oneColumn.cells.size()==3&&oneColumn.cells[0].bounds.x==oneColumn.cells[1].bounds.x&&
-            oneColumn.cells[0].bounds.x==oneColumn.cells[2].bounds.x,
-            "one-column organizer layout keeps all icons inside a compact width");
-        const auto twoColumn=LayoutOrganizer(180,392,*collection);
-        Expect(twoColumn.cells.size()==3&&twoColumn.cells[0].bounds.x!=twoColumn.cells[1].bounds.x&&
-            twoColumn.cells[0].bounds.x==twoColumn.cells[2].bounds.x,
-            "two-column organizer layout keeps both icon columns inside the narrow width");
+        // At the default 70% icon size a 30.8px cell plus 8px spacing fits two
+        // columns in the 78px viewport of the minimum 120px width, and three
+        // columns in the 138px viewport of a 180px width.
+        const auto compact=LayoutOrganizer(120,392,*collection);
+        Expect(compact.cells.size()==3&&compact.cells[0].bounds.x!=compact.cells[1].bounds.x&&
+            compact.cells[0].bounds.x==compact.cells[2].bounds.x,
+            "minimum organizer width fits two icon columns at the default icon scale");
+        const auto wide=LayoutOrganizer(180,392,*collection);
+        Expect(wide.cells.size()==3&&wide.cells[0].bounds.x!=wide.cells[1].bounds.x&&
+            wide.cells[1].bounds.x!=wide.cells[2].bounds.x,
+            "wide organizer width keeps all three icons in one row");
         WaitForIconBatch();
         for(const int scale:{50,100,120}){
             const auto parsed=ui::ParsePageCommand(L"v1|organizer|iconScale|"+std::to_wstring(scale));
@@ -815,8 +849,8 @@ int main(int argc,char** argv){
         files.fail=false;session.HandlePage(PageCommand::OrganizerFrostedGlass);
         const auto bounds=organizer::Find(session.Snapshot(),"default")->bounds;
         Expect(bounds&&bounds->width==420&&bounds->height==392,"source default dimensions persisted");
-        // Icons carry no remove button: clicks only select, and 删除图标 in the
-        // icon menu (command 13) takes the selected reference out.
+        // Icons carry no remove button: clicks only select, and 从收纳盒移除
+        // in the icon menu (command 13) takes the selected reference out.
         const auto dpi=GetDpiForWindow(session.Handle());
         const auto layout=LayoutOrganizer(420,392,*organizer::Find(session.Snapshot(),"default"));
         const auto cell=layout.cells.front().bounds;
@@ -827,7 +861,7 @@ int main(int argc,char** argv){
         SendMessageW(session.Handle(),WM_LBUTTONUP,0,cellPoint);
         Expect(organizer::Find(session.Snapshot(),"default")->items.size()==3,"clicking where the remove button was never removes a reference");
         SendMessageW(session.Handle(),WM_COMMAND,13,0);
-        Expect(organizer::Find(session.Snapshot(),"default")->items.size()==2,"删除图标 removes the selected reference");
+        Expect(organizer::Find(session.Snapshot(),"default")->items.size()==2,"从收纳盒移除 keeps the source file");
         Expect(std::filesystem::exists(file)&&std::filesystem::exists(shortcut),"reference removal never deletes source files");
         SendMessageW(session.Handle(),WM_CLOSE,0,0);
         Expect(!session.Handle()&&!session.Running()&&notifications>0&&OrganizerIconCache::ActiveWorkers()==0,

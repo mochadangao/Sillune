@@ -12,3 +12,6 @@ native-rebuild/ui/vendor/notes-math/** -text -whitespace
 native-rebuild/ui/vendor/notes-editor/** -text -whitespace
 # Lumiere provenance hashes cover verbatim upstream sources and shader strings.
 native-rebuild/ui/music-visualizers/lumiere/** -text -whitespace
+# QR manifest hashes cover the exact generated bundle bytes; keep checkout
+# byte-identical across platforms.
+native-rebuild/ui/music-provider-qr/** -text -whitespace
