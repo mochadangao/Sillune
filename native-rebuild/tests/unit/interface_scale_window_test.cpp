@@ -125,7 +125,7 @@ int main(int argc,char** argv) {
           'applicationSettings','user','autostart','support','about','modal'];
         for(const page of routes){
           if(page==='modal'){
-            const {createLumeModalController}=await import('https://lume.local/lume-modal.js');
+            const {createLumeModalController}=await import('https://lume.localhost/lume-modal.js');
             createLumeModalController(document).showQuota(false);
           }else if(['home','wallpaperLocal','wallpaperOfficial','desktopBeauty','widgets'].includes(page)){
             if(page!=='home'){

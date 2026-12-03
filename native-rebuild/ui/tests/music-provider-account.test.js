@@ -320,7 +320,7 @@ test('local QR bundle produces a genuine matrix and has recorded source/license 
 const jsdomPath=process.env.LUME_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 function domFixture(t,options={},markup=musicProviderButtons()) {
-  const dom=new JSDOM('<main></main>',{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main'),f=fixture();
   root.innerHTML=markup;
   const view=mountMusicProviderAccountView(root,f.controller,options);
@@ -427,7 +427,7 @@ test('account window names download and preparation phases and offers explicit d
   assert.equal(f.sent.filter(item=>item.action==='begin').length,2);
 });
 test('provider updates leave stage, playback clock calls, controls and local queue untouched',{skip:!jsdomPath},t=>{
-  const dom=new JSDOM('<main></main>',{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main'),f=fixture(),updates=[];
   const track={id:'local-test',title:'Local',artist:'Fixture',album:'',artwork:'',source:'C:/fixture.mp3',duration:100};
   const snapshot={...initialMusicState(),session:1,pageVisible:true,current:track,queue:[track],playing:true,

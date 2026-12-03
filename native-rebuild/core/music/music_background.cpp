@@ -123,7 +123,7 @@ Json EncodeMusicBackgroundMedia(const MusicBackgroundMedia& media) {
 std::string MusicBackgroundUrl(const MusicBackgroundMedia& media) {
     MusicBackgroundMedia normalized;
     if (!NormalizeMusicBackgroundMedia(media, normalized)) throw std::invalid_argument("music background media");
-    return "https://lume-music.local/" + normalized.id + "." + normalized.extension;
+    return "https://lume-music.localhost/" + normalized.id + "." + normalized.extension;
 }
 
 namespace background_detail {

@@ -75,7 +75,7 @@ test("long bodies split into bounded parts without breaking surrogate pairs", ()
 });
 
 test("the page opens, edits, autosaves in parts and creates notes through the host", { skip: !jsdomPath }, async (t) => {
-  const dom = new JSDOM("<main></main>", { url: "https://lume.local/", pretendToBeVisual: true });
+  const dom = new JSDOM("<main></main>", { url: "https://lume.localhost/", pretendToBeVisual: true });
   t.after(() => dom.window.close());
   globalThis.localStorage = dom.window.localStorage;
   const pending = new Map();

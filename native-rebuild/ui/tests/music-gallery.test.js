@@ -13,7 +13,7 @@ const snapshot=fields=>({lines:data,activeLineIndex:1000,currentTime:5001,playin
 async function setup(t, fields={}, {noCanvas=false}={}) {
   assert.ok(existsSync(rendererUrl),'gallery.js must implement mountGallery');
   const {mountGallery}=await import(rendererUrl);
-  const dom=new JSDOM('<main id="host"></main>',{url:'https://lume.local/music.html',pretendToBeVisual:true});
+  const dom=new JSDOM('<main id="host"></main>',{url:'https://lume.localhost/music.html',pretendToBeVisual:true});
   const {window}=dom, document=window.document,host=document.querySelector('main');
   Object.defineProperty(document,'fonts',{value:new window.EventTarget()});
   let now=0,id=0,hidden=false,measurements=0;

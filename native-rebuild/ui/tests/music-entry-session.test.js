@@ -19,7 +19,7 @@ const snapshot = (session, id) => normalizeMusicState({
 // Every new queue bumps the host session. The view must keep sending commands
 // for the newest session instead of the one it was mounted with.
 test('music commands follow the newest session and account selection reaches the online catalog', () => {
-  const dom = new JSDOM('<main id="content"></main>', {url:'https://lume.local/', pretendToBeVisual:true});
+  const dom = new JSDOM('<main id="content"></main>', {url:'https://lume.localhost/', pretendToBeVisual:true});
   // jsdom has no canvas; backgrounds and visualizers only need a no-op context.
   const inert = new Proxy(function(){}, {get:(target, key) => key === Symbol.toPrimitive ? () => 0 : inert, apply:() => inert, construct:() => inert});
   dom.window.HTMLCanvasElement.prototype.getContext = () => inert;

@@ -429,7 +429,7 @@ struct WallpaperSession::Impl {
     std::string Url(const lume::wallpaper::LibraryEntry& entry)const {
         const auto found=mediaUrls.find(entry.item.id);
         if(found!=mediaUrls.end())return found->second;
-        if(!entry.protectedMedia)return "https://lume-wallpaper.local/"+fs::u8path(entry.localPath).filename().u8string();
+        if(!entry.protectedMedia)return "https://lume-wallpaper.localhost/"+fs::u8path(entry.localPath).filename().u8string();
         return {};
     }
     lume::wallpaper::LibraryResult ResolveProtected(const lume::wallpaper::LibraryEntry& entry) {

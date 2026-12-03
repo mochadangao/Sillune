@@ -10,7 +10,7 @@ const originalClearInterval = globalThis.clearInterval;
 async function setup(mode) {
   const dom = new JSDOM(
     '<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.local/", pretendToBeVisual: true },
+    { url: "https://lume.localhost/", pretendToBeVisual: true },
   );
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

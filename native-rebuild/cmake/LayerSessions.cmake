@@ -164,6 +164,12 @@ target_compile_definitions(lume-today-todo-session PRIVATE UNICODE _UNICODE WIN3
 target_link_libraries(lume-today-todo-session PUBLIC lume-native-calendar lume-widget-window lume-platform-windows)
 lume_enable_native_warnings(lume-today-todo-session)
 
+# What the organizer's native settings panel shows and which page commands its rows stand for.
+add_library(lume-organizer-settings-panel STATIC apps/shell/organizer_settings_panel.cpp)
+target_include_directories(lume-organizer-settings-panel PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(lume-organizer-settings-panel PUBLIC lume-core)
+lume_enable_native_warnings(lume-organizer-settings-panel)
+
 add_library(lume-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
   platform/windows/shell_activation.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
@@ -212,7 +218,7 @@ target_link_libraries(lume-wallpaper-session PUBLIC lume-platform-windows lume-w
 lume_enable_native_warnings(lume-wallpaper-session)
 target_include_directories(lume-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(lume-desktop-application PUBLIC lume-calendar-session lume-today-todo-session lume-performance-session lume-pomodoro-session lume-countdown-session lume-moments-session lume-spectrum-session lume-almanac-session lume-weather-session lume-organizer-session lume-desktop-icons-session lume-taskbar-session lume-minimize-animation-session lume-wallpaper-session lume-native-clock lume-page-window lume-native-reminder lume-application-settings-session lume-account-session lume-update-notification-session lume-music-host-client lume-music-local lume-music-preferences lume-music-accounts lume-music-score-source PRIVATE shell32 ole32 bcrypt)
+target_link_libraries(lume-desktop-application PUBLIC lume-calendar-session lume-today-todo-session lume-performance-session lume-pomodoro-session lume-countdown-session lume-moments-session lume-spectrum-session lume-almanac-session lume-weather-session lume-organizer-session lume-desktop-icons-session lume-taskbar-session lume-minimize-animation-session lume-wallpaper-session lume-native-clock lume-page-window lume-native-reminder lume-application-settings-session lume-account-session lume-update-notification-session lume-music-host-client lume-music-local lume-music-preferences lume-music-accounts lume-music-score-source lume-settings-panel lume-organizer-settings-panel PRIVATE shell32 ole32 bcrypt)
 lume_enable_native_warnings(lume-desktop-application)
 target_link_libraries(lume-desktop-application PUBLIC lume-music-online)
 target_link_libraries(lume-desktop-application PUBLIC lume-radial-session lume-dock-session)

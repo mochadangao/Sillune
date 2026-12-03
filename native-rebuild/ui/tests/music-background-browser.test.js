@@ -34,7 +34,7 @@ test('production music background confirms native selection, retains failed medi
       const page=await browser.newPage({viewport:{width,height}}),errors=[];
       page.setDefaultTimeout(10000);
       page.on('pageerror',error=>errors.push(error.message));
-      await page.route('https://lume-music.local/**',route=>{
+      await page.route('https://lume-music.localhost/**',route=>{
         if(route.request().url().includes('broken'))return route.abort('failed');
         return route.fulfill({
           status:200,
@@ -73,7 +73,7 @@ test('production music background confirms native selection, retains failed medi
       const command=await page.evaluate(()=>harness.commands.find(command=>command?.scope==='music-background'&&command.action==='choose'));
       assert.ok(command);assert.deepEqual(Object.keys(command).sort(),['action','request','revision','scope','version']);
       await page.evaluate(request=>{
-        backgroundState={...backgroundState,revision:1,request,media:{id:'selected-1',name:'selected.png',kind:'image',mimeType:'image/png',url:'https://lume-music.local/selected-1.png'}};
+        backgroundState={...backgroundState,revision:1,request,media:{id:'selected-1',name:'selected.png',kind:'image',mimeType:'image/png',url:'https://lume-music.localhost/selected-1.png'}};
         harness.receive(backgroundState);
       },command.request);
       await page.waitForFunction(()=>document.querySelector('.MusicBackground')?.dataset.musicBackgroundId==='selected-1'&&document.querySelector('.MusicBackground')?.dataset.musicBackgroundState==='ready');
@@ -90,7 +90,7 @@ test('production music background confirms native selection, retains failed medi
       await trigger.click();await choose.click();
       await page.evaluate(()=>{
         const command=harness.commands.filter(command=>command?.scope==='music-background'&&command.action==='choose').at(-1);
-        backgroundState={...backgroundState,request:command.request,revision:2,media:{...backgroundState.media,id:'broken',url:'https://lume-music.local/broken.png'}};
+        backgroundState={...backgroundState,request:command.request,revision:2,media:{...backgroundState.media,id:'broken',url:'https://lume-music.localhost/broken.png'}};
         harness.receive(backgroundState);
       });
       await page.waitForFunction(()=>document.querySelector('.MusicBackground')?.dataset.musicBackgroundState==='error');
@@ -147,7 +147,7 @@ test('production music background confirms native selection, retains failed medi
       assert.equal(await page.locator('dialog.MusicWallpaperGallery').count(),1,'await native confirmation before closing');
       await page.evaluate(request=>{
         backgroundState={...backgroundState,request,revision:4,media:{id:'gallery-selected',name:'Gallery fixture',
-          kind:'image',mimeType:'image/png',url:'https://lume-music.local/gallery-selected.png'}};
+          kind:'image',mimeType:'image/png',url:'https://lume-music.localhost/gallery-selected.png'}};
         harness.receive(backgroundState);
       },select.request);
       await page.waitForFunction(()=>!document.querySelector('dialog.MusicWallpaperGallery'));

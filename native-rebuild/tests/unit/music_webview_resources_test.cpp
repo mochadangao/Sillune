@@ -47,7 +47,7 @@ bool Run(const fs::path& root) {
         0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
         0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
     };
-    lume::platform::windows::WallpaperMediaServer mediaServer("https://lume.local");
+    lume::platform::windows::WallpaperMediaServer mediaServer("https://lume.localhost");
     lume::platform::windows::WallpaperMediaSource media;
     media.bytes = sizeof(png); media.contentType = "image/png"; media.extension = "png";
     media.read = [](std::uint64_t offset, char* output, std::size_t capacity, std::size_t& read) {
@@ -205,11 +205,11 @@ bool Run(const fs::path& root) {
           result.phase='image-read-pixels';
           const pixels=context.getImageData(0,0,8,8).data;
           result.image=pixels.every((value,index)=>value===(index%4===0||index%4===3?255:0));
-          const url='https://lume-fonts.local/'+asset.id+'.'+asset.extension;
+          const url='https://lume-fonts.localhost/'+asset.id+'.'+asset.extension;
           result.phase='font-guard';
-          result.guard=await denied('https://lume-fonts.local/00000000000000000000000000000000.ttf')&&
+          result.guard=await denied('https://lume-fonts.localhost/00000000000000000000000000000000.ttf')&&
             await denied(url+'?unexpected=1')&&
-            await denied('https://lume-fonts.local/%2e%2e%2ffont-assets.json');
+            await denied('https://lume-fonts.localhost/%2e%2e%2ffont-assets.json');
           if(!result.guard)throw Error('guard');
           result.phase='font-hardlink';
           if(!await step('link',1))throw Error('link-fixture');

@@ -142,6 +142,13 @@ target_compile_definitions(lume-widget-window PRIVATE UNICODE _UNICODE WIN32_LEA
 target_link_libraries(lume-widget-window PUBLIC lume-core lume-widget-ui lume-widget-material PRIVATE user32 gdi32 shell32 shcore)
 lume_enable_native_warnings(lume-widget-window)
 
+# The native settings panel a widget's "打开设置" opens instead of the WebView manager.
+add_library(lume-settings-panel STATIC platform/windows/settings_panel/settings_panel_window.cpp)
+target_include_directories(lume-settings-panel PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lume-settings-panel PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(lume-settings-panel PUBLIC lume-core PRIVATE lume-widget-ui lume-widget-material user32 gdi32 dwmapi comctl32 shell32)
+lume_enable_native_warnings(lume-settings-panel)
+
 add_library(lume-music-desktop-controls STATIC platform/windows/music_desktop_controls.cpp)
 target_include_directories(lume-music-desktop-controls PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-music-desktop-controls PRIVATE

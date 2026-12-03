@@ -35,11 +35,11 @@ const cancelled = image => {
 for (const kind of ['3d', 'independent']) {
   test(`${kind} star river cancels pending covers on replacement, hide and dispose`, async t => {
     const f = await fixture(t, kind);
-    await f.update('https://lume.local/a.png');
+    await f.update('https://lume.localhost/a.png');
     const first = f.images.at(-1), oldLoad = [...first.listeners.get('load')][0];
     let releases = 0;
     f.river().pendingCover.addEventListener('dispose', () => releases++);
-    await f.update('https://lume.local/b.png');
+    await f.update('https://lume.localhost/b.png');
     cancelled(first);
     assert.equal(releases, 1);
     const second = f.images.at(-1), pending = f.river().pendingCover;
@@ -47,11 +47,11 @@ for (const kind of ['3d', 'independent']) {
     assert.equal(f.river().pendingCover, pending, 'late callback cannot replace the new cover');
     assert.equal(releases, 1, 'late callback cannot dispose the cancelled texture twice');
     pending.addEventListener('dispose', () => releases++);
-    await f.update('https://lume.local/b.png', false);
+    await f.update('https://lume.localhost/b.png', false);
     cancelled(second);
     assert.equal(releases, 2);
     assert.equal(f.frames.size, 0);
-    await f.update('https://lume.local/b.png');
+    await f.update('https://lume.localhost/b.png');
     const restored = f.images.at(-1);
     assert.notEqual(restored, second);
     f.river().pendingCover.addEventListener('dispose', () => releases++);
@@ -62,7 +62,7 @@ for (const kind of ['3d', 'independent']) {
 
   test(`${kind} star river keeps original TextureLoader parameters and releases failed covers`, async t => {
     const f = await fixture(t, kind);
-    for (const url of ['https://lume.local/art.png', 'https://lume.local/art.JPG?x=1', 'data:image/jpeg;base64,AA==']) {
+    for (const url of ['https://lume.localhost/art.png', 'https://lume.localhost/art.JPG?x=1', 'data:image/jpeg;base64,AA==']) {
       const expected = new TextureLoader().load(url);
       const originalImage = f.images.at(-1);
       originalImage.fire('load');
@@ -85,7 +85,7 @@ for (const kind of ['3d', 'independent']) {
       assert.equal(releases, 1);
       expected.dispose();
     }
-    await f.update('https://lume.local/error.png');
+    await f.update('https://lume.localhost/error.png');
     const image = f.images.at(-1), river = f.river(), pending = river.pendingCover;
     let releases = 0;
     pending.addEventListener('dispose', () => releases++);

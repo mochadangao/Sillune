@@ -316,7 +316,7 @@ Response Get(const std::string& url, const std::string& range = {}, const wchar_
     Internet request{WinHttpOpenRequest(connection.handle, method, path.c_str(), nullptr,
         WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, 0)};
     if (!request.handle) return {};
-    const auto headers = std::wstring(L"Origin: https://lume.local\r\n") +
+    const auto headers = std::wstring(L"Origin: https://lume.localhost\r\n") +
         (range.empty() ? std::wstring{} : L"Range: " + std::wstring(range.begin(), range.end()) + L"\r\n");
     if (!WinHttpSendRequest(request.handle, headers.c_str(), static_cast<DWORD>(headers.size()),
         WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(request.handle, nullptr)) return {};
@@ -360,7 +360,7 @@ void LocalThumbnails() {
     Check(url.rfind("http://127.0.0.1:", 0) == 0 && url.find(path.filename().u8string()) == std::string::npos,
         "local thumbnail uses path-free capability");
     const auto reply = Get(url);
-    Check(reply.status == 200 && reply.cors == "https://lume.local" && reply.body.size() <= 256 * 1024 &&
+    Check(reply.status == 200 && reply.cors == "https://lume.localhost" && reply.body.size() <= 256 * 1024 &&
         reply.body.substr(0, 8) == std::string(reinterpret_cast<const char*>(png), 8),
         "native image decoder emits bounded real PNG thumbnail");
     const auto be = [&](std::size_t offset) {
@@ -849,7 +849,7 @@ void ProtectedIsolationAndLifetime() {
     Check(persisted.find("127.0.0.1") == std::string::npos && persisted.find(url) == std::string::npos,
         "server capabilities never persisted");
     const auto response = Get(url);
-    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.local",
+    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.localhost",
         "music server reads encrypted asset with exact CORS");
     const auto ranged = Get(url, "bytes=65530-65550");
     Check(ranged.status == 206 && ranged.body == plain.substr(65530, 21), "protected range crosses authenticated chunks");
@@ -1126,10 +1126,10 @@ void PlainCapabilityBoundary() {
         "plain media uses opaque runtime capability, not directory URL");
     const auto path = fs::path(session.MediaDirectory()) / (selected["media"]["id"].get<std::string>() + ".png");
     const auto response = Get(url);
-    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.local",
+    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.localhost",
         "plain pinned reader serves bounded bytes and exact origin");
     const auto head = Get(url, {}, L"HEAD");
-    Check(head.status == 200 && head.body.empty() && head.cors == "https://lume.local",
+    Check(head.status == 200 && head.body.empty() && head.cors == "https://lume.localhost",
         "plain HEAD returns metadata without reading the entire file");
     const auto origin = url.substr(0, url.find('/', 17));
     Write(path.parent_path() / "unregistered.png", "unregistered");

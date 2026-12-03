@@ -45,7 +45,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     const imageRequests=[];
     const assetRequests=[];
     let failPublicImages=false;
-    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|lume-wallpaper\.local|lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com)\//,route=>{
+    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|lume-wallpaper.localhost|lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com)\//,route=>{
       const url=new URL(route.request().url());
       assetRequests.push(url.href);
       const filename=path.basename(new URL(route.request().url()).pathname);
@@ -64,8 +64,8 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         url:"https://static.lumedesktop.com/forest.mp4",width:1920,height:1080,bytes:1024,libraryId:""};
       window.wallpaperFixture={version:1,type:"wallpaper-state",revision:0,status:"idle",error:"",loadStatus:"fresh",
         playerAvailable:true,catalogStatus:"idle",catalogError:"",catalog:[],
-        library:[{id:"local-1",title:"My video",kind:"video",thumbnail:"https://lume-wallpaper.local/forest.jpg",
-          url:"https://lume-wallpaper.local/forest.mp4",bytes:1024,missing:false}],
+        library:[{id:"local-1",title:"My video",kind:"video",thumbnail:"https://lume-wallpaper.localhost/forest.jpg",
+          url:"https://lume-wallpaper.localhost/forest.mp4",bytes:1024,missing:false}],
         displays:[{id:"1",name:"主显示器",width:1920,height:1080,primary:true,wallpaperId:"",
           state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""},
           {id:"18446744073709551615",name:"第二显示器",width:1920,height:1080,primary:false,wallpaperId:"",
@@ -89,7 +89,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         const command=window.pendingNativeApply;
         const official=window.wallpaperFixture.catalog.find(item=>item.id===command.id);
         const cached={id:"downloaded-1",title:official.title,kind:official.kind,bytes:official.bytes,
-          thumbnail:official.thumbnail,url:"https://lume-wallpaper.local/forest.mp4",missing:false};
+          thumbnail:official.thumbnail,url:"https://lume-wallpaper.localhost/forest.mp4",missing:false};
         window.emitWallpaper({library:[...window.wallpaperFixture.library,cached],
           catalog:window.wallpaperFixture.catalog.map(item=>item.id===official.id?{...item,libraryId:cached.id}:item),
           displays:window.wallpaperFixture.displays.map(display=>command.action==="applyAll" || display.id===command.display ?
@@ -498,7 +498,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.equal(await page.locator('[data-wallpaper-action="pauseFullscreen"]').count(),0);
     await page.keyboard.press("Escape");
     await page.waitForFunction(()=>window.wallpaperCommands.some(command=>command.action==="preview"));
-    assert.equal(await page.locator("video").getAttribute("src"),"https://lume-wallpaper.local/forest.mp4");
+    assert.equal(await page.locator("video").getAttribute("src"),"https://lume-wallpaper.localhost/forest.mp4");
     await page.evaluate(()=>{
       window.videoBeforeSnapshot=document.querySelector("video");
       window.controlsBeforeSnapshot=document.querySelector(".wallpaper-detail-bar");
@@ -548,7 +548,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:true,url:""}))}));
     assert.equal(await page.locator("video").getAttribute("src"),null,"missing media must release its decoder");
     assert.ok(await page.getByRole("button",{name:"播放预览",exact:true}).isDisabled());
-    await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:false,url:"https://lume-wallpaper.local/forest.mp4"}))}));
+    await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:false,url:"https://lume-wallpaper.localhost/forest.mp4"}))}));
     await page.waitForFunction(()=>document.querySelector("video").hasAttribute("src"));
     await page.evaluate(()=>window.emitWallpaper({library:[]}));
     assert.equal(await page.locator("video").getAttribute("src"),null,"removed media must release its decoder");
@@ -686,7 +686,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-static-full.png")});
     await page.evaluate(()=>window.emitWallpaper({playerAvailable:false,
       library:[...window.wallpaperFixture.library,{id:"native-image",title:"Native image",kind:"image",
-        thumbnail:"",url:"https://lume-wallpaper.local/native.jpg",bytes:1024,missing:false}],
+        thumbnail:"",url:"https://lume-wallpaper.localhost/native.jpg",bytes:1024,missing:false}],
       catalog:window.wallpaperFixture.catalog.map(item=>item.id==="official-static"?
         {...item,libraryId:"native-image"}:item),
       displays:window.wallpaperFixture.displays.map(display=>({...display,state:"stopped",wallpaperId:"",error:""}))}));
@@ -780,9 +780,9 @@ for (const width of [1536,390]) {
           playerAvailable:true,catalogStatus:"ready",catalogError:"",
           catalog:[official,{...official,id:"official-b",title:"Second wallpaper",libraryId:""}],
           library:[{id:"downloaded-a",title:official.title,kind:"image",thumbnail:url,
-            url:"https://lume-wallpaper.local/wide.png",bytes:2048,missing:false,official:true,width:3840,height:1620},
+            url:"https://lume-wallpaper.localhost/wide.png",bytes:2048,missing:false,official:true,width:3840,height:1620},
             {id:"imported-a",title:"Imported image",kind:"image",thumbnail:url,
-              url:"https://lume-wallpaper.local/imported.png",bytes:2048,missing:false,official:false}],
+              url:"https://lume-wallpaper.localhost/imported.png",bytes:2048,missing:false,official:false}],
           displays:[{id:"1",name:"Screen",width:1920,height:1080,primary:true,wallpaperId:"",
             state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""}],
           download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false,likedIds:["official-a"]};

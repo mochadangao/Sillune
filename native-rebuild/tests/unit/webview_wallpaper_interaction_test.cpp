@@ -341,7 +341,7 @@ struct Probe {
     }
 
     void Snapshot(unsigned revision, bool scrolling = false) {
-        const auto media = "https://lume-wallpaper.local/first%20space.png";
+        const auto media = "https://lume-wallpaper.localhost/first%20space.png";
         Json state = {
             {"version",1},{"type","wallpaper-state"},{"revision",revision},{"status","idle"},
             {"error",""},{"loadStatus","fresh"},{"playerAvailable",false},

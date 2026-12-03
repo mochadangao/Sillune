@@ -117,7 +117,7 @@ v1|calendar|reset
 
 宿主Ready分别发送时钟与日历快照，然后处理待打开的设置页面。可信WebView命令先投递至管理窗口消息队列，再打开原生模态编辑器，避免在WebView事件回调栈内嵌套消息循环。颜色取消、管理窗口关闭或应用退出均不保存待提交颜色；真正保存成功才清除备份恢复提示。测试可在verification模式注入一次Ready脚本以走真实 `chrome.webview.postMessage`，产品入口不暴露该能力，也未新增页面测试协议。当前宿主接线的验证范围与剩余缺口见 `docs/verification/2026-09-25-calendar-native-window.md`。
 
-应用应通过WebView2虚拟域名只读映射本目录载入（宿主使用 `https://lume.local/index.html`）；本目录所有资产URL仍为相对路径，不依赖网络或localhost服务器。
+应用应通过WebView2虚拟域名只读映射本目录载入（宿主使用 `https://lume.localhost/index.html`）；本目录所有资产URL仍为相对路径，不依赖网络或localhost服务器。
 
 当前阶段与待验收项见[实施审计](../../docs/verification/2026-09-26-implementation-status.md)。以上参数来源不等于所有页面已完成实窗视觉对照。
 

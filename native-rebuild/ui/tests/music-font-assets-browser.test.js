@@ -37,7 +37,7 @@ test('real imported font decodes per document, paints all available modes and re
       const page=await browser.newPage({viewport:{width,height:844}});
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
-      await page.route('https://lume-fonts.local/**',route=>route.fulfill({
+      await page.route('https://lume-fonts.localhost/**',route=>route.fulfill({
         status:200,headers:{'access-control-allow-origin':'*','content-type':'font/otf','content-length':String(bytes.length)},body:bytes,
       }));
       await page.addInitScript(()=>{

@@ -108,7 +108,7 @@ test('webgl loader errors report through onError and leave host usable', async (
 test('rain-window receives the shared scene canvas and canvas-sized background source', async () => {
   const f = environment();
   const canvas = {ownerDocument: f.document, width: 100, height: 50};
-  const media = {kind: 'image', url: 'https://lume-music.local/art.png'};
+  const media = {kind: 'image', url: 'https://lume-music.localhost/art.png'};
   let received;
   const mounted = mountMusicEffects(f.host, {
     load: async mode => {

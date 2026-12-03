@@ -372,15 +372,15 @@ int main() {
         const auto artworkUrl = art->artworkUrl;
         DWORD status = 0;
         std::wstring cors;
-        const auto png = Fetch(artworkUrl, L"https://lume.local", status, &cors);
-        Check(status == 200 && cors == L"https://lume.local" &&
+        const auto png = Fetch(artworkUrl, L"https://lume.localhost", status, &cors);
+        Check(status == 200 && cors == L"https://lume.localhost" &&
             png.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) == 0,
             "native embedded cover is served through restricted loopback");
         Fetch(artworkUrl, L"https://untrusted.invalid", status, &cors);
         Check(status == 200 && cors.empty(), "untrusted web origin receives no CORS permission");
         Check(worker.Artwork(other), "coverless replacement accepted");
         Idle(worker);
-        Fetch(artworkUrl, L"https://lume.local", status);
+        Fetch(artworkUrl, L"https://lume.localhost", status);
         Check(status != 200, "cover replacement revokes previous single lease");
         Check(worker.Artwork(id), "replacement cover");
         results = Idle(worker);
@@ -388,7 +388,7 @@ int main() {
         Check(!nextUrl.empty(), "replacement lease created");
         worker.SetVisible(false);
         Idle(worker);
-        Fetch(nextUrl, L"https://lume.local", status);
+        Fetch(nextUrl, L"https://lume.localhost", status);
         Check(status != 200 && !worker.Artwork(id), "hidden view releases lease and rejects requests");
         worker.SetVisible(true);
         const auto beforeArt = wakes.load();
@@ -510,7 +510,7 @@ int main() {
             const auto firstUrl = page.at("tracks")[0].at("artwork").get<std::string>();
             const auto overlapUrl = page.at("tracks")[1].at("artwork").get<std::string>();
             DWORD galleryStatus = 0;
-            Check(!Fetch(firstUrl, L"https://lume.local", galleryStatus).empty() && galleryStatus == 200,
+            Check(!Fetch(firstUrl, L"https://lume.localhost", galleryStatus).empty() && galleryStatus == 200,
                 "page lease serves actual PNG bytes");
             Check(gallery.Page(1, 100), "overlapping next page");
             results = Idle(gallery);
@@ -518,7 +518,7 @@ int main() {
             Check(next.at("tracks")[0].at("artwork") == overlapUrl &&
                 !next.at("tracks")[99].at("artwork").get<std::string>().empty(),
                 "overlapping leases reused, freed budget serves newly visible item");
-            Fetch(firstUrl, L"https://lume.local", galleryStatus);
+            Fetch(firstUrl, L"https://lume.localhost", galleryStatus);
             Check(galleryStatus != 200, "off-page lease revoked");
             Check(gallery.Page(1, 100), "queued visible state before hide");
             gallery.SetVisible(false);
@@ -531,7 +531,7 @@ int main() {
                         Check(item.at("artwork") == "", "hidden state cannot refill previous page leases");
                 }
             }
-            Fetch(overlapUrl, L"https://lume.local", galleryStatus);
+            Fetch(overlapUrl, L"https://lume.localhost", galleryStatus);
             Check(galleryStatus != 200, "hide closes shared page server");
             gallery.SetVisible(true);
             Check(gallery.Page(0, 2), "show reconstructs small page");
@@ -564,7 +564,7 @@ int main() {
             for (const auto& item : budgetPage.at("tracks")) {
                 const auto url = item.at("artwork").get<std::string>();
                 if (url.empty()) { ++emptyCount; continue; }
-                const auto body = Fetch(url, L"https://lume.local", galleryStatus);
+                const auto body = Fetch(url, L"https://lume.localhost", galleryStatus);
                 Check(galleryStatus == 200, "budgeted image request succeeds");
                 pngBytes += body.size();
                 ++leaseCount;

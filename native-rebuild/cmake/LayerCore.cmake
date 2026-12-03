@@ -78,6 +78,7 @@ add_library(lume-core STATIC
   core/ui/music_page_protocol.cpp
   core/ui/music_library_protocol.cpp
   core/ui/music_background_protocol.cpp
+  core/settings_panel/settings_panel.cpp
 )
 target_include_directories(lume-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(lume-core PUBLIC cxx_std_17)

@@ -17,7 +17,7 @@ const domTest = (name, run) => test(name, {
 }, run);
 
 function mount(t, markup) {
-  const dom = new JSDOM(indexHtml, { url: "https://lume.local/" });
+  const dom = new JSDOM(indexHtml, { url: "https://lume.localhost/" });
   const previousElement = Object.getOwnPropertyDescriptor(globalThis, "Element");
   globalThis.Element = dom.window.Element;
   t.after(() => {

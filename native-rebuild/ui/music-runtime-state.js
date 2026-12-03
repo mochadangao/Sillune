@@ -13,7 +13,7 @@ function safeImage(value) {
     if (!['https:','http:'].includes(url.protocol) || url.username || url.password || url.port) return '';
     const providerHost = ['music.126.net','qq.com','gtimg.cn','kugou.com','kgimg.com','douyinpic.com','byteimg.com']
       .some(domain=>url.hostname===domain||url.hostname.endsWith(`.${domain}`));
-    if (!['static.lumedesktop.com', 'lume-wallpaper.local', 'lume-12345-1444884137.cos.ap-nanjing.myqcloud.com']
+    if (!['static.lumedesktop.com', 'lume-wallpaper.localhost', 'lume-12345-1444884137.cos.ap-nanjing.myqcloud.com']
       .includes(url.hostname) && !providerHost) return '';
     url.protocol='https:';
     return url.href;

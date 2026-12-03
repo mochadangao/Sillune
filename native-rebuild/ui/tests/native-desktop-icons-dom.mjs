@@ -13,7 +13,7 @@ const nativeReply=process.argv[3]
   ? JSON.parse(readFileSync(process.argv[3],'utf8').match(/saved_visibility_reply=(\{[^\r\n]+\})/)[1])
   : message({enableAutoHide:true,result:'applied',saved:true,error:'visibility'});
 const dom=new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-  {url:'https://lume.local/',pretendToBeVisual:true});
+  {url:'https://lume.localhost/',pretendToBeVisual:true});
 globalThis.window=dom.window;
 globalThis.document=dom.window.document;
 const finishStartup=installStartupBrowserApis(dom.window);

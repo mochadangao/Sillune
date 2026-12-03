@@ -216,7 +216,7 @@ test('messages require same-origin parent, valid type and fixed iframe mode',asy
   assert.equal(localArtwork('https://remote.example/cover.jpg',origin),undefined);
   assert.equal(localArtwork('assets/music/forest.webp',origin+'/music.html'),origin+'/assets/music/forest.webp');
   const lease='http://127.0.0.1:49123/'+'a'.repeat(64)+'/media.png';
-  assert.equal(localArtwork(lease,'https://lume.local/music.html'),lease);
+  assert.equal(localArtwork(lease,'https://lume.localhost/music.html'),lease);
   for(const value of ['https://p1.music.126.net/cover.jpg','https://y.gtimg.cn/cover.jpg','https://imge.kugou.com/cover.jpg'])
     assert.equal(localArtwork(value,origin),value);
   for(const value of [lease+'?path=private',lease.replace('49123','99999'),
@@ -250,5 +250,5 @@ test('production CSP permits QQ and Kugou collection cover CDNs without arbitrar
   for(const origin of ['https://qpic.y.qq.com','https://img.kgimg.com'])
     assert.ok(origins.includes(origin),`Missing provider cover origin: ${origin}`);
   assert.ok(!origins.includes('*')&&!origins.includes('https:'));
-  assert.match(html,/connect-src 'self' https:\/\/lume-music\.local https:\/\/lume-fonts\.local http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/connect-src 'self' https:\/\/lume-music.localhost https:\/\/lume-fonts.localhost http:\/\/127\.0\.0\.1:\*;/);
 });

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {mountAccount,LUME_LOGO} from '../account.js';
 import {mountTitlebar} from '../titlebar.js';
 const {JSDOM}=createRequire(import.meta.url)(process.argv[2]);
-const dom=new JSDOM('<header></header><main></main><button id="outside">外部</button>',{url:'https://lume.local/',pretendToBeVisual:true});
+const dom=new JSDOM('<header></header><main></main><button id="outside">外部</button>',{url:'https://lume.localhost/',pretendToBeVisual:true});
 const {document,KeyboardEvent,Event,MouseEvent}=dom.window;
 const profile={id:'user-1',displayName:'原昵称',avatarUrl:'data:image/png;base64,YWJj',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'};
 const snapshot=(revision,fields={})=>({version:1,type:'account-state',revision,status:'signed-in',busy:false,error:'',profile:{...profile},...fields});

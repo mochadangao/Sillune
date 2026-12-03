@@ -21,6 +21,7 @@
 #include "apps/shell/weather_session.h"
 #include "platform/windows/weather/weather_view.h"
 #include "apps/shell/organizer_session.h"
+#include "apps/shell/organizer_settings_panel.h"
 #include "apps/shell/desktop_icons_session.h"
 #include "apps/shell/taskbar_session.h"
 #include "apps/shell/minimize_animation_session.h"
@@ -49,6 +50,7 @@
 #include "platform/windows/music_login_diagnosis.h"
 #include "platform/windows/music_score_source.h"
 #include "platform/windows/webview_page_window.h"
+#include "platform/windows/settings_panel/settings_panel_window.h"
 #include "platform/windows/reminder/local_reminder_runtime.h"
 #include "platform/windows/shell_activation.h"
 #include "platform/windows/music_system_fonts.h"
@@ -79,6 +81,14 @@ using namespace platform::windows;
 namespace {
 using lume::text::Utf8;
 using lume::text::Wide;
+// Preference values the native windows opened from the shell follow.
+constexpr char LightUiTheme[]="light-blue";
+constexpr char EnglishLanguage[]="en";
+// How long a manager the user closed keeps its browser, hidden and suspended.
+// Reopening within it shows the same page at once and starts nothing new; the
+// browser of a destroyed manager can take several seconds to exit, and a new
+// one on the same profile has to wait for it. Its memory is held meanwhile.
+constexpr unsigned ManagerLingerMilliseconds=60000;
 TaskbarPaths TaskbarConfiguration(const DesktopApplicationOptions& options) {
     auto paths=options.taskbarPaths;
     if(options.verification)paths.allowSystemEffects=false;
@@ -459,8 +469,9 @@ struct DesktopApplication::State {
                 return std::make_unique<WeatherSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const WeatherSession& session){return session.Snapshot().window.enabled;}),
         organizer(instance,this->options.organizerPreferencesPath,
-            Notifier(ManagerPage::Organizer),
-            [this]{Open(ManagerPage::Organizer);},nullptr,{},{},!this->options.verification),
+            [this,notify=Notifier(ManagerPage::Organizer)](const std::wstring& message,bool attention){
+                notify(message,attention);RefreshOrganizerSettings();},
+            [this]{ShowOrganizerSettings();},nullptr,{},{},!this->options.verification),
         radial(instance,[this]{auto value=this->options.radial;value.verification=this->options.verification;return value;}(),
             Notifier(ManagerPage::Radial),
             [this](bool shortcut){radialShortcutSettings=shortcut;Open(ManagerPage::Radial);}),
@@ -469,7 +480,7 @@ struct DesktopApplication::State {
                 value.managerWindow=[this]{return window.Handle();};
                 if(!value.nowPlaying)value.nowPlaying=[this]{return NowPlayingCover();};return value;}(),
             Notifier(ManagerPage::Dock),
-            [this]{Open(ManagerPage::Home);},[this]{Open(ManagerPage::Dock);},[this]{return visible;}),
+            [this]{Open(ManagerPage::Home);},[this]{Open(ManagerPage::Dock);},[this]{return ManagerShown();}),
         systemMedia(),
         dynamicIsland(instance, IslandOptions()),
         desktopIcons(instance,this->options.desktopIconsPreferencesPath,
@@ -682,6 +693,13 @@ struct DesktopApplication::State {
             if(!visible){radial.CancelCapture();musicAccounts.CancelActive();musicOnline.Cancel();musicLibrary.SetVisible(false);musicFonts.Cancel();musicBackground.CancelActive();musicBackground.SetVisible(false);}
             if(visible && ready && !exiting) {PostCurrentState();updateNotifications.RetryPresentation();}
         });
+        // A closed manager lingers hidden for a minute. To the Dock and to a
+        // native editor opened from the page it is gone at once. Verification
+        // probes expect a close to end the manager's Run, so they never linger.
+        window.ConfigureLinger([this](bool lingering){
+            if(lingering)calendar.ForEach([](CalendarSession& session){session.CancelEditor();});
+            dock.Refresh();
+        },this->options.verification?0u:ManagerLingerMilliseconds);
         ConfigureServiceLifecycle();
     }
     MusicSessionOptions PlaybackOptions() {
@@ -865,7 +883,7 @@ struct DesktopApplication::State {
         // Never open/restore the manager for an asynchronous update result. A
         // user may have switched to a game since requesting a manual check.
         const auto manager=window.Handle();
-        if(!notice.manual||!ready||!visible||!manager||IsIconic(manager)||
+        if(!notice.manual||!ready||!ManagerShown()||!manager||IsIconic(manager)||
             GetAncestor(GetForegroundWindow(),GA_ROOT)!=manager)return true;
         using update_notification::NoticeKind;
         const char* kind=notice.kind==NoticeKind::Current?"current":
@@ -947,6 +965,38 @@ struct DesktopApplication::State {
             :L"{\"version\":1,\"type\":\"reminder-status\",\"available\":false}");
     }
     void Wake(){if(thread)PostThreadMessageW(thread,lume::window_ids::ShellWakeMessage,0,0);}
+    // visible stays true for as long as the manager's Run does, which includes
+    // the minute a closed manager lingers hidden.
+    bool ManagerShown()const{return visible&&!window.Lingering();}
+    bool EnglishInterface()const{return applicationSettings.Preferences().language==EnglishLanguage;}
+    // 打开设置 on an organizer window: its settings in a native panel, at once
+    // and without starting the manager's browser.
+    void ShowOrganizerSettings(){
+        if(exiting)return;
+        POINT pointer{};
+        GetCursorPos(&pointer);
+        auto content=OrganizerSettingsContent(organizer.State(),EnglishInterface());
+        const bool shown=!content.rows.empty()&&settingsPanel.Show(instance,organizer.SelectedHandle(),pointer,
+            std::move(content),[this](const std::string& row,int value){ApplyOrganizerSetting(row,value);});
+        // Without a panel the manager's page still offers every setting.
+        if(!shown)Open(ManagerPage::Organizer);
+    }
+    void ApplyOrganizerSetting(const std::string& row,int value){
+        if(exiting)return;
+        if(row==OrganizerSettingsMoreRow){settingsPanel.Close();Open(ManagerPage::Organizer);return;}
+        const auto command=OrganizerSettingsCommand(row,value);
+        if(!command)return;
+        // The same route as a choice in the organizer's own menu; the
+        // organizer branch of Dispatch refreshes the panel.
+        Dispatch(*command,false,organizer.SelectedHandle());
+    }
+    // An open panel follows the organizer, wherever a setting was changed, and
+    // goes when the last organizer window does.
+    void RefreshOrganizerSettings(){
+        if(exiting||!settingsPanel.IsOpen())return;
+        if(!organizer.Running()){settingsPanel.Close();return;}
+        settingsPanel.Update(OrganizerSettingsContent(organizer.State(),EnglishInterface()));
+    }
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
     void Post(const std::wstring& message){
         TraceState(message);
@@ -966,7 +1016,7 @@ struct DesktopApplication::State {
         const auto observer=options.onMessage;
         if(options.verification&&observer)observer(message);
         if((newEvent||mismatchChanged)&&ready&&visible&&!exiting)PostDiagnosticsState();
-        if(newEvent&&!visible&&!exiting)NotifyDiagnosticIssue();
+        if(newEvent&&!ManagerShown()&&!exiting)NotifyDiagnosticIssue();
     }
     // Each module state change that touches its health goes to the runtime
     // log, so a report shows when (and in which order) things went wrong.
@@ -1139,7 +1189,7 @@ struct DesktopApplication::State {
         const bool mismatchChanged=before.value("mismatches",nlohmann::json::array())!=
             after.value("mismatches",nlohmann::json::array());
         if(ready&&visible&&!exiting&&(newEvent||mismatchChanged))PostDiagnosticsState();
-        if(newEvent&&!visible&&!exiting)NotifyDiagnosticIssue();
+        if(newEvent&&!ManagerShown()&&!exiting)NotifyDiagnosticIssue();
     }
     void Navigate(){
         if(!ready||!navigation)return;
@@ -1259,6 +1309,7 @@ struct DesktopApplication::State {
     void Exit(){
         if(exiting)return;
         exiting=true;materialPermission.Cancel();updateNotifications.Shutdown();applicationSettings.SetUpdateObserver({});reminders.Shutdown();calendar.ForEach([](CalendarSession& session){session.CancelEditor();});
+        settingsPanel.Close();
         // WM_QUIT also unwinds a native editor, which reposts it to the page loop.
         if(window.Handle())window.RequestClose();else {awaitingQuit=true;PostQuitMessage(0);}
         Wake();
@@ -1303,7 +1354,7 @@ struct DesktopApplication::State {
         else if(const auto todayMessage=todayTodo.HandlePage(command)){Post(*todayMessage);Wake();}
         else if(const auto almanacMessage=almanac.HandlePage(command,source)){Post(*almanacMessage);Wake();}
         else if(const auto weatherMessage=weather.HandlePage(command,source)){Post(*weatherMessage);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();}
-        else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);Wake();}
+        else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);RefreshOrganizerSettings();Wake();}
         else if(const auto radialMessage=RadialReply(command)){Post(*radialMessage);Wake();}
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
         else if(const auto islandMessage=dynamicIsland.HandlePage(command)){Post(*islandMessage);Wake();}
@@ -1364,10 +1415,17 @@ struct DesktopApplication::State {
         }
         int result=0;
         bool showManager=!options.startHidden||opening;
+        // Started in the tray: check the UI files now, so that the first time
+        // the manager is opened nothing is left to hash on its path.
+        if(!showManager&&!options.verification)WebViewPageWindow::PrewarmUiCheck();
         do {
             if(showManager) {
                 opening=false;visible=true;ready=false;dock.Refresh();
                 window.SetInterfaceScale(applicationSettings.Preferences().interfaceScale);
+                // Verification probes watch this thread's windows and expect
+                // none of them on screen before the page is ready.
+                if(!options.verification)
+                    window.EnableLoadingSurface(applicationSettings.Preferences().uiTheme==LightUiTheme,EnglishInterface());
                 result=window.Run(instance,[this](ui::PageCommand command){Dispatch(command);return std::wstring{};},options.verification,options.readyScript);
                 ui::MusicPageCommand closeMusic;
                 closeMusic.action=ui::MusicAction::Close;
@@ -1423,6 +1481,8 @@ struct DesktopApplication::State {
     WidgetInstances<SpectrumSession> spectrum;
     WidgetInstances<AlmanacSession> almanac;
     WidgetInstances<WeatherSession> weather;
+    // Before the organizer, whose callbacks refresh it.
+    platform::windows::SettingsPanelWindow settingsPanel;
     OrganizerSession organizer;
     RadialSession radial;
     DockSession dock;

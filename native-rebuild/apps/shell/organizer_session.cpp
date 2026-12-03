@@ -1967,6 +1967,10 @@ void OrganizerSession::SetGlassHandlers(std::function<void(uint32_t)> inherit,st
     impl_->glassInherit=std::move(inherit);impl_->glassChanged=std::move(changed);
 }
 uint32_t OrganizerSession::SelectedGlassScope()const{return impl_->SelectedGlassScope();}
+HWND OrganizerSession::SelectedHandle()const{
+    const auto* shown=impl_->Shown();
+    return shown?impl_->Handle(shown->id):nullptr;
+}
 std::optional<std::wstring> OrganizerSession::HandlePage(ui::PageCommand c){return impl_->HandlePage(c);}
 std::wstring OrganizerSession::State()const{return impl_->State();}
 void OrganizerSession::Shutdown(){impl_->Shutdown();}

@@ -32,7 +32,20 @@ int main(){
     }
     auto result=PrepareUiDirectory(ui,backup,cache,entries);
     Check(result.directory==ui&&!result.recovered&&!fs::exists(cache),"healthy UI needs no recovery cache or writes");
+    const auto verifiedStamps=StampUiDirectory(ui,entries);
+    Check(verifiedStamps.size()==entries.size()&&verifiedStamps[0].bytes==entries[0].bytes,
+        "an intact tree has one stamp per manifest entry");
+    Check(StampUiDirectory(ui,entries)==verifiedStamps,"an untouched tree keeps its stamps, so a reopen can skip hashing");
+    auto missing=entries;
+    missing.push_back({L"not-in-this-tree.js",1,std::string(64,'0')});
+    Check(StampUiDirectory(ui,missing).empty(),"a missing file leaves no stamps and forces the full check");
+    Check(StampUiDirectory(root/L"absent",entries).empty(),"a missing tree leaves no stamps");
+    // NTFS records write times in 100 ns steps; wait out a coarser clock.
+    Sleep(50);
     for(std::size_t index=1;index<entries.size();++index)Zero(ui,entries[index]);
+    const auto rewrittenStamps=StampUiDirectory(ui,entries);
+    Check(rewrittenStamps.size()==entries.size()&&!(rewrittenStamps==verifiedStamps),
+        "rewriting a file with the same size still changes the stamps");
     result=PrepareUiDirectory(ui,backup,cache,entries);
     Check(result.directory==backup&&result.recovered&&result.damaged==3&&!fs::exists(cache),"the three real all-zero scripts recover immediately from the exact-version backup without copying");
     Zero(backup,entries[0]);

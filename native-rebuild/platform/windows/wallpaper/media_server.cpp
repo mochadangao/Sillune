@@ -45,7 +45,7 @@ std::string Lower(std::string value) {
     return value;
 }
 bool ValidOrigin(std::string_view origin) {
-    if(origin=="https://lume.local")return true;
+    if(origin=="https://lume.localhost")return true;
     // Explicit loopback origins are for isolated browser fixtures only.
     constexpr std::string_view prefix="http://127.0.0.1:";
     if(origin.substr(0,prefix.size())!=prefix)return false;

@@ -5,14 +5,14 @@ import {createMusicBackground,validMusicBackgroundMedia,validMusicBackgroundMess
 import {createBridge,validHostMessage} from '../bridge.js';
 
 const media={id:'background-1',name:'test.png',kind:'image',mimeType:'image/png',
-  url:'https://lume-music.local/background-1.png'};
+  url:'https://lume-music.localhost/background-1.png'};
 const message=(revision=0,request=0,selected=null,status='ready',error='')=>({version:1,
   type:'music-background-state',revision,request,media:selected,status,error});
 
 test('background bridge allows native selection but never page paths or external URLs',()=>{
   assert.ok(validMusicBackgroundMedia(null));assert.ok(validMusicBackgroundMedia(media));
-  for(const patch of [{url:'file:///C:/test.png'},{url:'https://lume-wallpaper.local/background-1.png'},
-    {url:media.url+'?token=x'},{url:'https://lume-music.local/../background-1.png'},
+  for(const patch of [{url:'file:///C:/test.png'},{url:'https://lume-wallpaper.localhost/background-1.png'},
+    {url:media.url+'?token=x'},{url:'https://lume-music.localhost/../background-1.png'},
     {id:'../background-1'},{name:'bad\nname'},{name:'x'.repeat(513)},
     {kind:'video'},{mimeType:'image/svg+xml'},{path:'C:/test.png'}])
     assert.equal(validMusicBackgroundMedia({...media,...patch}),false);
@@ -36,7 +36,7 @@ test('selection keeps confirmed media until native save succeeds and blocks dupl
   assert.deepEqual(sent,[['snapshot',{}],['choose',{request:1,revision:4}]]);
   assert.equal(state.snapshot().media.id,media.id);
   state.receive(message(4,1,media,'busy'));assert.equal(state.snapshot().pending,true);
-  const next={...media,id:'background-2',url:'https://lume-music.local/background-2.png'};
+  const next={...media,id:'background-2',url:'https://lume-music.localhost/background-2.png'};
   assert.equal(state.receive(message(5,77,next)),false);
   state.receive(message(5,1,next));assert.equal(state.snapshot().pending,false);
   assert.equal(state.snapshot().media.id,'background-2');

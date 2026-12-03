@@ -21,7 +21,7 @@ export function validateMusicBackgroundMedia(media) {
   if(!exact(media,['id','name','kind','mimeType','url'])||typeof media.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(media.id)||
     typeof media.name!=='string'||!media.name||utf8(media.name)<0||utf8(media.name)>512||/[\u0000-\u001f\u007f-\u009f]/.test(media.name)||typeof media.url!=='string')return false;
   return Object.entries(FORMATS).some(([extension,[kind,mimeType]])=>media.kind===kind&&media.mimeType===mimeType&&
-    (media.url===`https://lume-music.local/${media.id}.${extension}` ||
+    (media.url===`https://lume-music.localhost/${media.id}.${extension}` ||
       validMusicBackgroundLoopbackUrl(media.url)&&media.url.endsWith(`.${extension}`)));
 }
 

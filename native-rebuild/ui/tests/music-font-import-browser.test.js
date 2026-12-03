@@ -109,7 +109,7 @@ test('production app imports native font assets, hands off leases and restores c
       }};
     });
     const childPending=new Promise(resolve=>releaseChild=resolve);
-    await page.route('https://lume-fonts.local/**',async route=>{
+    await page.route('https://lume-fonts.localhost/**',async route=>{
       const filename=new URL(route.request().url()).pathname;
       assert.ok([`/${id}.otf`,`/${badId}.woff2`].includes(filename),'only metadata-derived native font URLs');
       const body=filename===`/${id}.otf`?bytes:Buffer.alloc(4);

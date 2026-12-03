@@ -24,7 +24,7 @@ namespace {
 constexpr wchar_t kClass[] = L"LumeNotesWindow";
 constexpr wchar_t kStickyClass[] = L"LumeStickyNoteWindow";
 constexpr int kContextMenu = -20;
-constexpr wchar_t kPageUrl[] = L"https://lume.local/notes.html";
+constexpr wchar_t kPageUrl[] = L"https://lume.localhost/notes.html";
 constexpr UINT kDeliver = WM_APP + 0x6e1;
 constexpr UINT_PTR kCloseTimer = 1;
 constexpr float kCornerRadius = 22.f;
@@ -203,7 +203,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
         }
         ComPtr<ICoreWebView2_3> mapped;
         if (FAILED(view->QueryInterface(InterfaceId(kWebView3Id), reinterpret_cast<void **>(mapped.Put()))) ||
-            FAILED(mapped->SetVirtualHostNameToFolderMapping(L"lume.local", (ExecutableDirectory() / L"ui").c_str(),
+            FAILED(mapped->SetVirtualHostNameToFolderMapping(L"lume.localhost", (ExecutableDirectory() / L"ui").c_str(),
                                                              COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS))) {
             Fail();
             return;

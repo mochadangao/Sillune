@@ -15,7 +15,7 @@ const catalog=(request,patch={})=>({version:1,type:'music-background-catalog',re
 const state=(request=0,revision=0,patch={})=>({version:1,type:'music-background-state',request,revision,
   status:'ready',error:'',media:null,...patch});
 const media={id:'music-copy',name:'Selected fixture',kind:'image',mimeType:'image/png',
-  url:'https://lume-music.local/music-copy.png'};
+  url:'https://lume-music.localhost/music-copy.png'};
 
 test('real bridge catalog busy waits for terminal error and busy-only timeout releases subscription',async()=>{
   const listeners=new Set(),sent=[];
@@ -35,7 +35,7 @@ test('real bridge catalog busy waits for terminal error and busy-only timeout re
 });
 
 function fixture(t) {
-  const dom=new JSDOM('<main></main><button id="outside">Outside</button>',{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main><button id="outside">Outside</button>',{url:'https://lume.localhost/',pretendToBeVisual:true});
   const {document}=dom.window,root=document.querySelector('main');
   const listeners=new Set(),commands=[],signals=[],visualizers=[],backgrounds=[];
   const bridge=createBridge({postMessage:command=>commands.push(command),

@@ -31,9 +31,9 @@ namespace lume::platform::windows {
 using namespace webview_detail;
 namespace {
 constexpr const wchar_t* kClassName = lume::window_ids::ManagerClass;
-constexpr wchar_t kPageUrl[] = L"https://lume.local/index.html";
-constexpr wchar_t kMusicFontPrefix[] = L"https://lume-fonts.local/";
-constexpr wchar_t kMusicFontFilter[] = L"https://lume-fonts.local/*";
+constexpr wchar_t kPageUrl[] = L"https://lume.localhost/index.html";
+constexpr wchar_t kMusicFontPrefix[] = L"https://lume-fonts.localhost/";
+constexpr wchar_t kMusicFontFilter[] = L"https://lume-fonts.localhost/*";
 constexpr std::uint64_t kMaxMusicFontBytes = 50ULL * 1024 * 1024;
 constexpr UINT kDragMessage = WM_APP + 21;
 constexpr UINT kFullscreenMessage = WM_APP + 22;
@@ -46,6 +46,18 @@ constexpr UINT kMusicDropMessage = WM_APP + 28;
 constexpr UINT_PTR kStartupTimeout = 1;
 constexpr UINT_PTR kCleanupTimeout = 2;
 constexpr UINT_PTR kIntegrityPoll = 3;
+constexpr UINT_PTR kCloseLinger = 4;
+constexpr UINT kStartupTimeoutMilliseconds = 15000;
+constexpr wchar_t kLoadingClassName[] = L"LumeManagerLoadingSurface";
+// The page's own --lume-page-background (app.css, theme.css), so the page
+// replaces the loading surface without a change of colour.
+constexpr COLORREF kLoadingDarkBackground = RGB(0x12, 0x12, 0x12);
+constexpr COLORREF kLoadingDarkText = RGB(0xb8, 0xb8, 0xbd);
+constexpr COLORREF kLoadingLightBackground = RGB(0xf5, 0xf5, 0xf7);
+constexpr COLORREF kLoadingLightText = RGB(0x5f, 0x63, 0x68);
+constexpr float kLoadingTextSize = 15;
+// The corner radius of #app in app.css, in CSS pixels.
+constexpr double kPageCornerRadiusCss = 34.0;
 constexpr UINT kMaxDroppedFiles = 32;
 constexpr auto kWebView3Id = L"{A0D6DF20-3B92-416D-AA0C-437A9C727857}";
 constexpr auto kController2Id = L"{c979903e-d4ca-4228-92eb-47ee3fa96eab}";
@@ -68,6 +80,12 @@ std::filesystem::path ProfileDirectory(bool verification) {
     const auto path = std::filesystem::path(local) / L"Lume" / L"WebView2";
     CoTaskMemFree(local);
     return path;
+}
+// The per-user mirror PrepareUiDirectory may build for a damaged installation.
+std::filesystem::path UiRecoveryCache(bool verification) {
+    const auto profile = ProfileDirectory(verification);
+    if (profile.empty()) return {};
+    return profile.parent_path() / L"UiRecovery" / BuiltUiIdentity();
 }
 bool IsPageUrl(const wchar_t* value) {
     if (!value) return false;
@@ -167,10 +185,40 @@ struct UiIntegrityTask {
     std::atomic<bool> done{false};
     UiIntegrityResult result;
 };
+// The stamps of the installed tree when it last passed the full check. A
+// detached worker may outlive every window, so it holds this by pointer.
+struct VerifiedUiTree {
+    std::mutex mutex;
+    std::vector<UiFileStamp> stamps;
+};
+// Hashes every file only when the tree changed since it last passed in this
+// process: a write to any file gives that file a new stamp.
+UiIntegrityResult VerifyUiTree(const std::filesystem::path& directory,const std::filesystem::path& cache,
+    const std::vector<UiIntegrityEntry>& manifest,VerifiedUiTree& verified) {
+    const auto ui=directory/L"ui";
+    const auto stamps=StampUiDirectory(ui,manifest);
+    if(!stamps.empty()) {
+        std::lock_guard lock(verified.mutex);
+        if(stamps==verified.stamps) {
+            UiIntegrityResult unchanged;
+            unchanged.directory=ui;
+            return unchanged;
+        }
+    }
+    auto prepared=PrepareUiDirectory(ui,directory/L"ui-recovery",cache,manifest);
+    // The stamps were read before hashing, so a file replaced while its tree
+    // was being hashed still differs on the next open.
+    const bool intact=prepared.directory==ui&&!stamps.empty();
+    std::lock_guard lock(verified.mutex);
+    verified.stamps=intact?stamps:std::vector<UiFileStamp>{};
+    return prepared;
+}
 std::shared_ptr<UiIntegrityTask> StartIntegrityTask(const std::filesystem::path& directory,
     const std::filesystem::path& cache,bool verification) {
     static std::mutex mutex;
     static std::weak_ptr<UiIntegrityTask> active[2];
+    static const std::shared_ptr<VerifiedUiTree> verifiedTrees[2]{
+        std::make_shared<VerifiedUiTree>(),std::make_shared<VerifiedUiTree>()};
     std::lock_guard lock(mutex);
     auto& slot=active[verification?1:0];
     auto task=slot.lock();
@@ -179,14 +227,89 @@ std::shared_ptr<UiIntegrityTask> StartIntegrityTask(const std::filesystem::path&
     if(task&&!task->done.load())return task;
     task=std::make_shared<UiIntegrityTask>();
     auto manifest=BuiltUiManifest();
-    std::thread([task,directory,cache,manifest=std::move(manifest)]{
-        try{task->result=PrepareUiDirectory(directory/L"ui",directory/L"ui-recovery",cache,manifest);}
+    const auto verified=verifiedTrees[verification?1:0];
+    std::thread([task,directory,cache,verified,manifest=std::move(manifest)]{
+        try{task->result=VerifyUiTree(directory,cache,manifest,*verified);}
         catch(...){task->result.failedFile=L"ui";}
         task->done.store(true);
     }).detach();
     slot=task;
     return task;
 }
+// A plain rounded panel at the manager's bounds. The manager window itself
+// stays hidden until its page is ready, so this is what answers the click
+// that opened it. It holds nothing of the page and never outlives Run.
+class LoadingSurface final {
+public:
+    LoadingSurface()=default;
+    LoadingSurface(const LoadingSurface&)=delete;
+    LoadingSurface& operator=(const LoadingSurface&)=delete;
+    ~LoadingSurface(){Close();}
+    // False when the panel could not be created; the manager still opens.
+    bool Show(HINSTANCE instance,HWND manager,float radiusPixels,bool lightTheme,std::wstring text) {
+        Close();
+        WNDCLASSEXW windowClass{};windowClass.cbSize=sizeof(windowClass);
+        windowClass.hInstance=instance;windowClass.lpfnWndProc=WindowProc;windowClass.lpszClassName=kLoadingClassName;
+        windowClass.hCursor=LoadCursorW(nullptr,IDC_APPSTARTING);
+        if(!RegisterClassExW(&windowClass)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
+        RECT bounds{};
+        if(!GetWindowRect(manager,&bounds))return false;
+        manager_=manager;radiusPixels_=radiusPixels;lightTheme_=lightTheme;text_=std::move(text);
+        // Unowned: an owned window would stay above the manager it gives way to.
+        hwnd_=CreateWindowExW(WS_EX_TOOLWINDOW,kLoadingClassName,L"Lume",WS_POPUP,bounds.left,bounds.top,
+            bounds.right-bounds.left,bounds.bottom-bounds.top,nullptr,nullptr,instance,this);
+        if(!hwnd_)return false;
+        ConfigureRoundedWindow(hwnd_,radiusPixels_,true);
+        ShowWindow(hwnd_,SW_SHOWNORMAL);
+        SetForegroundWindow(hwnd_);
+        return true;
+    }
+    void Close() {
+        if(!hwnd_)return;
+        const HWND window=std::exchange(hwnd_,nullptr);
+        DestroyWindow(window);
+    }
+private:
+    static LRESULT CALLBACK WindowProc(HWND hwnd,UINT message,WPARAM wparam,LPARAM lparam) {
+        if(message==WM_NCCREATE) {
+            const auto* create=reinterpret_cast<CREATESTRUCTW*>(lparam);
+            SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(create->lpCreateParams));
+        }
+        auto* self=reinterpret_cast<LoadingSurface*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
+        if(!self)return DefWindowProcW(hwnd,message,wparam,lparam);
+        switch(message) {
+        case WM_ERASEBKGND:return 1;
+        case WM_PAINT: {
+            PAINTSTRUCT paint{};
+            self->Paint(hwnd,BeginPaint(hwnd,&paint));
+            EndPaint(hwnd,&paint);
+            return 0;
+        }
+        case WM_PRINTCLIENT:self->Paint(hwnd,reinterpret_cast<HDC>(wparam));return 0;
+        // Alt+F4 while loading closes the manager that is about to appear.
+        case WM_CLOSE:PostMessageW(self->manager_,WM_CLOSE,0,0);return 0;
+        case WM_NCDESTROY:SetWindowLongPtrW(hwnd,GWLP_USERDATA,0);break;
+        }
+        return DefWindowProcW(hwnd,message,wparam,lparam);
+    }
+    void Paint(HWND hwnd,HDC target) const {
+        RECT client{};GetClientRect(hwnd,&client);
+        RoundedWindowPaint buffer(target,client.right,client.bottom);
+        const HDC dc=buffer.Dc();
+        const HBRUSH background=CreateSolidBrush(lightTheme_?kLoadingLightBackground:kLoadingDarkBackground);
+        FillRect(dc,&client,background);
+        DeleteObject(background);
+        direct_write::Style style;
+        style.size=kLoadingTextSize*static_cast<float>(GetDpiForWindow(hwnd))/96.f;
+        style.flags=DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX;
+        direct_write::Draw(dc,text_,client,lightTheme_?kLoadingLightText:kLoadingDarkText,style);
+        buffer.Present(radiusPixels_);
+    }
+    HWND hwnd_=nullptr,manager_=nullptr;
+    float radiusPixels_=0;
+    bool lightTheme_=false;
+    std::wstring text_;
+};
 }
 
 struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
@@ -221,15 +344,24 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     bool wallpaperDropZoneLocal = false;
     bool musicDropZoneLocal = false;
     ComPtr<ICoreWebView2Environment> environment;
+    // Created while the files are still being checked; attached once both are done.
+    ComPtr<ICoreWebView2Controller> pendingController;
     ComPtr<ICoreWebView2Controller> controller;
     ComPtr<ICoreWebView2> view;
     ComPtr<ICoreWebView2_3> lifecycleView;
     ComPtr<ICoreWebView2_19> memoryView;
     ui::WebViewLifecycle lifecycle;
     bool suspendInFlight = false, gameCovered = false;
+    // lingering: closed by the user and kept hidden until kCloseLinger fires.
+    // hostClosing: the shell asked for the close, which always destroys.
+    bool lingering = false, hostClosing = false;
+    LingerHandler lingerHandler;
+    unsigned lingerMilliseconds = 0;
+    LoadingSurface loadingSurface;
+    bool loadingSurfaceEnabled = false, loadingLightTheme = false, loadingEnglish = false;
     void UpdateVisibility(bool minimized) {
         if (closing) return;
-        const bool show=!gameCovered && !minimized;
+        const bool show=!gameCovered && !minimized && !lingering;
         if (controller) controller->put_IsVisible(show);
         const auto actions=show ? lifecycle.OnVisible() : lifecycle.OnHidden();
         ApplyLifecycleActions(actions);
@@ -252,7 +384,11 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if (hwnd) KillTimer(hwnd, kStartupTimeout);
         if (hwnd) KillTimer(hwnd, kCleanupTimeout);
         if (hwnd) KillTimer(hwnd, kIntegrityPoll);
+        if (hwnd) KillTimer(hwnd, kCloseLinger);
         integrityTask.reset();
+        loadingSurface.Close();
+        if (pendingController) pendingController->Close();
+        pendingController.Reset();
         if (view) {
             if (messageRegistered) view->remove_WebMessageReceived(messageToken);
             if (navigationRegistered) view->remove_NavigationStarting(navigationToken);
@@ -271,7 +407,43 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         musicDropHandler = {};
         applicationHandler = {};
         visibilityHandler = {};
+        lingerHandler = {};
         musicFontAssetLookup = {};
+    }
+    // A user's close keeps the ready page hidden for a while instead of
+    // tearing the browser down. A disabled window has a native modal editor
+    // open, which must go together with it.
+    bool CanLinger() const {
+        return lingerMilliseconds > 0 && !hostClosing && ready && error.empty() &&
+            static_cast<bool>(controller) && IsWindowEnabled(hwnd);
+    }
+    void Linger() {
+        lingering = true;
+        ShowWindow(hwnd, SW_HIDE);
+        UpdateVisibility(IsIconic(hwnd) != FALSE);
+        if (lingerHandler) lingerHandler(true);
+        if (closing || !hwnd) return;
+        // Without the timer nothing would ever release the hidden browser.
+        if (!SetTimer(hwnd, kCloseLinger, lingerMilliseconds, nullptr)) DestroyWindow(hwnd);
+    }
+    // True when the window was lingering and is wanted on screen again.
+    bool EndLinger() {
+        if (!lingering) return false;
+        lingering = false;
+        KillTimer(hwnd, kCloseLinger);
+        return true;
+    }
+    // The radius the page draws its own corners with, in physical pixels.
+    float PageCornerRadiusPixels() const {
+        if (fullscreen) return 0.f;
+        const double dpi = static_cast<double>(GetDpiForWindow(hwnd)) / 96.0;
+        return static_cast<float>(kPageCornerRadiusCss * Zoom() * dpi);
+    }
+    void ShowLoadingSurface(HINSTANCE instance) {
+        if (!loadingSurfaceEnabled) return;
+        auto text = std::wstring(loadingEnglish ? L"Opening Lume…" : L"Lume 正在打开…");
+        if (!loadingSurface.Show(instance, hwnd, PageCornerRadiusPixels(), loadingLightTheme, std::move(text)))
+            diag::Log("webview-startup", "loading-surface-unavailable");
     }
     void Startup(const char* stage){
         diag::Log("webview-startup",std::string(stage)+" elapsedMs="+std::to_string(GetTickCount64()-startupAt));
@@ -287,6 +459,10 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if(verification)std::cerr<<"WebView startup failed hr=0x"<<std::hex<<static_cast<unsigned long>(code)<<std::dec<<'\n';
         Startup("failed");
         if (controller) controller->put_IsVisible(FALSE);
+        if (pendingController) pendingController->Close();
+        pendingController.Reset();
+        // The manager window now shows the error itself.
+        loadingSurface.Close();
         if (hwnd) {
             KillTimer(hwnd, kStartupTimeout);
             InvalidateRect(hwnd, nullptr, TRUE);
@@ -497,6 +673,8 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if(command==C::Ready&&!closing&&hwnd) {
             Startup("page-ready");
             ShowWindow(hwnd,SW_SHOWNORMAL);UpdateWindow(hwnd);
+            // Only once the manager covers it, so the desktop never shows through.
+            loadingSurface.Close();
             if (gameCovered) UpdateVisibility(IsIconic(hwnd)!=FALSE);
         }
         if(command==C::Ready && verification && !closing && view && !verificationReadyScript.empty()) {
@@ -507,7 +685,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     HRESULT FontResponse(ICoreWebView2WebResourceRequestedEventArgs* args, IStream* stream,
         const wchar_t* type = L"application/octet-stream") {
         ComPtr<ICoreWebView2WebResourceResponse> response;
-        const auto headers = std::wstring(L"Access-Control-Allow-Origin: https://lume.local\r\n"
+        const auto headers = std::wstring(L"Access-Control-Allow-Origin: https://lume.localhost\r\n"
             L"Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ") + type;
         const auto hr = environment->CreateWebResourceResponse(stream, stream ? 200 : 404,
             stream ? L"OK" : L"Not Found", headers.c_str(), response.Put());
@@ -544,11 +722,10 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if (FAILED(hr)) { Fail(L"WebView2 Runtime 版本过旧", hr); return; }
         lifecycleView.CopyFrom(mapped.Get());
         view->QueryInterface(InterfaceId(kWebView19Id), reinterpret_cast<void**>(memoryView.Put()));
-        Startup("controller-ready");
         const auto& root = uiDirectory;
-        hr = mapped->SetVirtualHostNameToFolderMapping(L"lume.local", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+        hr = mapped->SetVirtualHostNameToFolderMapping(L"lume.localhost", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         if(SUCCEEDED(hr)&&!wallpaperMediaDirectory.empty()) {
-            hr=mapped->SetVirtualHostNameToFolderMapping(L"lume-wallpaper.local",
+            hr=mapped->SetVirtualHostNameToFolderMapping(L"lume-wallpaper.localhost",
                 wallpaperMediaDirectory.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         }
         if (FAILED(hr)) { Fail(L"无法加载本地界面资源", hr); return; }
@@ -671,21 +848,19 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     void Initialize() {
         const auto directory = ExecutableDirectory();
         Startup("integrity-check");
-        const auto profile = ProfileDirectory(verification);
-        const auto cache=profile.empty()?std::filesystem::path{}:
-            profile.parent_path()/L"UiRecovery"/BuiltUiIdentity();
-        try{integrityTask=StartIntegrityTask(directory,cache,verification);}
+        try{integrityTask=StartIntegrityTask(directory,UiRecoveryCache(verification),verification);}
         catch(...){Fail(L"无法启动界面文件检查",E_FAIL);return;}
         if(!SetTimer(hwnd,kIntegrityPoll,50,nullptr)){
             integrityTask.reset();Fail(L"无法等待界面文件检查",HRESULT_FROM_WIN32(GetLastError()));return;
         }
+        // The browser starts while the files are still being checked. Nothing
+        // of the page loads before both are done (AttachWhenReady).
+        StartBrowser(directory);
         CompleteIntegrity();
     }
     void CompleteIntegrity() {
         if(closing||!integrityTask||!integrityTask->done.load())return;
         const auto integrity=integrityTask->result;integrityTask.reset();KillTimer(hwnd,kIntegrityPoll);
-        const auto directory=ExecutableDirectory();
-        const auto profile=ProfileDirectory(verification);
         if(integrity.directory.empty()){
             if(verification)std::cerr<<"UI integrity failed: "<<std::filesystem::path(integrity.failedFile).u8string()
                 <<" damaged="<<integrity.damaged<<'\n';
@@ -697,6 +872,22 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         Startup(integrity.recovered?"ui-recovered":"ui-verified");
         diag::Log("webview-startup",std::string(integrity.recovered?"ui-recovered":"ui-verified")+
             " files="+std::to_string(BuiltUiManifest().size())+" damaged="+std::to_string(integrity.damaged));
+        AttachWhenReady();
+    }
+    // The page needs both the verified files and the browser's controller;
+    // they finish in either order.
+    void AttachWhenReady() {
+        if(closing||!error.empty()||uiDirectory.empty()||!pendingController)return;
+        // Counted again from here: a file check on a cold disk can take
+        // seconds and is no part of what the page gets to start within.
+        if(!SetTimer(hwnd,kStartupTimeout,kStartupTimeoutMilliseconds,nullptr)){
+            Fail(L"无法初始化界面启动期限",HRESULT_FROM_WIN32(GetLastError()));return;
+        }
+        const ComPtr<ICoreWebView2Controller> created(std::move(pendingController));
+        AttachController(created.Get());
+    }
+    void StartBrowser(const std::filesystem::path& directory) {
+        const auto profile=ProfileDirectory(verification);
         loader = LoadLibraryExW((directory / L"WebView2Loader.dll").c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!loader) { Fail(L"无法加载 WebView2Loader.dll", HRESULT_FROM_WIN32(GetLastError())); return; }
         using CreateEnvironment = HRESULT(STDAPICALLTYPE*)(PCWSTR, PCWSTR, ICoreWebView2EnvironmentOptions*, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
@@ -705,21 +896,27 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         std::memcpy(&create, &address, sizeof(create));
         if (!create) { Fail(L"WebView2Loader 导出不完整", E_NOINTERFACE); return; }
         if (profile.empty()) { Fail(L"无法定位页面数据目录", E_FAIL); return; }
-        if(!SetTimer(hwnd,kStartupTimeout,15000,nullptr)){
+        if(!SetTimer(hwnd,kStartupTimeout,kStartupTimeoutMilliseconds,nullptr)){
             Fail(L"无法初始化界面启动期限",HRESULT_FROM_WIN32(GetLastError()));return;
         }
         // Strong ownership during asynchronous creation; event subscriptions below use weak ownership.
         auto environmentReady = Handler<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler, HRESULT, ICoreWebView2Environment*>(
             L"{4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d}", [self = shared_from_this()](HRESULT result, ICoreWebView2Environment* created) {
-                if (self->closing) return S_OK;
+                // A failed file check has already replaced the page with its error.
+                if (self->closing || !self->error.empty()) return S_OK;
                 if (FAILED(result) || !created) { self->Fail(L"WebView2 Runtime 启动失败", result); return S_OK; }
                 self->environment.CopyFrom(created);
                 self->Startup("environment-ready");
                 auto controllerReady = Handler<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler, HRESULT, ICoreWebView2Controller*>(
                     L"{6c4819f3-c9b7-4260-8127-c9f5bde7f68c}", [self](HRESULT hr, ICoreWebView2Controller* controller) {
-                        if (self->closing) { if (controller) controller->Close(); return S_OK; }
-                        if (FAILED(hr) || !controller) self->Fail(L"页面窗口创建失败", hr);
-                        else self->AttachController(controller);
+                        if (self->closing || !self->error.empty()) { if (controller) controller->Close(); return S_OK; }
+                        if (FAILED(hr) || !controller) { self->Fail(L"页面窗口创建失败", hr); return S_OK; }
+                        self->Startup("controller-ready");
+                        self->pendingController.CopyFrom(controller);
+                        // The browser is up. While the files are still being checked
+                        // there is nothing left to time; AttachWhenReady starts it again.
+                        if (self->uiDirectory.empty()) KillTimer(self->hwnd, kStartupTimeout);
+                        self->AttachWhenReady();
                         return S_OK;
                     });
                 const auto hr = created->CreateCoreWebView2Controller(self->hwnd, controllerReady.Get());
@@ -810,6 +1007,11 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
         if(wparam==kIntegrityPoll)state->CompleteIntegrity();
         else if(wparam==kCleanupTimeout){KillTimer(hwnd,kCleanupTimeout);state->ApplyLifecycleActions(state->lifecycle.OnCleanupTimeout());}
         else if (wparam == kStartupTimeout && !state->ready) state->Fail(L"界面初始化超时", HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+        else if (wparam == kCloseLinger) {
+            KillTimer(hwnd, kCloseLinger);
+            // Not reopened in time: now the close the user asked for takes place.
+            if (state->lingering) DestroyWindow(hwnd);
+        }
         return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: {
@@ -832,7 +1034,10 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
         buffer.Present(state->fullscreen?0.f:static_cast<float>(34*zoom*dpi));
         EndPaint(hwnd, &paint); return 0;
     }
-    case WM_CLOSE: DestroyWindow(hwnd); return 0;
+    case WM_CLOSE:
+        if (state->CanLinger()) state->Linger();
+        else DestroyWindow(hwnd);
+        return 0;
     case WM_DESTROY: state->Close(); if(!state->ending)PostQuitMessage(state->result); return 0;
     case WM_NCDESTROY: state->hwnd = nullptr; SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); break;
     }
@@ -852,6 +1057,11 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     state_->musicFontAssetLookup=musicFontAssetLookup_;
     state_->applicationHandler=applicationHandler_;
     state_->visibilityHandler=visibilityHandler_;
+    state_->lingerHandler=lingerHandler_;
+    state_->lingerMilliseconds=lingerMilliseconds_;
+    state_->loadingSurfaceEnabled=loadingSurfaceEnabled_;
+    state_->loadingLightTheme=loadingLightTheme_;
+    state_->loadingEnglish=loadingEnglish_;
     if(verification) {
         state_->verificationReadyScript=verificationReadyScript;
         if(verificationRasterDpi) {
@@ -901,6 +1111,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
         scaled.width,scaled.height,nullptr,nullptr,instance,state_.get());
     if (!hwnd) { state_.reset(); CoUninitialize(); return 1; }
     state_->Layout();
+    state_->ShowLoadingSurface(instance);
     state_->Initialize();
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
@@ -944,6 +1155,25 @@ void WebViewPageWindow::ConfigureApplicationCommands(ApplicationCommandHandler h
 void WebViewPageWindow::ConfigureVisibility(VisibilityHandler handler) {
     visibilityHandler_=std::move(handler);
 }
+void WebViewPageWindow::ConfigureLinger(LingerHandler handler, unsigned milliseconds) {
+    lingerHandler_=std::move(handler);
+    lingerMilliseconds_=milliseconds;
+}
+void WebViewPageWindow::EnableLoadingSurface(bool lightTheme, bool english) {
+    loadingSurfaceEnabled_=true;
+    loadingLightTheme_=lightTheme;
+    loadingEnglish_=english;
+}
+void WebViewPageWindow::PrewarmUiCheck() {
+    // The returned task is not kept: the worker records the verified tree
+    // itself, and the first Run simply starts with nothing left to hash.
+    try { StartIntegrityTask(ExecutableDirectory(),UiRecoveryCache(false),false); }
+    catch (const std::exception& error) {
+        // No worker could be started; the first Run runs the check as before.
+        diag::Log("webview-startup", std::string("ui-prewarm-unavailable ") + error.what());
+    }
+}
+bool WebViewPageWindow::Lingering() const { return state_ && state_->lingering; }
 bool WebViewPageWindow::SetInterfaceScale(int percent) {
     if (percent<50 || percent>75) return false;
     if (state_ && state_->hwnd && !state_->SetScale(percent)) return false;
@@ -955,14 +1185,25 @@ void WebViewPageWindow::SetGameCovered(bool covered) {
     state_->gameCovered=covered;
     state_->UpdateVisibility(IsIconic(state_->hwnd)!=FALSE);
 }
-void WebViewPageWindow::RequestClose() { if (state_ && state_->hwnd) PostMessageW(state_->hwnd, WM_CLOSE, 0, 0); }
+void WebViewPageWindow::RequestClose() {
+    if (!state_ || !state_->hwnd) return;
+    state_->hostClosing = true;
+    PostMessageW(state_->hwnd, WM_CLOSE, 0, 0);
+}
 HWND WebViewPageWindow::Handle() const { return state_?state_->hwnd:nullptr; }
 void WebViewPageWindow::Post(const std::wstring& message) { if (state_) state_->Post(message); }
 void WebViewPageWindow::Present() {
     if (!state_ || !state_->hwnd || (!state_->ready&&state_->error.empty())) return;
+    const bool wasLingering = state_->EndLinger();
     ShowWindow(state_->hwnd, IsIconic(state_->hwnd) ? SW_RESTORE : SW_SHOW);
     SetForegroundWindow(state_->hwnd);
     desktop_level::ManagerSelected();
+    if (wasLingering) {
+        // Showing a hidden window sends no WM_SIZE, so resume the page here.
+        state_->UpdateVisibility(IsIconic(state_->hwnd) != FALSE);
+        if (state_->lingerHandler) state_->lingerHandler(false);
+        return;
+    }
     state_->Post(L"{\"version\":1,\"type\":\"visibility\",\"visible\":true}");
 }
 }

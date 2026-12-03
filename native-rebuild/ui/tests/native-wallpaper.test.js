@@ -8,7 +8,7 @@ import * as model from "../wallpapers.js";
 import {getLanguage,setLanguage} from "../localization.js";
 import {escapeHTML} from "../dom.js";
 
-const localUrl = "https://lume-wallpaper.local/library-1.mp4";
+const localUrl = "https://lume-wallpaper.localhost/library-1.mp4";
 test("download admission distinguishes hard daily quota from authorization failure",()=>{
   const previous=getLanguage();
   try {
@@ -773,7 +773,7 @@ test("wallpaper preload targets stay bounded to visible covers", () => {
 });
 
 test("local wallpaper leases remain the only candidate", () => {
-  const localMedia="https://lume-wallpaper.local/abc/media.mp4";
+  const localMedia="https://lume-wallpaper.localhost/abc/media.mp4";
   assert.deepEqual(model.wallpaperAssetCandidates(localMedia),[localMedia]);
 });
 
@@ -982,7 +982,7 @@ test("missing files and unavailable player never present an enabled apply action
 });
 
 test("static images remain applicable without the video player", () => {
-  const image=local({kind:"image",title:"Native image",url:"https://lume-wallpaper.local/photo.png"});
+  const image=local({kind:"image",title:"Native image",url:"https://lume-wallpaper.localhost/photo.png"});
   const localState=reduce(ready({playerAvailable:false,library:[image]}),
     {type:"wallpaper-select",source:"local",id:image.id});
   const downloadedState=reduce(ready({playerAvailable:false,
@@ -1136,8 +1136,8 @@ test("image detail acquires the full media source and hiding releases the image 
     removeAttribute(name){if(name==="src")this.src="";}};
   const controller=model.createWallpaperPreviewController({getVideo:()=>null,getImage:()=>image});
   const visible={view:"wallpaperDetail",nativeVisible:true,documentVisible:true,id:"library-1"};
-  const full="https://lume-wallpaper.local/full-image.jpg";
-  assert.equal(await controller.play(local({kind:"image",thumbnail:"https://lume-wallpaper.local/thumb.jpg",url:full}),visible),true);
+  const full="https://lume-wallpaper.localhost/full-image.jpg";
+  assert.equal(await controller.play(local({kind:"image",thumbnail:"https://lume-wallpaper.localhost/thumb.jpg",url:full}),visible),true);
   assert.equal(image.src,full);
   assert.equal(image.decodes,1);
   controller.update(visible);
@@ -1149,8 +1149,8 @@ test("image detail acquires the full media source and hiding releases the image 
 test("wallpaper CSP permits only trusted local media mappings and the official CDN", async () => {
   const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
   const images=html.match(/img-src ([^;]+);/)[1].split(/\s+/);
-  assert.deepEqual(images,["'self'","data:","https://lume-music.local",
-    "https://lume-wallpaper.local","https://static.lumedesktop.com",
+  assert.deepEqual(images,["'self'","data:","https://lume-music.localhost",
+    "https://lume-wallpaper.localhost","https://static.lumedesktop.com",
     "https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com",
     "https://p1.music.126.net","https://p2.music.126.net","https://p3.music.126.net","https://p4.music.126.net",
     "https://y.gtimg.cn","https://y.qq.com","https://qpic.y.qq.com","https://music-file.y.qq.com",
@@ -1160,7 +1160,7 @@ test("wallpaper CSP permits only trusted local media mappings and the official C
     "https://p11.douyinpic.com","https://p26.douyinpic.com",
     "https://p1-douyin.byteimg.com","https://p3-douyin.byteimg.com",
     "https://p6-douyin.byteimg.com","https://p9-douyin.byteimg.com","http://127.0.0.1:*"]);
-  assert.match(html,/media-src https:\/\/lume-music\.local https:\/\/lume-wallpaper\.local https:\/\/static\.lumedesktop\.com https:\/\/lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com http:\/\/127\.0\.0\.1:\*;/);
-  assert.match(html,/connect-src 'self' https:\/\/lume-music\.local https:\/\/lume-fonts\.local http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/media-src https:\/\/lume-music.localhost https:\/\/lume-wallpaper.localhost https:\/\/static\.lumedesktop\.com https:\/\/lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/connect-src 'self' https:\/\/lume-music.localhost https:\/\/lume-fonts.localhost http:\/\/127\.0\.0\.1:\*;/);
   assert.doesNotMatch(html,/media-src\s+\*|img-src[^;]*https:;/);
 });

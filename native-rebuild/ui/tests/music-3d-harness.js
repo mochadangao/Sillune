@@ -85,7 +85,7 @@ export function environment(t) {
     canvases.push(canvas);
     return canvas;
   };
-  const document = {...eventTarget(), hidden: false, baseURI: 'https://lume.local/', createElement: makeCanvas,
+  const document = {...eventTarget(), hidden: false, baseURI: 'https://lume.localhost/', createElement: makeCanvas,
     createElementNS(namespace, tag) {
       assert.equal(tag, 'img');
       const image = {...eventTarget(), removeAttribute(name) { delete this[name]; }};

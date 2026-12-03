@@ -9,7 +9,7 @@ import {mountMusicVisualizer} from '../music-visualizer.js';
 const jsdomPath=process.env.LUME_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 function fixture(t,viewState,extra={}) {
-  const dom=new JSDOM('<main></main>',{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
   Object.defineProperty(dom.window,'isSecureContext',{value:true,configurable:true});
   const root=dom.window.document.querySelector('main'),commits=[],previews=[],updates=[];
   const track={id:'one',title:'First light',artist:'Artist',album:'Album',source:'C:/one.mp3',artwork:'',duration:60};

@@ -138,4 +138,29 @@ UiIntegrityResult PrepareUiDirectory(const fs::path& ui,const fs::path& backup,c
     }
     result.directory=cache;result.recovered=true;result.failedFile.clear();return result;
 }
+std::vector<UiFileStamp> StampUiDirectory(const fs::path& ui,const std::vector<UiIntegrityEntry>& entries){
+    std::vector<UiFileStamp> stamps;
+    stamps.reserve(entries.size());
+    // Entries of one folder are mostly adjacent in the manifest, so a folder is
+    // checked again only when the parent changes.
+    fs::path checkedParent;
+    for(const auto& entry:entries){
+        if(!Relative(entry))return {};
+        const auto path=ui/fs::path(entry.relative);
+        const auto parent=path.parent_path();
+        if(parent!=checkedParent){
+            if(!Directory(parent,false))return {};
+            checkedParent=parent;
+        }
+        WIN32_FILE_ATTRIBUTE_DATA attributes{};
+        if(!GetFileAttributesExW(Native(path).c_str(),GetFileExInfoStandard,&attributes))return {};
+        if(attributes.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))return {};
+        UiFileStamp stamp;
+        stamp.bytes=(static_cast<std::uint64_t>(attributes.nFileSizeHigh)<<32)|attributes.nFileSizeLow;
+        stamp.lastWrite=(static_cast<std::uint64_t>(attributes.ftLastWriteTime.dwHighDateTime)<<32)|
+            attributes.ftLastWriteTime.dwLowDateTime;
+        stamps.push_back(stamp);
+    }
+    return stamps;
+}
 }

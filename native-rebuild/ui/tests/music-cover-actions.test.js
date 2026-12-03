@@ -19,7 +19,7 @@ const track={
 };
 
 function domFixture(html='<main></main>') {
-  const dom=new JSDOM(html,{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM(html,{url:'https://lume.localhost/',pretendToBeVisual:true});
   return {dom,document:dom.window.document};
 }
 

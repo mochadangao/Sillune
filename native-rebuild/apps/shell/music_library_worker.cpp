@@ -242,7 +242,7 @@ struct MusicLibraryWorker::Impl {
             return {};
         }
         if (!media) media = std::make_unique<platform::windows::WallpaperMediaServer>(
-            "https://lume.local");
+            "https://lume.localhost");
         const auto bytes = std::make_shared<const std::string>(*png);
         const auto epoch = artworkEpoch;
         platform::windows::WallpaperMediaSource source;

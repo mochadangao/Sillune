@@ -63,7 +63,7 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password &&
-      ["https://lume-wallpaper.local","https://static.lumedesktop.com",
+      ["https://lume-wallpaper.localhost","https://static.lumedesktop.com",
         "https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com"].includes(url.origin) &&
       url.pathname !== "/" && !/[\u0000-\u0020\\]/.test(value);
   } catch {

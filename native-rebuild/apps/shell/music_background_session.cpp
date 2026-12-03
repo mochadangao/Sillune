@@ -1186,7 +1186,7 @@ private:
     music::MusicBackgroundStore store_;
     std::optional<music::MusicBackgroundMedia> visibleMedia;
     Result loadResult = Result::Load;
-    platform::windows::WallpaperMediaServer server{"https://lume.local"};
+    platform::windows::WallpaperMediaServer server{"https://lume.localhost"};
     std::string currentId, currentUrl, outgoing;
     std::vector<std::string> thumbnailIds;
     std::size_t thumbnailBytes = 0;

@@ -181,9 +181,9 @@ void TestStopDuringClientTraffic() {
 }
 void TestExactOriginCors() {
     using namespace lume::platform::windows;
-    for(const auto* invalid:{"*","https://lume.local/","https://lume.local/path","http://","javascript://lume.local",
-                             "https://lume.local\r\nAccess-Control-Allow-Origin: *","https://user@lume.local",
-                             "null","https://evil.test","http://lume.local","https://lume.local:443",
+    for(const auto* invalid:{"*","https://lume.localhost/","https://lume.localhost/path","http://","javascript://lume.localhost",
+                             "https://lume.localhost\r\nAccess-Control-Allow-Origin: *","https://user@lume.localhost",
+                             "null","https://evil.test","http://lume.localhost","https://lume.localhost:443",
                              "http://127.0.0.1:0","http://127.0.0.1:65536","http://127.0.0.1:0123",
                              "http://127.0.0.1:123/path","http://127.0.0.1:123?query",
                              "http://127.0.0.1:123#fragment","http://127.0.0.1:123@evil.test"}) {
@@ -191,7 +191,7 @@ void TestExactOriginCors() {
         try { WallpaperMediaServer server(invalid); } catch(const std::invalid_argument&) { rejected=true; }
         Expect(rejected,"invalid CORS origin rejected");
     }
-    for(const auto* allowed:{"https://lume.local","http://127.0.0.1:45555"}) {
+    for(const auto* allowed:{"https://lume.localhost","http://127.0.0.1:45555"}) {
     WallpaperMediaServer server(allowed);
     const auto media=std::make_shared<std::string>("cors-fixture");
     WallpaperMediaSource source;
@@ -222,9 +222,9 @@ void TestExactOriginCors() {
     Expect(invalidRange.find("416 Range Not Satisfiable")!=std::string::npos&&
         invalidRange.find("Access-Control-Allow-Origin: "+std::string(allowed)+"\r\n")!=std::string::npos,
         "allowed unsatisfiable range retains CORS");
-    for(const auto* origin:{"","http://127.0.0.1:45556","null","https://lume.local.evil.test",
-                           "https://lume.local/","http://127.0.0.1:45555/","http://evil.test",
-                           "https://lume.local https://evil.test"}) {
+    for(const auto* origin:{"","http://127.0.0.1:45556","null","https://lume.localhost.evil.test",
+                           "https://lume.localhost/","http://127.0.0.1:45555/","http://evil.test",
+                           "https://lume.localhost https://evil.test"}) {
         for(const bool head:{false,true})for(const auto* range:{"","bytes=1-3"}) {
             const auto response=Request(url,range,head,origin);
             Expect(response.find(*range?"206 Partial Content":"200 OK")!=std::string::npos&&

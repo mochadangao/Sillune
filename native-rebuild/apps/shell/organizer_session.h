@@ -33,6 +33,8 @@ public:
     void SetGlassHandlers(std::function<void(uint32_t scope)> inherit,std::function<void()> changed);
     // The glass scope of the window the settings page shows.
     uint32_t SelectedGlassScope()const;
+    // That window itself; null while it is not on the desktop.
+    HWND SelectedHandle()const;
     std::optional<std::wstring> HandlePage(ui::PageCommand);
     std::wstring State()const;
     void Shutdown();

@@ -28,7 +28,7 @@ export function createMusicFontAssets({fetch:fetchFont=(...args)=>globalThis.fet
       entry={controller:new AbortController(),users:0};
       binaries.set(asset.id,entry);
       entry.promise=(async()=>{
-        const response=await fetchFont(`https://lume-fonts.local/${asset.id}.${asset.extension}`,
+        const response=await fetchFont(`https://lume-fonts.localhost/${asset.id}.${asset.extension}`,
           {signal:entry.controller.signal,credentials:'omit',redirect:'error'});
         if(!response.ok)throw new Error('Font asset unavailable');
         const length=response.headers?.get('content-length');

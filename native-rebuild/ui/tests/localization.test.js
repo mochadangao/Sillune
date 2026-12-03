@@ -521,7 +521,7 @@ test("pending preview failures use the current language without changing error s
   const controller = createWallpaperPreviewController({
     getVideo: () => video, onError: text => messages.push(text), onChange: playing => changes.push(playing),
   });
-  const item = { id: "local-1", kind: "video", title: "时间", url: "https://lume-wallpaper.local/feedback.mp4" };
+  const item = { id: "local-1", kind: "video", title: "时间", url: "https://lume-wallpaper.localhost/feedback.mp4" };
   const surface = { view: "wallpaperDetail", nativeVisible: true, documentVisible: true, id: item.id };
   try {
     for (const language of ["en", "zh-CN", "en"]) {
@@ -556,7 +556,7 @@ test("running component DOM retains language through pending, error and confirme
   skip: !jsdomPath,
 }, () => {
   const { JSDOM } = createRequire(import.meta.url)(jsdomPath);
-  const dom = new JSDOM("<main></main>", { url: "https://lume.local/", pretendToBeVisual: true });
+  const dom = new JSDOM("<main></main>", { url: "https://lume.localhost/", pretendToBeVisual: true });
   const root = dom.window.document.querySelector("main");
   try {
     for (const [scope, page] of Object.entries(componentPages)) {
@@ -639,7 +639,7 @@ test("real app language callbacks rerender every component and roll back failed 
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.local/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://lume.localhost/", pretendToBeVisual: true, virtualConsole });
   const originalGlobals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -734,7 +734,7 @@ async function withFeedbackApp(exercise, { startupFailure = false } = {}) {
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.local/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://lume.localhost/", pretendToBeVisual: true, virtualConsole });
   const originals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -810,7 +810,7 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       version: 1, type: "wallpaper-state", ...initialState().wallpaper,
       revision: wallpaperRevision++, playerAvailable: true, catalogStatus: "ready",
       library: [{ id: "local-1", title: "时间", kind: "video", thumbnail: "",
-        url: "https://lume-wallpaper.local/feedback.mp4", bytes: 2048, missing: false }],
+        url: "https://lume-wallpaper.localhost/feedback.mp4", bytes: 2048, missing: false }],
       ...fields,
     });
     find('[data-view="desktopBeauty"]').click();
