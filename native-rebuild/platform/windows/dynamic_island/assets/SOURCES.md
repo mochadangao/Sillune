@@ -1,7 +1,7 @@
 # Sillune island navigation assets
 
-`sillune-mark-white.svg` retains this repository's existing Sillune brand mark from
-`packaging/sillune.ico`, with the dark tile and excess framing removed. Its
+`sillune-mark-white.svg` is Sillune's own split-arc ring mark, the same shape as
+`packaging/sillune.ico` with the dark tile, glow and excess framing removed. Its
 transparent white PNG is rendered at 256 × 256 for native navigation.
 
 `tool-clipboard.svg` and `tool-files.svg` are Sillune's clipboard and file-staging

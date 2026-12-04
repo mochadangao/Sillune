@@ -83,17 +83,17 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 
 ### Sillune 标志
 
-`account.js` 的 `SILLUNE_LOGO` 来自：
-
-`src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/logo-white.svg`
-
-保留原 `path` 和 512×512 viewBox，将白色填充改为 `currentColor`，
+`account.js` 的 `SILLUNE_LOGO` 是本项目自有的 Sillune 双弧环标志：
+上下两段圆弧合成一个 O、中缝留空，造型与 `packaging/sillune.ico` 一致，
+由项目自己的图标设计产出，不再取自外部仓库的 `logo-white.svg`。
+沿用 512×512 viewBox 与 `currentColor` 描边，跟随所在容器的文字颜色，
 用于账号默认头像、标题栏默认头像和关于页标志。标题栏复用同一份本地标志，
 没有设置头像或头像加载失败时显示；不新增远程图片请求。
 
 ### 图片授权边界
 
-VIP 徽章和 Sillune 标志不是 Font Awesome 图标，不适用上述 Font Awesome 许可。
+VIP 徽章不是 Font Awesome 图标，不适用上述 Font Awesome 许可。
+Sillune 标志是本项目自有设计，不涉及第三方图片授权。
 在已核对的历史图片及相邻文件中未找到资产级的独立许可声明；
 本文件只记录原版来源与适配，不授予新的图片授权，具体授权范围仍需项目权利方确认。
 也不能仅凭 VIP 文件位于 `folia-major` 目录，就将该图片认定为受 Folia 代码许可覆盖。
