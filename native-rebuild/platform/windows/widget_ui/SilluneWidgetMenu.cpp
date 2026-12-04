@@ -7,6 +7,7 @@
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/icon_art.h"
 #include "platform/windows/widget_ui/windows_theme.h"
+#include "platform/windows/widget_ui/ShellMenuThread.h"
 
 #include "resource.h"
 
@@ -14,7 +15,9 @@
 #include <shobjidl.h>
 #include <wrl/client.h>
 
+#include <atomic>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +42,10 @@ constexpr int kSubmenuRowHeight = 32;
 constexpr int kPadding = 8;
 constexpr UINT kSubmenuCloseTimer = 2;
 constexpr UINT kParentHoverTimer = 3;
+// Shell submenu waiting for its rows; the shell thread sets no window message,
+// so the popup polls its request while the placeholder is on screen.
+constexpr UINT kShellMenuPollTimer = 4;
+constexpr UINT kShellMenuPollMs = 40;
 constexpr UINT kSubmenuCloseDelayMs = 3000;
 constexpr int kSubmenuOverlap = 10;
 constexpr int kSubmenuKeepAlivePadding = 48;
@@ -81,11 +88,12 @@ enum class MenuIcon
 };
 
 // Shell-extension menus expose their icons as menu bitmaps, not HICONs; keep
-// the copied bitmap alive for as long as the GDI+ view of it can be drawn.
+// the copied bitmap alive for as long as the menu draws it. The GDI+ view is
+// made when painting, not here: these bitmaps are copied on the shell thread,
+// and GDI+ objects must be created and destroyed on the thread that draws.
 struct ShellIcon
 {
 	HBITMAP handle = nullptr;
-	std::unique_ptr<Gdiplus::Bitmap> image;
 	~ShellIcon() { if (handle) DeleteObject(handle); }
 };
 
@@ -102,17 +110,59 @@ struct MenuItem
 	std::shared_ptr<ShellIcon> shellIcon{};
 };
 
-struct DesktopShellMenu;
+// Explorer's desktop menu is the authoritative source for view, sort,
+// refresh, new and third-party shell commands. This mirrors its HMENU into
+// this menu so the organizer keeps its own appearance and passive activation;
+// the IContextMenu must stay alive until the selected command is invoked.
+struct DesktopShellMenu
+{
+	Microsoft::WRL::ComPtr<IShellView> view;
+	// Item menus are resolved from these shell items; keeping the array also
+	// keeps the selected paths alive while the context menu is open.
+	Microsoft::WRL::ComPtr<IShellItemArray> selection;
+	Microsoft::WRL::ComPtr<IContextMenu> context;
+	std::vector<MenuItem> items;
+	bool itemMenu = false;
+};
+
+enum class ShellMenuStatus
+{
+	Building,
+	Ready,
+	// Building finished without a usable menu (no Explorer, an empty result).
+	Unavailable,
+	// The UI thread took the items; the IContextMenu is still here for invoke.
+	Taken
+};
+
+// One Explorer menu per organizer open. It is built on the shell thread as
+// soon as the root menu is on screen, so opening the submenu finds the rows
+// already there. The IContextMenu belongs to that thread's apartment, so the
+// selected command is invoked there as well; the UI thread only ever reads the
+// items through lock.
+struct ShellMenuRequest
+{
+	HWND owner = nullptr;
+	std::vector<std::wstring> paths;
+	SilluneWidgetMenu::OrganizerShellMenuSource source;
+	std::mutex lock;
+	std::vector<MenuItem> items;
+	ShellMenuStatus status = ShellMenuStatus::Building;
+	DesktopShellMenu menu;
+	// Set by the UI thread when the organizer closes. A build that has not
+	// started yet then skips its work instead of loading shell extensions for
+	// a menu nobody will see.
+	std::atomic<bool> abandoned{ false };
+};
 
 struct OrganizerMenuOptions {
 	bool collapsed = false;
 	bool list = false;
 	bool canDelete = false;
 	bool canRemove = false;
-	// Explorer menu data is built lazily when its submenu opens; ShowOrganizer
-	// owns the object and keeps it alive until the selected command returns.
-	DesktopShellMenu* shellMenu = nullptr;
-	std::vector<std::wstring> shellPaths;
+	// Built by the shell thread while the root menu is open; ShowOrganizer
+	// keeps the request alive until the selected command returns.
+	std::shared_ptr<ShellMenuRequest> shellMenu;
 };
 
 struct MenuState
@@ -156,6 +206,8 @@ struct MenuState
 	OrganizerMenuOptions organizer;
 	bool childOpen = false;
 	bool parentHoverArmed = false;
+	// This shell submenu is showing its placeholder until the build lands.
+	bool waitingForShellMenu = false;
 };
 
 int Scale(const MenuState* state, int value)
@@ -260,20 +312,16 @@ bool HasDesktopShellMenu()
 	return shell && sillune::platform::windows::desktop_level::HostsDesktopIcons(shell);
 }
 
-// Explorer's desktop menu is the authoritative source for view, sort,
-// refresh, new and third-party shell commands. Mirror its HMENU into this
-// menu so the organizer keeps its own appearance and passive activation; the
-// IContextMenu must stay alive until the selected command is invoked.
-struct DesktopShellMenu
+// Installed only by the menu tests, which have no Explorer to answer. Guarded
+// because the build task reads it on the shell thread.
+std::mutex organizerShellMenuSourceLock;
+SilluneWidgetMenu::OrganizerShellMenuSource organizerShellMenuSource;
+
+SilluneWidgetMenu::OrganizerShellMenuSource OrganizerShellMenuSourceCopy()
 {
-	Microsoft::WRL::ComPtr<IShellView> view;
-	// Item menus are resolved from these shell items; keeping the array also
-	// keeps the selected paths alive while the context menu is open.
-	Microsoft::WRL::ComPtr<IShellItemArray> selection;
-	Microsoft::WRL::ComPtr<IContextMenu> context;
-	std::vector<MenuItem> items;
-	bool itemMenu = false;
-};
+	std::lock_guard lock(organizerShellMenuSourceLock);
+	return organizerShellMenuSource;
+}
 
 std::wstring ShellLabel(const wchar_t* raw)
 {
@@ -330,13 +378,12 @@ std::shared_ptr<ShellIcon> ReadShellIcon(HMENU menu, int index)
 	// HBMMENU_CALLBACK (-1) and the HBMMENU_* values (1..6) are sentinels,
 	// not bitmap handles.
 	if (marker == -1 || (marker >= 1 && marker <= 6)) return nullptr;
+	// LR_CREATEDIBSECTION keeps the pixels readable from the drawing thread.
 	HBITMAP copy = static_cast<HBITMAP>(
 		CopyImage(info.hbmpItem, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION));
 	if (!copy) return nullptr;
 	auto icon = std::make_shared<ShellIcon>();
 	icon->handle = copy;
-	icon->image = std::make_unique<Gdiplus::Bitmap>(copy, nullptr);
-	if (icon->image->GetLastStatus() != Gdiplus::Ok) return nullptr;
 	return icon;
 }
 
@@ -469,6 +516,95 @@ void InvokeShellMenuCommand(IContextMenu* context, HWND owner, POINT position, U
 	context->InvokeCommand(reinterpret_cast<LPCMINVOKECOMMANDINFO>(&info));
 }
 
+// The rows shown while the shell thread is still building the menu, and when
+// it comes back with nothing usable.
+MenuItem ShellMenuPlaceholder(const wchar_t* label)
+{
+	return MenuItem{ label, 0, MenuKind::Root, MenuIcon::None, false, false, false };
+}
+
+// Builds one request on the shell thread. The tests replace Explorer with a
+// label source; everything else here is the production path.
+bool PostShellMenuBuild(const std::shared_ptr<ShellMenuRequest>& request)
+{
+	return sillune::platform::windows::ShellMenuThread::Post([request] {
+		if (request->abandoned) return;
+		DesktopShellMenu built;
+		std::vector<MenuItem> items;
+		if (request->source.labels)
+		{
+			const std::vector<std::wstring> labels = request->source.labels();
+			for (std::size_t index = 0; index < labels.size(); ++index)
+				items.push_back({ labels[index], kShellCommandFirst + static_cast<UINT>(index),
+					MenuKind::Root, MenuIcon::None, false, false, true });
+		}
+		else
+		{
+			BuildDesktopShellMenu(request->owner, request->paths, built);
+			items = std::move(built.items);
+		}
+		std::lock_guard lock(request->lock);
+		// The organizer already closed while extensions were loading: drop the
+		// result here, on the thread that owns it, rather than handing it back.
+		if (request->abandoned) return;
+		request->items = std::move(items);
+		request->menu = std::move(built);
+		request->status = request->items.empty() ? ShellMenuStatus::Unavailable : ShellMenuStatus::Ready;
+	});
+}
+
+void StartShellMenuBuild(const std::shared_ptr<ShellMenuRequest>& request)
+{
+	if (PostShellMenuBuild(request)) return;
+	std::lock_guard lock(request->lock);
+	request->status = ShellMenuStatus::Unavailable;
+}
+
+enum class ShellMenuTake
+{
+	// Still building; the submenu keeps showing its placeholder.
+	Waiting,
+	Ready,
+	// No menu will arrive, or it already went to another menu window.
+	Unusable
+};
+
+ShellMenuTake TakeShellMenuItems(ShellMenuRequest& request, std::vector<MenuItem>& items)
+{
+	std::lock_guard lock(request.lock);
+	if (request.status == ShellMenuStatus::Ready)
+	{
+		items = std::move(request.items);
+		request.status = ShellMenuStatus::Taken;
+		return ShellMenuTake::Ready;
+	}
+	return request.status == ShellMenuStatus::Building ? ShellMenuTake::Waiting : ShellMenuTake::Unusable;
+}
+
+// Releases the request's IContextMenu on the shell thread, and invokes the
+// chosen command there. Both must happen in the apartment that built the
+// menu; shell extensions resolve their state from it.
+void FinishShellCommand(const std::shared_ptr<ShellMenuRequest>& request, HWND owner,
+	POINT position, UINT command)
+{
+	if (!request) return;
+	request->abandoned = true;
+	std::shared_ptr<ShellMenuRequest> action = request;
+	sillune::platform::windows::ShellMenuThread::Post([action, owner, position, command] {
+		DesktopShellMenu menu;
+		SilluneWidgetMenu::OrganizerShellMenuSource source;
+		{
+			std::lock_guard lock(action->lock);
+			menu = std::move(action->menu);
+			source = action->source;
+		}
+		// Destroying menu at return releases the COM objects on this thread.
+		if (!IsShellCommand(command)) return;
+		if (source.invoked) source.invoked(command - kShellCommandFirst);
+		else InvokeShellMenuCommand(menu.context.Get(), owner, position, command);
+	});
+}
+
 void AddCalendarThemeItems(MenuState* state)
 {
 	state->items =
@@ -572,6 +708,14 @@ int ContentHeight(const MenuState* state)
 	for (int index = state->scrollOffset; index < end; ++index)
 		height += ItemHeight(state, state->items[index]);
 	return height;
+}
+
+// How many rows fit in the work area, at least a usable few even on a screen
+// too small for the menu.
+int MaximumRows(const MenuState* state, const RECT& work)
+{
+	return max(5, (work.bottom - work.top - Scale(state, Padding(state) * 2)) /
+		Scale(state, state->rowHeight));
 }
 
 RECT ItemRect(const MenuState* state, int wanted)
@@ -733,14 +877,22 @@ void DrawMenu(MenuState* state, HDC hdc)
 
 		const float iconX = rect.X + 12.0f;
 		const float iconY = rect.Y + (rect.Height - 18.0f) / 2.0f;
-		if (item.shellIcon && item.shellIcon->image)
+		// The bitmap was copied on the shell thread; the GDI+ view of it is
+		// created here so it is owned by the thread that draws and shuts GDI+
+		// down.
+		bool drewShellIcon = false;
+		if (item.shellIcon)
 		{
-			Gdiplus::Image* image = item.shellIcon->image.get();
-			graphics.DrawImage(image, Gdiplus::RectF(iconX, iconY, 18.0f, 18.0f),
-				0.0f, 0.0f, static_cast<Gdiplus::REAL>(image->GetWidth()),
-				static_cast<Gdiplus::REAL>(image->GetHeight()), Gdiplus::UnitPixel);
+			Gdiplus::Bitmap shellBitmap(item.shellIcon->handle, nullptr);
+			if (shellBitmap.GetLastStatus() == Gdiplus::Ok)
+			{
+				graphics.DrawImage(&shellBitmap, Gdiplus::RectF(iconX, iconY, 18.0f, 18.0f),
+					0.0f, 0.0f, static_cast<Gdiplus::REAL>(shellBitmap.GetWidth()),
+					static_cast<Gdiplus::REAL>(shellBitmap.GetHeight()), Gdiplus::UnitPixel);
+				drewShellIcon = true;
+			}
 		}
-		else
+		if (!drewShellIcon)
 			DrawIcon(graphics, item.icon, iconX, iconY, item.enabled, theme.foreground);
 		const float textInset = state->compact ? 12.0f : (reserveIcons ? 42.0f : 12.0f);
 		Gdiplus::RectF textRect(rect.X + textInset, rect.Y,
@@ -778,6 +930,48 @@ UINT GetMenuWindowDpi(HWND window)
 	return window ? GetDpiForWindow(window) : 0;
 }
 
+// Grows (or shrinks) the open menu to the rows it now holds, keeping its top
+// edge unless the work area would be exceeded.
+void ResizeToContent(MenuState* state)
+{
+	MONITORINFO monitorInfo{};
+	monitorInfo.cbSize = sizeof(monitorInfo);
+	if (!GetMonitorInfo(MonitorFromWindow(state->window, MONITOR_DEFAULTTONEAREST),
+		&monitorInfo))
+		return;
+	state->scrollOffset = 0;
+	state->visibleRows = min(static_cast<int>(state->items.size()),
+		MaximumRows(state, monitorInfo.rcWork));
+	state->height = ContentHeight(state);
+	RECT rect{};
+	GetWindowRect(state->window, &rect);
+	int top = rect.top;
+	if (top + state->height > monitorInfo.rcWork.bottom)
+		top = max(monitorInfo.rcWork.top, monitorInfo.rcWork.bottom - state->height);
+	SetWindowPos(state->window, nullptr, rect.left, top, state->width, state->height,
+		SWP_NOZORDER | SWP_NOACTIVATE);
+	SetWindowRgn(state->window, CreateRoundRectRgn(0, 0, state->width + 1,
+		state->height + 1, Scale(state, 10), Scale(state, 10)), TRUE);
+	InvalidateRect(state->window, nullptr, FALSE);
+}
+
+// Called by the submenu's timer while it shows the loading row.
+void PollShellMenu(MenuState* state)
+{
+	if (!state->waitingForShellMenu || !state->organizer.shellMenu) return;
+	std::vector<MenuItem> items;
+	const ShellMenuTake take = TakeShellMenuItems(*state->organizer.shellMenu, items);
+	if (take == ShellMenuTake::Waiting) return;
+	KillTimer(state->window, kShellMenuPollTimer);
+	state->waitingForShellMenu = false;
+	if (take != ShellMenuTake::Ready || items.empty())
+		items = { ShellMenuPlaceholder(L"Windows 菜单不可用") };
+	state->items = std::move(items);
+	state->hover = -1;
+	state->pressed = -1;
+	ResizeToContent(state);
+}
+
 UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	int x, int y, int scalePercent, bool locked,
 	const std::vector<MenuItem>* rootItems = nullptr, bool frosted = false,
@@ -790,19 +984,29 @@ void OpenSubmenu(MenuState* state, int index)
 	MenuItem& item = state->items[index];
 	if (item.command || item.submenu == MenuKind::Root) return;
 	state->childOpen = true;
-	// Explorer's menu is built only when this submenu actually opens:
-	// QueryContextMenu loads shell extensions and costs hundreds of
-	// milliseconds, while most organizer menu opens never reach this entry.
-	// The result is kept in item.children so reopening it stays instant.
-	const std::vector<MenuItem>* children = item.children.empty() ? nullptr : &item.children;
-	if (item.submenu == MenuKind::ShellDesktop && !children && state->organizer.shellMenu)
+	// Explorer's menu is already being built on the shell thread, started when
+	// the root menu opened. Take the rows if they are in, and otherwise let
+	// the child show its placeholder and wait for them. They are kept in
+	// item.children so reopening the submenu stays instant.
+	std::vector<MenuItem> shellItems;
+	if (item.submenu == MenuKind::ShellDesktop && item.children.empty() &&
+		state->organizer.shellMenu)
 	{
-		BuildDesktopShellMenu(state->owner, state->organizer.shellPaths, *state->organizer.shellMenu);
-		item.children = std::move(state->organizer.shellMenu->items);
-		if (item.children.empty())
-			item.children.push_back({ L"Windows 菜单不可用", 0, MenuKind::Root, MenuIcon::None, false, false, false });
-		children = &item.children;
+		switch (TakeShellMenuItems(*state->organizer.shellMenu, shellItems))
+		{
+		case ShellMenuTake::Ready:
+			item.children = std::move(shellItems);
+			if (item.children.empty())
+				item.children.push_back(ShellMenuPlaceholder(L"Windows 菜单不可用"));
+			break;
+		case ShellMenuTake::Unusable:
+			item.children.push_back(ShellMenuPlaceholder(L"Windows 菜单不可用"));
+			break;
+		case ShellMenuTake::Waiting:
+			break;
+		}
 	}
+	const std::vector<MenuItem>* children = item.children.empty() ? nullptr : &item.children;
 	RECT row = ItemRect(state, index);
 	POINT child = { state->width - Scale(state, kSubmenuOverlap), row.top };
 	ClientToScreen(state->window, &child);
@@ -915,6 +1119,11 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 		InvalidateRect(window, nullptr, FALSE);
 		return 0;
 	case WM_TIMER:
+		if (wParam == kShellMenuPollTimer)
+		{
+			PollShellMenu(state);
+			return 0;
+		}
 		if (wParam == kParentHoverTimer)
 		{
 			KillTimer(window, kParentHoverTimer);
@@ -1122,6 +1331,17 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 		kind == MenuKind::ShellDesktop ? kShellMenuWidth :
 		IsActionSubmenu(kind) ? 190 : kSubmenuWidth;
 	if (rootItems) state.items = *rootItems;
+	else if (kind == MenuKind::ShellDesktop)
+	{
+		// Explorer's menu is still being built on the shell thread; the poll
+		// timer started below replaces this row as soon as the rows land.
+		if (state.organizer.shellMenu)
+		{
+			state.items = { ShellMenuPlaceholder(L"正在加载…") };
+			state.waitingForShellMenu = true;
+		}
+		else state.items = { ShellMenuPlaceholder(L"Windows 菜单不可用") };
+	}
 	else if (kind == MenuKind::Root) AddRootItems(&state);
 	else if (kind == MenuKind::Size) AddSizeItems(&state);
 	else if (kind == MenuKind::Position) AddPositionItems(&state);
@@ -1161,10 +1381,8 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	monitorInfo.cbSize = sizeof(monitorInfo);
 	const HMONITOR monitor = MonitorFromPoint(position, MONITOR_DEFAULTTONEAREST);
 	GetMonitorInfo(monitor, &monitorInfo);
-	const int maximumRows = max(5,
-		(monitorInfo.rcWork.bottom - monitorInfo.rcWork.top - Scale(&state, Padding(&state) * 2)) /
-		Scale(&state, state.rowHeight));
-	state.visibleRows = min(static_cast<int>(state.items.size()), maximumRows);
+	state.visibleRows = min(static_cast<int>(state.items.size()),
+		MaximumRows(&state, monitorInfo.rcWork));
 	if (kind == MenuKind::Size)
 	{
 		const int selected = min(25, max(0, (scalePercent - 50) / 10));
@@ -1225,6 +1443,12 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	}
 	if (!noActivate) SetForegroundWindow(state.window);
 	SetCapture(state.window);
+	if (state.waitingForShellMenu)
+	{
+		SetTimer(state.window, kShellMenuPollTimer, kShellMenuPollMs, nullptr);
+		// A small menu may already be built; check before the first tick.
+		PollShellMenu(&state);
+	}
 
 	MSG message{};
     bool quit=false;
@@ -1402,20 +1626,29 @@ UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,b
     });
     // Explorer's own commands (view, sort, refresh, new, shell extensions)
     // stay one submenu away. Without a selection Explorer supplies the desktop
-    // background menu; with a selection it supplies that item's menu. The
-    // submenu is populated lazily when it opens, so the root menu stays quick.
-    DesktopShellMenu shell;
-    const OrganizerMenuOptions options{collapsed,list,canDelete,canRemove,&shell,selectedPaths};
-    if (HasDesktopShellMenu())
+    // background menu; with a selection it supplies that item's menu. It is
+    // built on the shell thread starting now, so looking at the root menu
+    // hides the extension load that used to freeze the submenu.
+    auto request = std::make_shared<ShellMenuRequest>();
+    request->owner = owner;
+    request->paths = selectedPaths;
+    request->source = OrganizerShellMenuSourceCopy();
+    OrganizerMenuOptions options{collapsed,list,canDelete,canRemove};
+    const bool hasShellMenu = request->source.labels || HasDesktopShellMenu();
+    if (hasShellMenu)
     {
+        options.shellMenu = request;
+        StartShellMenuBuild(request);
         const wchar_t* label=selectedPaths.empty()?L"Windows 桌面菜单":L"Windows 图标菜单";
         items.insert(items.begin(),MenuItem{label,0,MenuKind::ShellDesktop,MenuIcon::Settings});
     }
 	const UINT command=ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,frosted,0,0,false,Scope::Desktop,options);
-    if (IsShellCommand(command))
+    if (hasShellMenu)
     {
-        InvokeShellMenuCommand(shell.context.Get(), owner, position, command);
-        return 0;
+        // The apartment that built the menu invokes the command and releases
+        // the IContextMenu afterwards; nothing shell-owned touches this thread.
+        FinishShellCommand(request, owner, position, IsShellCommand(command) ? command : 0);
+        if (IsShellCommand(command)) return 0;
     }
     return command;
 }
@@ -1564,4 +1797,10 @@ UINT SilluneWidgetMenu::ShowTodayTodo(HWND owner,POINT position,bool item,bool w
     items.push_back({L"关闭组件",1,MenuKind::Root,MenuIcon::Close});
     return ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,frosted,0,
         solid?kCalendarMaterialSolid:kCalendarMaterialGlass);
+}
+
+void SilluneWidgetMenu::SetOrganizerShellMenuSourceForTest(OrganizerShellMenuSource source)
+{
+	std::lock_guard lock(organizerShellMenuSourceLock);
+	organizerShellMenuSource = std::move(source);
 }

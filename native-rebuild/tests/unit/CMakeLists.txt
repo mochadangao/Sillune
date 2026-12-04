@@ -348,6 +348,14 @@ target_compile_definitions(sillune-widget-menu-native-test PRIVATE UNICODE _UNIC
 sillune_enable_native_warnings(sillune-widget-menu-native-test)
 add_test(NAME sillune-widget-menu-native-test COMMAND sillune-widget-menu-native-test)
 
+add_executable(sillune-shell-menu-thread-test shell_menu_thread_test.cpp)
+target_include_directories(sillune-shell-menu-thread-test PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_definitions(sillune-shell-menu-thread-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(sillune-shell-menu-thread-test PRIVATE sillune-widget-ui ole32)
+sillune_enable_native_warnings(sillune-shell-menu-thread-test)
+add_test(NAME sillune-shell-menu-thread-test COMMAND sillune-shell-menu-thread-test)
+set_tests_properties(sillune-shell-menu-thread-test PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+
 add_executable(sillune-widget-menu-font-test widget_menu_font_test.cpp)
 target_include_directories(sillune-widget-menu-font-test PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_definitions(sillune-widget-menu-font-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)

@@ -200,6 +200,40 @@ inline bool IsMenuOwnedByDesktop(HWND window, HWND host) {
     }
     return false;
 }
+// The taskbar on every monitor and its tray overflow (Windows 11, Windows 10).
+inline constexpr wchar_t TaskbarClass[] = L"Shell_TrayWnd";
+inline constexpr wchar_t SecondaryTaskbarClass[] = L"Shell_SecondaryTrayWnd";
+inline constexpr wchar_t TrayOverflowXamlClass[] = L"TopLevelWindowForOverflowXamlIsland";
+inline constexpr wchar_t TrayOverflowClass[] = L"NotifyIconOverflowWindow";
+// The taskbar, Start, search and the tray flyouts are the shell's own surfaces,
+// not applications. Show Desktop leaves the desktop raised while one of them
+// has the foreground: only an application window ends it. Taken for an
+// application, such a surface would end the desktop interaction and every
+// component would restack below the windows Explorer covered, which lie under
+// the raised desktop.
+// Only for the shell's own desktop: the stand-in host of an isolated test has
+// no shell surfaces unless the test names its process as the shell.
+inline bool IsShellSurfaceOfDesktop(HWND window, HWND host) {
+    if (!window || !host) return false;
+    const DWORD shell = ShellProcessId();
+    DWORD hostPid = 0;
+    GetWindowThreadProcessId(host, &hostPid);
+    if (!shell || hostPid != shell) return false;
+    // A flyout the taskbar owns counts as the taskbar.
+    const HWND rootOwner = GetAncestor(window, GA_ROOTOWNER);
+    const HWND surface = rootOwner ? rootOwner : window;
+    DWORD surfacePid = 0;
+    GetWindowThreadProcessId(surface, &surfacePid);
+    if (surfacePid == shell) {
+        // By class: a File Explorer window of the same process is an application.
+        wchar_t name[64]{};
+        if (!GetClassNameW(surface, name, 64)) return false;
+        return !lstrcmpiW(name, TaskbarClass) || !lstrcmpiW(name, SecondaryTaskbarClass) ||
+            !lstrcmpiW(name, TrayOverflowXamlClass) || !lstrcmpiW(name, TrayOverflowClass);
+    }
+    // Start, search and the notification centre run in the shell's helper processes.
+    return window_layer::ShellSurface(window);
+}
 inline bool IsDesktopInteractionForeground(HWND window,HWND host) {
     // Opening a widget's or the desktop's menu continues an existing desktop
     // interaction. It does not bring back applications that Explorer covered
@@ -208,6 +242,9 @@ inline bool IsDesktopInteractionForeground(HWND window,HWND host) {
     if(IsDesktopForegroundWindow(window,host))return true;
     if(!host)return false;
     if(IsDesktopContextMenu(window)&&(foregroundDesktop==host||IsMenuOwnedByDesktop(window,host)))return true;
+    // Nor does a click on the taskbar or on Start end it; like a menu, a shell
+    // surface reached from an application creates no exemption.
+    if(foregroundDesktop==host&&IsShellSurfaceOfDesktop(window,host))return true;
     return foregroundDesktop==host&&OwnDesktopInteraction(window);
 }
 inline bool DesktopForeground(HWND host = Host()) {
@@ -411,7 +448,11 @@ inline bool RequestPlacement(HWND window, HWND anchor, UINT flags, HWND host) {
     // some application and leave it above the ones below that.
     if (host && host != anchor && SetWindowPos(window, host, 0, 0, 0, 0, flags)) return true;
     // Failure cannot grant permission to rise above a protected/system anchor.
-    SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, (flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW);
+    // Only a caller that asked to show the window may hide it on refusal: a
+    // pure restack (no SWP_SHOWWINDOW) must never take a visible widget off the
+    // desktop, and the Dock's click restack reaches here through Deselect().
+    if (flags & SWP_SHOWWINDOW)
+        SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, (flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW);
     return false;
 }
 inline void Place(HWND window, bool show, bool raise) {
@@ -674,6 +715,20 @@ public:
         selectedWidget = nullptr;
         RequestAll();
     }
+    // Called for every tick of the desktop timer with the live foreground
+    // window; public for tests.
+    static void DesktopTimerTick(HWND foreground) {
+        // Between two windows there is briefly no foreground window at all. As
+        // in ForegroundChanged(), that says nothing about where the user went.
+        // Deciding now would end the desktop interaction just before the
+        // taskbar or a menu receives the foreground, and neither restores it.
+        if (!foreground) return;
+        if (IsDesktopInteractionForeground(foreground, Host())) { RequestAll(); return; }
+        // The foreground left the desktop without an event reaching us.
+        foregroundDesktop = nullptr;
+        if (current_) KillTimer(current_->window_, DesktopTimer);
+        RequestAll();
+    }
 private:
     static LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
         auto* self = reinterpret_cast<Watcher*>(GetWindowLongPtrW(window, GWLP_USERDATA));
@@ -695,9 +750,7 @@ private:
             self->Hook(); self->Sweep(); return 0;
         }
         if (message == WM_TIMER && w == DesktopTimer) {
-            // Stop if the foreground left the desktop without an event reaching us.
-            if (IsDesktopInteractionForeground(GetForegroundWindow(), Host())) RequestAll();
-            else { foregroundDesktop = nullptr; KillTimer(window, DesktopTimer); RequestAll(); }
+            DesktopTimerTick(GetForegroundWindow());
             return 0;
         }
         if (message == WM_TIMER && w == SettleTimer) {

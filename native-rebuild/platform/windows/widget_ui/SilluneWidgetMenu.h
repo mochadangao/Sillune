@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,18 @@ public:
     static UINT ShowOrganizer(HWND, POINT, bool collapsed, bool list, bool frosted, bool locked,
                               bool canDelete = false, bool canRemove = false,
                               const std::vector<std::wstring>& selectedPaths = {});
+    // Test seam: replaces Explorer's menu with a stand-in so the organizer's
+    // shell-menu lifecycle (background build, loading row, threaded command)
+    // can be exercised on a private desktop without Explorer running. labels
+    // returns the rows, invoked receives the picked row's index. Both are
+    // called on the shell-menu thread; they must not throw. An empty labels
+    // restores Explorer.
+    struct OrganizerShellMenuSource
+    {
+        std::function<std::vector<std::wstring>()> labels;
+        std::function<void(std::size_t)> invoked;
+    };
+    static void SetOrganizerShellMenuSourceForTest(OrganizerShellMenuSource source);
     // 50 edit, 51 delete, 52 new task, 53 new checklist; other widget commands unchanged.
     static UINT ShowTodayTodo(HWND, POINT, bool item, bool writable, bool canCreate, bool frosted, bool locked, bool solid = false);
     static UINT ShowNotes(HWND owner, POINT position, bool frosted, bool locked);

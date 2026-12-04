@@ -160,6 +160,151 @@ int RunScenario()
         std::cerr<<"FAIL "<<label<<" menu before-close row: expected "<<expected<<", got "<<selected<<'\n';
         return false;
     };
+    // The Windows desktop/icon submenu is built on the shell thread as soon as
+    // the root menu opens. A private desktop has no Explorer to answer, so a
+    // stand-in source supplies the rows and records the invoked command.
+    bool shellMenus=true;
+    {
+        struct StandIn
+        {
+            HANDLE releaseBuild=CreateEventW(nullptr,true,false,nullptr);
+            HANDLE buildCalled=CreateEventW(nullptr,true,false,nullptr);
+            HANDLE buildReturned=CreateEventW(nullptr,true,false,nullptr);
+            std::atomic<int> invoked{-1};
+            std::atomic<DWORD> invokedThread{0};
+            std::vector<std::wstring> rows;
+            bool waitForRelease=false;
+            ~StandIn(){
+                CloseHandle(releaseBuild);CloseHandle(buildCalled);CloseHandle(buildReturned);
+            }
+        } standIn;
+        SilluneWidgetMenu::OrganizerShellMenuSource source;
+        source.labels=[&standIn]{
+            SetEvent(standIn.buildCalled);
+            if(standIn.waitForRelease)WaitForSingleObject(standIn.releaseBuild,10000);
+            SetEvent(standIn.buildReturned);
+            return standIn.rows;
+        };
+        source.invoked=[&standIn](std::size_t index){
+            standIn.invokedThread=GetCurrentThreadId();
+            standIn.invoked=static_cast<int>(index);
+        };
+        SilluneWidgetMenu::SetOrganizerShellMenuSourceForTest(source);
+        const auto waitInvoked=[&](int expected){
+            const auto deadline=GetTickCount64()+5000;
+            while(GetTickCount64()<deadline&&standIn.invoked.load()!=expected)
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            return standIn.invoked.load()==expected;
+        };
+        const auto clientHeight=[](HWND window){
+            RECT rect{};
+            return GetWindowRect(window,&rect)?rect.bottom-rect.top:0;
+        };
+        const auto resetBuild=[&]{
+            ResetEvent(standIn.releaseBuild);ResetEvent(standIn.buildCalled);
+            ResetEvent(standIn.buildReturned);
+        };
+
+        // 1. The submenu opens while the build is still running: it shows a
+        // disabled loading row, then fills in and takes the chosen command.
+        standIn.rows={L"alpha",L"beta",L"gamma"};standIn.waitForRelease=true;resetBuild();
+        std::atomic<bool> loadingRowPassive{false},filledInPlace{false};
+        std::thread loadingDriver([&]{
+            HWND root=waitForMenu(owner);
+            if(!root)return;
+            focusRow(root,0);
+            PostMessageW(root,WM_KEYDOWN,VK_RIGHT,1);
+            HWND child=waitForMenu(root);
+            if(!child){PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);return;}
+            const int loadingHeight=clientHeight(child);
+            focusRow(child,0);
+            PostMessageW(child,WM_KEYDOWN,VK_RETURN,1);
+            loadingRowPassive=IsWindow(child)!=FALSE&&standIn.invoked.load()<0;
+            SetEvent(standIn.releaseBuild);
+            const auto deadline=GetTickCount64()+5000;
+            while(GetTickCount64()<deadline&&clientHeight(child)<=loadingHeight)
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            filledInPlace=clientHeight(child)>loadingHeight;
+            if(filledInPlace){
+                focusRow(child,2);
+                PostMessageW(child,WM_KEYDOWN,VK_RETURN,1);
+            }else PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
+        });
+        const UINT loadingResult=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},false,false,true,false);
+        loadingDriver.join();
+        if(loadingResult!=0||!waitInvoked(2)||!loadingRowPassive||!filledInPlace||
+            standIn.invokedThread.load()==GetCurrentThreadId()){
+            std::cerr<<"FAIL shell submenu fills in after showing a loading row\n";shellMenus=false;
+        }
+        standIn.waitForRelease=false;
+
+        // 2. A build that finished before the submenu opens shows its rows at
+        // once, and the picked row runs on the shell thread.
+        standIn.rows={L"one",L"two",L"three"};standIn.invoked=-1;resetBuild();
+        std::atomic<bool> rowsReadyWhenOpened{false};
+        std::thread readyDriver([&]{
+            HWND root=waitForMenu(owner);
+            if(!root)return;
+            WaitForSingleObject(standIn.buildReturned,5000);
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
+            focusRow(root,0);
+            PostMessageW(root,WM_KEYDOWN,VK_RIGHT,1);
+            HWND child=waitForMenu(root);
+            if(!child){PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);return;}
+            const int dpi=static_cast<int>(GetDpiForWindow(child));
+            rowsReadyWhenOpened=clientHeight(child)>2*MulDiv(32,dpi>0?dpi:96,96);
+            focusRow(child,1);
+            PostMessageW(child,WM_KEYDOWN,VK_RETURN,1);
+        });
+        const UINT readyResult=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},false,false,true,false);
+        readyDriver.join();
+        if(readyResult!=0||!waitInvoked(1)||!rowsReadyWhenOpened){
+            std::cerr<<"FAIL shell submenu built before opening shows its rows directly\n";shellMenus=false;
+        }
+
+        // 3. An empty build leaves a disabled row and an escapable menu.
+        standIn.rows.clear();standIn.invoked=-1;resetBuild();
+        std::thread missingDriver([&]{
+            HWND root=waitForMenu(owner);
+            if(!root)return;
+            WaitForSingleObject(standIn.buildReturned,5000);
+            focusRow(root,0);
+            PostMessageW(root,WM_KEYDOWN,VK_RIGHT,1);
+            HWND child=waitForMenu(root);
+            if(!child){PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);return;}
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            focusRow(child,0);
+            PostMessageW(child,WM_KEYDOWN,VK_RETURN,1);
+            if(IsWindow(child))PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
+            if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
+        });
+        const UINT missingResult=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},false,false,true,false);
+        missingDriver.join();
+        if(missingResult!=0||standIn.invoked.load()>=0){
+            std::cerr<<"FAIL unavailable shell menu is not escapable\n";shellMenus=false;
+        }
+
+        // 4. Closing the organizer without opening the submenu abandons the
+        // build instead of loading extensions for a menu nobody sees.
+        standIn.rows={L"unused"};standIn.invoked=-1;standIn.waitForRelease=true;resetBuild();
+        std::thread abandonDriver([&]{
+            if(HWND root=waitForMenu(owner))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
+        });
+        const UINT abandonResult=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},false,false,true,false);
+        abandonDriver.join();
+        if(WaitForSingleObject(standIn.buildCalled,200)==WAIT_OBJECT_0){
+            SetEvent(standIn.releaseBuild);
+            WaitForSingleObject(standIn.buildReturned,5000);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if(abandonResult!=0||standIn.invoked.load()>=0){
+            std::cerr<<"FAIL closing the organizer abandons the shell build\n";shellMenus=false;
+        }
+        standIn.waitForRelease=false;
+
+        SilluneWidgetMenu::SetOrganizerShellMenuSourceForTest({});
+    }
+
     bool compactMenus=true;
     for(int theme=0;theme<4;++theme){
         std::thread menuDriver([&]{

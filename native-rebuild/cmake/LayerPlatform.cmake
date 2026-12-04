@@ -105,6 +105,7 @@ add_library(sillune-widget-ui STATIC
   platform/windows/widget_ui/direct_write_text.cpp
   platform/windows/widget_ui/direct_write_edit.cpp
   platform/windows/widget_ui/direct_write_tooltip.cpp
+  platform/windows/widget_ui/ShellMenuThread.cpp
   platform/windows/widget_ui/SilluneWidgetMenu.cpp
   platform/windows/widget_ui/SilluneWidgetColorPicker.cpp
   platform/windows/widget_ui/SilluneWidgetPositionEditor.cpp

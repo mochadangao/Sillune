@@ -625,6 +625,67 @@ void DesktopShellMenuScenario(){
     desktop_level::desktopPlacementAnchor.Reset();
     for(HWND window:{appWindow,ownedMenu,submenu,shellMenu,view,host})DestroyWindow(window);
 }
+void ShowDesktopTaskbarScenario(){
+    // Show Desktop keeps the desktop raised while the taskbar has the
+    // foreground: a click on it activates no application. The helper stands
+    // for the small tool windows Show Desktop cannot minimize. They stay under
+    // the raised desktop, and no component may follow them there.
+    using namespace window_layer;
+    constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
+    HWND helper=Make(L"SillunePolicyTaskbarHelper",{0,0,16,16});
+    HWND app=Make(L"SillunePolicyTaskbarApp",{300,80,460,340});
+    ShowWindow(app,SW_HIDE);
+    HWND host=Make(L"SillunePolicyTaskbarDesktop",{0,0,800,600});
+    HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
+    HWND widget=Make(L"SilluneNativeDesktopTaskbarWidget",{30,30,230,200},WS_EX_TOOLWINDOW,nullptr,
+        WS_POPUP|WS_VISIBLE,DesktopWidgetProc);
+    HWND taskbar=Make(L"Shell_TrayWnd",{0,560,800,600},WS_EX_TOOLWINDOW|WS_EX_TOPMOST);
+    HWND flyout=Make(L"SillunePolicyTaskbarFlyout",{600,300,780,560},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,taskbar);
+    Check(Register(widget,Kind::Desktop),"register the taskbar restack fixture");
+    const DWORD shellPid=GetCurrentProcessId();
+    desktop_level::shellProcessOverride=shellPid;
+    desktop_level::foregroundDesktop=nullptr;
+    SetWindowPos(host,HWND_TOPMOST,0,0,0,0,flags);SetWindowPos(host,HWND_NOTOPMOST,0,0,0,0,flags);
+    desktop_level::Watcher::ForegroundChanged(host);desktop_level::Place(widget,true);Pump();
+    Check(desktop_level::Above(host,helper)&&desktop_level::Above(widget,host),
+          "show-desktop fixture leaves the helper window behind the host and the component above it");
+    for(HWND surface:{taskbar,flyout,taskbar}) {
+        desktop_level::Watcher::ForegroundChanged(surface);Pump();
+        Check(desktop_level::DesktopForeground(host)&&desktop_level::IsDesktopInteractionForeground(surface,host),
+              "the taskbar and a flyout it owns keep the desktop interaction");
+        Check(desktop_level::Above(widget,host)&&IsWindowVisible(widget)&&!IsIconic(widget),
+              "a click on the taskbar never drops a component behind the raised desktop");
+    }
+    // The desktop timer can tick in the instant between two windows, when
+    // there is no foreground window at all.
+    desktop_level::Watcher::DesktopTimerTick(nullptr);Pump();
+    Check(desktop_level::DesktopForeground(host)&&desktop_level::Above(widget,host),
+          "a timer tick without any foreground window keeps the desktop interaction");
+    desktop_level::Watcher::DesktopTimerTick(taskbar);Pump();
+    Check(desktop_level::DesktopForeground(host)&&desktop_level::Above(widget,host),
+          "a timer tick with the taskbar in front keeps the component above the raised desktop");
+    Check(!desktop_level::IsDesktopInteractionForeground(app,host),
+          "a window of the shell process that is no taskbar remains an application");
+    ShowWindow(app,SW_SHOWNOACTIVATE);
+    desktop_level::Watcher::ForegroundChanged(app);Pump();
+    Check(!desktop_level::DesktopForeground(host)&&!desktop_level::Above(widget,app),
+          "an application still ends the desktop interaction and covers the component");
+    desktop_level::foregroundDesktop=host;
+    desktop_level::Watcher::DesktopTimerTick(app);
+    Check(!desktop_level::DesktopForeground(host),
+          "a timer tick with an application in front still ends the desktop interaction");
+    desktop_level::Watcher::ForegroundChanged(taskbar);
+    Check(!desktop_level::DesktopForeground(host),
+          "the taskbar cannot start a desktop interaction after an application became foreground");
+    desktop_level::foregroundDesktop=host;
+    desktop_level::shellProcessOverride=shellPid+1;
+    Check(!desktop_level::IsDesktopInteractionForeground(taskbar,host),
+          "a taskbar is no shell surface for a desktop outside the shell process");
+    desktop_level::shellProcessOverride=0;
+    desktop_level::foregroundDesktop=nullptr;
+    desktop_level::desktopPlacementAnchor.Reset();
+    for(HWND window:{flyout,taskbar,widget,view,host,app,helper})DestroyWindow(window);
+}
 struct ImmediateRestackFixture { unsigned messages=0; bool nested=false; };
 HWND immediateForeground=nullptr;
 HWND WINAPI ImmediateForeground(){return immediateForeground;}
@@ -677,7 +738,7 @@ int main(){
     wchar_t name[80]{};swprintf_s(name,L"SilluneLayerPolicy-%lu",GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name,nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop)return 2;
-    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopMenuTeardownScenario();DesktopShellMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
+    std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopMenuTeardownScenario();DesktopShellMenuScenario();ShowDesktopTaskbarScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);
     if(!failures)std::puts("PASS isolated display policy: fullscreen, multimonitor, families, late callbacks and application ceilings");
     return failures?1:0;
 }
