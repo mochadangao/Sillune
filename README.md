@@ -4,9 +4,9 @@
 本次导出的版本和源码提交写在 [`SOURCE-REVISION.txt`](SOURCE-REVISION.txt)。
 源码同步与官网安装包发布分别进行；同版本号也可能包含后续修复，请用源码提交号区分快照。
 
-> **更名说明**：项目原名为 Lume，现更名为 **Sillune**（中文名「窗月」）。仓库地址仍为 `Lumedesktop`；`v1.1.5-sillune` 起安装包以 `SilluneSetup` 发布，`v1.1.5` 保留更名前的 `LumeSetup` 构建。为兼容旧数据与登录回调，代码中仍保留 `lume://login`、`%LOCALAPPDATA%\Lume` 等旧标识。
+> **更名说明**：项目原名为 Lume，现更名为 **Sillune**（中文名「窗月」）。仓库原名 `Lumedesktop`，现已更名为 [`Sillune`](https://github.com/mochadangao/Sillune)；`v1.1.5-sillune` 起安装包以 `SilluneSetup` 发布，`v1.1.5` 保留更名前的 `LumeSetup` 构建。为兼容旧数据与登录回调，代码中仍保留 `lume://login`、`%LOCALAPPDATA%\Lume` 等旧标识。
 
-**当前公开版本：1.1.5** · [下载 Windows x64 安装包](https://github.com/mochadangao/Lumedesktop/releases/download/v1.1.5-sillune/SilluneSetup-1.1.5.exe) · [版本说明](https://github.com/mochadangao/Lumedesktop/releases/tag/v1.1.5-sillune) · [构建说明](BUILDING.md)
+**当前公开版本：1.1.5** · [下载 Windows x64 安装包](https://github.com/mochadangao/Sillune/releases/download/v1.1.5-sillune.1/SilluneSetup-1.1.5.exe) · [版本说明](https://github.com/mochadangao/Sillune/releases/tag/v1.1.5-sillune.1) · [构建说明](BUILDING.md)
 
 ## 功能
 
