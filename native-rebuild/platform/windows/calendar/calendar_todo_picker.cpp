@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <array>
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t kClass[]=L"LumeCalendarTodoPicker";
+constexpr wchar_t kClass[]=L"SilluneCalendarTodoPicker";
 enum Id { Previous=200,Year,Month,Mode,Next,Hour,Minute,Now,Done,Cancel,Number,None,Decrease,Increase,DayFirst=300,MonthFirst=400,ChoiceFirst=500 };
 }
 struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {

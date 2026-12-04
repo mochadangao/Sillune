@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const ui = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const require = createRequire(import.meta.url);
 const runtime = path.join(homedir(), ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules");
-const enabled = process.env.LUME_UI_BROWSER_TESTS === "1";
+const enabled = process.env.SILLUNE_UI_BROWSER_TESTS === "1";
 const sample = (png, x, y) => {
   const offset = (y * png.width + x) * 4;
   return [...png.data.subarray(offset, offset + 3)];
@@ -18,7 +18,7 @@ const sample = (png, x, y) => {
 const distance = (a, b) => a.reduce((total, value, index) => total + Math.abs(value - b[index]), 0);
 
 test("便签组件透明回执、拖动缩放与关闭保存握手", { skip: !enabled, timeout: 60000 }, async () => {
-  const { chromium } = require(process.env.LUME_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
+  const { chromium } = require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
   const { PNG } = require(path.join(runtime, "pngjs"));
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, "http://127.0.0.1").pathname;
@@ -92,8 +92,8 @@ test("便签组件透明回执、拖动缩放与关闭保存握手", { skip: !en
     await setDesktop("linear-gradient(120deg,#3267a6,#942737 48%,#9f885c)");
     await sendStatus("ready");
     assert.equal(await frame.locator("[data-notes-editor]").inputValue(), note.body);
-    if (process.env.LUME_NOTES_VISUAL_OUTPUT) {
-      const output = path.resolve(process.env.LUME_NOTES_VISUAL_OUTPUT);
+    if (process.env.SILLUNE_NOTES_VISUAL_OUTPUT) {
+      const output = path.resolve(process.env.SILLUNE_NOTES_VISUAL_OUTPUT);
       await mkdir(output, { recursive: true });
       await frame.locator("[data-notes-root]").hover();
       await writeFile(path.join(output, "ready-simulated-desktop.png"), await page.screenshot());

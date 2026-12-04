@@ -11,7 +11,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Json = nlohmann::json;
 using IdentityKey = std::pair<DWORD, std::uint64_t>;
@@ -417,4 +417,4 @@ Json WallpaperResourceSampler::Read(const std::vector<WallpaperProcessIdentity>&
     if (state_->previous.empty()) { state_->CloseGpu(); state_->retryAt = 0; }
     return result;
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

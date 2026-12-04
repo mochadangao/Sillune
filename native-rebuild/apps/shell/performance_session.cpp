@@ -6,13 +6,13 @@
 #include "platform/windows/performance/performance_monitor.h"
 #include "platform/windows/performance/performance_view.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include "platform/windows/widget_ui/resource.h"
 #include "vendor/nlohmann/json.hpp"
 #include <atomic>
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 // The strip every rectangular widget starts with (weather, almanac, music).
@@ -59,7 +59,7 @@ struct PerformanceSession::Impl{
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles,Limits),loaded(Unified(store.Load(this->path))),prefs(loaded.value),
         lookFiles(files?*files:localFiles),lookPath(this->path.empty()?std::string{}:this->path+".look"),look(LoadLook(lookFiles,lookPath)),
-        window(instance,L"Lume 性能",Limits,Ports()),monitor([this]{
+        window(instance,L"Sillune 性能",Limits,Ports()),monitor([this]{
             const auto hwnd=target.load();
             if(hwnd&&!pending.exchange(true)&&!PostMessageW(hwnd,NativeWidgetWindow::UpdateMessage,0,0))pending=false;
         }){}
@@ -71,9 +71,9 @@ struct PerformanceSession::Impl{
             [this]{if(!stopped&&!applying&&this->notify)this->notify(State(),false);}
         };
         ports.contentVisibilityChanged=[this](bool visible){monitor.SetActive(visible);};
-        ports.glassScope=lume::platform::windows::glass_scope::Performance;
+        ports.glassScope=sillune::platform::windows::glass_scope::Performance;
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences&){
-            return LumeWidgetMenu::ShowPerformance(owner,point,look.style,prefs.frosted,prefs.locked,create?L"新建性能":nullptr);
+            return SilluneWidgetMenu::ShowPerformance(owner,point,look.style,prefs.frosted,prefs.locked,create?L"新建性能":nullptr);
         };
         ports.command=[this](UINT command,const widget::Preferences&){MenuCommand(command);};
         return ports;
@@ -93,9 +93,9 @@ struct PerformanceSession::Impl{
     std::wstring EditColor(HWND owner){
         if(stopped||applying||!owner||!IsWindow(owner))return State();
         PickerGraphics graphics;
-        LumeWidgetColor color{static_cast<BYTE>((look.color>>16)&255),static_cast<BYTE>((look.color>>8)&255),
+        SilluneWidgetColor color{static_cast<BYTE>((look.color>>16)&255),static_cast<BYTE>((look.color>>8)&255),
                               static_cast<BYTE>(look.color&255),static_cast<BYTE>(look.alpha)};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(255,255,255))||stopped)return State();
+        if(!graphics.Ready()||!SilluneWidgetColorPicker::Show(owner,color,RGB(255,255,255))||stopped)return State();
         auto next=look;next.color=(color.red<<16)|(color.green<<8)|color.blue;next.alpha=color.alpha;
         const bool saved=ApplyLook(next);return State(true,saved);
     }
@@ -173,8 +173,8 @@ struct PerformanceSession::Impl{
     // 性能样式 from the right-click menu; the colour is on the settings page.
     void MenuCommand(UINT command){
         if(stopped||applying)return;
-        if(command<LumeWidgetMenu::PerformanceStyleCommand||command>=LumeWidgetMenu::PerformanceStyleCommand+kPerformanceStyles)return;
-        const bool ok=ApplyStyle(static_cast<int>(command-LumeWidgetMenu::PerformanceStyleCommand)+1);if(notify)notify(State(),!ok);
+        if(command<SilluneWidgetMenu::PerformanceStyleCommand||command>=SilluneWidgetMenu::PerformanceStyleCommand+kPerformanceStyles)return;
+        const bool ok=ApplyStyle(static_cast<int>(command-SilluneWidgetMenu::PerformanceStyleCommand)+1);if(notify)notify(State(),!ok);
     }
     void Updated(){
         pending=false;if(stopped||!window.ContentVisible())return;

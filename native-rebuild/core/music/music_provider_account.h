@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 
 using Json = nlohmann::json;
 using Cancelled = std::function<bool()>;
@@ -94,4 +94,4 @@ struct Reply {
 };
 using Execute = std::function<Reply(Provider, Operation, Json&, const Cancelled&)>;
 
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

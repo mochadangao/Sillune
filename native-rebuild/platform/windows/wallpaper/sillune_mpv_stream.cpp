@@ -1,5 +1,5 @@
-// mpv C plugin (loaded with --scripts=lume-mpv-stream.dll). Registers the
-// lume:// protocol, which reads Lume's protected wallpapers from the media
+// mpv C plugin (loaded with --scripts=sillune-mpv-stream.dll). Registers the
+// sillune:// protocol, which reads Sillune's protected wallpapers from the media
 // server's named pipe instead of a loopback HTTP connection, so security
 // software that filters network access of unsigned programs cannot stall
 // playback. See wallpaper_pipe.h for the protocol.
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <string>
 
-namespace pipe = lume::platform::windows::wallpaper_pipe;
+namespace pipe = sillune::platform::windows::wallpaper_pipe;
 namespace {
 struct Stream {
     HANDLE handle = INVALID_HANDLE_VALUE;
@@ -52,10 +52,10 @@ void Close(void* cookie) {
     if (s->handle != INVALID_HANDLE_VALUE) CloseHandle(s->handle);
     delete s;
 }
-// lume://<port>/<token>/media.<ext>
+// sillune://<port>/<token>/media.<ext>
 int Open(void*, char* uri, mpv_stream_cb_info* info) {
     const std::string url(uri ? uri : "");
-    constexpr char scheme[] = "lume://";
+    constexpr char scheme[] = "sillune://";
     if (url.compare(0, sizeof(scheme) - 1, scheme) != 0) return MPV_ERROR_LOADING_FAILED;
     const auto slash = url.find('/', sizeof(scheme) - 1);
     if (slash == std::string::npos || slash == sizeof(scheme) - 1 || slash - (sizeof(scheme) - 1) > 5)
@@ -96,7 +96,7 @@ int Open(void*, char* uri, mpv_stream_cb_info* info) {
 }  // namespace
 
 extern "C" __declspec(dllexport) int mpv_open_cplugin(mpv_handle* handle) {
-    if (mpv_stream_cb_add_ro(handle, "lume", nullptr, Open) < 0) return -1;
+    if (mpv_stream_cb_add_ro(handle, "sillune", nullptr, Open) < 0) return -1;
     while (mpv_wait_event(handle, -1)->event_id != MPV_EVENT_SHUTDOWN) {}
     return 0;
 }

@@ -12,7 +12,7 @@
 #include <thread>
 #include <vector>
 namespace {
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 std::wstring expectedOpenPath;
 bool shellOpenSucceeds=true;
 BOOL WINAPI VerifyShellOpen(SHELLEXECUTEINFOW* request) {
@@ -104,7 +104,7 @@ void WriteFolderShortcut(const std::filesystem::path& path,const std::wstring& t
 }
 void VerifyShortcutPixels(const std::wstring& target,const std::wstring& fixture,const std::atomic_bool& cancelled) {
     IconFiles files(std::filesystem::temp_directory_path()/
-        (L"lume-organizer-icons-"+std::to_wstring(GetCurrentProcessId())));
+        (L"sillune-organizer-icons-"+std::to_wstring(GetCurrentProcessId())));
     const auto iconPath=files.directory/L"custom.ico",shortcutPath=files.directory/L"custom.lnk";
     WriteIcon(iconPath);WriteShortcut(shortcutPath,target,iconPath.wstring());
     OrganizerIconExtractor extractor;
@@ -199,7 +199,7 @@ int main(int argc,char**) {
     // A fresh helper starts without COM. Verify initialization before handing
     // a folder/shortcut to the Shell, and balanced cleanup on both outcomes.
     IconFiles folderFixture(std::filesystem::temp_directory_path()/
-        (L"lume-folder-open-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())));
+        (L"sillune-folder-open-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())));
     const auto folderTarget=(folderFixture.directory/L"target folder").wstring();
     const auto folderShortcut=folderFixture.directory/L"folder shortcut.lnk";
     std::filesystem::create_directories(folderTarget);
@@ -225,12 +225,12 @@ int main(int argc,char**) {
         Check(!OpenShellTarget(L"",VerifyShellOpen),"empty Shell target rejected");
     });
     openThread.join();
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     wchar_t executable[32768]{},windows[32768]{};
     Check(GetModuleFileNameW(nullptr,executable,32768)>0&&GetWindowsDirectoryW(windows,32768)>0,"fixture paths");
     const auto root=std::filesystem::path(executable).parent_path();
     if(argc>1)return ProbeIcons(root);
-    const auto fixture=(root/L"lume-organizer-icon-fixture.exe").wstring();
+    const auto fixture=(root/L"sillune-organizer-icon-fixture.exe").wstring();
     const auto actual=std::wstring(windows)+L"\\explorer.exe";
     std::atomic_bool cancelled{false};
     Check(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM for isolated shortcut fixture");

@@ -5,10 +5,10 @@
 #include <fstream>
 #include <memory>
 #include <vector>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 using namespace todo_test;
-namespace calendar=lume::calendar;
-namespace todo=lume::todo;
+namespace calendar=sillune::calendar;
+namespace todo=sillune::todo;
 namespace {
 std::ofstream trace;
 LRESULT CALLBACK TraceMessages(int code,WPARAM wp,LPARAM lp) {
@@ -34,7 +34,7 @@ void Presented(HWND window){
  Expect(IsWindow(window)&&IsWindowVisible(window),"interaction target has presented its first frame");Pump();
 }
 HWND Find(HWND parent,int id){struct Search{int id;HWND out=nullptr;}data{id};EnumChildWindows(parent,[](HWND w,LPARAM p)->BOOL{auto *s=reinterpret_cast<Search*>(p);if(GetDlgCtrlID(w)==s->id){s->out=w;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&data));return data.out;}
-HWND Popup(HWND owner){HWND w=nullptr;while((w=FindWindowExW(nullptr,w,L"LumeCalendarTodoPicker",nullptr))){if(GetWindow(w,GW_OWNER)==owner)return w;}return nullptr;}
+HWND Popup(HWND owner){HWND w=nullptr;while((w=FindWindowExW(nullptr,w,L"SilluneCalendarTodoPicker",nullptr))){if(GetWindow(w,GW_OWNER)==owner)return w;}return nullptr;}
 void Click(HWND w,int id){Presented(w);auto b=Find(w,id);Expect(b!=nullptr,"control exists");SendMessageW(b,BM_CLICK,0,0);Pump();if(auto popup=Popup(w))Presented(popup);}
 void MouseClick(HWND w,int id){Presented(w);auto b=Find(w,id);Expect(b!=nullptr,"mouse control exists");SendMessageW(b,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(4,4));SendMessageW(b,WM_LBUTTONUP,0,MAKELPARAM(4,4));Pump();if(auto popup=Popup(w))Presented(popup);}
 void ExpectPrintClient(HWND window) {
@@ -57,12 +57,12 @@ void Capture(HWND owner,HWND editor,const std::string &path){
 int main(int argc,char **argv){
  char tracePath[MAX_PATH]{};
  HHOOK traceHook=nullptr;
- if(GetEnvironmentVariableA("LUME_TODO_TRACE",tracePath,MAX_PATH)) {
+ if(GetEnvironmentVariableA("SILLUNE_TODO_TRACE",tracePath,MAX_PATH)) {
   trace.open(tracePath,std::ios::trunc);
   traceHook=SetWindowsHookExW(WH_CALLWNDPROC,TraceMessages,nullptr,GetCurrentThreadId());
  }
  SetProcessDPIAware();const auto instance=GetModuleHandleW(nullptr);Utc time;calendar::Preferences prefs;
- WNDCLASSW wc{};wc.hInstance=instance;wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"LumeTodoEditorIsolatedTest";RegisterClassW(&wc);
+ WNDCLASSW wc{};wc.hInstance=instance;wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"SilluneTodoEditorIsolatedTest";RegisterClassW(&wc);
  auto owner=CreateWindowExW(WS_EX_TOOLWINDOW,wc.lpszClassName,L"Isolated calendar editor test",WS_POPUP|WS_VISIBLE,40,40,820,500,nullptr,nullptr,instance,nullptr);Expect(owner!=nullptr,"isolated owner");
  RECT bounds{};GetWindowRect(owner,&bounds);CalendarTodoEditor editor;int writes=0,closed=0;todo::Command published;bool fail=true;
  auto save=[&](const todo::Command &c){++writes;published=c;todo::CommandResult r;r.ok=!fail;r.committed=!fail;return r;};
@@ -71,7 +71,7 @@ int main(int argc,char **argv){
  ExpectPrintClient(editor.Handle());
  Expect(!IsWindowEnabled(owner),"owner disabled while editor open");
  Expect(((GetWindowLongPtrW(editor.Handle(),GWL_EXSTYLE)&WS_EX_LAYERED)!=0)==
-        (GetPropW(editor.Handle(),L"LumeTodoGlassActive")!=nullptr),"popup layers only after shared glass is ready");
+        (GetPropW(editor.Handle(),L"SilluneTodoGlassActive")!=nullptr),"popup layers only after shared glass is ready");
  Expect(!editor.Open(instance,owner,bounds,96,prefs,time,seed,At(2026,9,25),{},save),"second open rejected");
  auto title=Find(editor.Handle(),101),notes=Find(editor.Handle(),105);wchar_t name[16]{};GetClassNameW(title,name,16);Expect(lstrcmpW(name,L"Edit")==0||lstrcmpW(name,L"EDIT")==0,"real Unicode EDIT title");Expect(SendMessageW(title,EM_GETLIMITTEXT,0,0)==500&&SendMessageW(notes,EM_GETLIMITTEXT,0,0)==10000,"native UTF16 text limits");
  SetWindowTextW(title,L"中文新日程 🚀");SetWindowTextW(notes,L"中文备注\r\n第二行");

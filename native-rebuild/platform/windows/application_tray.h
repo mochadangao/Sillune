@@ -4,7 +4,7 @@
 #include <deque>
 #include <optional>
 #include <string>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class TrayAction { Open, OpenDiagnostics, ExportDiagnostics, Exit };
 std::optional<TrayAction> MapTrayCommand(UINT command);
 class ApplicationTray final {

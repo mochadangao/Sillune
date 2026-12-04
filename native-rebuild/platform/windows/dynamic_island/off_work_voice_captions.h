@@ -2,7 +2,7 @@
 #include <array>
 #include <string_view>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct OffWorkVoiceCue {
     unsigned startMs;
     std::wstring_view chinese, english;

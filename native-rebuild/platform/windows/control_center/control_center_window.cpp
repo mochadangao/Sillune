@@ -21,11 +21,11 @@
 #include <optional>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace cc = control_center;
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t kClass[]=L"LumeControlCenter", kPasswordClass[]=L"LumeControlCenterPassword";
+constexpr wchar_t kClass[]=L"SilluneControlCenter", kPasswordClass[]=L"SilluneControlCenterPassword";
 constexpr UINT kState=WM_APP+0x6f6, kAction=WM_APP+0x6f8,kDismiss=WM_APP+0x6f9;
 constexpr UINT kTrayState=WM_APP+0x6fa;
 constexpr UINT_PTR kRefreshTimer=1,kContactTimer=2,kMaterialStartTimer=3;
@@ -33,8 +33,8 @@ constexpr int kWidth=372,kGap=12;
 constexpr float kCornerRadius=22.f;
 std::atomic<bool> english{false};
 std::atomic<ULONGLONG> lastDismiss{0};
-std::string Utf8(std::wstring_view value){return lume::text::Utf8(value);}
-std::wstring Wide(std::string_view value){return lume::text::Wide(value);}
+std::string Utf8(std::wstring_view value){return sillune::text::Utf8(value);}
+std::wstring Wide(std::string_view value){return sillune::text::Wide(value);}
 nlohmann::json Choices(const std::vector<cc::Choice>& items) {
     auto out = nlohmann::json::array();
     for (const auto& item : items) out.push_back({{"id", Utf8(item.id)}, {"name", Utf8(item.name)}});
@@ -291,9 +291,9 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
     }
     bool UpdateMaterial(){
         if(!window||closing||!shown||!UseGlass()||lastFrame.pixels.empty())return false;
-        LumeMaterialParameters parameters{};parameters.size=sizeof(parameters);parameters.owner=window;
+        SilluneMaterialParameters parameters{};parameters.size=sizeof(parameters);parameters.owner=window;
         parameters.frosted=look==Material::Frosted;parameters.opticalProfile=look==Material::Frosted?1u:3u;
-        parameters.studioScope=lume::platform::windows::glass_scope::Dock; // Opened from the Dock: one glass with it.
+        parameters.studioScope=sillune::platform::windows::glass_scope::Dock; // Opened from the Dock: one glass with it.
         parameters.opacityEnabled=1;parameters.opacity=opacity;parameters.lightForeground=1;parameters.cornerRadius=kCornerRadius;
         RECT rect{};GetClientRect(window,&rect);
         parameters.contentEnabled=1;parameters.contentWidth=rect.right*96.f/Dpi();parameters.contentHeight=rect.bottom*96.f/Dpi();
@@ -584,7 +584,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             if(wp==kRefreshTimer&&self->shown)self->ReadState();
             else if(wp==kContactTimer&&self->shown){POINT cursor{};GetCursorPos(&cursor);if(cursor.x!=self->cursor.x||cursor.y!=self->cursor.y){self->cursor=cursor;if(!self->UpdateMaterial())self->Fallback();}}
             else if(wp==kMaterialStartTimer&&self->shown)self->CheckMaterial(true);return 0;
-        case LumeMaterialStatusChangedMessage:self->CheckMaterial();return 0;
+        case SilluneMaterialStatusChangedMessage:self->CheckMaterial();return 0;
         case kTrayState:if(self->trayGeneration&&static_cast<cc::PanelWorker::Generation>(wp)==self->trayGeneration){
             self->TrayCompleted(Json::parse(self->trayWorker->Take(self->trayGeneration),nullptr,false));if(self->shown)self->Render();}return 0;
         case kState:if(self->workerGeneration&&static_cast<cc::PanelWorker::Generation>(wp)==self->workerGeneration){const auto value=Json::parse(self->worker->Take(self->workerGeneration),nullptr,false);if(value.is_object()){self->state=value;self->fresh=self->haveState=true;
@@ -615,7 +615,7 @@ bool ControlCenterWindow::Create(HINSTANCE instance,HWND owner,RECT anchor,Mater
     WNDCLASSEXW wc{sizeof(wc)};wc.hInstance=instance;wc.lpfnWndProc=Impl::Proc;wc.lpszClassName=kClass;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     state->openSettings=openSettings_;
     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
-    const auto window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_TOPMOST|WS_EX_LAYERED,kClass,english?L"Lume control center":L"Lume 控制中心",WS_POPUP,0,0,1,1,owner,nullptr,instance,state.get());
+    const auto window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_TOPMOST|WS_EX_LAYERED,kClass,english?L"Sillune control center":L"Sillune 控制中心",WS_POPUP,0,0,1,1,owner,nullptr,instance,state.get());
     if(!window)return false;impl_=state;window_layer::Register(window,window_layer::Kind::ExplicitTool,owner);
     ConfigureRoundedWindow(window,kCornerRadius*state->Dpi()/96.f,true);
     return !show||state->Show();
@@ -634,4 +634,4 @@ bool ControlCenterWindow::Toggle(HINSTANCE instance,HWND owner,RECT anchor,Mater
 void ControlCenterWindow::Close(){if(impl_)impl_->Close();}
 bool ControlCenterWindow::IsOpen()const noexcept{return impl_&&impl_->window&&impl_->shown;}
 HWND ControlCenterWindow::Handle()const noexcept{return impl_?impl_->window:nullptr;}
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

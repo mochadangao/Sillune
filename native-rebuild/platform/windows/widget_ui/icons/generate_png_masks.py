@@ -49,7 +49,7 @@ def render_header() -> str:
         "// Generated from icons/*.png by icons/generate_png_masks.py. Do not edit.",
         "#pragma once",
         "#include <cstdint>",
-        "namespace lume::platform::windows::icon_art::generated {",
+        "namespace sillune::platform::windows::icon_art::generated {",
         f"inline constexpr int MaskSide = {SIDE};",
         "struct Range { std::uint32_t offset, length; };",
         "inline constexpr Range Ranges[] = {" + ",".join(f"{{{a},{b}}}" for a, b in ranges) + "};",

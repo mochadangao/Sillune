@@ -1,47 +1,47 @@
 #include "platform/windows/material/material_api.h"
 
-#if defined(LUME_UPDATE_MATERIAL_FIXTURE)
+#if defined(SILLUNE_UPDATE_MATERIAL_FIXTURE)
 #include <map>
 namespace {
-struct Lease { LumeMaterialParameters parameters; LumeMaterialStatus status; HWND surface; };
-std::map<LumeMaterialHandle, Lease> leases;
-LumeMaterialHandle nextLease = 1;
+struct Lease { SilluneMaterialParameters parameters; SilluneMaterialStatus status; HWND surface; };
+std::map<SilluneMaterialHandle, Lease> leases;
+SilluneMaterialHandle nextLease = 1;
 }
-extern "C" __declspec(dllexport) LumeMaterialHandle __cdecl LumeMaterialAttach(const LumeMaterialParameters* p) {
+extern "C" __declspec(dllexport) SilluneMaterialHandle __cdecl SilluneMaterialAttach(const SilluneMaterialParameters* p) {
     if (!p || p->size != sizeof(*p) || !IsWindow(p->owner)) return 0;
     const auto id = nextLease++;
-    LumeMaterialStatus status{}; status.size = sizeof(status);
+    SilluneMaterialStatus status{}; status.size = sizeof(status);
     const auto surface = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
         L"STATIC", L"Isolated material ABI fixture", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!surface) return 0;
-    SetPropW(surface, L"LumeGlassSurfaceOwner", p->owner);
+    SetPropW(surface, L"SilluneGlassSurfaceOwner", p->owner);
     leases.emplace(id, Lease{*p, status, surface});
     return id;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialUpdate(LumeMaterialHandle id, const LumeMaterialParameters* p) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialUpdate(SilluneMaterialHandle id, const SilluneMaterialParameters* p) {
     const auto found = leases.find(id);
     if (found == leases.end() || !p || p->owner != found->second.parameters.owner) return 0;
     found->second.parameters = *p;
     return 1;
 }
-extern "C" __declspec(dllexport) void __cdecl LumeMaterialDetach(LumeMaterialHandle id) {
+extern "C" __declspec(dllexport) void __cdecl SilluneMaterialDetach(SilluneMaterialHandle id) {
     const auto found = leases.find(id);
     if (found == leases.end()) return;
     const auto surface = found->second.surface; leases.erase(found); DestroyWindow(surface);
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialInspect(LumeMaterialHandle id, LumeMaterialStatus* status) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialInspect(SilluneMaterialHandle id, SilluneMaterialStatus* status) {
     const auto found = leases.find(id);
     if (found == leases.end() || !status || status->size != sizeof(*status)) return 0;
     *status = found->second.status;
     return 1;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialStatistics(LumeMaterialStatisticsData* status) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialStatistics(SilluneMaterialStatisticsData* status) {
     if (!status || status->size != sizeof(*status)) return 0;
     status->users = static_cast<uint32_t>(leases.size());
     status->devices = status->captures = 0;
     return 1;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeUpdateTestStatus(HWND window, int state) {
+extern "C" __declspec(dllexport) int __cdecl SilluneUpdateTestStatus(HWND window, int state) {
     for (auto& item : leases) if (item.second.parameters.owner == window) {
         auto& status = item.second.status;
         status.initialized = 1;
@@ -49,11 +49,11 @@ extern "C" __declspec(dllexport) int __cdecl LumeUpdateTestStatus(HWND window, i
         status.frames = state == 1 ? 3 : 0;
         status.failed = state == 2;
         ShowWindow(item.second.surface, state == 1 ? SW_SHOWNOACTIVATE : SW_HIDE);
-        return PostMessageW(window, LumeMaterialStatusChangedMessage, 0, 0) != FALSE;
+        return PostMessageW(window, SilluneMaterialStatusChangedMessage, 0, 0) != FALSE;
     }
     return 0;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeUpdateTestFrosted(HWND window) {
+extern "C" __declspec(dllexport) int __cdecl SilluneUpdateTestFrosted(HWND window) {
     for (const auto& item : leases) if (item.second.parameters.owner == window)
         return item.second.parameters.frosted == 2 && item.second.parameters.opticalProfile == 1;
     return 0;
@@ -82,7 +82,7 @@ int main() { Check(false, "UpdatePresenter must show a native update notificatio
 #else
 #include "platform/windows/update_notification/update_presenter.h"
 #include "material_release_wait.h"
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Pump(DWORD milliseconds = 0) {
     const auto end = GetTickCount64() + milliseconds;
@@ -116,7 +116,7 @@ LRESULT CALLBACK Observe(int code, WPARAM wp, LPARAM lp) {
     if (code >= 0) {
         const auto& message = *reinterpret_cast<CWPRETSTRUCT*>(lp);
         wchar_t name[80]{}; GetClassNameW(message.hwnd, name, 80);
-        if (lstrcmpW(name, L"LumeNativeUpdateNotice") == 0) {
+        if (lstrcmpW(name, L"SilluneNativeUpdateNotice") == 0) {
             if (denySurface && message.message == WM_CREATE)
                 SetLayeredWindowAttributes(message.hwnd, 0, 255, LWA_ALPHA);
             if (closeOnShow && message.message == WM_SHOWWINDOW && message.wParam) {
@@ -162,7 +162,7 @@ void Lifecycle(HINSTANCE instance) {
     Check(!presenter.HasVisible(), "close dismisses immediately");
     Check(presenter.Show(Notice()), "can show after close");
     const auto doomed = presenter.Handle();
-    PostMessageW(doomed, LumeMaterialStatusChangedMessage, 0, 0);
+    PostMessageW(doomed, SilluneMaterialStatusChangedMessage, 0, 0);
     PostMessageW(doomed, WM_TIMER, 1, 0);
     presenter.Shutdown(); presenter.Shutdown(); Pump();
     Check(!presenter.Handle() && !IsWindow(doomed) && !presenter.Show(Notice()), "shutdown is terminal and ignores late messages");
@@ -265,34 +265,34 @@ void LayoutAndTimeout(HINSTANCE instance) {
     Pump(100); Check(!timed.HasVisible() && !timed.Handle(), "timeout destroys window and lease");
 }
 void Material(HINSTANCE instance, bool fixture) {
-    HMODULE dll = fixture ? LoadLibraryW(L"LumeGlass.dll") : nullptr;
+    HMODULE dll = fixture ? LoadLibraryW(L"SilluneGlass.dll") : nullptr;
     using Change = int (__cdecl*)(HWND, int);
     using Frosted = int (__cdecl*)(HWND);
-    const auto change = fixture ? Resolve<Change>(dll, "LumeUpdateTestStatus") : nullptr;
-    const auto frosted = fixture ? Resolve<Frosted>(dll, "LumeUpdateTestFrosted") : nullptr;
-    const auto stats = fixture ? Resolve<LumeMaterialStatisticsFn>(dll, "LumeMaterialStatistics") : nullptr;
+    const auto change = fixture ? Resolve<Change>(dll, "SilluneUpdateTestStatus") : nullptr;
+    const auto frosted = fixture ? Resolve<Frosted>(dll, "SilluneUpdateTestFrosted") : nullptr;
+    const auto stats = fixture ? Resolve<SilluneMaterialStatisticsFn>(dll, "SilluneMaterialStatistics") : nullptr;
     UpdatePresenter presenter(instance, {});
     Check(presenter.Show(Notice()), "material fixture initially shows readable content");
-    Check(!GetPropW(presenter.Handle(), L"LumeUpdateGlassActive"), "attach alone is not real glass readiness");
+    Check(!GetPropW(presenter.Handle(), L"SilluneUpdateGlassActive"), "attach alone is not real glass readiness");
     Check(UpdatePresenterTestAccess::PixelAlpha(presenter, 10, 50) == 255, "pending or missing glass has opaque readable backing");
     if (fixture) {
         Check(frosted(presenter.Handle()) != 0, "shared runtime uses the frosted panel optical profile");
         Check(change(presenter.Handle(), 1) != 0, "publish real-frame fixture status"); Pump(80);
-        Check(GetPropW(presenter.Handle(), L"LumeUpdateGlassActive") != nullptr, "only presented frames enable glass");
+        Check(GetPropW(presenter.Handle(), L"SilluneUpdateGlassActive") != nullptr, "only presented frames enable glass");
         Check(UpdatePresenterTestAccess::PixelAlpha(presenter, 10, 50) < 8, "ready foreground is transparent, not an opaque imitation");
         Check(change(presenter.Handle(), 2) != 0, "publish failed status"); Pump();
-        Check(!GetPropW(presenter.Handle(), L"LumeUpdateGlassActive"), "failed material leaves glass mode");
+        Check(!GetPropW(presenter.Handle(), L"SilluneUpdateGlassActive"), "failed material leaves glass mode");
         Check(UpdatePresenterTestAccess::PixelAlpha(presenter, 10, 50) == 255, "failed glass restores an opaque readable body");
     }
     presenter.Shutdown();
     if (fixture) {
-        LumeMaterialStatisticsData s{}; s.size = sizeof(s);
+        SilluneMaterialStatisticsData s{}; s.size = sizeof(s);
         Check(stats(&s) && s.users == 0, "shutdown releases all material leases");
         UpdatePresenter timeout(instance, {});
         Check(UpdatePresenterTestAccess::Environment(timeout, {100, 100, 640, 640}, 96, 10000, 40), "bounded first-frame wait");
         Check(timeout.Show(Notice()), "pending material still has a visible fallback");
         Pump(70);
-        Check(timeout.HasVisible() && !GetPropW(timeout.Handle(), L"LumeUpdateGlassActive"), "material timeout preserves readable notification");
+        Check(timeout.HasVisible() && !GetPropW(timeout.Handle(), L"SilluneUpdateGlassActive"), "material timeout preserves readable notification");
         Check(stats(&s) && s.users == 0, "first-frame timeout retires the stalled material");
         timeout.Shutdown(); FreeLibrary(dll);
     }
@@ -335,14 +335,14 @@ std::vector<std::uint32_t> Capture(HWND window, const std::string& path) {
     return pixels;
 }
 void Visual(HINSTANCE instance, const std::string& output) {
-    const auto library = LoadLibraryW(L"LumeGlass.dll");
+    const auto library = LoadLibraryW(L"SilluneGlass.dll");
     Check(library != nullptr, "real material DLL is staged next to the isolated exe");
-    const auto stats = Resolve<LumeMaterialStatisticsFn>(library, "LumeMaterialStatistics");
+    const auto stats = Resolve<SilluneMaterialStatisticsFn>(library, "SilluneMaterialStatistics");
     MONITORINFO monitor{}; monitor.cbSize = sizeof(monitor);
     Check(GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor), "visual fixture work area");
     RECT area{std::max(monitor.rcWork.left, monitor.rcWork.right - 560),
               std::max(monitor.rcWork.top, monitor.rcWork.bottom - 540), monitor.rcWork.right, monitor.rcWork.bottom};
-    WNDCLASSW wc{}; wc.hInstance = instance; wc.lpfnWndProc = Background; wc.lpszClassName = L"LumeUpdateIsolatedBackdrop";
+    WNDCLASSW wc{}; wc.hInstance = instance; wc.lpfnWndProc = Background; wc.lpszClassName = L"SilluneUpdateIsolatedBackdrop";
     RegisterClassW(&wc);
     const auto background = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         wc.lpszClassName, L"Isolated update material verification", WS_POPUP,
@@ -354,12 +354,12 @@ void Visual(HINSTANCE instance, const std::string& output) {
     Check(presenter.Show(Notice()), "real material notification shows");
     Capture(background, output + "/initial-readable.bmp");
     const auto deadline = GetTickCount64() + 9000;
-    while (!GetPropW(presenter.Handle(), L"LumeUpdateGlassActive") && GetTickCount64() < deadline) Pump(20);
-    Check(GetPropW(presenter.Handle(), L"LumeUpdateGlassActive") != nullptr, "real DLL produces a presented glass frame");
+    while (!GetPropW(presenter.Handle(), L"SilluneUpdateGlassActive") && GetTickCount64() < deadline) Pump(20);
+    Check(GetPropW(presenter.Handle(), L"SilluneUpdateGlassActive") != nullptr, "real DLL produces a presented glass frame");
     struct SurfaceSearch { HWND owner; HWND surface = nullptr; } search{presenter.Handle()};
     EnumWindows([](HWND window, LPARAM data) -> BOOL {
         auto& search = *reinterpret_cast<SurfaceSearch*>(data);
-        const auto owner = reinterpret_cast<HWND>(GetPropW(window, L"LumeGlassSurfaceOwner"));
+        const auto owner = reinterpret_cast<HWND>(GetPropW(window, L"SilluneGlassSurfaceOwner"));
         if (owner == search.owner) { search.surface = window; return FALSE; }
         return TRUE;
     }, reinterpret_cast<LPARAM>(&search));
@@ -399,7 +399,7 @@ void Visual(HINSTANCE instance, const std::string& output) {
         if (std::abs(a - b) > 12) ++changed;
     }
     Check(changed > before.size() / 8, "real glass pixels respond to the test backdrop, not a static fill");
-    LumeMaterialStatisticsData status{}; status.size = sizeof(status);
+    SilluneMaterialStatisticsData status{}; status.size = sizeof(status);
     Check(stats(&status) && status.users == 1 && status.devices > 0 && status.captures > 0, "real material owns capture/device resources");
     std::cout << "real glass changed pixels: " << changed << '/' << before.size() << '\n';
     std::cout << "real optical pixels: " << opticalPixels << '/' << sampled << '\n';

@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 void Pump(DWORD milliseconds){const auto end=GetTickCount64()+milliseconds;do{MSG m{};
@@ -52,9 +52,9 @@ int main(int argc,char** argv){
     try{
         Require(argc==2,"output directory argument");std::filesystem::path output=std::filesystem::u8path(argv[1]);
         std::filesystem::create_directories(output);
-        WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=Background;wc.lpszClassName=L"LumeRadialIsolatedPreview";
+        WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=Background;wc.lpszClassName=L"SilluneRadialIsolatedPreview";
         RegisterClassW(&wc);
-        background=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"Lume radial isolated preview",
+        background=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"Sillune radial isolated preview",
             WS_POPUP,64,64,760,620,nullptr,nullptr,wc.hInstance,nullptr);
         Require(background!=nullptr,"isolated background created");ShowWindow(background,SW_SHOWNOACTIVATE);Pump(100);
         RECT bounds{};GetWindowRect(background,&bounds);
@@ -98,7 +98,7 @@ int main(int argc,char** argv){
             Require(rimChanged>=5,"glass refracts at the ring's inner rim");
             Require(frosted||bodyClear>=8,"the liquid ring body between icons is not swirled");
             for(const int slot:{0,1,5}){
-                const auto position=lume::radial::SlotPosition(slot);
+                const auto position=sillune::radial::SlotPosition(slot);
                 SendMessageW(window.Handle(),WM_MOUSEMOVE,0,MAKELPARAM(
                     static_cast<int>(std::lround(position.x*dpi/96)),static_cast<int>(std::lround(position.y*dpi/96))));
                 // Synthetic hover is test-local. Do not pump a real-cursor

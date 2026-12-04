@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 // Shortens text with a trailing ellipsis until it fits in width.
 inline std::wstring FitText(WidgetCanvas& canvas, const std::wstring& text, float width, float size) {
@@ -44,4 +44,4 @@ inline std::wstring FitWeightedText(WidgetCanvas& canvas, std::wstring text, flo
     return text.substr(0, low) + L"…";
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

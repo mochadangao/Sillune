@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <dwmapi.h>
 #include "dock_genie_renderer.h"
-using namespace lume::platform::windows::minimize_detail;
+using namespace sillune::platform::windows::minimize_detail;
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -24,7 +24,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         static_cast<LONG>(created.dwHighDateTime)==state->ownerTimeHigh;
     DWORD error=ERROR_INVALID_HANDLE;
     InterlockedExchange(&state->hostPid,static_cast<LONG>(GetCurrentProcessId()));
-    using lume::platform::windows::dock_genie::Renderer;
+    using sillune::platform::windows::dock_genie::Renderer;
     std::unique_ptr<Renderer> renderer;
     if (Read(state->dockOnly)) {
         renderer=std::make_unique<Renderer>();
@@ -35,11 +35,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         const auto size=GetModuleFileNameW(nullptr,path.data(),static_cast<DWORD>(path.size()));
         path.resize(size);
         path=(std::filesystem::path(path).parent_path()/
-             (L"LumeMinimizeHook"+std::to_wstring(NativeBits)+L".dll")).wstring();
+             (L"SilluneMinimizeHook"+std::to_wstring(NativeBits)+L".dll")).wstring();
         hookModule=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (hookModule) {
-            const auto cbtProc=Procedure<HOOKPROC>(hookModule,"LumeMinimizeCbt");
-            const auto shownProc=Procedure<HOOKPROC>(hookModule,"LumeMinimizeShown");
+            const auto cbtProc=Procedure<HOOKPROC>(hookModule,"SilluneMinimizeCbt");
+            const auto shownProc=Procedure<HOOKPROC>(hookModule,"SilluneMinimizeShown");
             if (cbtProc && shownProc) {
                 cbt=SetWindowsHookExW(WH_CBT,cbtProc,hookModule,state->targetThread);
                 if (cbt) shown=SetWindowsHookExW(WH_CALLWNDPROCRET,shownProc,hookModule,state->targetThread);

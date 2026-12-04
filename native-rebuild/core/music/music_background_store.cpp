@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Json = nlohmann::json;
 enum class FileState { Missing, Valid, Invalid, Unsupported, Unreadable };
@@ -161,4 +161,4 @@ MusicBackgroundResult MusicBackgroundStore::SaveAsset(const std::optional<MusicB
         return MusicBackgroundResult::Ready;
     } catch (...) { cleanup(); return MusicBackgroundResult::Save; }
 }
-}  // namespace lume::music
+}  // namespace sillune::music

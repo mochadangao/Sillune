@@ -7,7 +7,7 @@ import {
 } from './component-settings-browser.mjs';
 
 test('真实 Edge：可见组件五视口设置、卡片启停、提示时序与横向布局',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:240000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:240000,
 },async t=>{
   const harness=await createBrowserHarness();
   try {

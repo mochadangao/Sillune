@@ -2,7 +2,7 @@
 
 #include "material-definition.h"
 
-namespace lume_materials {
+namespace sillune_materials {
 
 // The production liquid-glass material. Keep scene capture and composition
 // outside this file so the material can be reused by any native widget.
@@ -471,4 +471,4 @@ inline constexpr MaterialDefinition kLiquidGlassMaterial = {
   kLiquidGlassPixelShader,
 };
 
-}  // namespace lume_materials
+}  // namespace sillune_materials

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 struct WindowsThemeColors {
     std::uint32_t background = 0x202124;
@@ -67,4 +67,4 @@ inline WindowsThemeColors WindowsTheme() {
     return result;
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

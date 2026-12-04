@@ -22,4 +22,4 @@
 
 - 天气 worker 仅在选择天气收缩组件或设置预览运行时申请共享数据；性能采样仅在选择网速/CPU/内存相关组件或设置预览运行时启用。关闭预览或取消选择后释放。
 - 动画只在过渡期间运行；播放频谱 80ms 重绘只在实际可见时运行。关闭释放 HWND、钩子、定时器、位图、画布和玻璃。
-- `lume-dynamic-island-test` 覆盖原生点击、滚轮、左右选择、天气和性能资源启停、提醒、保存回退及预览；`lume-desktop-dynamic-island-test` 覆盖真实管理页协议。
+- `sillune-dynamic-island-test` 覆盖原生点击、滚轮、左右选择、天气和性能资源启停、提醒、保存回退及预览；`sillune-desktop-dynamic-island-test` 覆盖真实管理页协议。

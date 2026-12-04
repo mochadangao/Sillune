@@ -1,4 +1,4 @@
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 
 #include <windows.h>
 
@@ -12,7 +12,7 @@ VOID CALLBACK CloseMenuTimer(HWND, UINT, UINT_PTR, DWORD)
 	{
 		wchar_t className[64]{};
 		GetClassNameW(window, className, _countof(className));
-		if (lstrcmpW(className, L"LumeWidgetMenuWindow") == 0)
+		if (lstrcmpW(className, L"SilluneWidgetMenuWindow") == 0)
 		{
 			PostMessageW(window, WM_KEYDOWN, VK_ESCAPE, 1);
 			return FALSE;
@@ -24,7 +24,7 @@ VOID CALLBACK CloseMenuTimer(HWND, UINT, UINT_PTR, DWORD)
 bool CloseWithEscape(HWND owner)
 {
 	const UINT_PTR timer = SetTimer(owner, 1, 1, CloseMenuTimer);
-	const UINT result = LumeWidgetMenu::Show(
+	const UINT result = SilluneWidgetMenu::Show(
 		owner, POINT{ 32000, 32000 }, -32768, 32767, 100, false, 0);
 	KillTimer(owner, timer);
 	return result == 0;

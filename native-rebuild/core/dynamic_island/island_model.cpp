@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
-namespace lume::dynamic_island {
+namespace sillune::dynamic_island {
 void Model::Update(Media media) {
     media.title.resize(std::min<std::size_t>(media.title.size(), 512));
     media.artist.resize(std::min<std::size_t>(media.artist.size(), 512));

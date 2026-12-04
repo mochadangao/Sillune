@@ -1,6 +1,6 @@
 :root[data-ui-theme="light-blue"] {
   color-scheme: light;
-  --lume-page-background: #f5f5f7;
+  --sillune-page-background: #f5f5f7;
   --range-track: #d2d2d8;
   --beauty-accent: #0a84ff;
   --beauty-panel: #ffffff;
@@ -141,57 +141,57 @@
   border: 1px solid #e1e1e6;
   background: #ffffff;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] {
   color: #1d1d1f;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__button,
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__button,
 :root[data-ui-theme="light-blue"] .settings-side-nav__back--titlebar {
   color: #1d1d1f;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__login {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__login {
   color: #1d1d1f;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__music[data-active="true"] {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__music[data-active="true"] {
   color: #006adb;
   background: #e5f1ff;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__close:hover {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__close:hover {
   color: #ffffff;
   background: #c42b3c;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__button:hover,
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__button:hover,
 :root[data-ui-theme="light-blue"] .settings-side-nav__back--titlebar:hover {
   color: #1d1d1f;
   background: rgba(0, 0, 0, .06);
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__account-menu {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__account-menu {
   border-color: #e1e1e6;
   color: #1d1d1f;
   background: rgba(255, 255, 255, .98);
   box-shadow: 0 12px 30px rgba(28, 47, 73, .16);
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__account-command {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__account-command {
   color: #1d1d1f;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__account-command:hover {
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__account-command:hover {
   color: #1d1d1f;
   background: #edf4fc;
 }
-:root[data-ui-theme="light-blue"] .lume-modal {
+:root[data-ui-theme="light-blue"] .sillune-modal {
   border-color: #e1e1e6;
   color: #1d1d1f;
   background: #ffffff;
   box-shadow: 0 20px 60px rgba(31, 52, 80, .2);
 }
-:root[data-ui-theme="light-blue"] :is(.lume-modal__version, .lume-modal__body) {
+:root[data-ui-theme="light-blue"] :is(.sillune-modal__version, .sillune-modal__body) {
   color: #6e6e73;
 }
-:root[data-ui-theme="light-blue"] .lume-modal__button--primary {
+:root[data-ui-theme="light-blue"] .sillune-modal__button--primary {
   border-color: #0a84ff;
   color: #ffffff;
   background: #0a84ff;
 }
-:root[data-ui-theme="light-blue"] .lume-modal__button--primary:hover {
+:root[data-ui-theme="light-blue"] .sillune-modal__button--primary:hover {
   background: #0072e0;
 }
 /* Shared feedback surfaces use the same light palette as their pages. */
@@ -210,22 +210,22 @@
 :root[data-ui-theme="light-blue"] .island-notifications .in-status.is-error {
   color: #b42332;
 }
-:root[data-ui-theme="light-blue"] .lume-modal__close {
+:root[data-ui-theme="light-blue"] .sillune-modal__close {
   color: var(--ui-muted);
 }
-:root[data-ui-theme="light-blue"] .lume-modal__close:hover {
+:root[data-ui-theme="light-blue"] .sillune-modal__close:hover {
   background: var(--ui-control);
   color: var(--ui-text);
 }
-:root[data-ui-theme="light-blue"] .lume-modal__button:not(.lume-modal__button--primary) {
+:root[data-ui-theme="light-blue"] .sillune-modal__button:not(.sillune-modal__button--primary) {
   border-color: var(--ui-line);
   background: var(--ui-control);
   color: var(--ui-text);
 }
-:root[data-ui-theme="light-blue"] .lume-modal__button:not(.lume-modal__button--primary):hover {
+:root[data-ui-theme="light-blue"] .sillune-modal__button:not(.sillune-modal__button--primary):hover {
   background: #dddde3;
 }
-:root[data-ui-theme="light-blue"] .lume-modal button:focus-visible {
+:root[data-ui-theme="light-blue"] .sillune-modal button:focus-visible {
   outline-color: var(--beauty-accent);
 }
 :root[data-ui-theme="light-blue"] {
@@ -446,7 +446,7 @@
   border-color: #e1e1e6;
   box-shadow: none;
 }
-:root[data-ui-theme="light-blue"] [data-lume-shared-titlebar] .lume-titlebar__button:hover,
+:root[data-ui-theme="light-blue"] [data-sillune-shared-titlebar] .sillune-titlebar__button:hover,
 :root[data-ui-theme="light-blue"] .settings-side-nav__back--titlebar:hover {
   color: #1d1d1f;
   background: rgba(0,0,0,.06);
@@ -528,7 +528,7 @@
 
 /* The home hero remains a wallpaper surface; it must never become a white sheet. */
 :root[data-ui-theme="light-blue"] .HomeRoot {
-  background: var(--lume-wallpaper-background, #1c2228);
+  background: var(--sillune-wallpaper-background, #1c2228);
 }
 :root[data-ui-theme="light-blue"] .HomeRoot .HomeModuleTabs,
 :root[data-ui-theme="light-blue"] .HomeRoot .ModuleSearch {
@@ -885,7 +885,7 @@
 /* Dynamic Island: white component surfaces with readable dark text. */
 :root[data-ui-theme="light-blue"] .settings--island {
   color: var(--ui-text);
-  background: var(--lume-page-background);
+  background: var(--sillune-page-background);
 }
 :root[data-ui-theme="light-blue"] .settings--island .settings-side-nav {
   border-color: var(--ui-line);
@@ -978,7 +978,7 @@
 :root[data-ui-theme="light-blue"] .settings--island .island-widget-enable {
   border-color: var(--ui-line);
   background: var(--ui-control);
-  box-shadow: 0 0 0 2px var(--lume-page-background);
+  box-shadow: 0 0 0 2px var(--sillune-page-background);
 }
 :root[data-ui-theme="light-blue"] .settings--island .island-widget-enable > span {
   background: #9a9aa1;

@@ -10,7 +10,7 @@
 #include "vendor/nlohmann/json.hpp"
 
 namespace {
-lume::platform::windows::WebViewPageWindow* verificationWindow = nullptr;
+sillune::platform::windows::WebViewPageWindow* verificationWindow = nullptr;
 bool smooth=false;
 bool handshakeOnly=false;
 bool lightHome=false,lightThemeConfirmed=false;
@@ -164,7 +164,7 @@ LRESULT CALLBACK ObserveFirstShow(int code,WPARAM wp,LPARAM lp) {
         const auto& message=*reinterpret_cast<const CWPSTRUCT*>(lp);
         if(message.message==WM_CREATE||(message.message==WM_SHOWWINDOW&&message.wParam)) {
             wchar_t name[64]{};GetClassNameW(message.hwnd,name,64);
-            if(std::wstring(name)==L"LumeOriginalPageWindow") {
+            if(std::wstring(name)==L"SilluneOriginalPageWindow") {
                 if(message.message==WM_CREATE) {
                     // Run initializes WebView2 only after CreateWindowEx
                     // returns. Prepare the fixture before any page loading,
@@ -183,7 +183,7 @@ LRESULT CALLBACK ObserveFirstShow(int code,WPARAM wp,LPARAM lp) {
     return CallNextHookEx(showHook,code,wp,lp);
 }
 HWND CreateOccluder(HWND target) {
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumeCornerTestOccluder";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"SilluneCornerTestOccluder";
     wc.lpfnWndProc=[](HWND window,UINT message,WPARAM wp,LPARAM lp)->LRESULT {
         if(message==WM_ERASEBKGND) {
             RECT r{};GetClientRect(window,&r);auto brush=CreateSolidBrush(RGB(214,30,160));
@@ -251,7 +251,7 @@ void CALLBACK CloseVerificationWindow(HWND, UINT, UINT_PTR id, DWORD) {
         const auto originalTopmost=GetWindowLongPtrW(target,GWL_EXSTYLE)&WS_EX_TOPMOST;
         RECT client{};GetClientRect(target,&client);
         const double scale=(verificationRasterDpi?verificationRasterDpi:GetDpiForWindow(target))/96.0;
-        const auto zoom=lume::ui::CalculateOriginalZoom(static_cast<int>(std::lround(client.right/scale)),
+        const auto zoom=sillune::ui::CalculateOriginalZoom(static_cast<int>(std::lround(client.right/scale)),
             static_cast<int>(std::lround(client.bottom/scale)));
         smooth=CheckComposedCorners(target,34.0*zoom*scale,occluder);
         std::cout<<"corner render DPI="<<(verificationRasterDpi?verificationRasterDpi:GetDpiForWindow(target))
@@ -275,19 +275,19 @@ void CALLBACK CloseVerificationWindow(HWND, UINT, UINT_PTR id, DWORD) {
 }
 
 int main(int argc,char** argv) {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     if(argc==2&&std::string(argv[1])=="--handshake-only")handshakeOnly=true;
     else if(argc==2&&std::string(argv[1])=="--light-home")lightHome=true;
     else if(argc==3&&std::string(argv[1])=="--dpi"&&
         (std::string(argv[2])=="96"||std::string(argv[2])=="120"||std::string(argv[2])=="144"||std::string(argv[2])=="192"))
         verificationRasterDpi=static_cast<unsigned>(std::atoi(argv[2]));
     else if(argc!=1) {
-        std::cerr<<"Usage: lume-webview-page-window-test [--handshake-only | --light-home | --dpi 96|120|144|192]\n";
+        std::cerr<<"Usage: sillune-webview-page-window-test [--handshake-only | --light-home | --dpi 96|120|144|192]\n";
         return 2;
     }
     if(handshakeOnly)
         std::cout<<"visual-corner-screen-sampling=NOT_VERIFIED; SKIPPED by explicit --handshake-only mode\n";
-    const char* requestedHold=std::getenv("LUME_VERIFY_HOLD_MS");
+    const char* requestedHold=std::getenv("SILLUNE_VERIFY_HOLD_MS");
     verificationHoldMs=requestedHold?static_cast<UINT>(std::clamp(std::atoi(requestedHold),500,10000)):500;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if(!handshakeOnly&&!CheckRegionOcclusion())return 1;
@@ -305,8 +305,8 @@ int main(int argc,char** argv) {
     showHook=SetWindowsHookExW(WH_CALLWNDPROC,ObserveFirstShow,nullptr,GetCurrentThreadId());
     if(!showHook){std::cerr<<"first-show observation hook failed\n";return 1;}
     int readyCount = 0;
-    const int result = window.Run(GetModuleHandleW(nullptr), [&](lume::ui::PageCommand command) {
-        if (command == lume::ui::PageCommand::Ready) {
+    const int result = window.Run(GetModuleHandleW(nullptr), [&](sillune::ui::PageCommand command) {
+        if (command == sillune::ui::PageCommand::Ready) {
             ++readyCount;
             ++readyMessages;
             // Observation only: no compositor waits, diagnostics I/O,

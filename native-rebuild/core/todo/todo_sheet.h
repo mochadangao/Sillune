@@ -3,7 +3,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <string>
 
-namespace lume::todo {
+namespace sillune::todo {
 // The task sheet's field protocol, shared by the to-do board pages and the
 // task editor popup so every surface reads and writes tasks the same way.
 //
@@ -19,4 +19,4 @@ nlohmann::json SheetRow(const TaskView &, const ILocalTimePort &);
 std::string ReadSheetPatch(const nlohmann::json &fields, const TaskView *existing, bool creating,
                            const ILocalTimePort &, Millis now, TaskPatch &out);
 const char *SheetErrorName(Error);
-}  // namespace lume::todo
+}  // namespace sillune::todo

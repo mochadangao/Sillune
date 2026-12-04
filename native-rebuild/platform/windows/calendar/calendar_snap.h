@@ -2,7 +2,7 @@
 #include "platform/windows/calendar/calendar_layout.h"
 #include "core/widget/snap_geometry.h"
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Physical pixel policy, shared by drag and resize without owning a window.
 using CalendarSnapMatch=widget::SnapMatch;
 using CalendarSnapState=widget::SnapState;

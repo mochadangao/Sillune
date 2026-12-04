@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lume::music {
+namespace sillune::music {
 
 bool ValidLyricText(std::string_view text) noexcept {
     for (std::size_t index = 0; index < text.size();) {
@@ -165,4 +165,4 @@ LocalLyricsResult ParseLrc(std::string_view input, double duration) noexcept {
     }
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

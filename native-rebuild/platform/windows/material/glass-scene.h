@@ -1,7 +1,7 @@
 #pragma once
 
 #include "desktop-window.h"
-#include "../lume_window_ids.h"
+#include "../sillune_window_ids.h"
 
 // Window capture supplies pixels before glass composition, including the area
 // beneath a stationary lens. Monitor capture of that area contains glass itself.
@@ -10,7 +10,7 @@ class GlassScene {
   using Graphics = GlassCaptureRegistry::Graphics;
   struct Layer {
     std::shared_ptr<Capture> capture;
-    std::shared_ptr<lume_glass::FrameNotifications::Subscription> subscription;
+    std::shared_ptr<sillune_glass::FrameNotifications::Subscription> subscription;
     ULONGLONG lastUsed = 0;
     ULONGLONG openedAt = 0;
     ULONGLONG revision = 0;
@@ -31,7 +31,7 @@ class GlassScene {
     ULONGLONG surfaceRevision = 0;
   };
   std::shared_ptr<Graphics> graphics;
-  std::shared_ptr<lume_glass::WakeSignal> wake;
+  std::shared_ptr<sillune_glass::WakeSignal> wake;
   ComPtr<ID3D11Texture2D> texture;
   ComPtr<ID3D11ShaderResourceView> view;
   ComPtr<ID3D11RenderTargetView> target;
@@ -48,7 +48,7 @@ class GlassScene {
   std::unordered_map<HWND, ULONGLONG> retryAfter;
   // Wakes this scene when a glass below it redraws.
   std::unordered_map<std::shared_ptr<GlassCaptureRegistry::SurfaceFeed>,
-      std::shared_ptr<lume_glass::FrameNotifications::Subscription>> feedSubscriptions;
+      std::shared_ptr<sillune_glass::FrameNotifications::Subscription>> feedSubscriptions;
   int left = 0, top = 0, width = 1, height = 1;
   std::vector<Source> previousSources;
   RECT previousLens{};
@@ -88,8 +88,8 @@ class GlassScene {
       if (isDesktopHost) continue;
       if (hwnd == surface || !IsWindow(hwnd) || IsIconic(hwnd) ||
           (!IsWindowVisible(hwnd) && !isDesktopHost)) continue;
-      const bool glassOwner = GetPropW(hwnd, lume::window_ids::GlassOwnerProp) != nullptr;
-      const HWND surfaceOwner = reinterpret_cast<HWND>(GetPropW(hwnd, lume::window_ids::GlassSurfaceOwnerProp));
+      const bool glassOwner = GetPropW(hwnd, sillune::window_ids::GlassOwnerProp) != nullptr;
+      const HWND surfaceOwner = reinterpret_cast<HWND>(GetPropW(hwnd, sillune::window_ids::GlassSurfaceOwnerProp));
       // A surface is eligible only after its owner was seen below this lens.
       // This excludes our own surface and stale surfaces during Z-order changes.
       if (surfaceOwner && std::find(lowerGlassOwners.begin(), lowerGlassOwners.end(), surfaceOwner) == lowerGlassOwners.end()) continue;
@@ -105,7 +105,7 @@ class GlassScene {
       if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) continue;
       wchar_t name[128]{};
       GetClassNameW(hwnd, name, ARRAYSIZE(name));
-      if (wcscmp(name, L"LumeNativeGlassSurfaceV3") == 0 && !surfaceOwner) continue;
+      if (wcscmp(name, L"SilluneNativeGlassSurfaceV3") == 0 && !surfaceOwner) continue;
       const bool nativeSurface = surfaceOwner != nullptr;
       const auto surface = nativeSurface ? g_glassCaptureRegistry.Surface(hwnd) : nullptr;
       // Native surfaces are composited from their shared output, not captured
@@ -207,7 +207,7 @@ public:
     }
   }
 
-  bool Initialize(const std::shared_ptr<Graphics>& sharedGraphics, const std::shared_ptr<lume_glass::WakeSignal>& wakeSignal,
+  bool Initialize(const std::shared_ptr<Graphics>& sharedGraphics, const std::shared_ptr<sillune_glass::WakeSignal>& wakeSignal,
       int x, int y, int w, int h) {
     left = x; top = y; width = w; height = h;
     graphics = sharedGraphics;
@@ -216,7 +216,7 @@ public:
     auto* context = graphics ? graphics->context.Get() : nullptr;
     try {
       if (!device || !context || !winrt::Windows::Graphics::Capture::GraphicsCaptureSession::IsSupported()) return false;
-      namespace shaders = lume_material_bytecode;
+      namespace shaders = sillune_material_bytecode;
       winrt::check_hresult(graphics->PixelProgram(Graphics::SceneBlit, shaders::sceneBlit, blit.GetAddressOf()));
       winrt::check_hresult(graphics->PixelProgram(Graphics::SceneClear, shaders::sceneClear, clear.GetAddressOf()));
       D3D11_BLEND_DESC blendDesc{};
@@ -232,7 +232,7 @@ public:
 
   template<class BindPipeline>
   bool Render(HWND owner, HWND surface, const RECT& lens, ID3D11Device* device, ID3D11DeviceContext* context,
-      std::unique_lock<lume::material::ContextMutex>& contextLock,BindPipeline&& bindPipeline) {
+      std::unique_lock<sillune::material::ContextMutex>& contextLock,BindPipeline&& bindPipeline) {
     const auto visible = SourcesBelow(owner, surface, lens);
     const unsigned beforeFrames = captureFrames;
     bool changed = pendingScene || !texture || !EqualRect(&lens, &previousLens) || visible.size() != previousSources.size();
@@ -444,19 +444,19 @@ public:
     // GetShellWindow is more reliable than FindWindowW while Explorer is
     // rebuilding the desktop (and also works with alternate shell layouts).
     const HWND shell = GetShellWindow();
-    const HWND progman = shell && lume::IsDesktopHost(shell) ? shell : FindWindowW(L"Progman", nullptr);
-    if (progman && lume::IsDesktopHost(progman) && HasDesktopView(progman)) return progman;
+    const HWND progman = shell && sillune::IsDesktopHost(shell) ? shell : FindWindowW(L"Progman", nullptr);
+    if (progman && sillune::IsDesktopHost(progman) && HasDesktopView(progman)) return progman;
     HWND result = nullptr;
     EnumWindows([](HWND hwnd, LPARAM data) -> BOOL {
       auto* found = reinterpret_cast<HWND*>(data);
-      if (lume::IsDesktopHost(hwnd) && HasDesktopView(hwnd)) {
+      if (sillune::IsDesktopHost(hwnd) && HasDesktopView(hwnd)) {
         *found = hwnd;
         return FALSE;
       }
       return TRUE;
     }, reinterpret_cast<LPARAM>(&result));
     if (result) return result;
-    return progman && lume::IsDesktopHost(progman) ? progman : nullptr;
+    return progman && sillune::IsDesktopHost(progman) ? progman : nullptr;
   }
 
   RECT Bounds() const { return {left, top, left + width, top + height}; }

@@ -3,7 +3,7 @@
 #include "platform/windows/taskbar/taskbar_payload.h"
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class WindowsTaskbarPort final : public taskbar::ITaskbarPort {
 public:
     WindowsTaskbarPort(TaskbarPaths, const std::atomic_bool& cancel);
@@ -30,4 +30,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

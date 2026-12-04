@@ -17,7 +17,7 @@
 #include <cstring>
 #include <mutex>
 #include <thread>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 using Clock=std::chrono::steady_clock;

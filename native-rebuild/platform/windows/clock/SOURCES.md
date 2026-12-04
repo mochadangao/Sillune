@@ -6,5 +6,5 @@ are staged under `ui/assets/fonts` and `ui/assets/sources` respectively. DirectW
 loads those files into a private collection, including the original OTF fonts.
 
 The original native menus and editors are reused through the independent
-`lume-widget-ui` library in `../widget_ui`. Their source attribution and GPL license
+`sillune-widget-ui` library in `../widget_ui`. Their source attribution and GPL license
 are retained in that directory rather than owned by the clock implementation.

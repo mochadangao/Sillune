@@ -1,6 +1,6 @@
 #include "core/wallpaper/wallpaper_service.h"
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 void WallpaperService::Stop() {
     if (!running_) return;
@@ -87,4 +87,4 @@ std::optional<DisplayWallpaper> WallpaperService::state(std::uint64_t displayId)
     const auto it = displays_.find(displayId); return it == displays_.end() ? std::nullopt : std::optional<DisplayWallpaper>(it->second);
 }
 
-}  // namespace lume::wallpaper
+}  // namespace sillune::wallpaper

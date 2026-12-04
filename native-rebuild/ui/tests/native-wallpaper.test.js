@@ -8,7 +8,7 @@ import * as model from "../wallpapers.js";
 import {getLanguage,setLanguage} from "../localization.js";
 import {escapeHTML} from "../dom.js";
 
-const localUrl = "https://lume-wallpaper.localhost/library-1.mp4";
+const localUrl = "https://sillune-wallpaper.localhost/library-1.mp4";
 test("download admission distinguishes hard daily quota from authorization failure",()=>{
   const previous=getLanguage();
   try {
@@ -124,8 +124,8 @@ test("validated recording notices are delivered without reducing wallpaper succe
 const engagementFeedback=[
   ["WALLPAPER_STATS_UNAVAILABLE","统计暂不可用，请稍后重试","Statistics are unavailable. Please try again later."],
   ["WALLPAPER_LIKE_FAILED","喜欢操作失败，请稍后重试","Like operation failed. Please try again later."],
-  ["AUTH_REQUIRED","登录 Lume 后可喜欢壁纸","Sign in to Lume to like wallpapers"],
-  ["WALLPAPER_AUTH_REQUIRED","登录 Lume 后可喜欢壁纸","Sign in to Lume to like wallpapers"],
+  ["AUTH_REQUIRED","登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers"],
+  ["WALLPAPER_AUTH_REQUIRED","登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers"],
   ["WALLPAPER_DOWNLOAD_STATS_FAILED","壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed."],
   ["DOWNLOAD_STATS_FAILED","壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed."],
   ["WALLPAPER_DOWNLOAD_STATS_QUOTA","壁纸已下载，下载数量记录受服务端每日额度限制","Wallpaper downloaded, but recording the download count is limited by the server's daily quota."],
@@ -773,7 +773,7 @@ test("wallpaper preload targets stay bounded to visible covers", () => {
 });
 
 test("local wallpaper leases remain the only candidate", () => {
-  const localMedia="https://lume-wallpaper.localhost/abc/media.mp4";
+  const localMedia="https://sillune-wallpaper.localhost/abc/media.mp4";
   assert.deepEqual(model.wallpaperAssetCandidates(localMedia),[localMedia]);
 });
 
@@ -982,7 +982,7 @@ test("missing files and unavailable player never present an enabled apply action
 });
 
 test("static images remain applicable without the video player", () => {
-  const image=local({kind:"image",title:"Native image",url:"https://lume-wallpaper.localhost/photo.png"});
+  const image=local({kind:"image",title:"Native image",url:"https://sillune-wallpaper.localhost/photo.png"});
   const localState=reduce(ready({playerAvailable:false,library:[image]}),
     {type:"wallpaper-select",source:"local",id:image.id});
   const downloadedState=reduce(ready({playerAvailable:false,
@@ -1029,7 +1029,7 @@ test("detail escapes untrusted titles and errors instead of injecting markup", (
 test("native wallpaper failures present clear recovery actions in Simplified Chinese", () => {
   const messages={
     WALLPAPER_PLAYER_EXITED:"壁纸播放器意外退出，请点击“应用”重试",
-    WALLPAPER_RUNTIME_FAILED:"壁纸服务异常，请重新启动 Lume",
+    WALLPAPER_RUNTIME_FAILED:"壁纸服务异常，请重新启动 Sillune",
     WALLPAPER_BUSY:"正在处理壁纸，请稍候",
     WALLPAPER_SAVE_FAILED:"壁纸设置保存失败，请重试",
     WALLPAPER_FAVORITES_LOAD:"本地喜欢记录读取失败，请重试",
@@ -1136,8 +1136,8 @@ test("image detail acquires the full media source and hiding releases the image 
     removeAttribute(name){if(name==="src")this.src="";}};
   const controller=model.createWallpaperPreviewController({getVideo:()=>null,getImage:()=>image});
   const visible={view:"wallpaperDetail",nativeVisible:true,documentVisible:true,id:"library-1"};
-  const full="https://lume-wallpaper.localhost/full-image.jpg";
-  assert.equal(await controller.play(local({kind:"image",thumbnail:"https://lume-wallpaper.localhost/thumb.jpg",url:full}),visible),true);
+  const full="https://sillune-wallpaper.localhost/full-image.jpg";
+  assert.equal(await controller.play(local({kind:"image",thumbnail:"https://sillune-wallpaper.localhost/thumb.jpg",url:full}),visible),true);
   assert.equal(image.src,full);
   assert.equal(image.decodes,1);
   controller.update(visible);
@@ -1149,8 +1149,8 @@ test("image detail acquires the full media source and hiding releases the image 
 test("wallpaper CSP permits only trusted local media mappings and the official CDN", async () => {
   const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
   const images=html.match(/img-src ([^;]+);/)[1].split(/\s+/);
-  assert.deepEqual(images,["'self'","data:","https://lume-music.localhost",
-    "https://lume-wallpaper.localhost","https://static.lumedesktop.com",
+  assert.deepEqual(images,["'self'","data:","https://sillune-music.localhost",
+    "https://sillune-wallpaper.localhost","https://static.lumedesktop.com",
     "https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com",
     "https://p1.music.126.net","https://p2.music.126.net","https://p3.music.126.net","https://p4.music.126.net",
     "https://y.gtimg.cn","https://y.qq.com","https://qpic.y.qq.com","https://music-file.y.qq.com",
@@ -1160,7 +1160,7 @@ test("wallpaper CSP permits only trusted local media mappings and the official C
     "https://p11.douyinpic.com","https://p26.douyinpic.com",
     "https://p1-douyin.byteimg.com","https://p3-douyin.byteimg.com",
     "https://p6-douyin.byteimg.com","https://p9-douyin.byteimg.com","http://127.0.0.1:*"]);
-  assert.match(html,/media-src https:\/\/lume-music.localhost https:\/\/lume-wallpaper.localhost https:\/\/static\.lumedesktop\.com https:\/\/lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com http:\/\/127\.0\.0\.1:\*;/);
-  assert.match(html,/connect-src 'self' https:\/\/lume-music.localhost https:\/\/lume-fonts.localhost http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/media-src https:\/\/sillune-music.localhost https:\/\/sillune-wallpaper.localhost https:\/\/static\.lumedesktop\.com https:\/\/lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/connect-src 'self' https:\/\/sillune-music.localhost https:\/\/sillune-fonts.localhost http:\/\/127\.0\.0\.1:\*;/);
   assert.doesNotMatch(html,/media-src\s+\*|img-src[^;]*https:;/);
 });

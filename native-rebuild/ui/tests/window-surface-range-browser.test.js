@@ -31,12 +31,12 @@ function nativeFixture({theme}) {
 }
 
 test('production pages preserve transparent corners and native slider fill at every value',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
-  const output=process.env.LUME_SURFACE_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/ui-surface-range-20261127/',import.meta.url));
-  const ui=process.env.LUME_UI_PAYLOAD_ROOT||fileURLToPath(new URL('../',import.meta.url));
+  const output=process.env.SILLUNE_SURFACE_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/ui-surface-range-20261127/',import.meta.url));
+  const ui=process.env.SILLUNE_UI_PAYLOAD_ROOT||fileURLToPath(new URL('../',import.meta.url));
   const harness=await createBrowserHarness(output,path.resolve(ui));
-  const dependency=process.env.LUME_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+  const dependency=process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
   const {PNG}=createRequire(path.join(dependency,'package.json'))('pngjs');
   const samples=[];
   try {

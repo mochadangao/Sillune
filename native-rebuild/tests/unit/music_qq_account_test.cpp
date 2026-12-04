@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace {
-using namespace lume::music::auth;
+using namespace sillune::music::auth;
 bool passed = true;
 void Check(bool value, const char* message) {
     if (!value) {

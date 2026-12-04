@@ -1,7 +1,7 @@
 #pragma once
 #include "core/organizer/organizer_model.h"
 #include "core/settings/file_store.h"
-namespace lume::organizer {
+namespace sillune::organizer {
 enum class LoadState { Fresh,Loaded,Recovered,Failed };
 struct LoadedState { State value;LoadState state=LoadState::Fresh; };
 bool Encode(const State&,std::string&);

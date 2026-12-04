@@ -1,6 +1,6 @@
 import {escapeHTML as h,titlebarBackIcon} from './dom.js';
 import {t} from './localization.js';
-import {lumeIcon} from './lume-icons.js';
+import {silluneIcon} from './sillune-icons.js';
 
 // All component settings use the island's sidebar frame; services and commands
 // remain owned by each component. Unfinished island pages stay out of navigation.
@@ -16,7 +16,7 @@ export function settingsFrame({title,description,tab,body,status='',error=false,
     <h1 class="settings-side-nav__title">${h(title)}</h1>
     <nav class="settings-side-nav__links" role="tablist" aria-label="${h(title)}">
       ${pages.map(([key,label,icon=key])=>
-        `<button type="button" role="tab" aria-label="${h(label)}" title="${h(label)}" aria-selected="${tab===key}" data-tab="${key}">${lumeIcon(icon,{selected:tab===key})}<span class="settings-side-nav__label">${h(label)}</span></button>`).join('')}
+        `<button type="button" role="tab" aria-label="${h(label)}" title="${h(label)}" aria-selected="${tab===key}" data-tab="${key}">${silluneIcon(icon,{selected:tab===key})}<span class="settings-side-nav__label">${h(label)}</span></button>`).join('')}
     </nav>
   </aside>`;
   const regionLabel=navigationPages?` ${pages.find(([key])=>key===tab)?.[1]||''}`:tab==='settings'?t('设置',' settings'):tab==='home'?t('主页',' home'):tab==='todo'?t('待办',' to-dos'):tab==='notifications'?t('通知',' notifications'):t('详情',' details');

@@ -8,7 +8,7 @@
 #include <limits>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr std::size_t kMaxPath = 32767;
 // Bound external drag memory, not the number of ordinary file references.
@@ -525,7 +525,7 @@ bool ShellShortcut::Resolve(const std::wstring& parsingName) {
     if (name.empty() || name.size() > 80) return false;
     PWSTR local = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)) || !local) return false;
-    folder = std::wstring(local) + L"\\Lume\\shell-items";
+    folder = std::wstring(local) + L"\\Sillune\\shell-items";
     CoTaskMemFree(local);
     file = folder + L"\\" + name + L".lnk";
     return true;

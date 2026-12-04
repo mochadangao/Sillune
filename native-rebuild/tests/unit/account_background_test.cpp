@@ -5,8 +5,8 @@
 #include <objbase.h>
 #include <cstdlib>
 #include <iostream>
-using namespace lume;
-using namespace lume::account;
+using namespace sillune;
+using namespace sillune::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 void Pump(unsigned milliseconds) {

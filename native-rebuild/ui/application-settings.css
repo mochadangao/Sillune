@@ -74,7 +74,7 @@
   margin: 3px;
   border-radius: 50%;
   background: #b1b7c2;
-  transition: transform var(--lume-switch-duration,360ms) var(--lume-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color 180ms ease;
+  transition: transform var(--sillune-switch-duration,360ms) var(--sillune-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color 180ms ease;
 }
 .application-settings input[type="checkbox"]:checked { background: var(--beauty-accent); }
 .application-settings input[type="checkbox"]:checked::after { transform: translateX(14px); background: #fff; }

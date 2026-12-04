@@ -2,7 +2,7 @@
 // The mesh formula and classic scanline mapping retain the original defaults.
 // See NOTICE.md for source attribution and intentional lifecycle changes.
 #include "platform/windows/minimize_animation/minimize_animation_ipc.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include <windows.h>
 #include "platform/windows/dock/dock_animation_targets.h"
 #include "dock_genie_packet.h"
@@ -22,11 +22,11 @@
 #include <vector>
 #include "platform/windows/dock/dock_slots.h"
 
-using namespace lume::minimize_animation;
-using namespace lume::platform::windows::minimize_detail;
+using namespace sillune::minimize_animation;
+using namespace sillune::platform::windows::minimize_detail;
 namespace {
-constexpr wchar_t BypassProperty[]=L"Lume.MinimizeAnimation.Bypass.v1";
-constexpr auto& OwnedProperty=lume::window_ids::AnimationOwnerProperty;
+constexpr wchar_t BypassProperty[]=L"Sillune.MinimizeAnimation.Bypass.v1";
+constexpr auto& OwnedProperty=sillune::window_ids::AnimationOwnerProperty;
 struct Connection {
     HANDLE mapping=nullptr, stop=nullptr, owner=nullptr,host=nullptr;
     SharedControl* state=nullptr;
@@ -130,9 +130,9 @@ struct Bitmap {
         width=w;height=h; return true;
     }
 };
-using Kind=lume::platform::windows::dock_genie::Motion;
-namespace dock_genie=lume::platform::windows::dock_genie;
-namespace dock_animation=lume::platform::windows::dock_animation;
+using Kind=sillune::platform::windows::dock_genie::Motion;
+namespace dock_genie=sillune::platform::windows::dock_genie;
+namespace dock_animation=sillune::platform::windows::dock_animation;
 struct PhysicalCoordinates {
     DPI_AWARENESS_CONTEXT previous=SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     ~PhysicalCoordinates() { if (previous) SetThreadDpiAwarenessContext(previous); }
@@ -219,7 +219,7 @@ struct RenderSlot {
     HANDLE acquired=nullptr;
     RenderSlot() {
         for (unsigned index=0;index<4;++index) {
-            const auto name=L"Local\\Lume.MinimizeAnimation.v1.RenderSlot."+std::to_wstring(index);
+            const auto name=L"Local\\Sillune.MinimizeAnimation.v1.RenderSlot."+std::to_wstring(index);
             mutexes[index]=CreateMutexW(nullptr,FALSE,name.c_str());
             if (!mutexes[index]) return;
         }
@@ -288,7 +288,7 @@ struct CloseMapping { void operator()(void* handle) const { CloseHandle(handle);
 using SnapshotHandle=std::unique_ptr<void,CloseMapping>;
 std::map<HWND,SnapshotHandle> snapshots;  // guarded by activeMutex
 void PublishSnapshot(HWND target,const Bitmap& image) {
-    namespace slots=lume::platform::windows::dock_slots;
+    namespace slots=sillune::platform::windows::dock_slots;
     if (!image.bits || image.width<=0 || image.height<=0) return;
     unsigned char* view=nullptr;
     {
@@ -329,7 +329,7 @@ void PublishSnapshot(HWND target,const Bitmap& image) {
 }
 bool RestoreSnapshot(Animation& a) {
     if (!a.image.dc || a.image.width!=a.rect.right-a.rect.left || a.image.height!=a.rect.bottom-a.rect.top) return false;
-    namespace slots=lume::platform::windows::dock_slots;
+    namespace slots=sillune::platform::windows::dock_slots;
     const BYTE* view=nullptr;
     {
         std::lock_guard<std::mutex> lock(activeMutex);
@@ -438,11 +438,11 @@ float TaskbarButtonX(Animation& a,HWND tray,float fallback) {
     CoUninitialize();
     return result;
 }
-// With Lume's Dock running on the monitor, windows fly into its right end,
+// With Sillune's Dock running on the monitor, windows fly into its right end,
 // where the minimized window's thumbnail appears, instead of the taskbar.
 // The bar is 100 DIPs tall; icons are 58 with 21 below and 24 of padding.
 bool DockTarget(HMONITOR monitor,HWND window,Rect& out) {
-    HWND bar=FindWindowW(lume::window_ids::DockBarClass,nullptr);
+    HWND bar=FindWindowW(sillune::window_ids::DockBarClass,nullptr);
     RECT r{};
     if (!bar || !GetWindowRect(bar,&r) || r.right<=r.left || r.bottom<=r.top ||
         MonitorFromWindow(bar,MONITOR_DEFAULTTONULL)!=monitor) return false;
@@ -450,7 +450,7 @@ bool DockTarget(HMONITOR monitor,HWND window,Rect& out) {
     wchar_t path[32768]{};
     const DWORD length=GetModuleFileNameW(nullptr,path,32768);
     RECT slot{};
-    if (lume::platform::windows::dock_slots::Find(window,length ? lume::platform::windows::dock_slots::ProgramKey(path) : 0,slot)) {
+    if (sillune::platform::windows::dock_slots::Find(window,length ? sillune::platform::windows::dock_slots::ProgramKey(path) : 0,slot)) {
         out={static_cast<float>(slot.left),static_cast<float>(slot.top),
              static_cast<float>(slot.right-slot.left),static_cast<float>(slot.bottom-slot.top)};
         return true;
@@ -523,7 +523,7 @@ struct Surface {
         const int w=g.canvas.right-g.canvas.left,h=g.canvas.bottom-g.canvas.top;
         if (!canvas.Create(w,h,MaxCanvasBytes)) return false;
         ghost=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_TOPMOST|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE,
-            L"STATIC",L"LumeMinimizeGhost",WS_POPUP,g.canvas.left,g.canvas.top,w,h,nullptr,nullptr,nullptr,nullptr);
+            L"STATIC",L"SilluneMinimizeGhost",WS_POPUP,g.canvas.left,g.canvas.top,w,h,nullptr,nullptr,nullptr,nullptr);
         if (!ghost) return false;
         if (a.settings.engine==Engine::Classic) {rows.resize(static_cast<std::size_t>(a.image.height)+1);return true;}
         d2dModule=LoadLibraryExW(L"d2d1.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -661,7 +661,7 @@ void CancelDockFrame(const Animation& a,HWND ghost) {
         PostMessageW(receiver,dock_genie::CancelPlayback,reinterpret_cast<WPARAM>(a.target),reinterpret_cast<LPARAM>(ghost));
 }
 UINT RetryCaptureMessage() {
-    static const UINT message=RegisterWindowMessageW(L"Lume.Dock.Genie.RetryCapture.v1");
+    static const UINT message=RegisterWindowMessageW(L"Sillune.Dock.Genie.RetryCapture.v1");
     return message;
 }
 void Render(Animation& a) {
@@ -871,11 +871,11 @@ bool Start(HWND target,Kind kind,Origin origin=Origin::Command) {
         const auto monitor=MonitorFromWindow(target,MONITOR_DEFAULTTONEAREST);
         HWND tray=Taskbar(monitor);
         APPBARDATA data{};data.cbSize=sizeof(data);data.hWnd=tray;
-        // Lume's "completely hidden" taskbar is hidden, transparent and click-
-        // through; revealing it would flash it until Lume hides it again.
-        const bool lumeHidden=tray && (!IsWindowVisible(tray) ||
+        // Sillune's "completely hidden" taskbar is hidden, transparent and click-
+        // through; revealing it would flash it until Sillune hides it again.
+        const bool silluneHidden=tray && (!IsWindowVisible(tray) ||
             (GetWindowLongPtrW(tray,GWL_EXSTYLE)&WS_EX_TRANSPARENT));
-        if (tray && !lumeHidden && (SHAppBarMessage(ABM_GETSTATE,&data)&ABS_AUTOHIDE)) {
+        if (tray && !silluneHidden && (SHAppBarMessage(ABM_GETSTATE,&data)&ABS_AUTOHIDE)) {
             HWND next=GetWindow(target,GW_HWNDNEXT);
             while (next) {
                 if (next!=tray && next!=target && IsWindowVisible(next) && !IsIconic(next) &&
@@ -975,7 +975,7 @@ void Shown(HWND hwnd,UINT message,WPARAM w,LPARAM parameter) {
     }
 }
 }
-extern "C" __declspec(dllexport) LRESULT CALLBACK LumeMinimizeCbt(int code,WPARAM w,LPARAM l) {
+extern "C" __declspec(dllexport) LRESULT CALLBACK SilluneMinimizeCbt(int code,WPARAM w,LPARAM l) {
     if (code==HCBT_MINMAX) {
         const auto hwnd=reinterpret_cast<HWND>(w);
         const auto command=ShowCommand(static_cast<std::uintptr_t>(l));
@@ -1012,7 +1012,7 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK LumeMinimizeCbt(int code,WPARA
     }
     return CallNextHookEx(nullptr,code,w,l);
 }
-extern "C" __declspec(dllexport) LRESULT CALLBACK LumeMinimizeShown(int code,WPARAM w,LPARAM l) {
+extern "C" __declspec(dllexport) LRESULT CALLBACK SilluneMinimizeShown(int code,WPARAM w,LPARAM l) {
     if (code>=0 && l) {
         const auto* message=reinterpret_cast<const CWPRETSTRUCT*>(l);
         try { Shown(message->hwnd,message->message,message->wParam,message->lParam); } catch (...) {}

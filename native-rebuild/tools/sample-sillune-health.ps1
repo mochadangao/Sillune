@@ -1,6 +1,6 @@
-# Lume health sampler - captures the state when the app feels slow.
+# Sillune health sampler - captures the state when the app feels slow.
 #
-# Lume is healthy while idle (see docs/current/memory-leak-audit-20261101.md),
+# Sillune is healthy while idle (see docs/current/memory-leak-audit-20261101.md),
 # so "slow after long use" has to be caught while it is happening. This records:
 #   - dedicated / shared GPU memory (the only visible signal of the glass WGC leak)
 #   - GDI / USER handles, kernel handles, thread count (resource-exhaustion stalls)
@@ -8,10 +8,10 @@
 #   - process CPU, mpv memory, WebView2 process count, foreground window title
 #
 # Usage:
-#   pwsh -NoProfile -ExecutionPolicy Bypass -File native-rebuild/tools/sample-lume-health.ps1
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File native-rebuild/tools/sample-sillune-health.ps1
 #   pwsh ... -DurationSeconds 7200 -IntervalSeconds 5
 #
-# Output: <workspace>/build-artifacts/lume-health/<time>/health.jsonl
+# Output: <workspace>/build-artifacts/sillune-health/<time>/health.jsonl
 # Send that folder after a slow session.
 
 param(
@@ -22,7 +22,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-Add-Type -Namespace LumeHealth -Name Native -MemberDefinition @'
+Add-Type -Namespace SilluneHealth -Name Native -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetGuiResources(System.IntPtr h, uint f);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern System.IntPtr OpenProcess(uint a, bool i, uint pid);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool CloseHandle(System.IntPtr h);
@@ -61,8 +61,8 @@ public static string Title(System.IntPtr h) {
 }
 '@
 
-function Get-LumeProcessCounts {
-    # Count only WebView2 processes that descend from LumeShell. Other apps on
+function Get-SilluneProcessCounts {
+    # Count only WebView2 processes that descend from SilluneShell. Other apps on
     # the machine also use WebView2, so a system-wide count is meaningless.
     param([int]$RootPid)
     $all = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
@@ -98,19 +98,19 @@ function Get-GpuMemory {
     }
 }
 
-$shell = Get-Process -Name LumeShell -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $shell) { Write-Host 'LumeShell is not running'; exit 1 }
+$shell = Get-Process -Name SilluneShell -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $shell) { Write-Host 'SilluneShell is not running'; exit 1 }
 
 if (-not $OutputDirectory) {
     $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-    $OutputDirectory = Join-Path $root ('build-artifacts\lume-health\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $OutputDirectory = Join-Path $root ('build-artifacts\sillune-health\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $file = Join-Path $OutputDirectory 'health.jsonl'
 
 $pidSample = $shell.Id
-$handle = [LumeHealth.Native]::OpenProcess(0x1000, $false, $pidSample)
-if ($handle -eq [IntPtr]::Zero) { Write-Host 'Cannot open LumeShell process'; exit 1 }
+$handle = [SilluneHealth.Native]::OpenProcess(0x1000, $false, $pidSample)
+if ($handle -eq [IntPtr]::Zero) { Write-Host 'Cannot open SilluneShell process'; exit 1 }
 
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $previousCpu = $null
@@ -126,11 +126,11 @@ try {
     do {
         $at = $watch.Elapsed.TotalSeconds
         $process = Get-Process -Id $pidSample -ErrorAction SilentlyContinue
-        if (-not $process) { Write-Host 'LumeShell exited'; break }
+        if (-not $process) { Write-Host 'SilluneShell exited'; break }
 
         $cpuSeconds = $null
         $c = [long]0; $e = [long]0; $k = [long]0; $u = [long]0
-        if ([LumeHealth.Native]::GetProcessTimes($handle, [ref]$c, [ref]$e, [ref]$k, [ref]$u)) {
+        if ([SilluneHealth.Native]::GetProcessTimes($handle, [ref]$c, [ref]$e, [ref]$k, [ref]$u)) {
             $cpuSeconds = ($k + $u) / 1e7
         }
         $cpuPercent = $null
@@ -139,22 +139,22 @@ try {
         }
         if ($null -ne $cpuSeconds) { $previousCpu = $cpuSeconds; $previousAt = $at }
 
-        if ([LumeHealth.Native]::PingTarget -eq [IntPtr]::Zero) { [void][LumeHealth.Native]::PickTarget([uint32]$pidSample) }
-        $ping = [math]::Round([LumeHealth.Native]::Ping(), 3)
+        if ([SilluneHealth.Native]::PingTarget -eq [IntPtr]::Zero) { [void][SilluneHealth.Native]::PickTarget([uint32]$pidSample) }
+        $ping = [math]::Round([SilluneHealth.Native]::Ping(), 3)
         if ($ping -gt $worstPing) { $worstPing = $ping; $worstAt = $at }
 
         $gpu = Get-GpuMemory -TargetPid $pidSample
         $mpv = Get-Process -Name mpv -ErrorAction SilentlyContinue | Select-Object -First 1
-        $tree = Get-LumeProcessCounts -RootPid $pidSample
-        $foreground = [LumeHealth.Native]::Title([LumeHealth.Native]::GetForegroundWindow())
+        $tree = Get-SilluneProcessCounts -RootPid $pidSample
+        $foreground = [SilluneHealth.Native]::Title([SilluneHealth.Native]::GetForegroundWindow())
 
         $record = [ordered]@{
             utc              = [DateTime]::UtcNow.ToString('o')
             elapsedSeconds   = [math]::Round($at, 1)
             shellPrivateMB   = [math]::Round($process.PrivateMemorySize64 / 1MB, 1)
             shellWorkingMB   = [math]::Round($process.WorkingSet64 / 1MB, 1)
-            gdi              = [LumeHealth.Native]::GetGuiResources($handle, 0)
-            user             = [LumeHealth.Native]::GetGuiResources($handle, 1)
+            gdi              = [SilluneHealth.Native]::GetGuiResources($handle, 0)
+            user             = [SilluneHealth.Native]::GetGuiResources($handle, 1)
             handles          = $process.HandleCount
             threads          = $process.Threads.Count
             shellCpuPercent  = $cpuPercent
@@ -180,7 +180,7 @@ try {
     } while ($true)
 }
 finally {
-    [void][LumeHealth.Native]::CloseHandle($handle)
+    [void][SilluneHealth.Native]::CloseHandle($handle)
 }
 
 Write-Host ''

@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::dynamic_island {
+namespace sillune::dynamic_island {
 // The attached island has concave top shoulders and convex lower corners.
 // Negative is inside. Coordinates and radii use the same units (DIP or pixels).
 inline float AttachedShapeDistance(float x,float y,float width,float height,float shoulder,float radius) {

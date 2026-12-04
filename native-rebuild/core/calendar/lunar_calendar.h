@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 struct LunarHoliday {
     std::string_view name;
     bool work = false;
@@ -24,4 +24,4 @@ struct LunarDetails {
 // dates and dates outside 1900-01-01 through 2100-12-31 return empty details.
 // Holidays reproduce only the source's published schedules, never predictions.
 LunarDetails LookupLunar(Date date);
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

@@ -13,9 +13,9 @@
 #include <string>
 
 namespace {
-using lume::clock::ClockController;
-using lume::platform::windows::NativeClockRuntime;
-using lume::platform::windows::WebViewPageWindow;
+using sillune::clock::ClockController;
+using sillune::platform::windows::NativeClockRuntime;
+using sillune::platform::windows::WebViewPageWindow;
 
 HWND FindOwnWindow(const wchar_t* className) {
     struct Search { const wchar_t* name; HWND found; } search{className, nullptr};
@@ -78,9 +78,9 @@ struct Probe {
     }
     bool ClockAlive() {
         if (!clockEnabled) return Check(!controller->Running() &&
-            !FindOwnWindow(L"LumeNativeDesktopClock"), "manager-only mode has no clock");
+            !FindOwnWindow(L"SilluneNativeDesktopClock"), "manager-only mode has no clock");
         return Check(controller->Running() && IsWindow(clockWindow) &&
-            FindOwnWindow(L"LumeNativeDesktopClock") == clockWindow, "same native clock remains alive");
+            FindOwnWindow(L"SilluneNativeDesktopClock") == clockWindow, "same native clock remains alive");
     }
     void Snapshot(const char* name) {
         // Move the externally sampled phase away from the steady state before diagnosis.
@@ -113,7 +113,7 @@ void CALLBACK ObserveManager(HWND, UINT, UINT_PTR, DWORD) {
     if (probe.stage == 0 || GetTickCount64() - probe.stageAt < probe.dwellMs) return;
     if (probe.stage == 1) {
         probe.Snapshot("manager_open");
-        const auto managerWindow = FindOwnWindow(L"LumeOriginalPageWindow");
+        const auto managerWindow = FindOwnWindow(L"SilluneOriginalPageWindow");
         ShowWindow(managerWindow, SW_MINIMIZE);
         probe.Check(managerWindow && IsIconic(managerWindow), "manager minimizes");
         probe.stage = 2;
@@ -129,15 +129,15 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
         const std::string& mode, DWORD cooldownMs) {
     const auto instance = GetModuleHandleW(nullptr);
     int unexpectedActions = 0;
-    NativeClockRuntime runtime(instance, [&](lume::clock::Action action) {
+    NativeClockRuntime runtime(instance, [&](sillune::clock::Action action) {
         ++unexpectedActions;
         std::cerr << "UNEXPECTED_ACTION type=" << static_cast<int>(action.type)
                   << " value=" << action.value << " secondary=" << action.secondary
                   << " tick=" << GetTickCount64() << std::endl;
     });
     int saves = 0;
-    ClockController controller(lume::settings::ClockSettings{}, runtime,
-        [&](const lume::settings::ClockSettings&) { ++saves; return true; });
+    ClockController controller(sillune::settings::ClockSettings{}, runtime,
+        [&](const sillune::settings::ClockSettings&) { ++saves; return true; });
     WebViewPageWindow manager;
     Probe probe;
     probe.phasePath = phasePath;
@@ -153,8 +153,8 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
     for (int round = 1; round <= rounds && probe.passed; ++round) {
         probe.round = round;
         if (probe.clockEnabled) {
-            probe.Check(controller.Handle({lume::clock::ActionType::Enable, 1}), "enable clock");
-            probe.clockWindow = FindOwnWindow(L"LumeNativeDesktopClock");
+            probe.Check(controller.Handle({sillune::clock::ActionType::Enable, 1}), "enable clock");
+            probe.clockWindow = FindOwnWindow(L"SilluneNativeDesktopClock");
             probe.ClockAlive();
             // Resource sampling is intentionally noninteractive; input acceptance has its own test.
             // Disable only this probe's HWND, preserving visibility, rendering, and minute timers.
@@ -171,21 +171,21 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
             const UINT_PTR timer = SetTimer(nullptr, 0, 50, ObserveManager);
             if (!probe.Check(timer != 0, "create manager observation timer")) break;
             probe.Phase("manager_starting");
-            const int result = manager.Run(instance, [&](lume::ui::PageCommand command) {
-                if (command == lume::ui::PageCommand::Ready) {
+            const int result = manager.Run(instance, [&](sillune::ui::PageCommand command) {
+                if (command == sillune::ui::PageCommand::Ready) {
                     ++probe.readyCount;
-                    const HWND managerWindow = FindOwnWindow(L"LumeOriginalPageWindow");
+                    const HWND managerWindow = FindOwnWindow(L"SilluneOriginalPageWindow");
                     EnableWindow(managerWindow, FALSE);
                     probe.Check(managerWindow && !IsWindowEnabled(managerWindow), "isolate probe manager from user input");
                     probe.stage = 1;
                     probe.Phase("manager_open");
                 }
-                return lume::ui::ClockPageState(controller);
+                return sillune::ui::ClockPageState(controller);
             }, true);
             KillTimer(nullptr, timer);
             probe.Check(result == 0 && probe.readyCount == 1 && probe.stage == 3,
                 "real manager reaches ready, minimizes, closes successfully");
-            probe.Check(!FindOwnWindow(L"LumeOriginalPageWindow"), "manager HWND released");
+            probe.Check(!FindOwnWindow(L"SilluneOriginalPageWindow"), "manager HWND released");
             probe.ClockAlive();
             probe.Phase("clock_only_after_close");
             // Give WebView child processes time to exit while the native clock keeps pumping messages.
@@ -194,16 +194,16 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
             probe.Snapshot("clock_only_after_close");
         }
         if (probe.clockEnabled) {
-            probe.Check(controller.Handle({lume::clock::ActionType::Enable, 0}), "disable clock");
+            probe.Check(controller.Handle({sillune::clock::ActionType::Enable, 0}), "disable clock");
             probe.Check(!controller.Running() && !IsWindow(probe.clockWindow) &&
-                !FindOwnWindow(L"LumeNativeDesktopClock"), "disable releases native HWND");
+                !FindOwnWindow(L"SilluneNativeDesktopClock"), "disable releases native HWND");
         }
         probe.Phase("component_disabled");
         PumpFor(dwellMs);
         probe.Snapshot("component_disabled");
     }
     controller.Shutdown();
-    probe.Check(!controller.Running() && !FindOwnWindow(L"LumeNativeDesktopClock"), "shutdown releases clock");
+    probe.Check(!controller.Running() && !FindOwnWindow(L"SilluneNativeDesktopClock"), "shutdown releases clock");
     probe.Check(saves == (probe.clockEnabled ? rounds * 2 : 0), "only test enable and disable update in-memory settings");
     probe.Check(unexpectedActions == 0, "unexpected native input invalidates controlled resource run");
     if (cooldownMs) {
@@ -223,7 +223,7 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwellMs,
 
 int main(int argc, char** argv) {
     if (argc < 4 || argc > 6) {
-        std::cerr << "Usage: lume-clock-resource-probe <phase.json> <rounds 1..100> <dwell-ms 2000..30000> [combined|clock-only|manager-only] [cooldown-seconds 0..600]\n";
+        std::cerr << "Usage: sillune-clock-resource-probe <phase.json> <rounds 1..100> <dwell-ms 2000..30000> [combined|clock-only|manager-only] [cooldown-seconds 0..600]\n";
         return 2;
     }
     int rounds=0, dwell=0, cooldown=0;

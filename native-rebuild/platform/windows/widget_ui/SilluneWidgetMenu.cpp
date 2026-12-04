@@ -1,8 +1,8 @@
 #include "StdAfx.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/widget_ui/desktop_level.h"
-#include "platform/windows/lume_window_ids.h"
-#include "LumeWidgetMenu.h"
+#include "platform/windows/sillune_window_ids.h"
+#include "SilluneWidgetMenu.h"
 #include "core/dock/dock_model.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/icon_art.h"
@@ -21,14 +21,14 @@
 
 namespace
 {
-constexpr const wchar_t* kWindowClass = lume::window_ids::WidgetMenuClass;
+constexpr const wchar_t* kWindowClass = sillune::window_ids::WidgetMenuClass;
 constexpr int kRootWidth = 250;
 constexpr int kSubmenuWidth = 170;
 // The organizer deletion submenu carries full sentences ("从收纳盒移除
 // （保留文件）"), which need more room than a generic action submenu.
 constexpr int kOrganizerDeletionWidth = 260;
 // Explorer's desktop commands carry long labels ("在此处打开 Powershell
-// 窗口"); reserve the same range for their command IDs, clear of Lume's.
+// 窗口"); reserve the same range for their command IDs, clear of Sillune's.
 constexpr int kShellMenuWidth = 300;
 constexpr UINT kShellCommandFirst = 0x8000;
 constexpr UINT kShellCommandLast = 0x8FFF;
@@ -59,7 +59,7 @@ enum class MenuKind
 	PerformanceStyle,
 	PanelStyle,
 	// Explorer's desktop menu mirrored into this menu: its children come from
-	// IContextMenu and carry shell command ids, not Lume commands.
+	// IContextMenu and carry shell command ids, not Sillune commands.
 	ShellDesktop
 };
 
@@ -120,7 +120,7 @@ struct MenuState
 	HWND window = nullptr;
 	HWND owner = nullptr;
 	MenuKind kind = MenuKind::Root;
-	LumeWidgetMenu::Scope scope = LumeWidgetMenu::Scope::Desktop;
+	SilluneWidgetMenu::Scope scope = SilluneWidgetMenu::Scope::Desktop;
 	std::vector<MenuItem> items;
 	int hover = -1;
 	int pressed = -1;
@@ -167,14 +167,14 @@ void AddRootItems(MenuState* state)
 {
 	state->items =
 	{
-		{ L"新建时间", LumeWidgetMenu::CreateCommand, MenuKind::Root, MenuIcon::Create },
+		{ L"新建时间", SilluneWidgetMenu::CreateCommand, MenuKind::Root, MenuIcon::Create },
 		{ L"\u65f6\u95f4\u6837\u5f0f", 0, MenuKind::TimeStyle, MenuIcon::Color },
 		{ L"材质设置", 0, MenuKind::Material, MenuIcon::Material },
 		// 大小, 位置 and 组件颜色 are on the settings page.
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
 		{ L"\u6253\u5f00\u8bbe\u7f6e", 11,
 			MenuKind::Root, MenuIcon::Settings },
-		{ L"\u9501\u5b9a\u4f4d\u7f6e", IDM_LUME_WIDGET_LOCK,
+		{ L"\u9501\u5b9a\u4f4d\u7f6e", IDM_SILLUNE_WIDGET_LOCK,
 			MenuKind::Root, MenuIcon::Lock, false, state->locked },
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
 		{ L"\u5173\u95ed\u7ec4\u4ef6", IDM_CLOSESKIN,
@@ -191,7 +191,7 @@ void AddSizeItems(MenuState* state)
 		state->items.push_back(
 		{
 			label,
-			static_cast<UINT>(IDM_LUME_WIDGET_SIZE_FIRST + (percent - 50) / 10),
+			static_cast<UINT>(IDM_SILLUNE_WIDGET_SIZE_FIRST + (percent - 50) / 10),
 			MenuKind::Size,
 			MenuIcon::None,
 			false,
@@ -208,12 +208,12 @@ void AddPositionItems(MenuState* state)
 	_snwprintf_s(yLabel, _TRUNCATE, L"Y: %i", state->y);
 	state->items =
 	{
-		{ xLabel, IDM_LUME_WIDGET_POSITION, MenuKind::Position },
-		{ yLabel, IDM_LUME_WIDGET_POSITION, MenuKind::Position },
+		{ xLabel, IDM_SILLUNE_WIDGET_POSITION, MenuKind::Position },
+		{ yLabel, IDM_SILLUNE_WIDGET_POSITION, MenuKind::Position },
 		{ L"", 0, MenuKind::Position, MenuIcon::None, true },
-		{ L"\u5c45\u4e2d", IDM_LUME_WIDGET_CENTER,
+		{ L"\u5c45\u4e2d", IDM_SILLUNE_WIDGET_CENTER,
 			MenuKind::Position, MenuIcon::Center },
-		{ L"\u6c34\u5e73\u5c45\u4e2d", IDM_LUME_WIDGET_CENTER_HORIZONTAL,
+		{ L"\u6c34\u5e73\u5c45\u4e2d", IDM_SILLUNE_WIDGET_CENTER_HORIZONTAL,
 			MenuKind::Position, MenuIcon::Center }
 	};
 }
@@ -257,7 +257,7 @@ bool HasDesktopShellMenu()
 	const HWND shell = GetShellWindow();
 	// The organizer menu is also exercised on private test desktops, where
 	// there is no Explorer host to supply a desktop menu.
-	return shell && lume::platform::windows::desktop_level::HostsDesktopIcons(shell);
+	return shell && sillune::platform::windows::desktop_level::HostsDesktopIcons(shell);
 }
 
 // Explorer's desktop menu is the authoritative source for view, sort,
@@ -477,10 +477,10 @@ void AddCalendarThemeItems(MenuState* state)
 		{ L"样式二", 14, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 1 },
 		{ L"样式三", 15, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 2 },
 		{ L"样式四", 16, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 3 },
-		{ L"样式五", LumeWidgetMenu::CalendarSquareCommand, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 4 },
-		{ L"样式六", LumeWidgetMenu::CalendarSquareCommand + 1, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 5 },
-		{ L"样式七", LumeWidgetMenu::CalendarSquareCommand + 2, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 6 },
-		{ L"样式八", LumeWidgetMenu::CalendarSquareCommand + 3, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 7 }
+		{ L"样式五", SilluneWidgetMenu::CalendarSquareCommand, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 4 },
+		{ L"样式六", SilluneWidgetMenu::CalendarSquareCommand + 1, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 5 },
+		{ L"样式七", SilluneWidgetMenu::CalendarSquareCommand + 2, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 6 },
+		{ L"样式八", SilluneWidgetMenu::CalendarSquareCommand + 3, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 7 }
 	};
 }
 
@@ -516,7 +516,7 @@ void AddSpectrumStyleItems(MenuState* state)
 int weatherMenuStyle = 0;
 void AddWeatherStyleItems(MenuState* state)
 {
-	const UINT first = LumeWidgetMenu::WeatherStyleCommand;
+	const UINT first = SilluneWidgetMenu::WeatherStyleCommand;
 	state->items =
 	{
 		{ L"样式一", first, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 1 },
@@ -530,7 +530,7 @@ void AddWeatherStyleItems(MenuState* state)
 int performanceMenuStyle = 0;
 void AddPerformanceStyleItems(MenuState* state)
 {
-	const UINT first = LumeWidgetMenu::PerformanceStyleCommand;
+	const UINT first = SilluneWidgetMenu::PerformanceStyleCommand;
 	state->items =
 	{
 		{ L"样式一", first, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 1 },
@@ -546,7 +546,7 @@ void AddPanelStyleItems(MenuState* state)
 {
 	state->items.clear();
 	for (std::size_t index = 0; index < panelMenuStyles.size(); ++index)
-		state->items.push_back({ panelMenuStyles[index], LumeWidgetMenu::PanelStyleCommand + static_cast<UINT>(index),
+		state->items.push_back({ panelMenuStyles[index], SilluneWidgetMenu::PanelStyleCommand + static_cast<UINT>(index),
 			MenuKind::PanelStyle, MenuIcon::None, false, panelMenuStyle == static_cast<int>(index) + 1 });
 }
 
@@ -645,7 +645,7 @@ void AddRoundedRect(Gdiplus::GraphicsPath& path, Gdiplus::RectF rect, float radi
 
 void DrawIcon(Gdiplus::Graphics& graphics, MenuIcon icon, float x, float y, bool enabled, std::uint32_t rgb)
 {
-    using lume::platform::windows::icon_art::Icon;
+    using sillune::platform::windows::icon_art::Icon;
     Icon art;
     switch (icon)
     {
@@ -663,7 +663,7 @@ void DrawIcon(Gdiplus::Graphics& graphics, MenuIcon icon, float x, float y, bool
     case MenuIcon::Pin: art = Icon::Pin; break;
     default: return;
     }
-    lume::platform::windows::icon_art::Draw(graphics, art, x, y, 18.0f,
+    sillune::platform::windows::icon_art::Draw(graphics, art, x, y, 18.0f,
         Gdiplus::Color(enabled ? 255 : 105, static_cast<BYTE>((rgb >> 16) & 255),
             static_cast<BYTE>((rgb >> 8) & 255), static_cast<BYTE>(rgb & 255)));
 }
@@ -677,7 +677,7 @@ void DrawMenu(MenuState* state, HDC hdc)
 	graphics.ScaleTransform(static_cast<Gdiplus::REAL>(state->scale),
 		static_cast<Gdiplus::REAL>(state->scale));
 
-	const auto theme = lume::platform::windows::WindowsTheme();
+	const auto theme = sillune::platform::windows::WindowsTheme();
 	const auto color = [](std::uint32_t rgb, BYTE alpha = 255) {
 		return Gdiplus::Color(alpha, static_cast<BYTE>((rgb >> 16) & 255),
 			static_cast<BYTE>((rgb >> 8) & 255), static_cast<BYTE>(rgb & 255));
@@ -687,7 +687,7 @@ void DrawMenu(MenuState* state, HDC hdc)
 		static_cast<Gdiplus::REAL>(client.right / state->scale),
 		static_cast<Gdiplus::REAL>(client.bottom / state->scale)));
 
-	lume::platform::windows::direct_write::Style textStyle;
+	sillune::platform::windows::direct_write::Style textStyle;
 	textStyle.size = state->compact ? 13.0f : 14.0f;
 	textStyle.flags |= DT_END_ELLIPSIS;
 	Gdiplus::SolidBrush hoverBrush(color(theme.hover, theme.dark ? 28 : 18));
@@ -745,7 +745,7 @@ void DrawMenu(MenuState* state, HDC hdc)
 		const float textInset = state->compact ? 12.0f : (reserveIcons ? 42.0f : 12.0f);
 		Gdiplus::RectF textRect(rect.X + textInset, rect.Y,
 			rect.Width - textInset - (state->compact ? 12.0f : 26.0f), rect.Height);
-		lume::platform::windows::direct_write::Draw(graphics, item.label, textRect,
+		sillune::platform::windows::direct_write::Draw(graphics, item.label, textRect,
 			item.enabled ? color(theme.foreground) : color(theme.secondary), textStyle);
 
 		Gdiplus::Pen markPen(color(theme.foreground, theme.dark ? 220 : 180), 1.5f);
@@ -782,7 +782,7 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	int x, int y, int scalePercent, bool locked,
 	const std::vector<MenuItem>* rootItems = nullptr, bool frosted = false,
 	int calendarTheme = 0, int timeStyle = 0, bool compact = false,
-	LumeWidgetMenu::Scope scope = LumeWidgetMenu::Scope::Desktop, OrganizerMenuOptions organizer = {}, int clockMaterial = -1);
+	SilluneWidgetMenu::Scope scope = SilluneWidgetMenu::Scope::Desktop, OrganizerMenuOptions organizer = {}, int clockMaterial = -1);
 
 void OpenSubmenu(MenuState* state, int index)
 {
@@ -1067,7 +1067,7 @@ bool IsMenuWindow(HWND window)
 UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	int x, int y, int scalePercent, bool locked,
 	const std::vector<MenuItem>* rootItems, bool frosted, int calendarTheme, int timeStyle, bool compact,
-	LumeWidgetMenu::Scope scope, OrganizerMenuOptions organizer, int clockMaterial)
+	SilluneWidgetMenu::Scope scope, OrganizerMenuOptions organizer, int clockMaterial)
 {
 	if (!RegisterWindowClass()) return 0;
 	// Own the graphics lifetime as well as the modal window. Some callers
@@ -1094,8 +1094,8 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 			state.keepDesktopFocus = true;
 		}
 	} else if (!state.keepOwnerFocus &&
-	           lume::platform::windows::desktop_level::OwnDesktopInteraction(owner) &&
-	           lume::platform::windows::desktop_level::DesktopForeground()) {
+	           sillune::platform::windows::desktop_level::OwnDesktopInteraction(owner) &&
+	           sillune::platform::windows::desktop_level::DesktopForeground()) {
 		// Keep activation on the desktop widget, not on the popup. A widget
 		// that deliberately uses WS_EX_NOACTIVATE (the spectrum, clock and
 		// weather) must stay non-activating; mouse capture still works and
@@ -1144,9 +1144,9 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	else if (kind == MenuKind::OrganizerDeletion)
 	{
 		state.items = {
-			{L"从收纳盒移除（保留文件）", LumeWidgetMenu::OrganizerRemoveIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canRemove},
+			{L"从收纳盒移除（保留文件）", SilluneWidgetMenu::OrganizerRemoveIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canRemove},
 			{L"", 0, MenuKind::Root, MenuIcon::None, true},
-			{L"删除到回收站…", LumeWidgetMenu::OrganizerDeleteIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canDelete}
+			{L"删除到回收站…", SilluneWidgetMenu::OrganizerDeleteIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canDelete}
 		};
 	}
 	else AddMaterialItems(&state);
@@ -1201,9 +1201,9 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 		GetModuleHandle(nullptr),
 		&state);
 	if (!state.window) return 0;
-    using lume::platform::windows::window_layer::Kind;
-    lume::platform::windows::window_layer::Register(state.window,
-        scope == LumeWidgetMenu::Scope::Application ? Kind::ExplicitTool : Kind::Popup, owner);
+    using sillune::platform::windows::window_layer::Kind;
+    sillune::platform::windows::window_layer::Register(state.window,
+        scope == SilluneWidgetMenu::Scope::Application ? Kind::ExplicitTool : Kind::Popup, owner);
 
 	const DWM_WINDOW_CORNER_PREFERENCE corner = DWMWCP_ROUND;
 	DwmSetWindowAttribute(state.window, DWMWA_WINDOW_CORNER_PREFERENCE,
@@ -1220,8 +1220,8 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	// owner's glass and the desktop icon host, which clips the part that
 	// extends past the organizer. Application-scope menus are explicit tools
 	// and must stay topmost, so the tray menu cannot fall behind the taskbar.
-	if (scope == LumeWidgetMenu::Scope::Desktop) {
-		lume::platform::windows::desktop_level::KeepAbove(state.window, owner);
+	if (scope == SilluneWidgetMenu::Scope::Desktop) {
+		sillune::platform::windows::desktop_level::KeepAbove(state.window, owner);
 	}
 	if (!noActivate) SetForegroundWindow(state.window);
 	SetCapture(state.window);
@@ -1261,21 +1261,21 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 		// thread now; otherwise the components and their glass stay covered
 		// until a foreground/reorder event or the periodic desktop timer runs,
 		// which the user sees as the organizer flashing.
-		lume::platform::windows::desktop_level::RequestAll(true);
+		sillune::platform::windows::desktop_level::RequestAll(true);
 	}
     if(quit)PostQuitMessage(static_cast<int>(message.wParam));
 	return state.result;
 }
 }
 
-UINT LumeWidgetMenu::Show(HWND owner, POINT position, int x, int y,
+UINT SilluneWidgetMenu::Show(HWND owner, POINT position, int x, int y,
 	int scalePercent, bool locked, int timeStyle, int material)
 {
 	return ShowPopup(owner, position, MenuKind::Root,
 		x, y, scalePercent, locked, nullptr, false, false, timeStyle, false, Scope::Desktop, {}, material);
 }
 
-UINT LumeWidgetMenu::ShowActions(HWND owner, POINT position, bool canRefresh,
+UINT SilluneWidgetMenu::ShowActions(HWND owner, POINT position, bool canRefresh,
 	bool canCreate, bool compact, bool list, bool frosted, bool canMaterial,
 	bool locked, bool canCalendarTheme, int calendarTheme, bool solid, const wchar_t* createLabel)
 {
@@ -1305,7 +1305,7 @@ UINT LumeWidgetMenu::ShowActions(HWND owner, POINT position, bool canRefresh,
 		&items, frosted, calendarTheme,
 		canCalendarTheme ? (solid ? kCalendarMaterialSolid : kCalendarMaterialGlass) : 0);
 }
-UINT LumeWidgetMenu::ShowWeather(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel)
+UINT SilluneWidgetMenu::ShowWeather(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel)
 {
 	std::vector<MenuItem> items{
 		{ L"天气样式", 0, MenuKind::WeatherStyle, MenuIcon::Color },
@@ -1321,7 +1321,7 @@ UINT LumeWidgetMenu::ShowWeather(HWND owner, POINT position, int style, bool fro
 	weatherMenuStyle = style;
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, 0, 0);
 }
-UINT LumeWidgetMenu::ShowPerformance(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel)
+UINT SilluneWidgetMenu::ShowPerformance(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel)
 {
 	std::vector<MenuItem> items{
 		{ L"性能样式", 0, MenuKind::PerformanceStyle, MenuIcon::Color },
@@ -1336,7 +1336,7 @@ UINT LumeWidgetMenu::ShowPerformance(HWND owner, POINT position, int style, bool
 	performanceMenuStyle = style;
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, 0, 0);
 }
-UINT LumeWidgetMenu::ShowPanel(HWND owner, POINT position, const std::vector<PanelEntry>& actions, const wchar_t* styleTitle,
+UINT SilluneWidgetMenu::ShowPanel(HWND owner, POINT position, const std::vector<PanelEntry>& actions, const wchar_t* styleTitle,
 	const std::vector<std::wstring>& styles, int style, bool frosted, bool locked, const wchar_t* createLabel)
 {
 	std::vector<MenuItem> items;
@@ -1357,7 +1357,7 @@ UINT LumeWidgetMenu::ShowPanel(HWND owner, POINT position, const std::vector<Pan
 	panelMenuStyle = style;
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, 0, 0);
 }
-UINT LumeWidgetMenu::ShowSpectrum(HWND owner, POINT position, int style, int scalePercent, bool locked, int x, int y, const wchar_t* createLabel)
+UINT SilluneWidgetMenu::ShowSpectrum(HWND owner, POINT position, int style, int scalePercent, bool locked, int x, int y, const wchar_t* createLabel)
 {
 	std::vector<MenuItem> items{
 		{ L"音频样式", 0, MenuKind::SpectrumStyle, MenuIcon::Color },
@@ -1372,7 +1372,7 @@ UINT LumeWidgetMenu::ShowSpectrum(HWND owner, POINT position, int style, int sca
 		items.insert(items.begin(), { createLabel, CreateCommand, MenuKind::Root, MenuIcon::Create });
 	return ShowPopup(owner, position, MenuKind::Root, x, y, scalePercent, locked, &items, false, 0, style);
 }
-UINT LumeWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted)
+UINT SilluneWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted)
 {
     std::vector<MenuItem> items {
         { L"\u6750\u8d28\u8bbe\u7f6e", 0, MenuKind::Material, MenuIcon::Material },
@@ -1383,7 +1383,7 @@ UINT LumeWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted)
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, false);
 }
-UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove,const std::vector<std::wstring>& selectedPaths)
+UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove,const std::vector<std::wstring>& selectedPaths)
 {
     std::vector<MenuItem> items{
         {L"显示方式",0,MenuKind::OrganizerDisplay,MenuIcon::Size},
@@ -1420,7 +1420,7 @@ UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool
     return command;
 }
 
-UINT LumeWidgetMenu::ShowItems(HWND owner, POINT position, const std::vector<Action>& actions, bool compact, Scope scope)
+UINT SilluneWidgetMenu::ShowItems(HWND owner, POINT position, const std::vector<Action>& actions, bool compact, Scope scope)
 {
     if (actions.empty()) return 0;
     std::vector<MenuItem> items;
@@ -1430,7 +1430,7 @@ UINT LumeWidgetMenu::ShowItems(HWND owner, POINT position, const std::vector<Act
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, false, false, 0, compact, scope);
 }
 
-UINT LumeWidgetMenu::ShowNotes(HWND owner, POINT position, bool frosted, bool locked)
+UINT SilluneWidgetMenu::ShowNotes(HWND owner, POINT position, bool frosted, bool locked)
 {
     std::vector<MenuItem> items {
         { L"新建便签", 3, MenuKind::Root, MenuIcon::Create },
@@ -1447,7 +1447,7 @@ namespace {
 UINT DockPopup(HWND owner, POINT position, bool frosted, bool none, bool startPinned,
                bool canPin, bool canRemove, bool canCloseWindow)
 {
-    using M = LumeWidgetMenu;
+    using M = SilluneWidgetMenu;
     std::vector<MenuItem> items {
         { L"新建收纳", 40, MenuKind::Root, MenuIcon::Create },
         { L"材质设置", 0, MenuKind::Material, MenuIcon::Material },
@@ -1468,12 +1468,12 @@ UINT DockPopup(HWND owner, POINT position, bool frosted, bool none, bool startPi
 }
 }
 
-UINT LumeWidgetMenu::ShowDock(HWND owner, POINT position, bool frosted, bool none, bool startPinned)
+UINT SilluneWidgetMenu::ShowDock(HWND owner, POINT position, bool frosted, bool none, bool startPinned)
 {
     return DockPopup(owner, position, frosted, none, startPinned, false, false, false);
 }
 
-UINT LumeWidgetMenu::ShowIsland(HWND owner, POINT position, bool frosted, bool none, bool editCountdown)
+UINT SilluneWidgetMenu::ShowIsland(HWND owner, POINT position, bool frosted, bool none, bool editCountdown)
 {
     std::vector<MenuItem> items {
         { L"材质设置", 0, MenuKind::Material, MenuIcon::Material },
@@ -1486,7 +1486,7 @@ UINT LumeWidgetMenu::ShowIsland(HWND owner, POINT position, bool frosted, bool n
         none ? kDockMaterialNone : kDockMaterialGlass);
 }
 
-UINT LumeWidgetMenu::ShowDockItem(HWND owner, POINT position, bool pinned, bool removable,
+UINT SilluneWidgetMenu::ShowDockItem(HWND owner, POINT position, bool pinned, bool removable,
                                   bool inCollection, bool dockActions, bool frosted, bool none, bool runningItem, bool startPinned)
 {
     if (dockActions)
@@ -1514,7 +1514,7 @@ UINT LumeWidgetMenu::ShowDockItem(HWND owner, POINT position, bool pinned, bool 
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, false, false);
 }
 
-UINT LumeWidgetMenu::ShowLaunchpadAdd(HWND owner, POINT position)
+UINT SilluneWidgetMenu::ShowLaunchpadAdd(HWND owner, POINT position)
 {
     std::vector<MenuItem> items {
         { L"添加文件…", 30, MenuKind::Root, MenuIcon::Create },
@@ -1523,7 +1523,7 @@ UINT LumeWidgetMenu::ShowLaunchpadAdd(HWND owner, POINT position)
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, false, false);
 }
 
-UINT LumeWidgetMenu::ShowLaunchpadCollection(HWND owner, POINT position, bool dockActions, bool pinned)
+UINT SilluneWidgetMenu::ShowLaunchpadCollection(HWND owner, POINT position, bool dockActions, bool pinned)
 {
     std::vector<MenuItem> items {
         { L"重命名", 40, MenuKind::Root, MenuIcon::Create },
@@ -1535,7 +1535,7 @@ UINT LumeWidgetMenu::ShowLaunchpadCollection(HWND owner, POINT position, bool do
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, false, false);
 }
 
-UINT LumeWidgetMenu::ShowLaunchpadAddKind(HWND owner, POINT position)
+UINT SilluneWidgetMenu::ShowLaunchpadAddKind(HWND owner, POINT position)
 {
     std::vector<MenuItem> items {
         { L"文件…", 30, MenuKind::Root, MenuIcon::Create },
@@ -1544,12 +1544,12 @@ UINT LumeWidgetMenu::ShowLaunchpadAddKind(HWND owner, POINT position)
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, false, false);
 }
 
-UINT LumeWidgetMenu::ShowScreenshotPin(HWND owner, POINT position)
+UINT SilluneWidgetMenu::ShowScreenshotPin(HWND owner, POINT position)
 {
     return ShowItems(owner, position, {{L"复制", 1}, {L"保存", 2}, {L"100% 缩放", 3}, {L"关闭", 4}});
 }
 
-UINT LumeWidgetMenu::ShowTodayTodo(HWND owner,POINT position,bool item,bool writable,bool,bool frosted,bool locked,bool solid){
+UINT SilluneWidgetMenu::ShowTodayTodo(HWND owner,POINT position,bool item,bool writable,bool,bool frosted,bool locked,bool solid){
     std::vector<MenuItem> items;
     if(item){
         items.push_back({L"编辑待办",50,MenuKind::Root,MenuIcon::Settings,false,false,writable});

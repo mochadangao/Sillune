@@ -3,12 +3,12 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include "platform/windows/material/material_api.h"
 #include <array>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class AlmanacView {
 public:
     void SetDate(calendar::Date);
     void Draw(WidgetCanvas&,float width,float height);
-    std::vector<LumeMaterialPanel> Panels(float width,float height)const;
+    std::vector<SilluneMaterialPanel> Panels(float width,float height)const;
     int ActivityAt(float x,float y)const;
     bool Scroll(int row,float delta,bool absolute=false);
     void Focus(int row){focused_=row;}

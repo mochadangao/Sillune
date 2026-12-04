@@ -6,7 +6,7 @@
 #include <complex>
 #include <numeric>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kLowMidi = 38, kHighMidi = 90, kBinStep = 0.2;   // D2..F#6 in 20-cent bins
@@ -340,4 +340,4 @@ MelodyAnalysis AnalyzeMelody(const std::vector<float>& mono, double rate, const 
     } catch(const AnalysisCancelled&) { return {}; }
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

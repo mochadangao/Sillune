@@ -16,9 +16,9 @@ From the repository root, regenerate with:
 
 ```powershell
 node native-rebuild/tools/generate-lunar-data.mjs --source H:/refactor/history/lume1.0.1/src/lume-electron-shell/widgets
-cmake --build build-artifacts/native-rebuild/debug --target lume-lunar-calendar-test
-ctest --test-dir build-artifacts/native-rebuild/debug -R '^lume-lunar-calendar-test$' --output-on-failure
-node native-rebuild/tests/scripts/compare-lunar-data.mjs H:/refactor/history/lume1.0.1/src/lume-electron-shell/widgets build-artifacts/native-rebuild/debug/tests/unit/lume-lunar-calendar-test.exe build-artifacts/native-rebuild/verification/calendar-c-lunar/debug-comparison.json
+cmake --build build-artifacts/native-rebuild/debug --target sillune-lunar-calendar-test
+ctest --test-dir build-artifacts/native-rebuild/debug -R '^sillune-lunar-calendar-test$' --output-on-failure
+node native-rebuild/tests/scripts/compare-lunar-data.mjs H:/refactor/history/lume1.0.1/src/lume-electron-shell/widgets build-artifacts/native-rebuild/debug/tests/unit/sillune-lunar-calendar-test.exe build-artifacts/native-rebuild/verification/calendar-c-lunar/debug-comparison.json
 ```
 
 The source directory is read-only input. The generator never loads its contents

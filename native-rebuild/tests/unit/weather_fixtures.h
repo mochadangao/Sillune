@@ -2,7 +2,7 @@
 #include "core/weather/weather.h"
 #include "vendor/nlohmann/json.hpp"
 namespace weather_fixture {
-using namespace lume::weather;
+using namespace sillune::weather;
 using Json = nlohmann::json;
 constexpr Millis Now = 1789616100000; // 2026-09-17T03:35:00Z, fixed source fixture.
 const Location Shanghai{31.385123, 120.981234, u8"昆山", "Asia/Shanghai"};

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 enum class MpvCommand { Pause, Resume };
 enum class WallpaperState { Stopped, Playing, Paused, Failed };
@@ -23,4 +23,4 @@ public:
     virtual bool Recover(std::uint64_t displayId) = 0;
 };
 
-}  // namespace lume::wallpaper
+}  // namespace sillune::wallpaper

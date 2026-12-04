@@ -1,7 +1,7 @@
 #include "platform/windows/dock/launchpad_window.h"
 #include "platform/windows/dock/dock_popup_bounds.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/dock/dock_spring.h"
 #include "platform/windows/dock/frame_clock.h"
@@ -23,11 +23,11 @@
 #include "platform/windows/ui_stall_trace.h"
 #include <cstdio>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr const wchar_t* ClassName = lume::window_ids::LaunchpadClass;
+constexpr const wchar_t* ClassName = sillune::window_ids::LaunchpadClass;
 // The dragged item's own layered window, as the Dock's icon reorder uses.
-constexpr const wchar_t* DragGhostClass = L"LumeLaunchpadDragIcon";
+constexpr const wchar_t* DragGhostClass = L"SilluneLaunchpadDragIcon";
 constexpr UINT DesktopChanged = WM_APP + 0x7a1, PresentSearchMessage = WM_APP + 0x7a2, FrameMessage = WM_APP + 0x7a5,
               RewarmMessage = WM_APP + 0x7a6;
 constexpr UINT_PTR CaretTimer = 0x7a3, RefreshTimer = 0x7a4, SearchTimer = 0x7a7;
@@ -536,14 +536,14 @@ struct LaunchpadWindow::Impl {
     float ghostSize = 0;
     bool ghostPlaced = false;
     WidgetMaterialRuntime material;
-    LumeMaterialParameters lastMaterial{};
-    LumeMaterialPanel flatPanels[8]{};
+    SilluneMaterialParameters lastMaterial{};
+    SilluneMaterialPanel flatPanels[8]{};
     unsigned flatPanelCount = 0;
     // The staged open or close as a timeline the glass follows by display time
-    // (see LumeMaterialParameters::timeline): the springs are closed-form, so
+    // (see SilluneMaterialParameters::timeline): the springs are closed-form, so
     // sampling them ahead gives exactly the states Step() reaches.
     static constexpr float TimelineStepMs = 2;
-    std::vector<LumeMaterialKeyframe> timeline;
+    std::vector<SilluneMaterialKeyframe> timeline;
     std::vector<std::array<DockSpring, 3>> timelineSprings;  // spreadX, spreadY, presence per frame
     LONGLONG timelineStart = 0;
     // The springs as the glass shows them `aheadMs` from now (it presents for the
@@ -575,13 +575,13 @@ struct LaunchpadWindow::Impl {
                 EnumDisplaySettingsW(monitor.szDevice, ENUM_CURRENT_SETTINGS, &mode) && mode.dmDisplayFrequency > 1
             ? 1000.0 / mode.dmDisplayFrequency : 1000.0 / 60;
     }
-    LumeMaterialKeyframe Keyframe(float x, float y, float fade) const {
+    SilluneMaterialKeyframe Keyframe(float x, float y, float fade) const {
         const float sx = std::clamp(x, .05f, MaxSpread), sy = std::clamp(y, .05f, MaxSpread);
         const float s = std::max(.05f, std::min(sx, sy));
         const float frameWidth = width * sx, frameHeight = height * sy;
         const float offsetX = (frameWidth - width * s) / 2, offsetY = (frameHeight - height * s) / 2;
         const float sink = Sink(x);
-        LumeMaterialKeyframe k{};
+        SilluneMaterialKeyframe k{};
         k.lensX = (width - frameWidth) / 2;
         k.lensY = (height - frameHeight) / 2 + sink;
         k.lensWidth = frameWidth;
@@ -798,9 +798,9 @@ struct LaunchpadWindow::Impl {
         wc.hInstance = instance;
         wc.lpfnWndProc = Procedure;
         wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-        wc.lpszClassName = compact ? lume::window_ids::CollectionPopupClass : ClassName;
+        wc.lpszClassName = compact ? sillune::window_ids::CollectionPopupClass : ClassName;
         if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
-        window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW, wc.lpszClassName, compact ? L"Lume 收纳" : L"Lume 启动台", WS_POPUP,
+        window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW, wc.lpszClassName, compact ? L"Sillune 收纳" : L"Sillune 启动台", WS_POPUP,
                                  0, 0, 1, 1, nullptr, nullptr, instance, this);
         if (!window) return false;
         window_layer::Register(window,window_layer::Kind::Popup);
@@ -1634,12 +1634,12 @@ struct LaunchpadWindow::Impl {
                 !animationCanvas->Finish(animationBitmap) || !animationSurface.Upload(animationBitmap) ||
                 !animationSurface.Compose(window, origin, size, {}, opacity)) return false;
         } else if (!surface.Compose(window, origin, size, {}, opacity)) return false;
-        LumeMaterialParameters p;
+        SilluneMaterialParameters p;
         std::memset(&p, 0, sizeof(p));
         p.size = sizeof(p);
         p.owner = window;
         p.frosted = frosted;
-        p.studioScope = lume::platform::windows::glass_scope::Dock; // Part of the Dock: one glass with it.
+        p.studioScope = sillune::platform::windows::glass_scope::Dock; // Part of the Dock: one glass with it.
         // Frosted: exactly the desktop widgets' material profile, so the
         // launchpad and the widgets cannot drift apart. Liquid glass ignores
         // the profile.
@@ -1919,7 +1919,7 @@ struct LaunchpadWindow::Impl {
         if (!search) return false;
         window_layer::Register(search,window_layer::Kind::Popup,window);
         if (!direct_write_edit::Attach(search)) { DestroyWindow(search); search = nullptr; return false; }
-        SetPropW(search, L"LumeLaunchpadSearch", reinterpret_cast<HANDLE>(this));
+        SetPropW(search, L"SilluneLaunchpadSearch", reinterpret_cast<HANDLE>(this));
         searchProcedure = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(search, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(SearchProcedure)));
         SendMessageW(search, EM_SETLIMITTEXT, 120, 0);
         PositionSearch();
@@ -2133,7 +2133,7 @@ struct LaunchpadWindow::Impl {
         else Hide();
     }
     static LRESULT CALLBACK SearchProcedure(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
-        auto* self = reinterpret_cast<Impl*>(GetPropW(hwnd, L"LumeLaunchpadSearch"));
+        auto* self = reinterpret_cast<Impl*>(GetPropW(hwnd, L"SilluneLaunchpadSearch"));
         if (!self) return DefWindowProcW(hwnd, message, w, l);
         const auto original = self->searchProcedure;
         if (message == PresentSearchMessage) {
@@ -2164,7 +2164,7 @@ struct LaunchpadWindow::Impl {
             }
         }
         const auto result = CallWindowProcW(original, hwnd, message, w, l);
-        if (message == WM_NCDESTROY) { KillTimer(hwnd, CaretTimer); RemovePropW(hwnd, L"LumeLaunchpadSearch"); return result; }
+        if (message == WM_NCDESTROY) { KillTimer(hwnd, CaretTimer); RemovePropW(hwnd, L"SilluneLaunchpadSearch"); return result; }
         if (self->search != hwnd) return result;
         switch (message) {
         case WM_CHAR: case WM_SETTEXT: case WM_PASTE: case WM_CUT: case WM_CLEAR: case WM_UNDO:
@@ -2224,7 +2224,7 @@ struct LaunchpadWindow::Impl {
             if (self->compact && LOWORD(w) == WA_INACTIVE && self->visible && !self->modal && !self->renaming && self->dragged < 0) {
                 const auto next = reinterpret_cast<HWND>(l);
                 wchar_t name[64]{}; GetClassNameW(next, name, 64);
-                if (GetWindow(next, GW_OWNER) != hwnd && wcscmp(name, lume::window_ids::WidgetMenuClass) != 0) self->Hide();
+                if (GetWindow(next, GW_OWNER) != hwnd && wcscmp(name, sillune::window_ids::WidgetMenuClass) != 0) self->Hide();
             }
             break;
         case WM_ACTIVATEAPP:
@@ -2573,5 +2573,5 @@ float LaunchpadWindow::Presence() const { return impl_->presence.value; }
 float LaunchpadWindow::CollectionPresence() const { return impl_->collectionExpand.value; }
 WidgetRect LaunchpadWindow::CollectionBounds() const { return impl_->CollectionPanel(); }
 WidgetBitmap LaunchpadWindow::ContentSnapshot() const { return impl_->bitmap; }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows
 

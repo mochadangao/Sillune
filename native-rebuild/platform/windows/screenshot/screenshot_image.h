@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 struct Image {
     int width=0,height=0;
     std::vector<std::uint32_t> pixels;

@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 constexpr std::uint64_t TaskbarPackageVersion(std::uint16_t major, std::uint16_t minor,
                                              std::uint16_t build, std::uint16_t revision) {
     return (static_cast<std::uint64_t>(major) << 48) |
@@ -58,4 +58,4 @@ TaskbarFrameworksStatus QueryTaskbarFrameworks(bool arm64);
 taskbar::Error EnsureTaskbarFrameworks(const std::filesystem::path& frameworkDirectory,
                                      bool arm64, const std::atomic_bool& cancel,
                                      TaskbarFrameworkTimings = {}, TaskbarFrameworkApi = {});
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

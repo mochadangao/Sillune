@@ -1,6 +1,6 @@
 #include "core/calendar/calendar_settings.h"
 #include <algorithm>
-namespace lume::calendar {
+namespace sillune::calendar {
 Profile* Preferences::Active() noexcept {
     const auto index = ThemeProfileIndex(theme);
     return index < 0 ? nullptr : &profiles[index];

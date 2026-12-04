@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::todo {
+namespace sillune::todo {
 using Millis = std::int64_t;
 struct LocalDateTime {
     calendar::Date date;
@@ -162,4 +162,4 @@ struct CommandResult {
     Warning warning = Warning::None;
     RepositorySnapshot snapshot;
 };
-} // namespace lume::todo
+} // namespace sillune::todo

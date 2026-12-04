@@ -23,12 +23,12 @@
 namespace {
 namespace fs=std::filesystem;
 using Json=nlohmann::json;
-using Session=lume::shell::WallpaperSession;
-using Action=lume::ui::WallpaperAction;
+using Session=sillune::shell::WallpaperSession;
+using Action=sillune::ui::WallpaperAction;
 void Expect(bool b,const char* why){if(!b)throw std::runtime_error(why);}
 void DesktopCoverage(const fs::path&) {
-    using lume::shell::detail::WallpaperCoverageWindow;
-    using lume::shell::detail::WallpaperDisplayCovered;
+    using sillune::shell::detail::WallpaperCoverageWindow;
+    using sillune::shell::detail::WallpaperDisplayCovered;
     const RECT first{0,0,1920,1080},second{1920,0,3840,1080},desktop{0,0,3840,1080};
     Expect(WallpaperDisplayCovered(first,{{first,false},{desktop,true}}),"foreground fullscreen app pauses its own display");
     Expect(!WallpaperDisplayCovered(second,{{first,false},{desktop,true}}),"fullscreen on another display leaves this desktop moving");
@@ -113,8 +113,8 @@ struct ReadGate {
         if(operation.hEvent){CloseHandle(operation.hEvent);operation.hEvent=nullptr;}
     }
 };
-lume::shell::WallpaperSessionOptions ImportOptions(const fs::path& root) {
-    lume::shell::WallpaperSessionOptions options;
+sillune::shell::WallpaperSessionOptions ImportOptions(const fs::path& root) {
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();
     options.executable=(root/"not-a-player.exe").wstring();
     options.verification=true;
@@ -159,13 +159,13 @@ struct ImportFixture {
         }
         Expect(completed,"nonempty drop publishes its terminal result");
     }
-    std::vector<lume::wallpaper::LibraryEntry> Persisted()const {
-        lume::wallpaper::Library library(root.u8string());
+    std::vector<sillune::wallpaper::LibraryEntry> Persisted()const {
+        sillune::wallpaper::Library library(root.u8string());
         Expect(library.Load().ok,"fresh Library loads the real imported manifest");
         return library.Items();
     }
     void Cancel() {
-        lume::ui::WallpaperPageCommand command;command.action=Action::Cancel;
+        sillune::ui::WallpaperPageCommand command;command.action=Action::Cancel;
         session.HandlePage(command);
     }
 };
@@ -179,8 +179,8 @@ void MultiFileImport(const fs::path& base) {
     Expect(state["error"]==""&&state["library"].size()==2&&stored.size()==2,
         "verification imports every supplied image and UTF-16 video into the isolated library");
     Expect(stored[0].imported&&stored[1].imported&&
-        stored[0].item.kind==lume::wallpaper::MediaKind::Image&&
-        stored[1].item.kind==lume::wallpaper::MediaKind::Video,
+        stored[0].item.kind==sillune::wallpaper::MediaKind::Image&&
+        stored[1].item.kind==sillune::wallpaper::MediaKind::Video,
         "real import preserves local media kinds and input order");
     Expect(Read(fs::u8path(stored[0].localPath))==Read(image)&&
         Read(fs::u8path(stored[1].localPath))==Read(video),
@@ -189,7 +189,7 @@ void MultiFileImport(const fs::path& base) {
         Expect(fs::weakly_canonical(fs::u8path(entry.localPath)).parent_path()==
             fs::weakly_canonical(fixture.root/"media"),"all imported files stay inside the fixture root");
     Expect(!state["displays"].empty(),"verification enumerates a monitor without applying media");
-    lume::ui::WallpaperPageCommand command;command.action=Action::Apply;
+    sillune::ui::WallpaperPageCommand command;command.action=Action::Apply;
     command.id=stored[0].item.id;command.display=std::stoull(state["displays"][0]["id"].get<std::string>());
     fixture.session.HandlePage(command);
     Expect(Wait([&]{
@@ -255,7 +255,7 @@ void ImportLimit(const fs::path& base,unsigned deadlineMs=10000) {
 }
 void ImportClearsError(const fs::path& base) {
     ImportFixture fixture(base);
-    lume::ui::WallpaperPageCommand command;command.action=Action::Like;command.id="unknown";
+    sillune::ui::WallpaperPageCommand command;command.action=Action::Like;command.id="unknown";
     fixture.session.HandlePage(command);fixture.Idle();
     Expect(State(fixture.session)["error"]=="WALLPAPER_CATALOG_NOT_FOUND","seed a previous session error");
     const auto source=fixture.Source("blocked.jpg");
@@ -298,7 +298,7 @@ void CancelAtQueueLimit(const fs::path& base) {
     Expect(fixture.session.Restore(),"start actor before filling its command queue");
     Expect(Wait([&]{return startup.Blocked();}),"actor load is gated before queue saturation");
     fixture.session.HandleDroppedFiles({source.wstring()});
-    lume::ui::WallpaperPageCommand snapshot;snapshot.action=Action::Snapshot;
+    sillune::ui::WallpaperPageCommand snapshot;snapshot.action=Action::Snapshot;
     for(unsigned i=0;i<63;++i)fixture.session.HandlePage(snapshot);
     fixture.Cancel();
     startup.Release();fixture.Idle();
@@ -381,7 +381,7 @@ void BalancedPreferences(const fs::path& base) {
     Expect(!SetBalanced(fixture.session,true),"unrestored session rejects mode changes");
     fixture.Start();
     for(bool manual:{false,true}) {
-        lume::ui::WallpaperPageCommand command;command.action=Action::PauseFullscreen;command.flag=manual;
+        sillune::ui::WallpaperPageCommand command;command.action=Action::PauseFullscreen;command.flag=manual;
         fixture.session.HandlePage(command);fixture.Idle();
         const auto saved=Read(fixture.root/"preferences.json");
         for(bool enabled:{true,true,false,false}) {
@@ -432,7 +432,7 @@ void BalancedConfirmedFullQueue(const fs::path& base) {
     ReadGate startup(fixture.root/"library.json");
     Expect(fixture.session.Restore(),"start policy fixture before saturating unrelated page queue");
     Expect(Wait([&]{return startup.Blocked();}),"actor confirms its default before the queue fills");
-    lume::ui::WallpaperPageCommand snapshot;snapshot.action=Action::Snapshot;
+    sillune::ui::WallpaperPageCommand snapshot;snapshot.action=Action::Snapshot;
     for(unsigned i=0;i<64;++i)fixture.session.HandlePage(snapshot);
     const bool unchanged=SetBalanced(fixture.session,false);
     const bool changed=SetBalanced(fixture.session,true);
@@ -504,22 +504,22 @@ struct PlaybackFixture {
         fs::create_directories(base);
         const auto source=base/(std::string("source")+extension);
         Write(source,"Controlled session media");
-        lume::wallpaper::Library library(root.u8string());
+        sillune::wallpaper::Library library(root.u8string());
         Expect(library.Load().ok,"load isolated playback library");
         const auto imported=library.ImportLocal(source.u8string());
         Expect(imported.ok,"import stub media using real library");
         media=fs::u8path(imported.path);
-        const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+        const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
         Expect(!displays.empty(),"session playback fixture has a display");
-        lume::wallpaper::PlaybackPreferences preferences;
+        sillune::wallpaper::PlaybackPreferences preferences;
         preferences.pauseFullscreen=true;
         preferences.displays.push_back({displays.front().id,imported.id,true,23,false});
         std::string encoded;
-        Expect(lume::wallpaper::EncodePlaybackPreferences(preferences,encoded),"encode independent playback preferences");
+        Expect(sillune::wallpaper::EncodePlaybackPreferences(preferences,encoded),"encode independent playback preferences");
         Write(root/"preferences.json",encoded);
         std::array<wchar_t,32768> executable{};
         const auto size=GetModuleFileNameW(nullptr,executable.data(),static_cast<DWORD>(executable.size()));
-        const auto stub=fs::path(std::wstring(executable.data(),size)).parent_path()/"lume-mpv-process-controller-test.exe";
+        const auto stub=fs::path(std::wstring(executable.data(),size)).parent_path()/"sillune-mpv-process-controller-test.exe";
         Expect(fs::is_regular_file(stub),"build the sibling mpv controller test to supply the existing IPC stub");
         auto options=ImportOptions(root);options.executable=stub.wstring();
         options.verificationParent=parent;options.balancedMode=balanced;
@@ -544,7 +544,7 @@ struct PlaybackFixture {
     }
     bool Filtered()const {
         const auto state=Player();
-        return state.is_object()&&state["vf"].size()==2&&state["vf"][1]["label"]=="lume-balanced";
+        return state.is_object()&&state["vf"].size()==2&&state["vf"][1]["label"]=="sillune-balanced";
     }
     std::size_t ModeCommands()const {
         std::ifstream source(media.parent_path()/"commands.jsonl");
@@ -562,7 +562,7 @@ void BalancedPlayback(const fs::path& base) {
     fixture.Ready();
     Expect(fixture.Filtered(),"initial restored settings reach MPV before playback");
     const auto arguments=Json::parse(Read(fixture.media.parent_path()/"arguments.json"));
-    for(const auto* option:{"--vf-add=@lume-balanced:fps=30","--scale=bilinear",
+    for(const auto* option:{"--vf-add=@sillune-balanced:fps=30","--scale=bilinear",
         "--cscale=bilinear","--dscale=bilinear","--tscale=linear"})
         Expect(std::find(arguments.begin(),arguments.end(),option)!=arguments.end(),
             "first player starts with all original balanced launch options");
@@ -591,7 +591,7 @@ void EarlyResumePlayback(const fs::path& base) {
     HWND notification=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM context)->BOOL {
         wchar_t name[128]{};GetClassNameW(window,name,128);
-        if(wcscmp(name,L"LumeNativeWallpaperSession")==0) {
+        if(wcscmp(name,L"SilluneNativeWallpaperSession")==0) {
             *reinterpret_cast<HWND*>(context)=window;return FALSE;
         }
         return TRUE;
@@ -647,19 +647,19 @@ void FailedStaticSwitchKeepsSessionPlaying(const fs::path& base) {
     PlaybackFixture fixture(base,true,".webp");
     const auto sourceVideo=base/"next.mp4";
     Write(sourceVideo,"video fixture");
-    lume::wallpaper::Library library(fixture.root.u8string());
+    sillune::wallpaper::Library library(fixture.root.u8string());
     Expect(library.Load().ok,"load isolated switch library");
     const auto importedVideo=library.ImportLocal(sourceVideo.u8string());
     Expect(importedVideo.ok,"import the next video switch fixture");
-    const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
     const auto reject=fs::path(fs::u8path(importedVideo.path).wstring()+L".reject-command.json");
-    Write(reject,Json::array({"vf","add","@lume-balanced:fps=30"}).dump());
+    Write(reject,Json::array({"vf","add","@sillune-balanced:fps=30"}).dump());
     Expect(fixture.session->Restore(),"restore the static switch session");
     fixture.Ready();
     const auto initial=State(*fixture.session);
     const auto previous=Screen(initial,displays.front().id);
     const auto preferences=Read(fixture.root/"preferences.json");
-    lume::ui::WallpaperPageCommand apply;
+    sillune::ui::WallpaperPageCommand apply;
     apply.action=Action::Apply;apply.id=importedVideo.id;apply.display=displays.front().id;
     fixture.session->HandlePage(apply);
     Expect(Wait([&] {
@@ -699,28 +699,28 @@ void NativeStaticWithoutPlayer(const fs::path& base,bool official) {
         Expect(bool(image),"write owned BMP image fixture");
     }
     const auto root=base/"library";
-    lume::wallpaper::Library library(root.u8string());
+    sillune::wallpaper::Library library(root.u8string());
     Expect(library.Load().ok,"load isolated native static library");
-    lume::wallpaper::LibraryResult registered;
+    sillune::wallpaper::LibraryResult registered;
     if(official) {
         const auto encrypted=root/"media"/"native.apk";
         fs::create_directories(encrypted.parent_path());
         std::string failure;
-        auto writer=lume::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string())(
+        auto writer=sillune::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string())(
             encrypted.u8string(),failure);
         const auto clear=Read(source);
         Expect(writer&&writer->Append(reinterpret_cast<const std::uint8_t*>(clear.data()),clear.size(),failure)&&
             writer->Finish(failure),"encrypt owned static fixture with production writer");
-        lume::wallpaper::CatalogItem item;
+        sillune::wallpaper::CatalogItem item;
         item.id="native-static-fixture";item.title="Native static fixture";
-        item.kind=lume::wallpaper::MediaKind::Image;
+        item.kind=sillune::wallpaper::MediaKind::Image;
         item.thumbnailUrl="https://static.lumedesktop.com/lume/native.bmp";
         item.mediaUrl=item.thumbnailUrl;item.width=2;item.height=2;item.sizeBytes=clear.size();
         item.sha256=std::string(64,'a');
         registered=library.RegisterDownload(item,encrypted.u8string());
     } else registered=library.ImportLocal(source.u8string());
     Expect(registered.ok,"register the isolated native static fixture");
-    const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(),"native static fixture enumerates a display");
     const auto parent=CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,L"STATIC",L"Native session fixture",
         WS_POPUP,-30000,-30000,320,180,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
@@ -734,7 +734,7 @@ void NativeStaticWithoutPlayer(const fs::path& base,bool official) {
         Expect(Wait([&]{return State(session).contains("library")&&!session.HasWork();}),
             "native static session publishes initial state");
         Expect(State(session)["playerAvailable"]==false,"video player remains accurately unavailable");
-        lume::ui::WallpaperPageCommand command;
+        sillune::ui::WallpaperPageCommand command;
         command.action=Action::Apply;command.id=registered.id;command.display=displays.front().id;
         session.HandlePage(command);
         Expect(Wait([&]{return Screen(State(session),command.display).value("state","")=="playing";},5000),
@@ -816,10 +816,10 @@ void BalancedDuringImport(const fs::path& base) {
 }
 void SessionLifecycle(const fs::path& root) {
     std::filesystem::create_directories(root);
-    lume::wallpaper::CatalogCache cache(root.u8string());
-    lume::wallpaper::CatalogResult cached;
+    sillune::wallpaper::CatalogCache cache(root.u8string());
+    sillune::wallpaper::CatalogResult cached;
     cached.videoCatalogLoaded=true;
-    cached.items.push_back({"cached-video","Cached video",lume::wallpaper::MediaKind::Video,
+    cached.items.push_back({"cached-video","Cached video",sillune::wallpaper::MediaKind::Video,
         "https://static.lumedesktop.com/lume/test.jpg","https://static.lumedesktop.com/lume/test.mp4",
         1920,1080,100,std::string(64,'a')});
     cached.items.front().heroThumbnailUrl="https://static.lumedesktop.com/lume/test-hero.jpg";
@@ -829,11 +829,11 @@ void SessionLifecycle(const fs::path& root) {
         std::ofstream legacy(root/"favorites.json");
         legacy << R"({"version":1,"ids":["cached-video"]})";
     }
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=(root/"missing-mpv.exe").wstring();options.verification=true;
     unsigned notifications=0;
     std::wstring lastUpdate;
-    lume::shell::WallpaperSession session(GetModuleHandleW(nullptr),options,[&](const std::wstring& update){
+    sillune::shell::WallpaperSession session(GetModuleHandleW(nullptr),options,[&](const std::wstring& update){
         ++notifications;lastUpdate=update;
     });
     Expect(session.Restore(),"restore isolated empty wallpaper library");
@@ -854,7 +854,7 @@ void SessionLifecycle(const fs::path& root) {
         state["catalog"][0].value("homeOrder",-1)==0&&
         state["catalog"][0]["thumbnail"]=="https://static.lumedesktop.com/lume/test.jpg",
         "page snapshot carries the ordered hero cover separately from the card thumbnail");
-    lume::ui::WallpaperPageCommand command;command.action=lume::ui::WallpaperAction::Like;
+    sillune::ui::WallpaperPageCommand command;command.action=sillune::ui::WallpaperAction::Like;
     command.id="cached-video";command.flag=true;
     const auto beforeLikeNotifications=notifications;
     session.HandlePage(command);
@@ -870,7 +870,7 @@ void SessionLifecycle(const fs::path& root) {
     command.flag=false;session.HandlePage(command);Pump(80);
     Expect(session.State().find(L"\"likedIds\":[]")!=std::wstring::npos,
         "unauthorized unlikes cannot change device data");
-    command.action=lume::ui::WallpaperAction::Apply;
+    command.action=sillune::ui::WallpaperAction::Apply;
     Expect(!state["displays"].empty(),"isolated state enumerates an actual monitor without changing it");
     command.id="missing";command.display=std::stoull(state["displays"][0]["id"].get<std::string>());
     const auto before=GetTickCount64();session.HandlePage(command);
@@ -883,26 +883,26 @@ void SessionLifecycle(const fs::path& root) {
         "playback-only update does not resend the entire wallpaper catalog and library");
     Expect(session.State().find(L"\"catalog\"")!=std::wstring::npos,
         "reopened management page still receives a complete snapshot");
-    command.action=lume::ui::WallpaperAction::Snapshot;
+    command.action=sillune::ui::WallpaperAction::Snapshot;
     session.HandlePage(command);Pump(50);
     Expect(lastUpdate.find(L"\"catalog\"")!=std::wstring::npos,
         "explicit page snapshot contains the complete catalog");
     session.Shutdown();session.Shutdown();
     Expect(!session.HasWork(),"shutdown cancels all module ownership");
     Expect(!session.Restore(),"disposed wallpaper session cannot restart stale cancellation state");
-    lume::shell::WallpaperSession reopened(GetModuleHandleW(nullptr),options,[](const auto&){});
+    sillune::shell::WallpaperSession reopened(GetModuleHandleW(nullptr),options,[](const auto&){});
     Expect(reopened.Restore(),"reopen independent wallpaper session");
     for(unsigned i=0;i<100&&reopened.State().empty();++i)Pump(10);
     Expect(reopened.State().find(L"\"likedIds\":[]")!=std::wstring::npos,
         "a fresh session never reintroduces device-wide likes");
     reopened.Shutdown();
-    lume::shell::WallpaperSession invalid(GetModuleHandleW(nullptr),{},[](const auto&){});
+    sillune::shell::WallpaperSession invalid(GetModuleHandleW(nullptr),{},[](const auto&){});
     Expect(!invalid.Restore(),"missing explicit config root cannot access installed data");
 }
 void DownloadAdmission(const fs::path& root) {
     fs::create_directories(root);
-    lume::wallpaper::CatalogCache cache(root.u8string());lume::wallpaper::CatalogResult catalog;
-    catalog.videoCatalogLoaded=true;catalog.items.push_back({"quota-video","Quota video",lume::wallpaper::MediaKind::Video,
+    sillune::wallpaper::CatalogCache cache(root.u8string());sillune::wallpaper::CatalogResult catalog;
+    catalog.videoCatalogLoaded=true;catalog.items.push_back({"quota-video","Quota video",sillune::wallpaper::MediaKind::Video,
         "https://static.lumedesktop.com/lume/test.jpg",
         "https://static.lumedesktop.com/lume/wallpapers/official/videos/quota.mp4",1920,1080,100,std::string(64,'a')});
     Expect(cache.Save(catalog).ok,"admission test seeds catalog without network");

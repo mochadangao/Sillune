@@ -1,7 +1,7 @@
 #pragma once
 #include "core/weather/weather_provider.h"
 #include <vector>
-namespace lume::weather {
+namespace sillune::weather {
 using PlaceNormalizer = std::function<std::string(std::string_view)>;
 enum class DeviceLocationSource { Unknown, Satellite, Wifi, Cellular, Ip, Default };
 struct DeviceFix {

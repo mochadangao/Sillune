@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace lume::bridge {
+namespace sillune::bridge {
 
 bool MessageRouter::IsAllowed(const BridgeMessage& message) {
     if (message.version != kBridgeVersion || message.requestId == 0 || message.payload.size() > 1024 * 1024) return false;
@@ -21,4 +21,4 @@ BridgeResult MessageRouter::Route(const BridgeMessage& message) const {
 void MessageRouter::Subscribe(BridgeSubscriptionId id) const { if (id != 0) bridge_.Subscribe(id); }
 void MessageRouter::Unsubscribe(BridgeSubscriptionId id) const { if (id != 0) bridge_.Unsubscribe(id); }
 
-}  // namespace lume::bridge
+}  // namespace sillune::bridge

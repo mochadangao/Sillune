@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdio>
 
-namespace lume::todo {
+namespace sillune::todo {
 namespace {
 using Json = nlohmann::json;
 constexpr std::array<const char*, 6> ColorNames{"none", "red", "orange", "yellow", "green", "blue"};
@@ -244,4 +244,4 @@ std::string ReadSheetPatch(const Json &fields, const TaskView *existing, bool cr
     }
     return {};
 }
-}  // namespace lume::todo
+}  // namespace sillune::todo

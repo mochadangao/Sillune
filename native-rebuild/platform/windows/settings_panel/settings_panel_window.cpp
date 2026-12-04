@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using settings_panel::Box;
 using settings_panel::Content;
@@ -19,7 +19,7 @@ using settings_panel::RowBox;
 using settings_panel::RowKind;
 using settings_panel::Target;
 
-constexpr wchar_t kClassName[] = L"LumeSettingsPanel";
+constexpr wchar_t kClassName[] = L"SilluneSettingsPanel";
 // Screen pixels at 96 DPI between the anchor and the panel, and between the
 // panel and the edge of the work area.
 constexpr int kAnchorGap = 12;
@@ -485,7 +485,7 @@ struct SettingsPanelWindow::Impl {
         windowClass.lpszClassName = kClassName;
         windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
-        const std::wstring caption = L"Lume " + content.title;
+        const std::wstring caption = L"Sillune " + content.title;
         // Created at the anchor so it starts on, and takes the DPI of, that monitor.
         window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, kClassName, caption.c_str(), WS_POPUP,
             anchor.x, anchor.y, 1, 1, nullptr, nullptr, instance, this);
@@ -523,4 +523,4 @@ void SettingsPanelWindow::Close() { impl_->Destroy(); }
 bool SettingsPanelWindow::IsOpen() const noexcept { return impl_->window != nullptr; }
 HWND SettingsPanelWindow::Handle() const noexcept { return impl_->window; }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

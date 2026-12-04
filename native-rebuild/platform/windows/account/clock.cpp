@@ -1,7 +1,7 @@
 #include "core/account/backend.h"
 #include <windows.h>
 #include <cstdio>
-namespace lume::account {
+namespace sillune::account {
 namespace {
 constexpr std::uint64_t Epoch = 116444736000000000ULL;
 std::uint64_t Ticks(FILETIME file) { return (static_cast<std::uint64_t>(file.dwHighDateTime) << 32) | file.dwLowDateTime; }

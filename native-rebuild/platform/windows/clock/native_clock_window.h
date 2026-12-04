@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class ClockRenderer;
 class NativeClockWindow final : public widget::IWidget {
 public:
@@ -69,4 +69,4 @@ private:
     WidgetSnapController dragSnap_;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

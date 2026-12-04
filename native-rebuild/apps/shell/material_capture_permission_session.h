@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::shell {
+namespace sillune::shell {
 // Production has no consent request port and applies selections immediately.
 // Injected ports retain deferred-selection ownership for compatibility tests.
 class MaterialCapturePermissionSession final {

@@ -8,7 +8,7 @@
 // at once, without the WebView manager. It reads the same organizer-state
 // message the settings page gets (OrganizerSession::State) and stands for the
 // same page commands, so the session behind it is unchanged.
-namespace lume::shell {
+namespace sillune::shell {
 
 // The row that opens the organizer's full settings page (glass tuning, the
 // feature description) in the manager. It stands for no page command.
@@ -22,4 +22,4 @@ settings_panel::Content OrganizerSettingsContent(const std::wstring& organizerSt
 // an unknown row or a value outside the row's range.
 std::optional<ui::PageCommand> OrganizerSettingsCommand(const std::string& rowId, int value);
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -2,7 +2,7 @@
 // that is never switched to. Preferences stay in memory; no app is launched.
 #include "apps/shell/dock_session.h"
 #include "platform/windows/dock/dock_window.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/dock/launchpad_window.h"
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/organizer/organizer_text.h"
@@ -22,13 +22,13 @@
 #include <iterator>
 
 namespace {
-using lume::shell::DockSession;
-using lume::platform::windows::DockWindow;
-using lume::ui::PageCommand;
+using sillune::shell::DockSession;
+using sillune::platform::windows::DockWindow;
+using sillune::ui::PageCommand;
 void Check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "FAIL: %s\n", why); std::exit(1); }
 }
-struct Files final : lume::settings::IFileStore {
+struct Files final : sillune::settings::IFileStore {
     std::map<std::string, std::string> values;
     bool failWrites = false;
     bool Read(const std::string& path, std::string& out) const override {
@@ -59,13 +59,13 @@ HWND Find(const wchar_t* name, HWND owner = nullptr) {
     }, reinterpret_cast<LPARAM>(&search));
     return search.result;
 }
-enum class Action { Cancel, Settings, UnpinAfterRefresh, DisableWhileOpen, NewCollection, Rename, Delete, PinLume, AddStart, MaterialLiquid };
+enum class Action { Cancel, Settings, UnpinAfterRefresh, DisableWhileOpen, NewCollection, Rename, Delete, PinSillune, AddStart, MaterialLiquid };
 struct Drive { DockSession* session; Action action; unsigned opened = 0; HWND rootMenu = nullptr; };
 Drive* drive = nullptr;
 void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
     if (drive->action == Action::MaterialLiquid || drive->action == Action::AddStart) {
         if (!drive->rootMenu) {
-            const HWND root = Find(L"LumeWidgetMenuWindow");
+            const HWND root = Find(L"SilluneWidgetMenuWindow");
             if (!root) return;
             drive->rootMenu = root;
             ++drive->opened;
@@ -75,24 +75,24 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
             PostMessageW(root, WM_KEYDOWN, VK_RIGHT, 0);
             return;
         }
-        const HWND child = Find(L"LumeWidgetMenuWindow", drive->rootMenu);
+        const HWND child = Find(L"SilluneWidgetMenuWindow", drive->rootMenu);
         if (!child) return;
         KillTimer(nullptr, timer);
         PostMessageW(child, WM_KEYDOWN, VK_HOME, 0); // Liquid is first in Dock's material submenu.
         PostMessageW(child, WM_KEYDOWN, VK_RETURN, 0);
         return;
     }
-    const HWND menu = Find(L"LumeWidgetMenuWindow");
+    const HWND menu = Find(L"SilluneWidgetMenuWindow");
     if (!menu) return;
     KillTimer(nullptr, timer);
     ++drive->opened;
     switch (drive->action) {
     case Action::NewCollection:
-    case Action::PinLume:
+    case Action::PinSillune:
     case Action::Rename:
     case Action::Delete:
         PostMessageW(menu, WM_KEYDOWN, VK_HOME, 0);
-        if (drive->action == Action::PinLume) {
+        if (drive->action == Action::PinSillune) {
             PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
             PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 0);
         }
@@ -120,7 +120,7 @@ void CALLBACK MenuTimer(HWND, UINT, UINT_PTR timer, DWORD) {
 }
 LPARAM At(DockSession& session, float x, float y) {
     RECT bar{}, icons{};
-    Check(GetWindowRect(Find(L"LumeNativeDesktopDockBar"), &bar) &&
+    Check(GetWindowRect(Find(L"SilluneNativeDesktopDockBar"), &bar) &&
           GetWindowRect(session.Handle(), &icons), "find Dock layers");
     const double scale = GetDpiForWindow(session.Handle()) / 96.0;
     return MAKELPARAM(bar.left - icons.left + static_cast<int>(std::lround(x * scale)),
@@ -132,7 +132,7 @@ void RightClick(DockSession& session, float x, float y, Action action = Action::
     Check(timer != 0, "start modal menu driver");
     SendMessageW(session.Handle(), WM_RBUTTONUP, 0, At(session, x, y));
     KillTimer(nullptr, timer); drive = nullptr;
-    Check(current.opened == 1 && !Find(L"LumeWidgetMenuWindow"), "one real menu opens and closes");
+    Check(current.opened == 1 && !Find(L"SilluneWidgetMenuWindow"), "one real menu opens and closes");
 }
 void Pump(DWORD ms) {
     const auto end = GetTickCount64() + ms;
@@ -143,13 +143,13 @@ void Pump(DWORD ms) {
     } while (GetTickCount64() < end);
 }
 void ToggleLatencyProbe(bool animation = false) {
-    using namespace lume;
+    using namespace sillune;
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize toggle fixture COM");
     Files files;
     dock::Preferences prefs;
     prefs.transparent = true;
     prefs.animation = animation;
-    prefs.lumeVisible = false;
+    prefs.silluneVisible = false;
     prefs.showRunning = false;
     wchar_t windows[MAX_PATH]{};
     Check(GetWindowsDirectoryW(windows, MAX_PATH) != 0, "locate Windows fixture icons");
@@ -204,7 +204,7 @@ LPARAM PanelAt(HWND window, float x, float y) {
     return MAKELPARAM(static_cast<int>(std::lround(x * dpi / 96)), static_cast<int>(std::lround(y * dpi / 96)));
 }
 void RunningAreaScenario() {
-    using namespace lume;
+    using namespace sillune;
     const auto on = ui::ParsePageCommand(L"v1|dock|showRunning|true");
     const auto off = ui::ParsePageCommand(L"v1|dock|showRunning|false");
     Check(on == PageCommand::DockShowRunningOn && off == PageCommand::DockShowRunningOff,
@@ -216,8 +216,8 @@ void RunningAreaScenario() {
     Files files;
     dock::Preferences prefs;
     prefs.enabled = prefs.transparent = true;
-    prefs.controlCenter = prefs.lumeVisible = true;
-    prefs.pinned = {"C:\\LumeContextFixture\\running-area-first.exe", "C:\\LumeContextFixture\\running-area-second.exe"};
+    prefs.controlCenter = prefs.silluneVisible = true;
+    prefs.pinned = {"C:\\SilluneContextFixture\\running-area-first.exe", "C:\\SilluneContextFixture\\running-area-second.exe"};
     Check(dock::Encode(prefs, files.values["running-area.json"]), "encode running-area fixture");
     auto legacy = nlohmann::json::parse(files.values["running-area.json"]);
     legacy.erase("showRunning");
@@ -278,19 +278,19 @@ void RunningAreaScenario() {
     Check(!nlohmann::json::parse(files.values["running-area.json"]).value("showRunning", true),
           "running-area setting is written to preferences");
     wchar_t module[32768]{}; GetModuleFileNameW(nullptr, module, 32768);
-    const auto lumePath = platform::windows::OrganizerUtf8(module);
-    const std::vector<dock::RunningApp> apps{{"C:\\LumeContextFixture\\other-running.exe", "Other running app"}};
+    const auto sillunePath = platform::windows::OrganizerUtf8(module);
+    const std::vector<dock::RunningApp> apps{{"C:\\SilluneContextFixture\\other-running.exe", "Other running app"}};
     const auto hidden = dock::DockItemsFor(session.Snapshot(), prefs.pinned, apps,
-        platform::windows::dock_sources::PathKey, lumePath, true);
+        platform::windows::dock_sources::PathKey, sillunePath, true);
     Check(std::none_of(hidden.begin(), hidden.end(), [](const auto& item) {
         return item.kind == dock::Kind::Running || item.kind == dock::Kind::Window;
     }) && std::count_if(hidden.begin(), hidden.end(), [](const auto& item) {
         return item.kind == dock::Kind::Separator;
     }) == 1, "disabled running area removes running items and retains only the control-center separator");
     Check(std::count_if(hidden.begin(), hidden.end(), [](const auto& item) { return item.kind == dock::Kind::Pinned; }) == 2 &&
-          std::count_if(hidden.begin(), hidden.end(), [](const auto& item) { return item.kind == dock::Kind::Lume; }) == 1 &&
+          std::count_if(hidden.begin(), hidden.end(), [](const auto& item) { return item.kind == dock::Kind::Sillune; }) == 1 &&
           hidden.front().kind == dock::Kind::Launchpad && hidden.back().kind == dock::Kind::SystemTray,
-          "fixed applications, fixed Lume, launchpad and control center stay visible");
+          "fixed applications, fixed Sillune, launchpad and control center stay visible");
     Check(disabled.value("visibleItems", std::size_t{0}) == hidden.size() &&
           initial.value("visibleItems", std::size_t{0}) > hidden.size(),
           "real Dock item projection removes the manager running entry immediately");
@@ -322,17 +322,17 @@ void RunningAreaScenario() {
     reopened.Shutdown();
 }
 void DisplayScenario() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     const DisplayMonitor primary{L"DISPLAY1", {0,0,1440,900}, {0,0,1440,860}, true};
     const DisplayMonitor secondary{L"DISPLAY2", {-1440,0,0,900}, {-1440,0,0,860}, false};
     std::vector<DisplayMonitor> monitors{primary,secondary};
     Files files;
-    lume::dock::Preferences prefs;
+    sillune::dock::Preferences prefs;
     prefs.enabled = prefs.transparent = true;
-    Check(lume::dock::Encode(prefs, files.values["screens"]), "encode screen fixture");
+    Check(sillune::dock::Encode(prefs, files.values["screens"]), "encode screen fixture");
     DockSession session(GetModuleHandleW(nullptr), {"screens",true,{},[&]{return monitors;}}, {}, {}, {}, {}, &files);
     auto choose = [&](int screen) {
-        const auto result = session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|screen|" + std::to_wstring(screen)));
+        const auto result = session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|screen|" + std::to_wstring(screen)));
         return result && nlohmann::json::parse(*result).value("saved",false);
     };
     auto bars = [] {
@@ -340,7 +340,7 @@ void DisplayScenario() {
         EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
             wchar_t name[128]{}; GetClassNameW(window,name,128);
             RECT rect{};
-            if (std::wstring(name) == lume::window_ids::DockIconsClass && IsWindowVisible(window) && GetWindowRect(window,&rect))
+            if (std::wstring(name) == sillune::window_ids::DockIconsClass && IsWindowVisible(window) && GetWindowRect(window,&rect))
                 reinterpret_cast<std::vector<bool>*>(data)->push_back((rect.left+rect.right)/2 >= 0);
             return TRUE;
         }, reinterpret_cast<LPARAM>(&onPrimary));
@@ -364,17 +364,17 @@ void Scenario() {
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize COM");
     {
         Files files;
-        lume::dock::Preferences prefs;
+        sillune::dock::Preferences prefs;
         prefs.enabled = prefs.transparent = true;
         prefs.showStartMenu = false;
-        prefs.pinned = {"C:\\LumeContextFixture\\first-application.exe", "C:\\LumeContextFixture\\second-application.exe",
-                        "C:\\LumeContextFixture\\third-application.exe"};
-        Check(lume::dock::Encode(prefs, files.values["dock.json"]), "encode in-memory preferences");
+        prefs.pinned = {"C:\\SilluneContextFixture\\first-application.exe", "C:\\SilluneContextFixture\\second-application.exe",
+                        "C:\\SilluneContextFixture\\third-application.exe"};
+        Check(sillune::dock::Encode(prefs, files.values["dock.json"]), "encode in-memory preferences");
         unsigned settings = 0;
         DockSession session(GetModuleHandleW(nullptr), {"dock.json", true}, {}, {}, [&] { ++settings; }, [] { return false; }, &files);
         Check(session.Restore() && session.Running(), "restore real Dock session");
-        const auto items = lume::dock::DockItems(prefs.pinned, prefs.pinned, {},
-            lume::platform::windows::dock_sources::PathKey);
+        const auto items = sillune::dock::DockItems(prefs.pinned, prefs.pinned, {},
+            sillune::platform::windows::dock_sources::PathKey);
         for (int i = 0; i < 10; ++i) {
             RightClick(session, 2, 50);  // padding: no Item exists
             RightClick(session, DockWindow::Width(items) - 2, 50);
@@ -403,16 +403,16 @@ void Scenario() {
                   "clearing the host material port preserves isolated session handling");
         }
         for(const auto& value:{std::pair{L"v1|dock|launchpadScale|83",83},std::pair{L"v1|dock|launchpadIconScale|50",50}}){
-            const auto command=lume::ui::ParsePageCommand(value.first);
+            const auto command=sillune::ui::ParsePageCommand(value.first);
             Check(command!=PageCommand::Invalid&&session.HandlePage(command).has_value(),"launchpad size applies through session");
         }
         Check(session.Snapshot().launchpadScale==83&&session.Snapshot().launchpadIconScale==50,"session owns independent launchpad preferences");
         const auto stored=files.values["dock.json"];files.failWrites=true;
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|120"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|120"));
         Check(session.Snapshot().launchpadIconScale==50&&files.values["dock.json"]==stored,"failed scale save restores previous runtime and file");
         files.failWrites=false;
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|launchpadScale|100"));
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|100"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|launchpadScale|100"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|100"));
         for (const std::size_t index : {0u, 1u, 2u, 3u}) {
             const auto slot = DockWindow::Slot(items, index);
             RightClick(session, slot.x + slot.width / 2, 50);
@@ -423,11 +423,11 @@ void Scenario() {
               "menu command keeps the original item after list replacement");
         RightClick(session, 2, 50, Action::AddStart); Pump(600);
         Check(session.Snapshot().showStartMenu, "system icons submenu pins the Start menu");
-        const auto startSlot = DockWindow::Slot({{lume::dock::Kind::Launchpad}, {lume::dock::Kind::StartMenu}}, 1);
+        const auto startSlot = DockWindow::Slot({{sillune::dock::Kind::Launchpad}, {sillune::dock::Kind::StartMenu}}, 1);
         RightClick(session, startSlot.x + startSlot.width / 2, 50, Action::UnpinAfterRefresh);
-        lume::dock::Preferences savedStart;
+        sillune::dock::Preferences savedStart;
         Check(!session.Snapshot().showStartMenu, "Start item menu removes its clicked tile");
-        Check(lume::dock::Decode(files.values["dock.json"], savedStart, lume::platform::windows::dock_sources::PathKey) &&
+        Check(sillune::dock::Decode(files.values["dock.json"], savedStart, sillune::platform::windows::dock_sources::PathKey) &&
               !savedStart.showStartMenu, "Start removal survives decoding settings");
         RightClick(session, 2, 50, Action::AddStart); Pump(600);
         const auto startPoint = At(session, startSlot.x + startSlot.width / 2, 42);
@@ -437,52 +437,52 @@ void Scenario() {
         RightClick(session, 2, 50, Action::NewCollection); Pump(600);
         Check(session.Snapshot().dockCollections.size() == 1, "background right click creates Dock collection");
         const auto id = session.Snapshot().dockCollections[0];
-        const auto currentItems = lume::dock::DockItemsFor(session.Snapshot(), session.Snapshot().pinned, {},
-            lume::platform::windows::dock_sources::PathKey);
-        Check(currentItems[1].kind == lume::dock::Kind::Collection, "collection initially next to launchpad");
+        const auto currentItems = sillune::dock::DockItemsFor(session.Snapshot(), session.Snapshot().pinned, {},
+            sillune::platform::windows::dock_sources::PathKey);
+        Check(currentItems[1].kind == sillune::dock::Kind::Collection, "collection initially next to launchpad");
         const auto groupSlot = DockWindow::Slot(currentItems, 1), source = DockWindow::Slot(currentItems, 3);
         files.failWrites = true;
         Drag(session.Handle(), At(session, source.x + source.width / 2, 50), At(session, groupSlot.x + groupSlot.width / 2, 50));
-        Check(session.Snapshot().pinned.size() == 2 && lume::dock::FindCollection(session.Snapshot(), id)->paths.empty(),
+        Check(session.Snapshot().pinned.size() == 2 && sillune::dock::FindCollection(session.Snapshot(), id)->paths.empty(),
               "save failure retains source icon and empty collection");
         files.failWrites = false;
         for (int i = 0; i < 2; ++i) {
             Drag(session.Handle(), At(session, source.x + source.width / 2, 50), At(session, groupSlot.x + groupSlot.width / 2, 50));
         }
-        Check(session.Snapshot().pinned.empty() && lume::dock::FindCollection(session.Snapshot(), id)->paths ==
+        Check(session.Snapshot().pinned.empty() && sillune::dock::FindCollection(session.Snapshot(), id)->paths ==
               std::vector<std::string>{prefs.pinned[1], prefs.pinned[2]}, "real Dock drags move icons into collection");
         const auto groupAt = At(session, groupSlot.x + groupSlot.width / 2, 50);
         SendMessageW(session.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, groupAt);
         SendMessageW(session.Handle(), WM_LBUTTONUP, 0, groupAt); Pump(600);
-        const HWND popup = Find(L"LumeDockCollectionPopup");
+        const HWND popup = Find(L"SilluneDockCollectionPopup");
         RECT client{};
         Check(popup && IsWindowVisible(popup) && GetClientRect(popup, &client), "collection opens a separate popup");
         const float dpi = GetDpiForWindow(popup) / 96.f;
-        Check(client.right / dpi < 430 && client.bottom / dpi < 450 && !IsWindowVisible(Find(L"LumeDockLaunchpad")),
+        Check(client.right / dpi < 430 && client.bottom / dpi < 450 && !IsWindowVisible(Find(L"SilluneDockLaunchpad")),
               "small popup does not open or depend on the large launchpad");
         RightClick(session, groupSlot.x + groupSlot.width / 2, 50, Action::Rename);
         const HWND edit = Find(L"EDIT", popup);
         Check(edit && IsWindowVisible(edit), "Dock collection rename opens native edit");
         SetWindowTextW(edit, L"我的 Dock 收纳"); SendMessageW(edit, WM_KEYDOWN, VK_RETURN, 0); Pump(60);
-        Check(lume::dock::FindCollection(session.Snapshot(), id)->title == "我的 Dock 收纳" && !IsWindowVisible(edit),
+        Check(sillune::dock::FindCollection(session.Snapshot(), id)->title == "我的 Dock 收纳" && !IsWindowVisible(edit),
               "rename saves and restores popup title without a search state");
-        const auto layout = lume::platform::windows::LaunchpadWindow::PopupLayoutFor(client.right / dpi, client.bottom / dpi);
-        const auto cell0 = lume::platform::windows::LaunchpadWindow::Cell(layout, 0);
-        const auto cell1 = lume::platform::windows::LaunchpadWindow::Cell(layout, 1);
+        const auto layout = sillune::platform::windows::LaunchpadWindow::PopupLayoutFor(client.right / dpi, client.bottom / dpi);
+        const auto cell0 = sillune::platform::windows::LaunchpadWindow::Cell(layout, 0);
+        const auto cell1 = sillune::platform::windows::LaunchpadWindow::Cell(layout, 1);
         Drag(popup, PanelAt(popup, cell0.x + cell0.width / 2, cell0.y + cell0.height / 2),
              PanelAt(popup, cell1.x + cell1.width / 2, cell1.y + cell1.height / 2));
-        Check(lume::dock::FindCollection(session.Snapshot(), id)->paths[0] == prefs.pinned[2], "popup native drag saves member ordering");
+        Check(sillune::dock::FindCollection(session.Snapshot(), id)->paths[0] == prefs.pinned[2], "popup native drag saves member ordering");
         POINT outside{GET_X_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50)), GET_Y_LPARAM(At(session, groupSlot.x + groupSlot.width + 100, 50))};
         ClientToScreen(session.Handle(), &outside); ScreenToClient(popup, &outside);
         Drag(popup, PanelAt(popup, cell0.x + cell0.width / 2, cell0.y + cell0.height / 2), MAKELPARAM(outside.x, outside.y));
         Check(session.Snapshot().pinned == std::vector<std::string>{prefs.pinned[2]} &&
-              lume::dock::FindCollection(session.Snapshot(), id)->paths == std::vector<std::string>{prefs.pinned[1]},
+              sillune::dock::FindCollection(session.Snapshot(), id)->paths == std::vector<std::string>{prefs.pinned[1]},
               "dragging member from popup back to Dock is atomic");
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|launchpadScale|83"));
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|57"));
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|iconScale|73"));
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|reflectionRatio|80"));
-        session.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|reflectionTransparency|50"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|launchpadScale|83"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|57"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|iconScale|73"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|reflectionRatio|80"));
+        session.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|reflectionTransparency|50"));
         session.HandlePage(PageCommand::DockReflectionOff);
         session.Shutdown();
         DockSession restarted(GetModuleHandleW(nullptr), {"dock.json", true}, {}, {}, {}, [] { return false; }, &files);
@@ -491,9 +491,9 @@ void Scenario() {
               restarted.Snapshot().reflectionRatio == 80 && restarted.Snapshot().reflectionTransparency == 50,
               "nondefault Dock scales, disabled reflection and its percentages survive restart");
         Check(restarted.Restore() && restarted.Snapshot().dockCollections == std::vector<std::string>{id} &&
-              lume::dock::FindCollection(restarted.Snapshot(), id)->title == "我的 Dock 收纳" && restarted.Snapshot().pinned.size() == 1,
+              sillune::dock::FindCollection(restarted.Snapshot(), id)->title == "我的 Dock 收纳" && restarted.Snapshot().pinned.size() == 1,
               "collection binding title members and Dock items persist after restart");
-        restarted.HandlePage(lume::ui::ParsePageCommand(L"v1|dock|iconScale|100"));
+        restarted.HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|iconScale|100"));
         Pump(400);
         RightClick(restarted, groupSlot.x + groupSlot.width / 2, 50, Action::Delete); Pump(300);
         Check(restarted.Snapshot().dockCollections.empty() && restarted.Snapshot().collections.empty() &&
@@ -504,28 +504,28 @@ void Scenario() {
     }
     {
         Files files;
-        lume::dock::Preferences prefs;
+        sillune::dock::Preferences prefs;
         prefs.enabled = prefs.transparent = true;
-        prefs.lumeVisible = false;
-        prefs.pinned = {"C:\\LumeContextFixture\\application.exe"};
-        prefs.lumePosition = 1;
-        Check(lume::dock::Encode(prefs, files.values["self.json"]), "encode hidden Lume fixture");
+        prefs.silluneVisible = false;
+        prefs.pinned = {"C:\\SilluneContextFixture\\application.exe"};
+        prefs.sillunePosition = 1;
+        Check(sillune::dock::Encode(prefs, files.values["self.json"]), "encode hidden Sillune fixture");
         bool managerOpen = false;
         unsigned activations = 0;
         DockSession session(GetModuleHandleW(nullptr), {"self.json", true}, {}, [&] { ++activations; }, {},
                             [&] { return managerOpen; }, &files);
-        Check(session.Restore(), "restore Dock with hidden Lume pin");
+        Check(session.Restore(), "restore Dock with hidden Sillune pin");
         wchar_t module[32768]{};
         GetModuleFileNameW(nullptr, module, 32768);
-        const auto path = lume::platform::windows::OrganizerUtf8(module);
+        const auto path = sillune::platform::windows::OrganizerUtf8(module);
         const auto currentItems = [&] {
-            return lume::dock::DockItemsFor(session.Snapshot(), prefs.pinned, {},
-                lume::platform::windows::dock_sources::PathKey, path, managerOpen);
+            return sillune::dock::DockItemsFor(session.Snapshot(), prefs.pinned, {},
+                sillune::platform::windows::dock_sources::PathKey, path, managerOpen);
         };
         const auto checkWidth = [&] {
             Pump(400);
             RECT bounds{};
-            Check(GetWindowRect(Find(L"LumeNativeDesktopDockBar"), &bounds), "read real Dock bar bounds");
+            Check(GetWindowRect(Find(L"SilluneNativeDesktopDockBar"), &bounds), "read real Dock bar bounds");
             const auto expected = DockWindow::Width(currentItems()) * GetDpiForWindow(session.Handle()) / 96.f;
             Check(std::abs(bounds.right - bounds.left - expected) <= 2, "real Dock follows manager visibility");
         };
@@ -534,26 +534,26 @@ void Scenario() {
         session.Refresh();
         checkWidth();
         const auto items = currentItems();
-        // The control center remains the final item. Locate the running Lume
+        // The control center remains the final item. Locate the running Sillune
         // entry by identity so this tests its real activation and pin actions.
         const auto self = std::find_if(items.begin(), items.end(), [&](const auto& item) {
-            return item.kind == lume::dock::Kind::Running &&
-                lume::platform::windows::dock_sources::PathKey(item.path) ==
-                lume::platform::windows::dock_sources::PathKey(path);
+            return item.kind == sillune::dock::Kind::Running &&
+                sillune::platform::windows::dock_sources::PathKey(item.path) ==
+                sillune::platform::windows::dock_sources::PathKey(path);
         });
-        Check(self != items.end(), "open manager supplies a running Lume entry with its pin hidden");
+        Check(self != items.end(), "open manager supplies a running Sillune entry with its pin hidden");
         const auto slot = DockWindow::Slot(items, static_cast<std::size_t>(std::distance(items.begin(), self)));
         const auto point = At(session, slot.x + slot.width / 2, 50);
         SendMessageW(session.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, point);
         SendMessageW(session.Handle(), WM_LBUTTONUP, 0, point);
-        Check(activations == 1, "running Lume activates the existing manager callback");
-        RightClick(session, slot.x + slot.width / 2, 50, Action::PinLume);
-        Check(session.Snapshot().lumeVisible && session.Snapshot().lumePosition == 1 &&
-              session.Snapshot().pinned == prefs.pinned, "pinning running Lume restores its saved slot without a duplicate executable");
+        Check(activations == 1, "running Sillune activates the existing manager callback");
+        RightClick(session, slot.x + slot.width / 2, 50, Action::PinSillune);
+        Check(session.Snapshot().silluneVisible && session.Snapshot().sillunePosition == 1 &&
+              session.Snapshot().pinned == prefs.pinned, "pinning running Sillune restores its saved slot without a duplicate executable");
         checkWidth();
         const auto withPin = currentItems();
-        const auto pinnedLume = std::find_if(withPin.begin(), withPin.end(), [](const auto& item) { return item.kind == lume::dock::Kind::Lume; });
-        const auto pinnedSlot = DockWindow::Slot(withPin, static_cast<std::size_t>(pinnedLume - withPin.begin()));
+        const auto pinnedSillune = std::find_if(withPin.begin(), withPin.end(), [](const auto& item) { return item.kind == sillune::dock::Kind::Sillune; });
+        const auto pinnedSlot = DockWindow::Slot(withPin, static_cast<std::size_t>(pinnedSillune - withPin.begin()));
         RightClick(session, pinnedSlot.x + pinnedSlot.width / 2, 50, Action::UnpinAfterRefresh);
         checkWidth();
         const auto start = At(session, slot.x + slot.width / 2, 50);
@@ -564,12 +564,12 @@ void Scenario() {
         SendMessageW(session.Handle(), WM_MOUSELEAVE, 0, 0);
         const auto stored = nlohmann::json::parse(files.values.at("self.json"));
         Check(stored.at("lumeVisible") == true && stored.at("lumePosition") == 0 && stored.at("pinned") == prefs.pinned,
-              "dropping running Lume in the app section persists the chosen slot without pinning its exe twice");
+              "dropping running Sillune in the app section persists the chosen slot without pinning its exe twice");
         checkWidth();
         managerOpen = false;
         session.Refresh();
         checkWidth();
-        Check(activations == 1 && session.Running(), "closing manager retains the resident Dock and fixed Lume pin");
+        Check(activations == 1 && session.Running(), "closing manager retains the resident Dock and fixed Sillune pin");
         session.Shutdown();
     }
     RunningAreaScenario();
@@ -608,7 +608,7 @@ void SavePopup(HWND window, const std::filesystem::path& path) {
     SelectObject(memory, old); DeleteObject(bitmap); DeleteDC(memory); ReleaseDC(nullptr, screen);
 }
 void PopupProbe(bool preview) {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize popup COM");
     const HWND previous = GetForegroundWindow();
     HWND background = nullptr;
@@ -618,18 +618,18 @@ void PopupProbe(bool preview) {
     const RECT anchor{middle - 30, monitor.rcWork.bottom - 110, middle + 30, monitor.rcWork.bottom - 50};
     if (preview) {
         WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = PreviewBackground;
-        type.lpszClassName = L"LumeCollectionPreviewBackdrop"; RegisterClassW(&type);
-        background = CreateWindowExW(WS_EX_TOOLWINDOW, type.lpszClassName, L"Lume collection preview", WS_POPUP | WS_VISIBLE,
+        type.lpszClassName = L"SilluneCollectionPreviewBackdrop"; RegisterClassW(&type);
+        background = CreateWindowExW(WS_EX_TOOLWINDOW, type.lpszClassName, L"Sillune collection preview", WS_POPUP | WS_VISIBLE,
             middle - 400, anchor.top - 620, 800, 640, nullptr, nullptr, type.hInstance, nullptr);
         Check(background != nullptr, "create own preview backdrop");
     }
     {
-        std::vector<lume::dock::Entry> entries;
+        std::vector<sillune::dock::Entry> entries;
         std::map<std::string, std::shared_ptr<const WidgetBitmap>> icons;
         const wchar_t* names[]{L"浏览器", L"文件夹", L"编辑器", L"音乐", L"图片", L"工具", L"文档", L"日历", L"游戏", L"更多", L"终端", L"项目"};
         for (int i = 0; i < 12; ++i) {
             const auto path = "C:\\PopupFixture\\app" + std::to_string(i) + ".exe";
-            entries.push_back({path, lume::platform::windows::OrganizerUtf8(names[i]), true});
+            entries.push_back({path, sillune::platform::windows::OrganizerUtf8(names[i]), true});
             WidgetCanvas icon; WidgetBitmap pixels;
             Check(icon.Begin(64, 64, 96), "begin fixture icon");
             icon.Rounded({1, 1, 62, 62}, 14, 0x279bccu + static_cast<unsigned>(i) * 0x071501u, 1);
@@ -642,7 +642,7 @@ void PopupProbe(bool preview) {
         LaunchpadPorts ports;
         ports.entries = [&] { return entries; };
         ports.icon = [&](const std::string& path) { return icons.at(path); };
-        ports.open = [&](const lume::dock::Entry&) { ++opened; };
+        ports.open = [&](const sillune::dock::Entry&) { ++opened; };
         ports.backgroundContext = [&](POINT) { ++contexts; };
         ports.back = [&] { pointer->Hide(); };
         LaunchpadWindow popup(GetModuleHandleW(nullptr), std::move(ports), LaunchpadWindow::Presentation::CollectionPopup);
@@ -657,7 +657,7 @@ void PopupProbe(bool preview) {
         Check(contexts == 1 && popup.Visible(), "popup header supports collection context without closing");
         if (preview) {
             wchar_t directory[32768]{};
-            Check(GetEnvironmentVariableW(L"LUME_DOCK_COLLECTION_PREVIEW", directory, 32768) != 0, "preview output supplied");
+            Check(GetEnvironmentVariableW(L"SILLUNE_DOCK_COLLECTION_PREVIEW", directory, 32768) != 0, "preview output supplied");
             std::filesystem::create_directories(directory);
             Pump(450); SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-liquid.bmp");
             popup.SetFrosted(true); Pump(300); SavePopup(popup.Handle(), std::filesystem::path(directory) / "popup-frosted.bmp");
@@ -688,14 +688,14 @@ void PopupProbe(bool preview) {
 // A dragged launchpad item leaves the panel in its own topmost window: the old
 // in-panel copy was clipped at the client edge and covered by the Dock.
 void DragGhostProbe() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize drag ghost COM");
     const RECT anchor{0, 1200, 900, 1300};
-    std::vector<lume::dock::Entry> entries;
+    std::vector<sillune::dock::Entry> entries;
     std::map<std::string, std::shared_ptr<const WidgetBitmap>> icons;
     for (int i = 0; i < 92; ++i) {
         const auto path = "C:\\DragGhostFixture\\item" + std::to_string(i) + ".exe";
-        entries.push_back({path, lume::platform::windows::OrganizerUtf8(L"Item" + std::to_wstring(i + 1)), true});
+        entries.push_back({path, sillune::platform::windows::OrganizerUtf8(L"Item" + std::to_wstring(i + 1)), true});
         WidgetCanvas icon;
         WidgetBitmap pixels;
         Check(icon.Begin(64, 64, 96), "begin drag fixture icon");
@@ -710,7 +710,7 @@ void DragGhostProbe() {
     ports.entries = [&] { return entries; };
     ports.icon = [&](const std::string& path) { return icons.at(path); };
     ports.dragOutside = [](POINT) { return true; };
-    ports.dropOutside = [&](const lume::dock::Entry& entry, POINT) { dropped = entry.path; ++drops; return true; };
+    ports.dropOutside = [&](const sillune::dock::Entry& entry, POINT) { dropped = entry.path; ++drops; return true; };
     ports.leaveOutside = [&] { ++leaves; };
     ports.arrange = [&](std::vector<std::string> order) { arranged = std::move(order); };
     LaunchpadWindow pad(GetModuleHandleW(nullptr), std::move(ports));
@@ -719,7 +719,7 @@ void DragGhostProbe() {
     pad.Settle();
     wchar_t temp[MAX_PATH]{};
     Check(GetTempPathW(MAX_PATH, temp) != 0, "locate isolated trace folder");
-    const auto traceFolder = std::filesystem::path(temp) / (L"lume-drag-diagnostics-" + std::to_wstring(GetCurrentProcessId()));
+    const auto traceFolder = std::filesystem::path(temp) / (L"sillune-drag-diagnostics-" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(traceFolder);
     const auto traceFile = traceFolder / L"launchpad-frames.log";
     const auto priorLog = ui_stall::logPath;
@@ -742,11 +742,11 @@ void DragGhostProbe() {
                  PanelAt(pad.Handle(), target.x + target.width / 2, target.y + target.height / 2));
     Pump(45);
     Check(!std::filesystem::exists(traceFile), "pointer and frame messages perform no diagnostic disk writes during a drag");
-    const HWND ghost = Find(L"LumeLaunchpadDragIcon");
+    const HWND ghost = Find(L"SilluneLaunchpadDragIcon");
     Check(ghost != nullptr, "a drag creates the pointer window");
     Check(IsWindowVisible(ghost) != FALSE, "the pointer window is visible during the drag");
     Check(!(GetWindowLongW(ghost,GWL_EXSTYLE)&WS_EX_TOPMOST)&&
-          lume::platform::windows::desktop_level::Above(ghost,pad.Handle()),
+          sillune::platform::windows::desktop_level::Above(ghost,pad.Handle()),
           "the pointer window stays above its launchpad within the non-topmost application band");
     RECT startGhost{};
     GetWindowRect(ghost, &startGhost);
@@ -810,9 +810,9 @@ void DragGhostProbe() {
     const auto allTraces = readTrace();
     Check(allTraces.find("drag=5 outcome=stopped") != std::string::npos, "panel teardown retains an interrupted drag");
     Check(std::count(allTraces.begin(), allTraces.end(), '\n') == 5, "each completed or cancelled gesture writes exactly one line");
-    Check(Find(L"LumeLaunchpadDragIcon") == nullptr, "stopping the panel destroys the pointer window");
+    Check(Find(L"SilluneLaunchpadDragIcon") == nullptr, "stopping the panel destroys the pointer window");
     ui_stall::SetLogPath(priorLog);
-    if (GetEnvironmentVariableW(L"LUME_KEEP_DRAG_TRACE", nullptr, 0)) std::printf("%s", allTraces.c_str());
+    if (GetEnvironmentVariableW(L"SILLUNE_KEEP_DRAG_TRACE", nullptr, 0)) std::printf("%s", allTraces.c_str());
     std::filesystem::remove_all(traceFolder);
     CoUninitialize();
 }
@@ -841,7 +841,7 @@ int wmain(int argc, wchar_t** argv) {
         std::puts("PASS Dock collection lifecycle, transactional dragging, popup paging and launch, menu crash regressions and the launchpad drag pointer window");
         return 0;
     }
-    const auto name = L"LumeDockContextTest-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"SilluneDockContextTest-" + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
     wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);

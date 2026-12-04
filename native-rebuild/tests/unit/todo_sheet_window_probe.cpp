@@ -8,8 +8,8 @@
 #include <vector>
 #include <iostream>
 #include <objbase.h>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 void Pump(int ms){const auto end=GetTickCount64()+ms;MSG m{};while(GetTickCount64()<end){while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}Sleep(10);}}
 void Shot(HWND h,const wchar_t* path){
     RECT r{};GetWindowRect(h,&r);const int w=r.right-r.left,ht=r.bottom-r.top;

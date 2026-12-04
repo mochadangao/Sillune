@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 struct IslandCountdownSettings {
     std::string title;
     int date = 0;

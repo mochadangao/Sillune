@@ -4,7 +4,7 @@
 #include <functional>
 #include <memory>
 #include <string>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // By extension: what the 时光 widget can show.
 bool MomentsIsVideo(const std::wstring& path);
 bool MomentsIsPhoto(const std::wstring& path);

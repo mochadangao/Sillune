@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace detail {
 // Top-to-bottom visible window candidates after filtering hidden/cloaked and
 // non-application windows. Kept separate so desktop visibility is testable

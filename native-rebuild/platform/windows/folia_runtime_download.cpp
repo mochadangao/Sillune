@@ -18,7 +18,7 @@
 #define MINIZ_NO_MALLOC
 #include "vendor/miniz/miniz_tinfl.h"
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 namespace fs = std::filesystem;
 using Json = music::auth::Json;
@@ -114,7 +114,7 @@ Descriptor Describe(const fs::path& directory) {
         json.at("sha256").get<std::string>(), json.at("size").get<std::uint64_t>(), json.at("unpackedBytes").get<std::uint64_t>()};
     Require(Hex(value.id) && Hex(value.sha256) && value.size >= 22 && value.size <= MaxArchive &&
         value.unpacked > 0 && value.unpacked <= MaxUnpacked && value.url ==
-        "https://static.lumedesktop.com/downloads/LumeMusicRuntime-" + value.sha256.substr(0, 16) + ".zip");
+        "https://static.lumedesktop.com/downloads/SilluneMusicRuntime-" + value.sha256.substr(0, 16) + ".zip");
     return value;
 }
 fs::path Relative(std::string_view value) {
@@ -149,7 +149,7 @@ Json Inventory(const fs::path& directory, const Descriptor& descriptor) {
 bool Ready(const fs::path& directory, const Descriptor& descriptor) noexcept {
     try {
         const auto inventory = Inventory(directory, descriptor);
-        for (const auto* required : {"LumeMusicProviderHost.exe", "main.cjs"}) {
+        for (const auto* required : {"SilluneMusicProviderHost.exe", "main.cjs"}) {
             const auto entry = std::find_if(inventory["files"].begin(), inventory["files"].end(),
                 [&](const Json& item) { return item.is_object() && item.value("path", std::string{}) == required; });
             Require(entry != inventory["files"].end());
@@ -223,12 +223,12 @@ private:
 };
 void Download(const Descriptor& descriptor, const Sink& sink, const Cancelled& cancelled) {
     Check(cancelled);
-    InternetHandle session(WinHttpOpen(L"LumeMusicRuntime/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    InternetHandle session(WinHttpOpen(L"SilluneMusicRuntime/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     Require(session.value && WinHttpSetTimeouts(session.value, 5000, 10000, 15000, 15000), "network");
     InternetHandle connection(WinHttpConnect(session.value, L"static.lumedesktop.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
     Require(connection.value != nullptr, "network");
-    const auto path = L"/downloads/LumeMusicRuntime-" + std::wstring(descriptor.sha256.begin(), descriptor.sha256.begin() + 16) + L".zip";
+    const auto path = L"/downloads/SilluneMusicRuntime-" + std::wstring(descriptor.sha256.begin(), descriptor.sha256.begin() + 16) + L".zip";
     Request request(WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
         WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
     request.Attach();
@@ -431,7 +431,7 @@ fs::path EnsureFoliaRuntime(const fs::path& executable, const fs::path& accounts
                            const std::function<void(std::string_view)>& phase) {
     return Ensure(executable, accounts, cancelled, phase);
 }
-#ifdef LUME_FOLIA_DOWNLOAD_TESTING
+#ifdef SILLUNE_FOLIA_DOWNLOAD_TESTING
 fs::path EnsureFoliaRuntimeForTests(const fs::path& executable, const fs::path& accounts, const Cancelled& cancelled,
     const FoliaRuntimeTestTransport& transport, const std::function<void(std::string_view)>& phase) {
     Require(static_cast<bool>(transport), "unavailable");

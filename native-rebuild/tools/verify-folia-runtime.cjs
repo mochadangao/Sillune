@@ -20,7 +20,7 @@ function verifyRuntime(runtimeRoot, stage) {
     for (const required of ['main.cjs', 'secure-store.cjs', 'backend/backends.cjs', 'backend/qishui.cjs',
         'provider/environment.cjs', 'provider/facade.cjs', 'dist/providers.cjs', 'licenses/NODE-LICENSE.txt',
         'vendor/folia/LICENSE', 'vendor/SOURCES.md', 'node_modules/@koromix/koffi-win32-x64/package.json']) safeFile(stage, required);
-    if (sha256(safeFile(stage, 'LumeMusicProviderHost.exe')) !== NODE_SHA256)
+    if (sha256(safeFile(stage, 'SilluneMusicProviderHost.exe')) !== NODE_SHA256)
         throw new Error('Runtime Node binary differs from the official pinned binary');
     const packages = packageInventory(stage, actual);
     if (JSON.stringify(packages) !== JSON.stringify(manifest.packages)) throw new Error('Runtime package inventory differs');
@@ -38,7 +38,7 @@ function verifyDescriptor(stage, descriptorPath) {
     if (descriptor.schemaVersion !== 1 || descriptor.id !== inventorySha256)
         throw new Error('Runtime descriptor does not match the bundled inventory');
     if (!/^[a-f0-9]{64}$/.test(descriptor.sha256) ||
-        descriptor.url !== `https://static.lumedesktop.com/downloads/LumeMusicRuntime-${descriptor.sha256.slice(0, 16)}.zip` ||
+        descriptor.url !== `https://static.lumedesktop.com/downloads/SilluneMusicRuntime-${descriptor.sha256.slice(0, 16)}.zip` ||
         !Number.isSafeInteger(descriptor.size) || descriptor.size < 22 ||
         !Number.isSafeInteger(descriptor.unpackedBytes) || descriptor.unpackedBytes <= 0)
         throw new Error('Invalid runtime download descriptor');

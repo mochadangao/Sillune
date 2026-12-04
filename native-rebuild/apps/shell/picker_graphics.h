@@ -1,9 +1,9 @@
 #pragma once
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include <objidl.h>
 #include <gdiplus.h>
 
-namespace lume::shell {
+namespace sillune::shell {
 // The native colour and position pickers draw with GDI+. A command from the
 // settings page has no right-click menu around it that already started it.
 class PickerGraphics final {
@@ -17,4 +17,4 @@ private:
     ULONG_PTR token_ = 0;
     bool ready_ = false;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

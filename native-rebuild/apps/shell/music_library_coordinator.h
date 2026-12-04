@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 // UI-thread policy between the library worker, playback and its page. The
 // worker keeps file authorization and generations; this coordinator owns the
 // restoration gate and the monotonic, sanitized page projection.

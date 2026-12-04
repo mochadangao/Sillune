@@ -9,8 +9,8 @@ bool passed = true;
 void Check(bool value, const char* message) {
     if (!value) { passed = false; std::cerr << "FAIL: " << message << '\n'; }
 }
-lume::music::LibraryEntry Entry(unsigned number) {
-    lume::music::LibraryEntry entry;
+sillune::music::LibraryEntry Entry(unsigned number) {
+    sillune::music::LibraryEntry entry;
     entry.track.id = "local-" + std::to_string(number);
     entry.track.source = "C:\\fixtures\\" + std::to_string(number) + ".mp3";
     entry.track.title = "Fixture";
@@ -23,7 +23,7 @@ lume::music::LibraryEntry Entry(unsigned number) {
 }
 
 int main() {
-    using namespace lume::music;
+    using namespace sillune::music;
     MusicLibrary library(1000);
     for (unsigned i = 0; i < 1000; ++i)
         Check(library.Upsert(Entry(i)) == LibraryChange::Added, "bounded cumulative insertion");

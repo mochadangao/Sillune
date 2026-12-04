@@ -134,7 +134,7 @@ emit('background.js',build.outputFiles[0].contents);
 for(const relative of Object.values(sources))emit(`source/upstream/${relative}`,readFileSync(historyFile(relative)));
 const license=readFileSync(historyFile('LICENSE'));emit('licenses/Folia-AGPL-3.0.txt',license);
 const sourceEntry=Buffer.from(entry);emit('source/entry.ts',sourceEntry);
-const manifest={schema:1,builder:'esbuild',builderVersion:esbuild.version,reference:'lume1.0.1/third_party/folia-major/upstream',
+const manifest={schema:1,builder:'esbuild',builderVersion:esbuild.version,reference:'sillune1.0.1/third_party/folia-major/upstream',
   sources:Object.fromEntries([...sourceHashes].sort(([a],[b])=>a.localeCompare(b,'en'))),
   adaptations:['WallpaperCompositor and AnimatedWallpaperImage are bundled as browser-only ESM with no React, store, native or global registry dependency.',
     'Original 420ms cubic-bezier fade, cover crop, canvas frame event and video-frame scheduling are retained.',

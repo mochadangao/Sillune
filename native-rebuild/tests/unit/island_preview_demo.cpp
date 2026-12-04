@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 int wmain(int argc,wchar_t** argv) {
     if(argc!=9)return 2;
     if(FAILED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)))return 3;

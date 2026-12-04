@@ -35,7 +35,7 @@ bool PipeIo(HANDLE pipe,bool write,void* data,DWORD length) {
     return true;
 }
 HANDLE OpenPipeLease(const std::string& url) {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     const auto colon=url.find(':',7),slash=url.find('/',colon);
     if(colon==url.npos||slash==url.npos)return INVALID_HANDLE_VALUE;
     const auto name=wallpaper_pipe::Name(static_cast<unsigned>(std::stoul(url.substr(colon+1,slash-colon-1))));
@@ -52,7 +52,7 @@ HANDLE OpenPipeLease(const std::string& url) {
     return pipe;
 }
 void TestPipeCancellationAndIdle() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     using namespace std::chrono_literals;
     for(bool stop:{false,true}){
         WallpaperMediaServer server;
@@ -109,7 +109,7 @@ std::string Request(const std::string& url,const std::string& range={},bool head
 }
 
 void TestLeaseRevocation() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     WallpaperMediaServer server;
     struct SlowMedia {std::atomic<unsigned> reads{0};};
     auto reader=std::make_shared<SlowMedia>();
@@ -150,7 +150,7 @@ void TestLeaseRevocation() {
 }
 
 void TestStopDuringClientTraffic() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     WallpaperMediaServer server;
     for(unsigned iteration=0;iteration<12;++iteration) {
         WallpaperMediaSource source;
@@ -180,10 +180,10 @@ void TestStopDuringClientTraffic() {
     }
 }
 void TestExactOriginCors() {
-    using namespace lume::platform::windows;
-    for(const auto* invalid:{"*","https://lume.localhost/","https://lume.localhost/path","http://","javascript://lume.localhost",
-                             "https://lume.localhost\r\nAccess-Control-Allow-Origin: *","https://user@lume.localhost",
-                             "null","https://evil.test","http://lume.localhost","https://lume.localhost:443",
+    using namespace sillune::platform::windows;
+    for(const auto* invalid:{"*","https://sillune.localhost/","https://sillune.localhost/path","http://","javascript://sillune.localhost",
+                             "https://sillune.localhost\r\nAccess-Control-Allow-Origin: *","https://user@sillune.localhost",
+                             "null","https://evil.test","http://sillune.localhost","https://sillune.localhost:443",
                              "http://127.0.0.1:0","http://127.0.0.1:65536","http://127.0.0.1:0123",
                              "http://127.0.0.1:123/path","http://127.0.0.1:123?query",
                              "http://127.0.0.1:123#fragment","http://127.0.0.1:123@evil.test"}) {
@@ -191,7 +191,7 @@ void TestExactOriginCors() {
         try { WallpaperMediaServer server(invalid); } catch(const std::invalid_argument&) { rejected=true; }
         Expect(rejected,"invalid CORS origin rejected");
     }
-    for(const auto* allowed:{"https://lume.localhost","http://127.0.0.1:45555"}) {
+    for(const auto* allowed:{"https://sillune.localhost","http://127.0.0.1:45555"}) {
     WallpaperMediaServer server(allowed);
     const auto media=std::make_shared<std::string>("cors-fixture");
     WallpaperMediaSource source;
@@ -222,9 +222,9 @@ void TestExactOriginCors() {
     Expect(invalidRange.find("416 Range Not Satisfiable")!=std::string::npos&&
         invalidRange.find("Access-Control-Allow-Origin: "+std::string(allowed)+"\r\n")!=std::string::npos,
         "allowed unsatisfiable range retains CORS");
-    for(const auto* origin:{"","http://127.0.0.1:45556","null","https://lume.localhost.evil.test",
-                           "https://lume.localhost/","http://127.0.0.1:45555/","http://evil.test",
-                           "https://lume.localhost https://evil.test"}) {
+    for(const auto* origin:{"","http://127.0.0.1:45556","null","https://sillune.localhost.evil.test",
+                           "https://sillune.localhost/","http://127.0.0.1:45555/","http://evil.test",
+                           "https://sillune.localhost https://evil.test"}) {
         for(const bool head:{false,true})for(const auto* range:{"","bytes=1-3"}) {
             const auto response=Request(url,range,head,origin);
             Expect(response.find(*range?"206 Partial Content":"200 OK")!=std::string::npos&&
@@ -246,9 +246,9 @@ void TestExactOriginCors() {
 }
 int main() {
     WSADATA winsock{};Expect(WSAStartup(MAKEWORD(2,2),&winsock)==0,"winsock test setup");
-    lume::platform::windows::WallpaperMediaServer server;
+    sillune::platform::windows::WallpaperMediaServer server;
     const auto media=std::make_shared<std::string>("0123456789abcdefghijklmnopqrstuvwxyz");
-    lume::platform::windows::WallpaperMediaSource source;
+    sillune::platform::windows::WallpaperMediaSource source;
     source.bytes=media->size();source.contentType="video/mp4";source.extension="mp4";
     source.read=[media](std::uint64_t offset,char* output,std::size_t capacity,std::size_t& read){
         if(offset>media->size())return false;

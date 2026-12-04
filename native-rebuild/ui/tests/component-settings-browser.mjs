@@ -25,7 +25,7 @@ export const components=[
   {scope:'minimize',controls:['minimize-durationMs','minimize-restore','minimize-launch',
     'minimize-multiMonitor','minimize-unhideTaskbar','minimize-unhideDurationMs','minimize-engine']},
 ];
-const stylesheets=['reference.css','titlebar.css','app.css','clock.css','calendar.css','radial.css','settings-frame.css','dynamic-island.css','island-notifications.css','todo-board.css','lume-icons.css','application-settings.css','music.css','interaction-motion.css'];
+const stylesheets=['reference.css','titlebar.css','app.css','clock.css','calendar.css','radial.css','settings-frame.css','dynamic-island.css','island-notifications.css','todo-board.css','sillune-icons.css','application-settings.css','music.css','interaction-motion.css'];
 const ui=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
 const action=scope=>scope==='clock'?'toggle':`${scope}-toggle`;
 const reset=scope=>scope==='clock'?'reset':`${scope}-reset`;
@@ -126,7 +126,7 @@ function installNativeFixture({messages,initial}) {
   }};
 }
 
-export async function createBrowserHarness(outputDirectory,uiDirectory=process.env.LUME_UI_PAYLOAD_ROOT||ui) {
+export async function createBrowserHarness(outputDirectory,uiDirectory=process.env.SILLUNE_UI_PAYLOAD_ROOT||ui) {
   const output=outputDirectory||path.resolve(ui,'../../build-artifacts/native-rebuild/component-settings-20260930/browser');
   await mkdir(output,{recursive:true});
   const server=createServer(async(request,response)=>{
@@ -148,12 +148,12 @@ export async function createBrowserHarness(outputDirectory,uiDirectory=process.e
   });
   let browser;
   try {
-    const dependency=process.env.LUME_PLAYWRIGHT_DIR||
+    const dependency=process.env.SILLUNE_PLAYWRIGHT_DIR||
       path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
     const {chromium}=createRequire(import.meta.url)(dependency);
     browser=await chromium.launch({
-      headless:true,...(process.env.LUME_BROWSER_EXECUTABLE?
-        {executablePath:process.env.LUME_BROWSER_EXECUTABLE}:{channel:'msedge'}),
+      headless:true,...(process.env.SILLUNE_BROWSER_EXECUTABLE?
+        {executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE}:{channel:'msedge'}),
       args:['--disable-background-networking','--disable-component-update','--no-first-run',
         '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
     });

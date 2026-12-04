@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 test('production music background confirms native selection, retains failed media and restores across navigation',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require=createRequire(import.meta.url),{chromium}=require(path.join(runtime,'playwright'));
@@ -34,7 +34,7 @@ test('production music background confirms native selection, retains failed medi
       const page=await browser.newPage({viewport:{width,height}}),errors=[];
       page.setDefaultTimeout(10000);
       page.on('pageerror',error=>errors.push(error.message));
-      await page.route('https://lume-music.localhost/**',route=>{
+      await page.route('https://sillune-music.localhost/**',route=>{
         if(route.request().url().includes('broken'))return route.abort('failed');
         return route.fulfill({
           status:200,
@@ -55,7 +55,7 @@ test('production music background confirms native selection, retains failed medi
       await page.evaluate(async()=>{
         const {initialMusicState}=await import('./music.js'),{query,nav,lyrics,score,...native}=initialMusicState();
         const {validHostMessage}=await import('./bridge.js');
-        const track={id:'bg-fixture',title:'Background fixture',artist:'Lume',album:'',artwork:'',source:'C:/fixture.wav',duration:60};
+        const track={id:'bg-fixture',title:'Background fixture',artist:'Sillune',album:'',artwork:'',source:'C:/fixture.wav',duration:60};
         window.musicSnapshot={...native,version:1,type:'music-state',session:1,revision:1,pageOpen:true,pageVisible:true,
           status:'paused',current:track,queue:[track],timeline:{position:3,duration:60},
           capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true}};
@@ -73,7 +73,7 @@ test('production music background confirms native selection, retains failed medi
       const command=await page.evaluate(()=>harness.commands.find(command=>command?.scope==='music-background'&&command.action==='choose'));
       assert.ok(command);assert.deepEqual(Object.keys(command).sort(),['action','request','revision','scope','version']);
       await page.evaluate(request=>{
-        backgroundState={...backgroundState,revision:1,request,media:{id:'selected-1',name:'selected.png',kind:'image',mimeType:'image/png',url:'https://lume-music.localhost/selected-1.png'}};
+        backgroundState={...backgroundState,revision:1,request,media:{id:'selected-1',name:'selected.png',kind:'image',mimeType:'image/png',url:'https://sillune-music.localhost/selected-1.png'}};
         harness.receive(backgroundState);
       },command.request);
       await page.waitForFunction(()=>document.querySelector('.MusicBackground')?.dataset.musicBackgroundId==='selected-1'&&document.querySelector('.MusicBackground')?.dataset.musicBackgroundState==='ready');
@@ -90,7 +90,7 @@ test('production music background confirms native selection, retains failed medi
       await trigger.click();await choose.click();
       await page.evaluate(()=>{
         const command=harness.commands.filter(command=>command?.scope==='music-background'&&command.action==='choose').at(-1);
-        backgroundState={...backgroundState,request:command.request,revision:2,media:{...backgroundState.media,id:'broken',url:'https://lume-music.localhost/broken.png'}};
+        backgroundState={...backgroundState,request:command.request,revision:2,media:{...backgroundState.media,id:'broken',url:'https://sillune-music.localhost/broken.png'}};
         harness.receive(backgroundState);
       });
       await page.waitForFunction(()=>document.querySelector('.MusicBackground')?.dataset.musicBackgroundState==='error');
@@ -147,7 +147,7 @@ test('production music background confirms native selection, retains failed medi
       assert.equal(await page.locator('dialog.MusicWallpaperGallery').count(),1,'await native confirmation before closing');
       await page.evaluate(request=>{
         backgroundState={...backgroundState,request,revision:4,media:{id:'gallery-selected',name:'Gallery fixture',
-          kind:'image',mimeType:'image/png',url:'https://lume-music.localhost/gallery-selected.png'}};
+          kind:'image',mimeType:'image/png',url:'https://sillune-music.localhost/gallery-selected.png'}};
         harness.receive(backgroundState);
       },select.request);
       await page.waitForFunction(()=>!document.querySelector('dialog.MusicWallpaperGallery'));

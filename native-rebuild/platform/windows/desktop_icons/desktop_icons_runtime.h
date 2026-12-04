@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class DesktopIconsError { None, Startup, InputBusy, Visibility, Save, Rollback };
 struct DesktopIconsSnapshot {
     desktop_icons::Preferences preferences;

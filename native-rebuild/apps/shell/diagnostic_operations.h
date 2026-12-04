@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 // Which diagnostics module a page command configures, if any.
 std::optional<std::string> DiagnosticModule(ui::PageCommand command);
@@ -36,4 +36,4 @@ private:
     std::uint64_t pendingTaskbarRevision_ = 0;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

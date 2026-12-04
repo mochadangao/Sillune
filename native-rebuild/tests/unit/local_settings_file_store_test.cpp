@@ -11,13 +11,13 @@ void Expect(bool value, const char* message) {
 }
 int main() {
     const auto root = std::filesystem::temp_directory_path() /
-        (L"lume-config-test-" + std::to_wstring(GetCurrentProcessId())) / L"中文";
+        (L"sillune-config-test-" + std::to_wstring(GetCurrentProcessId())) / L"中文";
     std::filesystem::create_directories(root);
     const auto path = (root / "preferences.json").u8string();
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsStore store(files, codec);
-    lume::settings::SettingsSnapshot value;
+    sillune::platform::windows::LocalSettingsFileStore files;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsStore store(files, codec);
+    sillune::settings::SettingsSnapshot value;
     for (const auto* style : {"mond", "insideDream", "welfare", "sevenSegment", "pixel", "simple", "largeDate"}) {
         value.clock.style = style;
         value.clock.enabled = !value.clock.enabled;
@@ -39,7 +39,7 @@ int main() {
     const auto appData = root / "appdata";
     std::filesystem::create_directories(appData);
     SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str());
-    using lume::platform::windows::GetWallpaperRootPathFor;
+    using sillune::platform::windows::GetWallpaperRootPathFor;
     const auto program = root / "program";
     std::filesystem::create_directories(program);
     const auto wallpaperRoot = GetWallpaperRootPathFor(program.wstring());
@@ -68,11 +68,11 @@ int main() {
            "unwritable program folder falls back to the per-user folder");
     const auto profile = root / "profile";
     std::filesystem::create_directories(profile);
-    Expect(files.Write((profile / "Lume").u8string(), "occupied"), "prepare blocked preferences directory");
+    Expect(files.Write((profile / "Sillune").u8string(), "occupied"), "prepare blocked preferences directory");
     SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str());
     // The per-user folder is only a fallback now: data normally lives beside the
     // program, so a blocked profile must not throw and must not be used.
-    const auto preferences = lume::platform::windows::GetUiPreferencesPath();
+    const auto preferences = sillune::platform::windows::GetUiPreferencesPath();
     const auto profilePrefix = std::filesystem::u8path(profile.u8string() + "\\").u8string();
     const std::string suffix = "ui-preferences.json";
     const bool endsWith = preferences.size() >= suffix.size() &&

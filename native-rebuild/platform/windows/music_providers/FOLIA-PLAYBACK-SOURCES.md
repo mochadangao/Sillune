@@ -2,7 +2,7 @@
 
 Folia: https://github.com/chthollyphile/folia-major
 Revision: 77d52a3168ab2608174d2e5ad6d51b7bc8befd11, version 0.7.28.
-License: AGPL-3.0. Lume retains its existing AGPL-3.0 licensing.
+License: AGPL-3.0. Sillune retains its existing AGPL-3.0 licensing.
 
 Reference call chain:
 

@@ -20,7 +20,7 @@ function host({language,task}){
 const existing={id:'a',title:'产品评审',notes:'带上数据',completed:false,repeat:false,color:'orange',date:'2026-11-05',time:'14:00',end:'15:00',
   allDay:false,days:1,endDate:'2026-11-05',frequency:'none',reminder:15,subtasks:[{id:'s1',title:'准备议程',completed:true}]};
 
-test('task editor window hosts the shared sheet',{skip:process.env.LUME_UI_BROWSER_TESTS!=='1'},async()=>{
+test('task editor window hosts the shared sheet',{skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1'},async()=>{
   const output=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../build-artifacts/todo-editor-browser');
   const harness=await createBrowserHarness(output);
   try{

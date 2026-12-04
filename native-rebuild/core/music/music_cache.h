@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 
 class MusicResourceCache final {
 public:
@@ -38,4 +38,4 @@ private:
     std::list<Entry> entries_;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

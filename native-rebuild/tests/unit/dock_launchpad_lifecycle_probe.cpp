@@ -1,9 +1,9 @@
 // Manual lifecycle/latency probe. Uses synthetic entries/backgrounds, leaves
 // application preferences and the physical pointer untouched. Run the same
-// executable beside old/new LumeGlass.dll files for comparable measurements.
+// executable beside old/new SilluneGlass.dll files for comparable measurements.
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/dock/launchpad_window.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/text_util.h"
 #include "vendor/nlohmann/json.hpp"
 #include <objbase.h>
@@ -30,8 +30,8 @@
 #include <string>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Json = nlohmann::json;
 namespace {
 constexpr UINT DockFrame = WM_APP + 0x7c1, LaunchpadFrame = WM_APP + 0x7a5;
@@ -120,7 +120,7 @@ Surface SurfaceFor(HWND owner) {
     }, reinterpret_cast<LPARAM>(&search));
     return search.surface;
 }
-Json Resources(LumeMaterialStatisticsFn statistics, const char* phase) {
+Json Resources(SilluneMaterialStatisticsFn statistics, const char* phase) {
     PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb = sizeof(memory);
     GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory));
     DWORD handles = 0; GetProcessHandleCount(GetCurrentProcess(), &handles);
@@ -131,7 +131,7 @@ Json Resources(LumeMaterialStatisticsFn statistics, const char* phase) {
         if (Thread32First(snapshot, &entry)) do { if (entry.th32OwnerProcessID == GetCurrentProcessId()) ++threads; } while (Thread32Next(snapshot, &entry));
         CloseHandle(snapshot);
     }
-    LumeMaterialStatisticsData gpu{}; gpu.size = sizeof(gpu); const bool measured = statistics && statistics(&gpu);
+    SilluneMaterialStatisticsData gpu{}; gpu.size = sizeof(gpu); const bool measured = statistics && statistics(&gpu);
     return {{"phase", phase}, {"t_ms", Now()}, {"private_bytes", memory.PrivateUsage}, {"working_set_bytes", memory.WorkingSetSize},
             {"user", GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS)}, {"gdi", GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS)},
             {"handles", handles}, {"threads", threads}, {"material_statistics_available", measured},
@@ -171,7 +171,7 @@ LRESULT CALLBACK Background(HWND window, UINT message, WPARAM w, LPARAM l) {
     return DefWindowProcW(window, message, w, l);
 }
 std::vector<HWND> Backgrounds(HINSTANCE instance) {
-    WNDCLASSW type{}; type.hInstance = instance; type.lpfnWndProc = Background; type.lpszClassName = L"LumeLifecycleProbeBackground";
+    WNDCLASSW type{}; type.hInstance = instance; type.lpfnWndProc = Background; type.lpszClassName = L"SilluneLifecycleProbeBackground";
     if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) throw std::runtime_error("background registration failed");
     MONITORINFO monitor{sizeof(monitor)}; GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor);
     std::vector<HWND> windows;
@@ -190,7 +190,7 @@ std::shared_ptr<const WidgetBitmap> Icon() {
 std::vector<dock::Entry> Entries() {
     std::vector<dock::Entry> entries;
     for (unsigned i = 0; i < 40; ++i) {
-        dock::Entry entry; entry.path = "C:\\LumeLifecycleProbe\\" + std::to_string(i) + ".exe";
+        dock::Entry entry; entry.path = "C:\\SilluneLifecycleProbe\\" + std::to_string(i) + ".exe";
         entry.name = "Lifecycle entry " + std::to_string(i); entries.push_back(std::move(entry));
     }
     return entries;
@@ -260,24 +260,24 @@ unsigned Setting(const char* name, unsigned fallback, unsigned maximum) {
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) { std::cerr << "usage: lume-dock-launchpad-lifecycle-probe <output-directory>\n"; return 2; }
+    if (argc != 2) { std::cerr << "usage: sillune-dock-launchpad-lifecycle-probe <output-directory>\n"; return 2; }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
     HMODULE module = nullptr;
     try {
         const auto root = std::filesystem::absolute(argv[1]); std::filesystem::create_directories(root);
         const auto prefix = root / L"material.log";
-        SetEnvironmentVariableW(L"LUME_GLASS_LOG", prefix.c_str()); SetEnvironmentVariableW(L"LUME_GLASS_TIMING", L"1");
+        SetEnvironmentVariableW(L"SILLUNE_GLASS_LOG", prefix.c_str()); SetEnvironmentVariableW(L"SILLUNE_GLASS_TIMING", L"1");
         wchar_t executable[32768]{}; const auto length = GetModuleFileNameW(nullptr, executable, 32768);
         if (!length || length >= 32768) throw std::runtime_error("executable path unavailable");
-        const auto dll = std::filesystem::path(executable).parent_path() / L"LumeGlass.dll";
+        const auto dll = std::filesystem::path(executable).parent_path() / L"SilluneGlass.dll";
         module = LoadLibraryExW(dll.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-        if (!module) throw std::runtime_error("LumeGlass.dll missing beside the probe");
-        const auto statistics = Resolve<LumeMaterialStatisticsFn>(module, "LumeMaterialStatistics");
+        if (!module) throw std::runtime_error("SilluneGlass.dll missing beside the probe");
+        const auto statistics = Resolve<SilluneMaterialStatisticsFn>(module, "SilluneMaterialStatistics");
         if (!statistics) throw std::runtime_error("material statistics export unavailable");
-        const unsigned batches = Setting("LUME_LIFECYCLE_BATCHES", 5, 20), cycles = Setting("LUME_LIFECYCLE_CYCLES", 12, 100);
-        const bool frosted = !std::getenv("LUME_LIFECYCLE_LIQUID");
-        const bool transparent = std::getenv("LUME_LIFECYCLE_TRANSPARENT_DOCK") != nullptr;
+        const unsigned batches = Setting("SILLUNE_LIFECYCLE_BATCHES", 5, 20), cycles = Setting("SILLUNE_LIFECYCLE_CYCLES", 12, 100);
+        const bool frosted = !std::getenv("SILLUNE_LIFECYCLE_LIQUID");
+        const bool transparent = std::getenv("SILLUNE_LIFECYCLE_TRANSPARENT_DOCK") != nullptr;
         BOOL animations = TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
         DEVMODEW mode{}; mode.dmSize = sizeof(mode); EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode);
         const double period = 1000.0 / (mode.dmDisplayFrequency > 1 ? mode.dmDisplayFrequency : 60);
@@ -291,9 +291,9 @@ int wmain(int argc, wchar_t** argv) {
         report["resource_samples"].push_back(Resources(statistics, "before_objects"));
         const auto icon = Icon();
         DockWindowPorts dockPorts; dockPorts.icon = [icon](const dock::Item&) { return icon; };
-        dockPorts.slotsName = L"Local\\LumeLifecycleSlots-" + std::to_wstring(GetCurrentProcessId());
+        dockPorts.slotsName = L"Local\\SilluneLifecycleSlots-" + std::to_wstring(GetCurrentProcessId());
         std::vector<dock::Item> items;
-        for (unsigned i = 0; i < 10; ++i) { dock::Item item; item.name = "Probe"; item.path = "C:\\LumeLifecycleProbe\\" + std::to_string(i); item.orderIndex = i; items.push_back(std::move(item)); }
+        for (unsigned i = 0; i < 10; ++i) { dock::Item item; item.name = "Probe"; item.path = "C:\\SilluneLifecycleProbe\\" + std::to_string(i); item.orderIndex = i; items.push_back(std::move(item)); }
         const double dockConstruct = Now();
         DockWindow dockWindow(GetModuleHandleW(nullptr), std::move(dockPorts));
         const double dockConstructMs = Now() - dockConstruct;

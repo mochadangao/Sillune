@@ -5,7 +5,7 @@
 #include <mutex>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 RadialKeyDecision RadialKeyGate::Key(unsigned key,unsigned modifiers,bool down,bool injected,
                                     bool desktop,bool enabled,unsigned shortcut){
     if(key>=held_.size()||injected)return {};
@@ -96,7 +96,7 @@ struct RadialShortcut::Impl {
         if(code>=0&&self&&(message==WM_LBUTTONDOWN||message==WM_RBUTTONDOWN||message==WM_MBUTTONDOWN)){
             const HWND popup=self->popup.load();
             const auto& mouse=*reinterpret_cast<MSLLHOOKSTRUCT*>(data);
-            if(popup&&!GetPropW(popup,L"LumeRadialMenuActive")&&!(mouse.flags&LLMHF_INJECTED)&&WindowFromPoint(mouse.pt)!=popup)
+            if(popup&&!GetPropW(popup,L"SilluneRadialMenuActive")&&!(mouse.flags&LLMHF_INJECTED)&&WindowFromPoint(mouse.pt)!=popup)
                 PostMessageW(self->target.load(),DismissMessage,0,0);
         }
         return CallNextHookEx(nullptr,code,message,data);

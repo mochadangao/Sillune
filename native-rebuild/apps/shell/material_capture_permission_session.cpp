@@ -1,15 +1,15 @@
 #include "apps/shell/material_capture_permission_session.h"
 #include "apps/shell/material_capture_permission.h"
 #include "platform/windows/diagnostics/runtime_log.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include <atomic>
 #include <utility>
 #include <variant>
 #include <winrt/base.h>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
-constexpr wchar_t SourceProperty[] = L"Lume.MaterialConsent.Source.v1";
+constexpr wchar_t SourceProperty[] = L"Sillune.MaterialConsent.Source.v1";
 }
 
 struct MaterialCapturePermissionSession::Impl {
@@ -72,7 +72,7 @@ struct MaterialCapturePermissionSession::Impl {
                 result->access.store(access, std::memory_order_relaxed);
                 result->completed.store(true, std::memory_order_release);
                 if (const auto target = result->wakeThread.load())
-                    PostThreadMessageW(target, lume::window_ids::ShellWakeMessage, 0, 0);
+                    PostThreadMessageW(target, sillune::window_ids::ShellWakeMessage, 0, 0);
             });
             return true;
         } catch (...) {

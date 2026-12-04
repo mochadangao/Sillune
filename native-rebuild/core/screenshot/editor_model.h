@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::screenshot {
+namespace sillune::screenshot {
 struct Point { int x=0,y=0; };
 struct Rect {
     int left=0,top=0,right=0,bottom=0;

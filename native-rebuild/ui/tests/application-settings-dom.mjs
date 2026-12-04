@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import {mountApplicationSettings} from '../application-settings.js';
 import {mountTitlebar} from '../titlebar.js';
 const {JSDOM}=createRequire(import.meta.url)(process.argv[2]);
-const dom=new JSDOM('<header></header><main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+const dom=new JSDOM('<header></header><main></main>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
 const {document,Event}=dom.window,host=document.querySelector('main'),commands=[],languages=[];
 let sent=true,backs=0;
 const bridge={applicationSettings:(action,fields={})=>{commands.push([action,fields]);return sent;},

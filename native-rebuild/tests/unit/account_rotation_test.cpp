@@ -2,7 +2,7 @@
 #include "tests/unit/support/account_backend_fixture.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::account;
+using namespace sillune::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 template<class F> void Reject(F function, Error code, const char* why) {

@@ -14,7 +14,7 @@
 #include <set>
 #include <thread>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using namespace music::auth;
 constexpr std::uint64_t MaxCounter = 9007199254740991ULL;
@@ -569,4 +569,4 @@ bool MusicOnlineSession::HasWork() const {
     std::lock_guard lock(impl_->mutex);
     return !impl_->closed && (!impl_->finished || impl_->pending);
 }
-} // namespace lume::shell
+} // namespace sillune::shell

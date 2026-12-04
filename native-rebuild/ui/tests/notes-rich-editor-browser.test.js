@@ -8,10 +8,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ui = fileURLToPath(new URL("..", import.meta.url));
-const enabled = process.env.LUME_UI_BROWSER_TESTS === "1";
+const enabled = process.env.SILLUNE_UI_BROWSER_TESTS === "1";
 test("rich notes edit styles, preserve Markdown, isolate history and reject rich paste", { skip: !enabled, timeout: 60000 }, async () => {
   const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.LUME_PLAYWRIGHT_DIR || path.join(homedir(), ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright"));
+  const { chromium } = require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(homedir(), ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright"));
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, "http://127.0.0.1").pathname;
     if (pathname === "/") return response.end('<!doctype html><meta charset="utf-8"><div id="editor"></div>');

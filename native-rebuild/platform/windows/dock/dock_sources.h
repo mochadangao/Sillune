@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows::dock_sources {
+namespace sillune::platform::windows::dock_sources {
 // Case-insensitive path identity and NFKC lowercase search keys.
 std::string PathKey(std::string_view);
 std::string SearchKey(std::string_view);
@@ -37,4 +37,4 @@ bool Recycle(HWND owner, const std::vector<std::string>& paths);
 // Registers the desktop folders for shell change notifications to `window`.
 ULONG WatchDesktop(HWND window, UINT message);
 void StopWatching(ULONG registration);
-}  // namespace lume::platform::windows::dock_sources
+}  // namespace sillune::platform::windows::dock_sources

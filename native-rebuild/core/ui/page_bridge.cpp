@@ -2,7 +2,7 @@
 #include "core/dock/dock_model.h"
 #include "core/dynamic_island/expanded_widgets.h"
 
-namespace lume::ui {
+namespace sillune::ui {
 namespace {
 bool ValidRadialShortcut(int code) noexcept {
     if (code < 1 || code > 4095) return false;
@@ -398,4 +398,4 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
     return PageCommand::Invalid;
 }
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

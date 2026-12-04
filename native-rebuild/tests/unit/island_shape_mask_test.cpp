@@ -10,8 +10,8 @@
 #include <limits>
 #include <string>
 
-using lume::platform::windows::IslandShapeMask;
-using lume::platform::windows::WidgetBitmap;
+using sillune::platform::windows::IslandShapeMask;
+using sillune::platform::windows::WidgetBitmap;
 namespace {
 int failures = 0;
 void Check(bool condition, const char* message) {
@@ -44,13 +44,13 @@ void Original(WidgetBitmap& bitmap, float width, float height, float radius, flo
     for (unsigned y = 0; y < liveHeight; ++y) for (unsigned x = 0; x < liveWidth; ++x) {
         auto& pixel = bitmap.pixels[static_cast<std::size_t>(y) * bitmap.width + x];
         if (!pixel) continue;
-        const float distance = lume::dynamic_island::MorphShapeDistance(
+        const float distance = sillune::dynamic_island::MorphShapeDistance(
             static_cast<float>(x) + .5f, static_cast<float>(y) + .5f, width, height, radius, mix, scale);
         if (distance <= -.708f) continue;
         if (distance >= .708f) { pixel = 0; continue; }
         unsigned coverage = 0;
         for (int sy = 0; sy < 8; ++sy) for (int sx = 0; sx < 8; ++sx)
-            coverage += lume::dynamic_island::MorphShapeDistance(
+            coverage += sillune::dynamic_island::MorphShapeDistance(
                 static_cast<float>(x) + (static_cast<float>(sx) + .5f) / 8,
                 static_cast<float>(y) + (static_cast<float>(sy) + .5f) / 8,
                 width, height, radius, mix, scale) <= 0 ? 1u : 0u;
@@ -182,8 +182,8 @@ void SeparatedEdgeBoundaries() {
     for (const float scale : {.5f, 1.f, 1.25f, 2.75f, 4.f})
         for (const float height : {4.0625f, 34.625f, 176.5f}) {
             const float radius = Radius(height / scale) * scale;
-            const float reach = (lume::dynamic_island::IslandShoulder(height / scale) +
-                lume::dynamic_island::IslandLowerRadius(height / scale)) * scale;
+            const float reach = (sillune::dynamic_island::IslandShoulder(height / scale) +
+                sillune::dynamic_island::IslandLowerRadius(height / scale)) * scale;
             const float boundary = 2 * std::ceil(std::max(radius, reach) + 2) + 4;
             // Cross the conservative fast-path guard in both directions, as
             // well as the final right pixel whose centre can lie past width.

@@ -3,7 +3,7 @@
 #include "platform/windows/todo/windows_local_time.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/calendar/calendar_todo_view.h"
-namespace lume::shell {
+namespace sillune::shell {
 // UI-thread local session; all disk locations derive from the caller's calendar path.
 class TodoSession final {
 public:

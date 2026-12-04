@@ -11,10 +11,10 @@
 #include <cstring>
 #include <vector>
 
-namespace lume::shell::background_legacy {
+namespace sillune::shell::background_legacy {
 
 // Read-only v1 compatibility: encryptedWallpaperFile.ts / protectedWallpaperCache.ts
-// in historical lume1.0.1. The only output is the existing music-owned v2 writer.
+// in historical sillune1.0.1. The only output is the existing music-owned v2 writer.
 struct Secret {
     std::vector<unsigned char> bytes;
     explicit Secret(std::size_t size) : bytes(size) {}
@@ -133,4 +133,4 @@ inline bool Reencrypt(HANDLE input, HANDLE keyFile, std::uint64_t physical,
     return !cancel && total == size && position == physical && writer.Finish(error);
 }
 
-} // namespace lume::shell::background_legacy
+} // namespace sillune::shell::background_legacy

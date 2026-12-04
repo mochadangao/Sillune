@@ -6,7 +6,7 @@
 #include <map>
 #include <memory>
 #include <optional>
-namespace lume::account {
+namespace sillune::account {
 class Cancellation final {
 public:
     void Cancel(bool forgetCredentials = true) noexcept {

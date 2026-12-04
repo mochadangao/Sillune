@@ -141,7 +141,7 @@ function fakeDependencies() {
 }
 
 test('backend factory is lazy, keeps upstream repositories and owns shutdown', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-music-backends-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sillune-music-backends-'));
     const store = { get() {}, set() {}, delete() {} };
     const safeStorage = { isEncryptionAvailable: () => true };
     const { observed, dependencies } = fakeDependencies();
@@ -182,7 +182,7 @@ test('backend factory is lazy, keeps upstream repositories and owns shutdown', a
 });
 
 test('a vendor worker error rejects only its backend rather than throwing through the host', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-music-worker-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sillune-music-worker-'));
     const { observed, dependencies } = fakeDependencies();
     const api = await createBackends({ root, store: {}, safeStorage: {} }, dependencies);
     try {
@@ -199,7 +199,7 @@ test('a vendor worker error rejects only its backend rather than throwing throug
 });
 
 test('cancelled first login cannot disable later backend persistence and four accounts survive a fresh store', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-music-persistence-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sillune-music-persistence-'));
     const safeStorage = process.platform === 'win32' ? createSafeStorage() : {
         isEncryptionAvailable: () => true, getSelectedStorageBackend: () => 'fixture',
         encryptString: value => Buffer.from(Buffer.from(value).map(byte => byte ^ 0xa5)),

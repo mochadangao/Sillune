@@ -2,7 +2,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
-namespace lume::platform::windows::account {
+namespace sillune::platform::windows::account {
 class ILoginProtocolRegistry {
 public:
     virtual ~ILoginProtocolRegistry() = default;

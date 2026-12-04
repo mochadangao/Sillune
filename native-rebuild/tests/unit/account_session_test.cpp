@@ -5,8 +5,8 @@
 #include "unique_test_directory.h"
 #include <fstream>
 #include <cstdlib>
-using namespace lume;
-using namespace lume::account;
+using namespace sillune;
+using namespace sillune::account;
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 void Pump(unsigned milliseconds) {
     const auto end = GetTickCount64() + milliseconds;
@@ -40,7 +40,7 @@ int main() {
     bool selectorFails = true;
     bool protocolWritable = true;
     int protocolCalls = 0, browserCalls = 0;
-    const auto files = UniqueTestDirectory(std::filesystem::path(LUME_ACCOUNT_TEST_ARTIFACTS), "account-avatar-");
+    const auto files = UniqueTestDirectory(std::filesystem::path(SILLUNE_ACCOUNT_TEST_ARTIFACTS), "account-avatar-");
     const auto selectedFile = files / "selected.png";
     {
         const auto bytes = testing::Png();

@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $verification = Join-Path $repository 'build-artifacts\native-rebuild\verification'
 if (-not $NativeProbe) {
-    $NativeProbe = Join-Path $repository 'build-artifacts\native-rebuild\release\lume-widget-foreground-capture.exe'
+    $NativeProbe = Join-Path $repository 'build-artifacts\native-rebuild\release\sillune-widget-foreground-capture.exe'
 }
 if (-not $OriginalWidgets) {
     $weatherReport = Join-Path $verification 'weather-reference-20260926\reference-layout.json'

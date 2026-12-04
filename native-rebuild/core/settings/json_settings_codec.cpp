@@ -2,14 +2,14 @@
 
 #include "core/settings/fixed_json_reader.h"
 
-namespace lume::settings {
+namespace sillune::settings {
 namespace {
 bool ValidClock(const ClockSettings& clock) {
-    if (!lume::clock::ValidStyle(clock.style)) return false;
+    if (!sillune::clock::ValidStyle(clock.style)) return false;
     for (std::size_t i = 0; i < clock.profiles.size(); ++i) {
         const auto& profile = clock.profiles[i];
-        if (!lume::clock::ValidAppearance(profile) ||
-            !lume::clock::ValidMaterial(static_cast<lume::clock::Style>(i), profile.material)) return false;
+        if (!sillune::clock::ValidAppearance(profile) ||
+            !sillune::clock::ValidMaterial(static_cast<sillune::clock::Style>(i), profile.material)) return false;
     }
     return true;
 }
@@ -134,4 +134,4 @@ bool JsonSettingsCodec::Encode(const SettingsSnapshot& value, std::string& out) 
     out += "}},\"widgets\":[]}";
     return true;
 }
-}  // namespace lume::settings
+}  // namespace sillune::settings

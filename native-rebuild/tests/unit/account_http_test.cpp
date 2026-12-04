@@ -2,8 +2,8 @@
 #include "platform/windows/account/http.h"
 #include <winhttp.h>
 #include <cstdlib>
-using namespace lume::account;
-using namespace lume::platform::windows::account;
+using namespace sillune::account;
+using namespace sillune::platform::windows::account;
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 int main() {
     Expect(MayRetryDirect(ERROR_WINHTTP_CANNOT_CONNECT), "dead default proxy can retry direct");

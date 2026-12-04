@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
-const browserOptions={skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000};
+const browserOptions={skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000};
 const avatarUrl='https://q1.qlogo.cn/g?b=qq&nk=10001&s=100';
 const vipIconUrl='https://y.qq.com/mediastyle/lv-icon/v14/2x/vip5.png';
 const svipIconUrl='https://y.qq.com/mediastyle/lv-icon/v14/2x/svip5.png';
@@ -16,11 +16,11 @@ const qqProfile={avatarUrl,memberships:[{kind:'qq-green-vip',label:'VIP',level:5
   {kind:'qq-super-vip',label:'SVIP',level:5,active:false,iconUrl:svipIconUrl,expiresAt:0}]};
 
 async function withBrowser(run) {
-  const ui=path.resolve(process.env.LUME_UI_ROOT||fileURLToPath(new URL('..',import.meta.url)));
-  const evidence=path.join(tmpdir(),'lume-provider-account-'+Date.now());
+  const ui=path.resolve(process.env.SILLUNE_UI_ROOT||fileURLToPath(new URL('..',import.meta.url)));
+  const evidence=path.join(tmpdir(),'sillune-provider-account-'+Date.now());
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require=createRequire(import.meta.url);
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const server=createServer(async(req,res)=>{
     if(new URL(req.url,'http://localhost').pathname==='/provider-fixture.html') {
@@ -81,12 +81,12 @@ test(`four-platform account window ${width}x${height}: retained sessions, QR and
     await page.waitForFunction(()=>document.querySelector('[data-provider-avatar]')?.naturalWidth>0);
     await page.screenshot({path:path.join(evidence,`four-platform-account-${width}.png`)});
     await page.locator('[data-provider-select="qishui"]').click();
-    await page.evaluate(()=>reply({qishui:{request:sent.at(-1).request,status:'authorizing',phase:'waiting',qrText:'LUME-TEST-QISHUI'}}));
+    await page.evaluate(()=>reply({qishui:{request:sent.at(-1).request,status:'authorizing',phase:'waiting',qrText:'SILLUNE-TEST-QISHUI'}}));
     await page.locator('.MusicProviderQr img').waitFor({state:'visible'});
     assert.match(await page.locator('[data-provider-note]').innerText(),/抖音/);
     await page.locator('[data-provider-select="kugou"]').click();
     assert.deepEqual(await page.evaluate(()=>sent.slice(-2).map(({action,provider})=>[action,provider])),[['cancel','qishui'],['begin','kugou']]);
-    await page.evaluate(()=>reply({kugou:{request:sent.at(-1).request,status:'authorizing',phase:'waiting',qrText:'LUME-TEST-KUGOU'}}));
+    await page.evaluate(()=>reply({kugou:{request:sent.at(-1).request,status:'authorizing',phase:'waiting',qrText:'SILLUNE-TEST-KUGOU'}}));
     assert.equal(await page.locator('.MusicProviderQr').isVisible(),true);
     assert.equal(await page.locator('[data-provider-browser], [data-provider-reopen]').count(),0);
     const rect=await dialog.evaluate(node=>node.getBoundingClientRect().toJSON());
@@ -149,7 +149,7 @@ test(`historical active-account UI ${width}x${height}: public profile images, gu
         assert.equal(await page.locator('[data-provider-close]').evaluate(node=>node===document.activeElement),true);
         await page.evaluate(provider=>{
           const request=providerCommands().at(-1).request;
-          reply(provider,{request,status:'authorizing',phase:'waiting',qrText:'LUME-TEST-ONLY-'+provider});
+          reply(provider,{request,status:'authorizing',phase:'waiting',qrText:'SILLUNE-TEST-ONLY-'+provider});
         },provider);
         const image=page.locator('.MusicProviderQr img');
         await image.waitFor({state:'visible'});
@@ -172,7 +172,7 @@ test(`historical active-account UI ${width}x${height}: public profile images, gu
           assert.equal(await image.evaluate(node=>node.naturalWidth),320,'native PNG path renders without a remote request');
         }
         assert.equal(await page.locator('.MusicProviderDialog a, .MusicProviderDialog iframe').count(),0);
-        assert.equal((await page.locator('.MusicProviderDialog').innerText()).includes('LUME-TEST-ONLY'),false);
+        assert.equal((await page.locator('.MusicProviderDialog').innerText()).includes('SILLUNE-TEST-ONLY'),false);
         await page.evaluate(provider=>reply(provider,{phase:'scanned'}),provider);
         assert.match(await page.locator('[data-provider-message]').innerText(),/已扫码/);
         const revision=await page.evaluate(()=>providerState.revision);
@@ -231,7 +231,7 @@ test(`historical active-account UI ${width}x${height}: public profile images, gu
       await page.locator('.MusicProviderButtons [data-music-provider-open="qq"]').click();
       await page.evaluate(()=>{
         const request=providerCommands().at(-1).request;
-        reply('qq',{request,status:'authorizing',phase:'waiting',qrText:'LUME-TEST-ONLY'});
+        reply('qq',{request,status:'authorizing',phase:'waiting',qrText:'SILLUNE-TEST-ONLY'});
       });
       await page.locator('.MusicProviderQr img').waitFor({state:'visible'});
       await page.evaluate(()=>reply('qq',{status:'expired',error:'expired',qrText:''}));

@@ -3,7 +3,7 @@
 #include "apps/shell/balanced_game_policy.h"
 #include <atomic>
 #include <thread>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 int failures=0;
 void Check(bool value,const char* why){if(!value){std::fprintf(stderr,"FAIL: %s\n",why);++failures;}}
@@ -28,11 +28,11 @@ HRESULT WINAPI PeekAttribute(HWND,DWORD attribute,LPCVOID value,DWORD bytes){
 }
 void BalancedGames(){
     using namespace window_layer;
-    HWND widget=Make(L"LumeBalancedGameTest",{60,60,230,200});
+    HWND widget=Make(L"SilluneBalancedGameTest",{60,60,230,200});
     Context simulated;
     simulated.foreground=widget;simulated.foreignForeground=true;
     ULONGLONG now=100;
-    lume::shell::BalancedGamePolicy policy;
+    sillune::shell::BalancedGamePolicy policy;
     contextReader=[&]{return simulated;};
     balancedPolicy=[&](const Context& s){return policy.Observe(s,now);};
     Start();Register(widget,Kind::Desktop);
@@ -61,9 +61,9 @@ void BalancedGames(){
 }
 void FullscreenProtectionDisabled(){
     using namespace window_layer;
-    HWND widget=Make(L"LumeCaptureWidget",{30,30,230,200});
-    HWND dock=Make(L"LumeCaptureDock",{30,500,770,585});
-    HWND island=Make(L"LumeCaptureIsland",{290,10,510,55});
+    HWND widget=Make(L"SilluneCaptureWidget",{30,30,230,200});
+    HWND dock=Make(L"SilluneCaptureDock",{30,500,770,585});
+    HWND island=Make(L"SilluneCaptureIsland",{290,10,510,55});
     Check(Register(widget,Kind::Desktop)&&Register(dock,Kind::Desktop)&&
           Register(island,Kind::Island,nullptr,true,true),"register desktop capture fixtures");
     Context simulated;
@@ -90,7 +90,7 @@ void FullscreenProtectionDisabled(){
 }
 void DesktopPeekScenario(){
     using namespace window_layer;
-    HWND desktop=Make(L"LumeNativeDesktopPeekRoot",{30,30,230,200});
+    HWND desktop=Make(L"SilluneNativeDesktopPeekRoot",{30,30,230,200});
     // Exercise the DWM contract through an injected setter: do not depend on
     // DwmGetWindowAttribute supporting an attribute documented for setting.
     Check(desktop_peek::SetExcluded(desktop,true,PeekAttribute)&&desktop_peek::Excluded(desktop),
@@ -103,14 +103,14 @@ void DesktopPeekScenario(){
     failPeekAttribute=false;
     Check(desktop_peek::SetExcluded(desktop,false,PeekAttribute)&&!desktop_peek::Excluded(desktop)&&peekValue==FALSE,
           "releasing peek exclusion restores default behavior");
-    HWND bar=Make(L"LumeNativeDesktopPeekBar",{30,200,230,240});
-    HWND island=Make(L"LumePeekIsland",{250,30,450,90});
-    HWND popup=Make(L"LumePeekTransient",{40,40,180,160},WS_EX_TOOLWINDOW,desktop);
-    HWND editor=Make(L"LumePeekEditor",{50,50,190,170},WS_EX_TOOLWINDOW,desktop);
-    HWND tool=Make(L"LumePeekTool",{40,40,180,160});
-    HWND manager=Make(lume::window_ids::ManagerClass,{0,0,600,500},0);
-    HWND glass=Make(L"LumePeekGlass",{30,30,230,200});
-    HWND managerGlass=Make(L"LumePeekManagerGlass",{0,0,600,500});
+    HWND bar=Make(L"SilluneNativeDesktopPeekBar",{30,200,230,240});
+    HWND island=Make(L"SillunePeekIsland",{250,30,450,90});
+    HWND popup=Make(L"SillunePeekTransient",{40,40,180,160},WS_EX_TOOLWINDOW,desktop);
+    HWND editor=Make(L"SillunePeekEditor",{50,50,190,170},WS_EX_TOOLWINDOW,desktop);
+    HWND tool=Make(L"SillunePeekTool",{40,40,180,160});
+    HWND manager=Make(sillune::window_ids::ManagerClass,{0,0,600,500},0);
+    HWND glass=Make(L"SillunePeekGlass",{30,30,230,200});
+    HWND managerGlass=Make(L"SillunePeekManagerGlass",{0,0,600,500});
     Check(Register(desktop,Kind::Desktop)&&Register(bar,Kind::Desktop,desktop)&&
           Register(island,Kind::Island,nullptr,true)&&Register(popup,Kind::Popup,desktop)&&
           Register(editor,Kind::Editor,desktop)&&Register(tool,Kind::ExplicitTool),"register desktop and transient peek fixtures");
@@ -135,23 +135,23 @@ struct BlockedGlassFixture { HWND owner=nullptr; std::atomic<unsigned> requests{
 LRESULT CALLBACK BlockedGlassProc(HWND window,UINT message,WPARAM w,LPARAM l){
     if(message==WM_NCCREATE)
         SetWindowLongPtrW(window,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams));
-    if(message==lume::window_ids::GlassRestackMessage){
+    if(message==sillune::window_ids::GlassRestackMessage){
         auto* fixture=reinterpret_cast<BlockedGlassFixture*>(GetWindowLongPtrW(window,GWLP_USERDATA));
-        RemovePropW(window,lume::window_ids::GlassRestackPendingProp);
+        RemovePropW(window,sillune::window_ids::GlassRestackPendingProp);
         ++fixture->requests;
         HWND anchor=GetWindow(fixture->owner,GW_HWNDNEXT);
-        if(GetPropW(anchor,lume::window_ids::DesktopCompanionOwnerProp)!=fixture->owner)anchor=fixture->owner;
+        if(GetPropW(anchor,sillune::window_ids::DesktopCompanionOwnerProp)!=fixture->owner)anchor=fixture->owner;
         SetWindowPos(window,anchor,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER);
         return 0;
     }
     return DefWindowProcW(window,message,w,l);
 }
 void BlockedMaterialRestackScenario(){
-    HWND owner=Make(L"LumeNativeDesktopBlockedMaterialOwner",{40,40,240,200});
-    HWND display=Make(L"LumeBlockedMaterialDisplay",{40,40,240,200});
-    SetPropW(display,lume::window_ids::DesktopCompanionOwnerProp,owner);
+    HWND owner=Make(L"SilluneNativeDesktopBlockedMaterialOwner",{40,40,240,200});
+    HWND display=Make(L"SilluneBlockedMaterialDisplay",{40,40,240,200});
+    SetPropW(display,sillune::window_ids::DesktopCompanionOwnerProp,owner);
     WNDCLASSW type{};type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=BlockedGlassProc;
-    type.lpszClassName=L"LumeBlockedMaterialWorker";RegisterClassW(&type);
+    type.lpszClassName=L"SilluneBlockedMaterialWorker";RegisterClassW(&type);
     const HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,nullptr),release=CreateEventW(nullptr,TRUE,FALSE,nullptr),
         stop=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     Check(ready&&release&&stop,"create blocked material test signals");
@@ -166,7 +166,7 @@ void BlockedMaterialRestackScenario(){
         if(!SetThreadDesktop(desktop)){SetEvent(ready);return;}
         const HWND surface=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"Blocked material fixture",WS_POPUP|WS_VISIBLE,
             40,40,200,160,nullptr,nullptr,type.hInstance,&fixture);
-        if(surface)SetPropW(surface,lume::window_ids::GlassSurfaceOwnerProp,owner);
+        if(surface)SetPropW(surface,sillune::window_ids::GlassSurfaceOwnerProp,owner);
         glass=surface;SetEvent(ready);
         // Model a renderer busy inside a WGC RPC: it owns a visible HWND but
         // cannot dispatch window messages until its independent work returns.
@@ -191,7 +191,7 @@ void BlockedMaterialRestackScenario(){
     for(int n=0;n<20;++n)desktop_level::KeepOwnedGlassBelow(owner);
     const auto elapsed=GetTickCount64()-started;
     Check(elapsed<250,"desktop restacks never wait for a blocked material worker");
-    Check(fixture.requests==0&&GetPropW(glass.load(),lume::window_ids::GlassRestackPendingProp),
+    Check(fixture.requests==0&&GetPropW(glass.load(),sillune::window_ids::GlassRestackPendingProp),
           "repeated restacks coalesce while the material worker cannot pump messages");
     SetEvent(release);
     const auto deadline=GetTickCount64()+2000;
@@ -212,8 +212,8 @@ void ShellTransitionScenario(){
     using namespace window_layer;
     Context next;
     contextReader=[&]{return next;};
-    HWND primary=Make(L"LumeNativeDesktopShellPrimary",{30,30,230,200});
-    HWND secondary=Make(L"LumeNativeDesktopShellSecondary",{1030,30,1230,200});
+    HWND primary=Make(L"SilluneNativeDesktopShellPrimary",{30,30,230,200});
+    HWND secondary=Make(L"SilluneNativeDesktopShellSecondary",{1030,30,1230,200});
     Check(Register(primary,Kind::Desktop)&&Register(secondary,Kind::Desktop),"register shell transition desktop fixtures");
     unsigned hides=0;
     observer=[&](HWND,Kind,bool blocked){if(blocked)++hides;};
@@ -261,10 +261,10 @@ void MaximizedWorkAreaTransitionScenario(){
     constexpr DWORD observedStyle=0x15070000;
     const RECT monitor{0,0,2560,1440},workArea{0,0,2560,1380};
     Context next;contextReader=[&]{return next;};
-    HWND primary=Make(L"LumeNativeDesktopMaximizedPrimary",{30,30,230,200});
-    HWND bar=Make(L"LumeNativeDesktopMaximizedBar",{30,220,230,260},WS_EX_TOOLWINDOW,primary);
-    HWND secondary=Make(L"LumeNativeDesktopMaximizedSecondary",{2630,30,2830,200});
-    HWND island=Make(L"LumeMaximizedIsland",{30,30,230,90});
+    HWND primary=Make(L"SilluneNativeDesktopMaximizedPrimary",{30,30,230,200});
+    HWND bar=Make(L"SilluneNativeDesktopMaximizedBar",{30,220,230,260},WS_EX_TOOLWINDOW,primary);
+    HWND secondary=Make(L"SilluneNativeDesktopMaximizedSecondary",{2630,30,2830,200});
+    HWND island=Make(L"SilluneMaximizedIsland",{30,30,230,90});
     Check(Register(primary,Kind::Desktop)&&Register(bar,Kind::Desktop,primary)&&
           Register(secondary,Kind::Desktop)&&Register(island,Kind::Island,nullptr,true),
           "register ordinary-maximize transition fixture families");
@@ -311,12 +311,12 @@ void FullscreenInputReleaseScenario(){
     using namespace window_layer;
     Context next;
     contextReader=[&]{return next;};
-    HWND desktop=Make(L"LumeInputReleaseDesktop",{30,30,230,200});
-    HWND popup=Make(L"LumeInputReleasePopup",{40,40,180,160},WS_EX_TOOLWINDOW,desktop);
-    HWND companion=Make(L"LumeInputReleaseCompanion",{30,30,230,200});
-    HWND application=Make(L"LumeInputReleaseApplication",{0,0,800,600},0);
+    HWND desktop=Make(L"SilluneInputReleaseDesktop",{30,30,230,200});
+    HWND popup=Make(L"SilluneInputReleasePopup",{40,40,180,160},WS_EX_TOOLWINDOW,desktop);
+    HWND companion=Make(L"SilluneInputReleaseCompanion",{30,30,230,200});
+    HWND application=Make(L"SilluneInputReleaseApplication",{0,0,800,600},0);
     Check(desktop&&popup&&companion&&application,"create isolated fullscreen input fixtures");
-    SetPropW(companion,lume::window_ids::DesktopCompanionOwnerProp,desktop);
+    SetPropW(companion,sillune::window_ids::DesktopCompanionOwnerProp,desktop);
     Check(Register(desktop,Kind::Desktop)&&Register(popup,Kind::Popup,desktop)&&
           Register(companion,Kind::Desktop,desktop),"register input fixture family");
     Start();
@@ -350,13 +350,13 @@ void Scenario(){
     using namespace window_layer;
     Context next;
     contextReader=[&]{return next;};
-    HWND a=Make(L"LumeNativeDesktopPolicyA",{30,30,230,200});
-    HWND b=Make(L"LumeNativeDesktopPolicyB",{1030,30,1230,200});
-    HWND cross=Make(L"LumeNativeDesktopPolicyCross",{700,30,1100,200});
-    HWND popup=Make(L"LumePolicyPopup",{40,40,180,160},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,a);
-    HWND editor=Make(L"LumePolicyEditor",{50,50,190,170},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,a);
-    HWND companion=Make(L"LumePolicyDisplay",{30,30,230,200});
-    SetPropW(companion,lume::window_ids::DesktopCompanionOwnerProp,a);
+    HWND a=Make(L"SilluneNativeDesktopPolicyA",{30,30,230,200});
+    HWND b=Make(L"SilluneNativeDesktopPolicyB",{1030,30,1230,200});
+    HWND cross=Make(L"SilluneNativeDesktopPolicyCross",{700,30,1100,200});
+    HWND popup=Make(L"SillunePolicyPopup",{40,40,180,160},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,a);
+    HWND editor=Make(L"SillunePolicyEditor",{50,50,190,170},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,a);
+    HWND companion=Make(L"SillunePolicyDisplay",{30,30,230,200});
+    SetPropW(companion,sillune::window_ids::DesktopCompanionOwnerProp,a);
     Check(a&&b&&cross&&popup&&editor&&companion,"create isolated window families");
     Check(Register(a,Kind::Desktop)&&Register(b,Kind::Desktop)&&Register(cross,Kind::Desktop)&&
           Register(popup,Kind::Popup,a)&&Register(editor,Kind::Editor,a)&&Register(companion,Kind::Desktop,a),"register all family members");
@@ -375,7 +375,7 @@ void Scenario(){
     Check(!IsWindowVisible(popup)&&!IsWindowVisible(editor)&&!IsWindowVisible(companion),"all attached visuals and dialogs leave together");
     ShowWindow(a,SW_SHOWNOACTIVATE);ShowWindow(popup,SW_SHOWNOACTIVATE);Pump();
     Check(!IsWindowVisible(a)&&!IsWindowVisible(popup),"late show cannot bypass active suppression");
-    HWND cold=Make(L"LumeNativeDesktopCold",{30,40,240,230},WS_EX_TOOLWINDOW,nullptr,WS_POPUP);
+    HWND cold=Make(L"SilluneNativeDesktopCold",{30,40,240,230},WS_EX_TOOLWINDOW,nullptr,WS_POPUP);
     Register(cold,Kind::Desktop);desktop_level::Place(cold,true);Pump();
     Check(!IsWindowVisible(cold)&&Suppressed(cold),"component enabled during fullscreen remains hidden");
     next.fullscreen.clear();next.foreignForeground=false;Update(next);Pump();
@@ -385,11 +385,11 @@ void Scenario(){
     DestroyWindow(cold);
     ShowWindow(a,SW_HIDE);next.allDisplays=true;Update(next);Pump();next.allDisplays=false;Update(next);Pump();
     Check(!IsWindowVisible(a)&&IsWindowVisible(b),"user-hidden component stays hidden after a global exclusive interval");
-    const HWND doomed=Make(L"LumePolicyDisposable",{20,20,80,80});Register(doomed,Kind::Desktop);
+    const HWND doomed=Make(L"SillunePolicyDisposable",{20,20,80,80});Register(doomed,Kind::Desktop);
     DestroyWindow(doomed);Check(!windows.count(doomed),"destroy unregisters window generation");
-    HWND island=Make(L"LumePolicyIsland",{30,30,230,90},WS_EX_TOOLWINDOW|WS_EX_TOPMOST);
-    HWND ordinary=Make(L"LumePolicyIslandOrdinaryApp",{0,0,800,560},0);
-    HWND islandPopup=Make(L"LumePolicyIslandMenu",{40,45,180,150},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,island);
+    HWND island=Make(L"SillunePolicyIsland",{30,30,230,90},WS_EX_TOOLWINDOW|WS_EX_TOPMOST);
+    HWND ordinary=Make(L"SillunePolicyIslandOrdinaryApp",{0,0,800,560},0);
+    HWND islandPopup=Make(L"SillunePolicyIslandMenu",{40,45,180,150},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,island);
     Register(island,Kind::Island,nullptr,true,true);Register(islandPopup,Kind::Popup,island);
     SetWindowPos(island,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW);
     Check((GetWindowLongPtrW(island,GWL_EXSTYLE)&WS_EX_TOPMOST)&&
@@ -415,10 +415,10 @@ void Scenario(){
     Stop();contextReader={};
     for(HWND h:{popup,editor,companion,a,b,cross})DestroyWindow(h);
 
-    HWND host=Make(L"LumePolicyDesktop",{0,0,800,600});
+    HWND host=Make(L"SillunePolicyDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
-    HWND app=Make(L"LumePolicyOrdinaryApp",{0,0,600,500},0);
-    HWND widget=Make(L"LumeNativeDesktopPolicyWidget",{30,30,230,200});
+    HWND app=Make(L"SillunePolicyOrdinaryApp",{0,0,600,500},0);
+    HWND widget=Make(L"SilluneNativeDesktopPolicyWidget",{30,30,230,200});
     constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
     SetWindowPos(host,HWND_BOTTOM,0,0,0,0,flags);
     desktop_level::foregroundDesktop=nullptr;
@@ -436,11 +436,11 @@ void DesktopRestoreScenario(){
     desktop_level::desktopPlacementAnchor.Reset();
     Context next;bool atDesktop=false;
     contextReader=[&]{return next;};desktopForeground=[&]{return atDesktop;};
-    HWND host=Make(L"LumePolicyRestoreDesktop",{0,0,800,600});
+    HWND host=Make(L"SillunePolicyRestoreDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
-    HWND app=Make(L"LumePolicyRestoreBrowser",{0,0,800,560},0);
-    HWND widget=Make(L"LumeNativeDesktopRestoreWidget",{30,30,230,200});
-    HWND dock=Make(L"LumeNativeDesktopRestoreDock",{250,500,600,570});
+    HWND app=Make(L"SillunePolicyRestoreBrowser",{0,0,800,560},0);
+    HWND widget=Make(L"SilluneNativeDesktopRestoreWidget",{30,30,230,200});
+    HWND dock=Make(L"SilluneNativeDesktopRestoreDock",{250,500,600,570});
     Check(Register(widget,Kind::Desktop)&&Register(dock,Kind::Desktop),"register resident restore fixtures");
     Start();SetWindowPos(host,HWND_BOTTOM,0,0,0,0,flags);
     for(HWND window:{widget,dock}){
@@ -508,13 +508,13 @@ void DesktopRestoreScenario(){
 void DesktopMenuScenario(){
     using namespace window_layer;
     constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
-    HWND app=Make(L"LumePolicyMenuBrowser",{0,0,800,560},0);
-    HWND host=Make(L"LumePolicyMenuDesktop",{0,0,800,600});
+    HWND app=Make(L"SillunePolicyMenuBrowser",{0,0,800,560},0);
+    HWND host=Make(L"SillunePolicyMenuDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
-    HWND widget=Make(L"LumeNativeDesktopMenuWidget",{30,30,230,200});
-    HWND menu=Make(L"LumePolicyOwnedMenu",{80,80,260,340},WS_EX_TOOLWINDOW,widget);
-    HWND submenu=Make(L"LumePolicyOwnedSubmenu",{260,80,420,240},WS_EX_TOOLWINDOW,menu);
-    HWND manager=Make(L"LumePolicyMenuManager",{200,200,700,500});
+    HWND widget=Make(L"SilluneNativeDesktopMenuWidget",{30,30,230,200});
+    HWND menu=Make(L"SillunePolicyOwnedMenu",{80,80,260,340},WS_EX_TOOLWINDOW,widget);
+    HWND submenu=Make(L"SillunePolicyOwnedSubmenu",{260,80,420,240},WS_EX_TOOLWINDOW,menu);
+    HWND manager=Make(L"SillunePolicyMenuManager",{200,200,700,500});
     ShowWindow(manager,SW_HIDE);
     Check(Register(widget,Kind::Desktop)&&Register(menu,Kind::Popup,widget)&&Register(submenu,Kind::Popup,menu),
           "register desktop menu family");
@@ -564,9 +564,9 @@ void DesktopMenuTeardownScenario(){
     // that only repairs on the next foreground change or desktop timer.
     using namespace window_layer;
     constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
-    HWND host=Make(L"LumePolicyTeardownDesktop",{0,0,800,600});
+    HWND host=Make(L"SillunePolicyTeardownDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
-    HWND widget=Make(L"LumeNativeDesktopTeardownWidget",{30,30,230,200},WS_EX_TOOLWINDOW,nullptr,
+    HWND widget=Make(L"SilluneNativeDesktopTeardownWidget",{30,30,230,200},WS_EX_TOOLWINDOW,nullptr,
         WS_POPUP|WS_VISIBLE,DesktopWidgetProc);
     Check(Register(widget,Kind::Desktop),"register the teardown restack fixture");
     desktop_level::foregroundDesktop=nullptr;
@@ -589,12 +589,12 @@ void DesktopShellMenuScenario(){
     // Windows 11's desktop menu is an Explorer XAML island, not a #32768
     // popup. It must keep the desktop interaction without letting a menu
     // from an application do the same.
-    HWND host=Make(L"LumePolicyShellMenuDesktop",{0,0,800,600});
+    HWND host=Make(L"SillunePolicyShellMenuDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
     HWND shellMenu=Make(L"XamlExplorerHostIslandWindow_WASDK",{80,80,260,340},WS_EX_TOOLWINDOW);
     HWND submenu=Make(L"Xaml_WindowedPopupClass",{260,80,420,240},WS_EX_TOOLWINDOW,shellMenu);
     HWND ownedMenu=Make(L"XamlExplorerHostIslandWindow_WASDK",{300,80,460,340},WS_EX_TOOLWINDOW,host);
-    HWND appWindow=Make(L"LumePolicyShellMenuApp",{300,80,460,340},WS_EX_TOOLWINDOW);
+    HWND appWindow=Make(L"SillunePolicyShellMenuApp",{300,80,460,340},WS_EX_TOOLWINDOW);
     const DWORD shellPid=GetCurrentProcessId();
     desktop_level::shellProcessOverride=shellPid;
     desktop_level::foregroundDesktop=host;
@@ -606,7 +606,7 @@ void DesktopShellMenuScenario(){
           "an application window does not keep the desktop interaction");
     desktop_level::Watcher::ForegroundChanged(shellMenu);
     Check(desktop_level::DesktopForeground(host),"the shell's XAML desktop menu preserves the desktop foreground");
-    // Lume may start with the desktop already in front, so no foreground
+    // Sillune may start with the desktop already in front, so no foreground
     // change was seen; ownership still proves the menu belongs to the desktop.
     desktop_level::foregroundDesktop=nullptr;
     desktop_level::Watcher::ForegroundChanged(ownedMenu);
@@ -642,10 +642,10 @@ LRESULT CALLBACK ImmediateRestackProc(HWND window,UINT message,WPARAM w,LPARAM l
 }
 void ImmediateRestackScenario(){
     constexpr UINT flags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER;
-    HWND host=Make(L"LumePolicyImmediateDesktop",{0,0,800,600});
+    HWND host=Make(L"SillunePolicyImmediateDesktop",{0,0,800,600});
     HWND view=Make(L"SHELLDLL_DefView",{0,0,1,1},0,host,WS_CHILD|WS_VISIBLE);
     WNDCLASSW type{};type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=ImmediateRestackProc;
-    type.lpszClassName=L"LumeNativeDesktopImmediateFixture";RegisterClassW(&type);
+    type.lpszClassName=L"SilluneNativeDesktopImmediateFixture";RegisterClassW(&type);
     ImmediateRestackFixture fixture;
     HWND widget=CreateWindowExW(WS_EX_TOOLWINDOW,type.lpszClassName,L"Immediate restack",WS_POPUP|WS_VISIBLE,
         30,30,200,160,nullptr,nullptr,type.hInstance,&fixture);
@@ -674,7 +674,7 @@ void ImmediateRestackScenario(){
 }
 }
 int main(){
-    wchar_t name[80]{};swprintf_s(name,L"LumeLayerPolicy-%lu",GetCurrentProcessId());
+    wchar_t name[80]{};swprintf_s(name,L"SilluneLayerPolicy-%lu",GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name,nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop)return 2;
     std::thread test([&]{if(!SetThreadDesktop(desktop)){++failures;return;}BalancedGames();FullscreenProtectionDisabled();DesktopPeekScenario();BlockedMaterialRestackScenario();ShellTransitionScenario();MaximizedWorkAreaTransitionScenario();FullscreenInputReleaseScenario();Scenario();DesktopRestoreScenario();DesktopMenuScenario();DesktopMenuTeardownScenario();DesktopShellMenuScenario();ImmediateRestackScenario();});test.join();CloseDesktop(desktop);

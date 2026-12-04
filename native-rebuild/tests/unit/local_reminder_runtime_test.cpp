@@ -6,7 +6,7 @@
 #include <memory>
 #include <utility>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 using todo_test::Expect;
 namespace {
 void Pump() {
@@ -18,19 +18,19 @@ void Pump() {
         Expect(++count < 1000, "refresh messages converge without busy polling");
     }
 }
-lume::todo::TaskView Task(const std::string& id, lume::todo::Millis at) {
-    lume::todo::TaskView task;
+sillune::todo::TaskView Task(const std::string& id, sillune::todo::Millis at) {
+    sillune::todo::TaskView task;
     task.id = id;
     task.title = "本地提醒 · " + id;
     task.reminderAt = at;
-    task.schedule = lume::todo::Schedule{at + 60000, at + 3600000};
+    task.schedule = sillune::todo::Schedule{at + 60000, at + 3600000};
     return task;
 }
 struct Fixture {
     todo_test::Files files;
     todo_test::Utc time;
-    lume::todo::RepositorySnapshot snapshot;
-    lume::todo::Millis now = todo_test::At(2026, 9, 26, 12);
+    sillune::todo::RepositorySnapshot snapshot;
+    sillune::todo::Millis now = todo_test::At(2026, 9, 26, 12);
     int reads = 0, clockRefreshes = 0, changes = 0;
     std::string opened;
     bool allowed = true;
@@ -45,9 +45,9 @@ struct Fixture {
 
 int main() {
     const auto instance = GetModuleHandleW(nullptr);
-    Expect(ReminderMayPresent({true, true, true, false}), "desktop or ordinary Lume foreground allows reminders");
+    Expect(ReminderMayPresent({true, true, true, false}), "desktop or ordinary Sillune foreground allows reminders");
     Expect(!ReminderMayPresent({true, true, false, false}), "windowed game, browser and office foreground stay quiet");
-    Expect(!ReminderMayPresent({true, true, true, true}), "fullscreen Lume also stays quiet");
+    Expect(!ReminderMayPresent({true, true, true, true}), "fullscreen Sillune also stays quiet");
     Expect(!ReminderMayPresent({false, true, true, false}), "shell busy, presentation, locked and quiet states stay quiet");
     Expect(!ReminderMayPresent({true, false, true, false}), "unknown foreground fails closed");
     Fixture quiet;
@@ -56,7 +56,7 @@ int main() {
     LocalReminderRuntime quietRuntime(instance, quiet.files, "quiet.json", quiet.Ports());
     Expect(quietRuntime.Start() && quietRuntime.PresenterCount() == 0 && quietRuntime.PendingCount() == 0,
            "due reminder while gaming creates no popup or delayed queue");
-    lume::reminder::ReminderLedger quietLedger(quiet.files, "quiet.json");
+    sillune::reminder::ReminderLedger quietLedger(quiet.files, "quiet.json");
     Expect(quietLedger.Load() && quietLedger.Handled({"game", quiet.now}) &&
            !quietLedger.Handled({"future-game", quiet.now + 10000}), "suppression consumes due keys only");
     Expect(!quiet.snapshot.tasks[0].completed && !quiet.snapshot.tasks[0].deletedAt,
@@ -144,7 +144,7 @@ int main() {
     const auto capacity = runtime.PresenterCount();
     Expect(capacity >= 1 && capacity <= 3 && runtime.PendingCount() == 4 - capacity,
            "at most three windows display and remaining reminders queue in memory");
-    lume::reminder::ReminderLedger check(f.files, "runtime.json");
+    sillune::reminder::ReminderLedger check(f.files, "runtime.json");
     Expect(check.Load() && !check.Handled({"d", f.now}), "queued reminder not prematurely persisted as handled");
     SendMessageW(runtime.PresenterHandle(0), WM_CLOSE, 0, 0);
     Pump();

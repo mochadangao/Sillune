@@ -10,10 +10,10 @@
 #include <algorithm>
 #include <array>
 #include "core/todo/todo_time.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 // It can be dragged narrower than the other widgets, down to 220 DIP.
@@ -28,7 +28,7 @@ struct TodayTodoSession::Impl {
         root(owner?owner:this),externalFiles(files),instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         todos(std::move(todos)),openTodoEditor(std::move(openTodoEditor)),
         store(files?*files:localFiles,Limits),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Lume 今日待办",Limits,lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,L"Sillune 今日待办",Limits,sillune::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& c,float w,float h){view.Draw(c,w,h);},
             [this](WidgetAction a,const auto& bounds){Native(a,bounds);},
             {},
@@ -37,7 +37,7 @@ struct TodayTodoSession::Impl {
             {},
             [this](float x,float y){return view.ActionAt(x,y)!=TodayTodoAction::None;},
             false,false,false // No hover close button; close remains in the context menu/settings.
-        },lume::platform::windows::glass_scope::TodayTodo)){}
+        },sillune::platform::windows::glass_scope::TodayTodo)){}
     ~Impl(){Shutdown();}
     std::wstring State(bool applied=false,bool saved=false)const {
         if(root!=this)return root->State(applied,saved);
@@ -53,8 +53,8 @@ struct TodayTodoSession::Impl {
         if(root!=this)return root->EditColor(owner);
         if(stopped||applying||!owner||!IsWindow(owner))return State();
         PickerGraphics graphics;
-        LumeWidgetColor color{static_cast<BYTE>((prefs.panelColor>>16)&255),static_cast<BYTE>((prefs.panelColor>>8)&255),static_cast<BYTE>(prefs.panelColor&255),255};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(44,44,46))||stopped)return State();
+        SilluneWidgetColor color{static_cast<BYTE>((prefs.panelColor>>16)&255),static_cast<BYTE>((prefs.panelColor>>8)&255),static_cast<BYTE>(prefs.panelColor&255),255};
+        if(!graphics.Ready()||!SilluneWidgetColorPicker::Show(owner,color,RGB(44,44,46))||stopped)return State();
         auto next=prefs;next.solid=true;next.panelColor=(color.red<<16)|(color.green<<8)|color.blue;
         const bool saved=Apply(next);return State(true,saved);
     }
@@ -312,7 +312,7 @@ struct TodayTodoSession::Impl {
         POINT local=point;ScreenToClient(hwnd,&local);const auto dpi=GetDpiForWindow(hwnd);const float scale=96.f/(dpi?dpi:96);
         CheckDate();Refresh();const auto selected=view.TaskAt(view.Hit(local.x*scale,local.y*scale));
         const auto scope=view.Scope();const auto day=view.Date();
-        menuOpen=true;const auto command=LumeWidgetMenu::ShowTodayTodo(hwnd,point,selected.has_value(),view.Writable(),CanCreate(),prefs.frosted,prefs.locked,prefs.solid);menuOpen=false;
+        menuOpen=true;const auto command=SilluneWidgetMenu::ShowTodayTodo(hwnd,point,selected.has_value(),view.Writable(),CanCreate(),prefs.frosted,prefs.locked,prefs.solid);menuOpen=false;
         if(stopped||!window.Handle()||!prefs.enabled)return;
         if(command==52){OpenEditor();return;}
         if(command==53){root->NewList(*this);return;}

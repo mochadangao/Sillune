@@ -1,12 +1,13 @@
 #include "platform/windows/installer_shutdown.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
+#include "platform/windows/desktop_icons/desktop_icons_recovery.h"
 #include <tlhelp32.h>
 #include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 namespace fs = std::filesystem;
 struct Handle {
@@ -115,7 +116,10 @@ void RequestExit(const Process& process) {
         if (owner != process.id) return TRUE;
         wchar_t name[80]{};
         GetClassNameW(window, name, 80);
-        if (!Same(name, lume::window_ids::TrayClass) && !Same(name, lume::window_ids::ManagerClass)) return TRUE;
+        // 更名前的 Shell 使用 Lume 窗口类；升级时同样先请求正常退出，
+        // 避免只能等到宽限期结束后被强制结束。
+        if (!Same(name, sillune::window_ids::TrayClass) && !Same(name, sillune::window_ids::ManagerClass) &&
+            !Same(name, L"LumeNativeApplicationTray") && !Same(name, L"LumeOriginalPageWindow")) return TRUE;
         // Old shells consume a quit in WebView before entering their retained
         // native loop. Repeat on subsequent polls until the process really exits.
         PostThreadMessageW(thread, WM_QUIT, 0, 0);
@@ -125,17 +129,30 @@ void RequestExit(const Process& process) {
 bool AllExited(const std::vector<Process>& processes) {
     return std::all_of(processes.begin(), processes.end(), [](const auto& process) { return process.Exited(); });
 }
+// Explorer 的图标隐藏状态不会随 Shell 退出而清除。安装器升级时先关闭旧 Shell，
+// 强制结束的路径上看守进程也可能被一并结束，因此这里补做一次恢复。
+// 仍有其他 Shell 在运行时保持现状，避免改动它正在使用的图标状态。
+void RestoreDesktopIcons(const std::vector<Process>& processes) {
+    const bool stoppedShell = std::any_of(processes.begin(), processes.end(),
+        [](const auto& process) { return process.shell; });
+    if (!stoppedShell || desktop_icons_recovery::HasRunningSilluneShell()) return;
+    desktop_icons_recovery::ShowDesktopIconLists();
 }
-InstallShutdownResult StopInstalledLume(const fs::path& directory, InstallShutdownTiming timing) {
+}
+InstallShutdownResult StopInstalledSillune(const fs::path& directory, InstallShutdownTiming timing) {
     if (directory.empty() || !directory.is_absolute()) return InstallShutdownResult::InvalidDirectory;
     fs::path root(Canonical(directory));
-    // Missing directories canonicalize "Lume\\." to "Lume\\"; existing ones do not.
+    // Missing directories canonicalize "Sillune\\." to "Sillune\\"; existing ones do not.
     // Remove only the empty terminal component before building the boundary prefix.
     while (root.has_relative_path() && !root.has_filename()) root = root.parent_path();
     if (root.empty() || root == root.root_path()) return InstallShutdownResult::InvalidDirectory;
     std::vector<Target> targets;
-    for (const auto* relative : {L"LumeShell.exe", L"LumeLauncher.exe", L"LumeMusicHost.exe",
-        L"LumeIconHost.exe", L"LumeMinimizeHost32.exe", L"LumeMinimizeHost64.exe",
+    // 更名前的可执行文件同属本安装目录：升级时若不关闭，旧进程会继续占用
+    // 数据文件与窗口类，与新版本并存。旧名只用于本目录内匹配，不扩大范围。
+    for (const auto* relative : {L"SilluneShell.exe", L"SilluneLauncher.exe", L"SilluneMusicHost.exe",
+        L"SilluneIconHost.exe", L"SilluneMinimizeHost32.exe", L"SilluneMinimizeHost64.exe",
+        L"LumeShell.exe", L"LumeLauncher.exe", L"LumeMusicHost.exe", L"LumeIconHost.exe",
+        L"LumeMinimizeHost32.exe", L"LumeMinimizeHost64.exe",
         L"wallpaper-runtime\\mpv.exe"}) {
         const auto path = root / relative;
         const auto image = Canonical(path);
@@ -144,13 +161,19 @@ InstallShutdownResult StopInstalledLume(const fs::path& directory, InstallShutdo
         if (image.size() <= prefix.size() || !Same(image.substr(0, prefix.size()), prefix) ||
             (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)))
             return InstallShutdownResult::InvalidDirectory;
-        targets.push_back({image, Same(relative, L"LumeShell.exe")});
+        targets.push_back({image, Same(relative, L"SilluneShell.exe") || Same(relative, L"LumeShell.exe")});
     }
     std::vector<Process> processes;
+    // 进程表保留本次调用中观察到的所有 Shell（含已退出的），
+    // 便于在所有返回路径上判断是否需要补做桌面图标恢复。
+    const auto finish = [&](InstallShutdownResult outcome) {
+        RestoreDesktopIcons(processes);
+        return outcome;
+    };
     const auto gracefulDeadline = GetTickCount64() + std::min<DWORD>(timing.gracefulMs, 8000);
     for (;;) {
-        if (!Observe(targets, processes)) return InstallShutdownResult::Failed;
-        if (AllExited(processes)) return InstallShutdownResult::Stopped;
+        if (!Observe(targets, processes)) return finish(InstallShutdownResult::Failed);
+        if (AllExited(processes)) return finish(InstallShutdownResult::Stopped);
         for (const auto& process : processes) RequestExit(process);
         if (GetTickCount64() >= gracefulDeadline) break;
         Sleep(50);
@@ -158,15 +181,15 @@ InstallShutdownResult StopInstalledLume(const fs::path& directory, InstallShutdo
     const auto terminateDeadline = GetTickCount64() + std::min<DWORD>(timing.terminateMs, 2000);
     // Retain verified process handles throughout, never reopen a recycled PID.
     for (;;) {
-        if (!Observe(targets, processes)) return InstallShutdownResult::Failed;
+        if (!Observe(targets, processes)) return finish(InstallShutdownResult::Failed);
         for (auto& process : processes) {
             if (process.Exited() || process.terminated) continue;
             if (!TerminateProcess(process.handle.value, 0) && !process.Exited())
-                return InstallShutdownResult::Failed;
+                return finish(InstallShutdownResult::Failed);
             process.terminated = true;
         }
-        if (AllExited(processes)) return InstallShutdownResult::Forced;
-        if (GetTickCount64() >= terminateDeadline) return InstallShutdownResult::Failed;
+        if (AllExited(processes)) return finish(InstallShutdownResult::Forced);
+        if (GetTickCount64() >= terminateDeadline) return finish(InstallShutdownResult::Failed);
         Sleep(25);
     }
 }
@@ -197,7 +220,7 @@ InstallShutdownResult RunInstallShutdownWorker(const fs::path& executable,
     STARTUPINFOEXW startup{}; startup.StartupInfo.cb = sizeof(startup);
     startup.lpAttributeList = attributes;
     PROCESS_INFORMATION info{};
-    // Only this new worker belongs to the job, never an installed Lume process.
+    // Only this new worker belongs to the job, never an installed Sillune process.
     // Assign it during creation so a supervisor crash cannot orphan it.
     const bool created = CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
         CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,

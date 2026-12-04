@@ -5,8 +5,8 @@
 #include "core/ui/page_bridge.h"
 #include <windows.h>
 #include <memory>
-namespace lume::platform::windows { struct OrganizerLayout; }
-namespace lume::shell {
+namespace sillune::platform::windows { struct OrganizerLayout; }
+namespace sillune::shell {
 namespace detail {
 // Internal resource planning: visible icons first, nearby prefetch within the
 // existing cache budget. Collection capacity is independent of this window.

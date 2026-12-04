@@ -1,6 +1,6 @@
 // Renders one calendar theme at several window sizes onto a wallpaper-like gradient
 // and writes one PNG. A developer aid for checking proportions by eye; not a test.
-// Usage: lume-calendar-render-demo <out.png> <theme 0-3> <dpi> <sheet width> <WxH>...
+// Usage: sillune-calendar-render-demo <out.png> <theme 0-3> <dpi> <sheet width> <WxH>...
 #include "platform/windows/calendar/calendar_renderer.h"
 #include "core/calendar/calendar_model.h"
 #include <wincodec.h>
@@ -10,8 +10,8 @@
 #include <cstdio>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Microsoft::WRL::ComPtr;
 
 int wmain(int argc, wchar_t** argv) {

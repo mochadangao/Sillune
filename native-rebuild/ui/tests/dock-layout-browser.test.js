@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness} from './component-settings-browser.mjs';
 
 test('Dock layout controls work through the real page and native protocol',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/dock-layout/',import.meta.url));
   const harness=await createBrowserHarness(output);
@@ -69,7 +69,7 @@ test('Dock layout controls work through the real page and native protocol',{
           assert.deepEqual(await page.evaluate(async icon=>{
             const loaded=[];
             for(const state of ['default','selected'])for(const size of [24,48,72]){
-              const image=new Image();image.src=`/assets/icons/lume-rounded-v1/${icon}-${state}-${size}.png`;
+              const image=new Image();image.src=`/assets/icons/sillune-rounded-v1/${icon}-${state}-${size}.png`;
               await image.decode();loaded.push(image.naturalWidth===size&&image.naturalHeight===size);
             }
             return loaded;
@@ -81,7 +81,7 @@ test('Dock layout controls work through the real page and native protocol',{
           });
           const highlight=await panel.locator('.settings-side-nav__links').evaluate(nav=>{
             const selected=nav.querySelector('[aria-selected="true"]').getBoundingClientRect();
-            const indicator=nav.querySelector('[data-lume-motion-indicator]')?.getBoundingClientRect();
+            const indicator=nav.querySelector('[data-sillune-motion-indicator]')?.getBoundingClientRect();
             return !indicator||Math.abs(selected.top-indicator.top)<1&&Math.abs(selected.height-indicator.height)<1;
           });
           assert.equal(highlight,true,'the existing selection animation settles onto the selected category');

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 unsigned checks = 0;
 void Check(bool ok, const char* message) {

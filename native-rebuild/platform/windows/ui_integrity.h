@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct UiIntegrityEntry {
     std::wstring relative;
     std::uint64_t bytes;

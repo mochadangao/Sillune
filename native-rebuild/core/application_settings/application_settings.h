@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::application_settings {
+namespace sillune::application_settings {
 inline constexpr char CurrentVersion[] = "1.1.5";
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";

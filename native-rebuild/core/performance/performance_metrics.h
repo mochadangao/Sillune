@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::performance {
+namespace sillune::performance {
 struct CpuCounters {
     std::uint64_t idle = 0;
     std::uint64_t total = 0; // Includes idle time, as GetSystemTimes kernel does.

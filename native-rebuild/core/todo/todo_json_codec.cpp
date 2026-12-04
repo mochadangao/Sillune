@@ -6,7 +6,7 @@
 #include <limits>
 #include <set>
 
-namespace lume::todo {
+namespace sillune::todo {
 namespace {
 using Json = nlohmann::json;
 Error Bounded(const std::string &text) {
@@ -382,4 +382,4 @@ Error TodoJsonCodec::Operation(const TaskRecord &task, const std::string &id, bo
         return Error::InvalidJson;
     }
 }
-} // namespace lume::todo
+} // namespace sillune::todo

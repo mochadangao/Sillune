@@ -1,10 +1,12 @@
-# Lume Desktop
+# Sillune Desktop
 
-这是 Lume Windows 桌面客户端（壁纸、桌面组件、任务栏、Dock、灵动岛、音乐等）的源码。
+这是 Sillune Windows 桌面客户端（壁纸、桌面组件、任务栏、Dock、灵动岛、音乐等）的源码。
 本次导出的版本和源码提交写在 [`SOURCE-REVISION.txt`](SOURCE-REVISION.txt)。
 源码同步与官网安装包发布分别进行；同版本号也可能包含后续修复，请用源码提交号区分快照。
 
-**当前公开版本：1.1.5** · [下载 Windows x64 安装包](https://github.com/mochadangao/Lumedesktop/releases/download/v1.1.5/LumeSetup-1.1.5.exe) · [版本说明](https://github.com/mochadangao/Lumedesktop/releases/tag/v1.1.5) · [构建说明](BUILDING.md)
+> **更名说明**：项目原名为 Lume，现更名为 **Sillune**（中文名「窗月」）。仓库地址仍为 `Lumedesktop`；`v1.1.5-sillune` 起安装包以 `SilluneSetup` 发布，`v1.1.5` 保留更名前的 `LumeSetup` 构建。为兼容旧数据与登录回调，代码中仍保留 `lume://login`、`%LOCALAPPDATA%\Lume` 等旧标识。
+
+**当前公开版本：1.1.5** · [下载 Windows x64 安装包](https://github.com/mochadangao/Lumedesktop/releases/download/v1.1.5-sillune/SilluneSetup-1.1.5.exe) · [版本说明](https://github.com/mochadangao/Lumedesktop/releases/tag/v1.1.5-sillune) · [构建说明](BUILDING.md)
 
 ## 功能
 
@@ -22,15 +24,15 @@
 | [`THIRD-PARTY.md`](THIRD-PARTY.md) | 第三方组件与许可 |
 | [`SOURCE-REVISION.txt`](SOURCE-REVISION.txt) | 本次源码快照版本与来源 |
 
-1.1.5 包含灵动岛剪贴板历史与文件暂存、桌面组件多开、番茄钟、倒数日、时光和桌面音乐系统媒体控制。源码中保留三款时钟皮肤使用的四个字体文件；其授权范围说明见 [`THIRD-PARTY.md`](THIRD-PARTY.md)。已签名安装包仍为原发版构建。
+1.1.5 包含灵动岛剪贴板历史与文件暂存、桌面组件多开、番茄钟、倒数日、时光和桌面音乐系统媒体控制。源码中保留三款时钟皮肤使用的四个字体文件；其授权范围说明见 [`THIRD-PARTY.md`](THIRD-PARTY.md)。当前 `v1.1.5-sillune` 安装包为未签名本机验收构建。
 
 ## 软件展示
 
-![Lume 桌面组件、启动台与 Dock 界面](showcase/lume-desktop-software-overview.png)
+![Sillune 桌面组件、启动台与 Dock 界面](showcase/sillune-desktop-software-overview.png)
 
-![Lume Dock 交互演示](showcase/lume-desktop-dock-motion.gif)
+![Sillune Dock 交互演示](showcase/sillune-desktop-dock-motion.gif)
 
-![Lume 桌面界面交互演示](showcase/lume-desktop-wide-motion.gif)
+![Sillune 桌面界面交互演示](showcase/sillune-desktop-wide-motion.gif)
 
 ## 许可
 
@@ -40,7 +42,7 @@ Copyright (C) 2026 Lume 作者
 发布，全文见 [`LICENSE`](LICENSE)。第三方组件保留其原有许可，见下文。
 
 你可以按 AGPL-3.0 的条款使用、研究、修改和再分发本程序。本程序不提供任何担保。
-AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume” 名称、标志和图标的权利。
+AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Sillune” 名称、标志和图标的权利。
 分发修改版时，请使用你自己的名称和图标。
 
 程序中包含的第三方组件按各自的许可使用，清单和对应义务见 [`THIRD-PARTY.md`](THIRD-PARTY.md)，
@@ -48,7 +50,7 @@ AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume”
 
 - Folia Major（AGPL-3.0）：音乐界面的可视化、歌词特效、背景与材质，以及在线音乐协议。
 - Mineradio（GPL-3.0）：星河粒子特效（经 Folia 移植）。
-- TranslucentTB 2026.1（GPL-3.0）：Windows 11 任务栏核心，源码与 Lume 补丁见
+- TranslucentTB 2026.1（GPL-3.0）：Windows 11 任务栏核心，源码与 Sillune 补丁见
   `native-rebuild/vendor/taskbar-runtime/2026.1/`。
 - 以及 Three.js、PixiJS、React、Tiptap、KaTeX、lunar-javascript、OpenCC、nlohmann/json 等宽松许可的库。
 
@@ -57,14 +59,14 @@ AGPL-3.0 第 7 条允许保留商标条款：本授权不包括使用 “Lume”
 - **服务端**（账号、壁纸目录与下载、更新信息）不随客户端分发，不在本源码范围内。客户端连接这些
   服务的地址写在源码里，你可以改成自己的服务。
 - **壁纸播放器 mpv**：安装包里的 `wallpaper-runtime/mpv.exe` 是第三方预编译程序（独立进程运行），
-  见 `THIRD-PARTY.md` 的 mpv 一节；Lume 自己写的 mpv 插件 `lume-mpv-stream.dll` 的源码在
-  `native-rebuild/platform/windows/wallpaper/lume_mpv_stream.cpp`。
+  见 `THIRD-PARTY.md` 的 mpv 一节；Sillune 自己写的 mpv 插件 `sillune-mpv-stream.dll` 的源码在
+  `native-rebuild/platform/windows/wallpaper/sillune_mpv_stream.cpp`。
 
 ## 免责声明
 
 - 本仓库源代码仅供学习、研究与技术交流使用。
 - 在线音乐功能仅在用户以**本人的第三方音乐平台账号**登录后，于该账号已有的权限范围内播放内容、读取歌单与歌词，
-  仅供个人学习、欣赏使用，不涉及任何商业用途，Lume 亦不以该功能谋取商业利益。
+  仅供个人学习、欣赏使用，不涉及任何商业用途，Sillune 亦不以该功能谋取商业利益。
   本项目与相关平台不存在任何合作、授权或从属关系，相关名称与商标归其各自所有者所有。
 - 本项目**不提供、也不接受**任何破解、解锁会员、绕过付费、下载或导出受保护内容的功能或代码贡献。
   歌曲、歌词、封面等内容的著作权归其权利人所有。

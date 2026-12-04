@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicDesktopSessionOptions {
     // Explicit UTF-8 filename, normally <settings directory>/music-widget.json.
@@ -70,4 +70,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace lume::shell
+} // namespace sillune::shell

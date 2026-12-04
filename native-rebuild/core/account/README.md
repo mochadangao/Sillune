@@ -2,7 +2,7 @@
 
 ## 接入接口
 
-`apps/shell/account_session.h` 定义 `lume::shell::AccountSession`。构造、公开方法、
+`apps/shell/account_session.h` 定义 `sillune::shell::AccountSession`。构造、公开方法、
 销毁和 `Notify(const std::wstring&)` 均属于创建该对象的 UI 线程。
 
 - `AccountSessionOptions` 保留 `storageDirectory`、`verification=false`。
@@ -34,7 +34,7 @@
 仅保留该 worker 自己持有的共享状态和端口，绝不保留 session/UI 指针。
 注入端口及其函数捕获的数据也必须具有相应的共享生命周期。
 
-主线程只需 include `cmake/Account.cmake`，将 `lume-account-session` 链接给 composition，
+主线程只需 include `cmake/Account.cmake`，将 `sillune-account-session` 链接给 composition，
 在启动调用 Restore，路由受限页面命令和激活回调，在退出调用 Shutdown。
 账号目标不依赖桌面应用、WebView、页面或安装器。
 
@@ -52,7 +52,7 @@
 原生保存的 Bearer，发送显式目标状态。计数仅接受 JavaScript 安全范围内的非负整数。
 页面只收到公开的 likes/downloads/liked/canLike/busy/error，不接收凭据。
 
-生产下载现在先经过 `AuthorizeWallpaperDownload`：游客每日 3 张，普通登录用户由服务端统一限制为每日合计 10 张，`2503676207@qq.com` 通过服务端白名单享受无限额度；动态与静态共用额度，退出账号后立刻回到游客上限。以北京时间自然日累计设备总量，重启/注销/换号不重置；本地 `%LOCALAPPDATA%/Lume/Account/wallpaper-quota.dat` 对游客做本地失败关闭保护，登录用户的最终额度交给服务端判断，以支持白名单账号。保留服务端 grant/ticket 约束：先预留本地额度，再申请并消费票据，确认后才允许 CDN 媒体字节；票据仍仅允许固定账号域名、无 Bearer 的 GET 302，不跟随重定向、不转发媒体。生产缺少授权端口时拒绝下载，静态/动态及应用触发下载走同一路径。下载完成不再重复申请票据。
+生产下载现在先经过 `AuthorizeWallpaperDownload`：游客每日 3 张，普通登录用户由服务端统一限制为每日合计 10 张，`2503676207@qq.com` 通过服务端白名单享受无限额度；动态与静态共用额度，退出账号后立刻回到游客上限。以北京时间自然日累计设备总量，重启/注销/换号不重置；本地 `%LOCALAPPDATA%/Sillune/Account/wallpaper-quota.dat` 对游客做本地失败关闭保护，登录用户的最终额度交给服务端判断，以支持白名单账号。保留服务端 grant/ticket 约束：先预留本地额度，再申请并消费票据，确认后才允许 CDN 媒体字节；票据仍仅允许固定账号域名、无 Bearer 的 GET 302，不跟随重定向、不转发媒体。生产缺少授权端口时拒绝下载，静态/动态及应用触发下载走同一路径。下载完成不再重复申请票据。
 
 游客额度弹窗的副文案只显示“登录后享受更多额度”，界面不公开每日具体张数；已登录时不显示登录引导。中文与英文错误提示均只保留“今日下载额度已用尽”的含义。
 
@@ -134,7 +134,7 @@ JWT 签名/声明错误，或服务端在 JWKS 预取与 token 响应之间切�
 - 图片最大 2 MiB，JPG/PNG/WebP 均检查内容并完整原生解码；
   同时限制单帧、4096×4096 和最大像素数。平台缺少所需解码器时拒绝该格式。
 - 头像上传使用 account 端点取 ticket、无 Bearer 的签名 PUT、再更新 Casdoor avatar；
-  目前签名 PUT 只允许腾讯 COS 区域主机，显示下载允许固定 Lume 主机和 COS。
+  目前签名 PUT 只允许腾讯 COS 区域主机，显示下载允许固定 Sillune 主机和 COS。
   未知存储主机拒绝，不借机扩大页面 CSP。
   COS PUT 的 401/403/服务错误映射为 `avatar-upload-failed`，不清除账号凭据，
   不更新 Casdoor avatar，保留旧头像并允许重新申请 ticket 后重试。
@@ -157,11 +157,11 @@ JWT 签名/声明错误，或服务端在 JWKS 预取与 token 响应之间切�
 cmake -S native-rebuild/core/account/isolated -B build-artifacts/native-rebuild/account-isolated/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build-artifacts/native-rebuild/account-isolated/debug -j 3
 ctest --test-dir build-artifacts/native-rebuild/account-isolated/debug --output-on-failure
-ctest --test-dir build-artifacts/native-rebuild/account-isolated/debug -R "^lume-account-(rotation|session|background)$" --repeat until-fail:5 --output-on-failure
+ctest --test-dir build-artifacts/native-rebuild/account-isolated/debug -R "^sillune-account-(rotation|session|background)$" --repeat until-fail:5 --output-on-failure
 ```
 
 单测共 10 项：security、jwt、storage、avatar、http、backend、session、protocol、rotation、background。
-由 `cmake/Account.cmake` 在 `BUILD_TESTING` 下注册，CTest 名称为 `lume-account-<名称>`。
+由 `cmake/Account.cmake` 在 `BUILD_TESTING` 下注册，CTest 名称为 `sillune-account-<名称>`。
 按测试先行记录了缺少实现的红灯，以及 UUID、公开字段限制、选择器异常、
 取消结果投递竞态和协议注册失败的回归红灯，再实现并运行绿灯。
 审查回归另覆盖 R0 真失效的轮换 fixture、userinfo/设备/资料 503 后的 R1 重试与重启、

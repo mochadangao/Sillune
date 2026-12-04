@@ -13,13 +13,13 @@ void Pump() {
 }
 }
 int main() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     {
         using namespace taskbar_desktop_recovery;
         const Candidate covered{true, true, true, false, false, false, true, true, false};
         Check(CanRepair(covered, false, false), "visible secondary tray below desktop can recover after settling");
         Check(!CanRepair(covered, true, false), "system auto-hide retains control");
-        Check(!CanRepair(covered, false, true), "Lume fully-hidden and Dock auto-hide demand retain control");
+        Check(!CanRepair(covered, false, true), "Sillune fully-hidden and Dock auto-hide demand retain control");
         auto c = covered; c.fullScreenAboveDesktop = true;
         Check(!CanRepair(c, false, false), "fullscreen app on secondary monitor prevents restoring its taskbar");
         c = covered; c.explorerTray = false;
@@ -59,7 +59,7 @@ int main() {
         if (layered) Check(SetLayeredWindowAttributes(window, RGB(1, 2, 3), 177, LWA_ALPHA | LWA_COLORKEY) != FALSE,
                            "preexisting layered attributes");
         ShowWindow(window, SW_SHOWNA);
-        lume::taskbar::Visibility original;
+        sillune::taskbar::Visibility original;
         Check(taskbar_visibility::Capture(window, original) && original.visible, "capture original visibility");
         for (int i = 0; i < 3; ++i) {
             Check(taskbar_visibility::Hide(window), "full hiding applies repeatedly"); Pump();
@@ -93,7 +93,7 @@ int main() {
         ShowWindow(window, SW_SHOWNA);
         Check(taskbar_visibility::Hide(window) && taskbar_visibility::LooksHidden(window), "fixture fully hidden"); Pump();
         ShowWindow(window, SW_SHOWNA);  // Explorer shows it again; our marks remain.
-        lume::taskbar::Visibility recaptured;
+        sillune::taskbar::Visibility recaptured;
         Check(taskbar_visibility::Capture(window, recaptured) && recaptured.visible &&
               !(recaptured.extendedStyle & (WS_EX_LAYERED | WS_EX_TRANSPARENT)), "hidden state is never journaled as original");
         Check(taskbar_visibility::Restore(window, recaptured) && !taskbar_visibility::LooksHidden(window), "restore from recapture shows it");

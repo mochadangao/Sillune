@@ -10,7 +10,7 @@
 #include <set>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 std::atomic_uint workers{0};
 bool Local(const std::wstring& path){

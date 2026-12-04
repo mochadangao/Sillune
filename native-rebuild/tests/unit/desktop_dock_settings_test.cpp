@@ -3,7 +3,7 @@
 // is modified and no pinned fixture application is launched.
 #include "apps/shell/desktop_application.h"
 #include "platform/windows/dock/dock_sources.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "vendor/nlohmann/json.hpp"
 #include <filesystem>
 #include <fstream>
@@ -11,7 +11,7 @@
 #include <string>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 bool passed=true;
 void Check(bool ok,const char* why){if(!ok){passed=false;std::cerr<<"FAIL: "<<why<<'\n';}}
 HWND DockWindow(){
@@ -75,8 +75,8 @@ struct Probe {
             Check(initialDefault,"legacy preferences reach WebView with running area enabled by default");
             Check(enabled&&!showRunning&&controlCenter&&pinnedCount==pinned.size(),
                   "real settings click updates native state while retaining fixed controls");
-            // Two pins, fixed Lume, launchpad, Start, control center and its separator;
-            // running apps, duplicate running Lume and their separator disappear.
+            // Two pins, fixed Sillune, launchpad, Start, control center and its separator;
+            // running apps, duplicate running Sillune and their separator disappear.
             Check(visibleItems==pinned.size()+5,"native Dock hides its running section and retains the control-center separator");
             dock=DockWindow();Check(dock&&IsWindow(dock),"Dock window remains alive with running area hidden");
             CheckStored(false);
@@ -88,7 +88,7 @@ struct Probe {
             Check(reopenedDisabled,"reopened real WebView receives the persisted disabled setting before the next click");
             Check(showRunning&&enabled&&controlCenter&&pinnedCount==pinned.size(),
                   "reopened settings switch restores the native running area");
-            Check(visibleItems>pinned.size()+5,"manager's running Lume entry returns when running area is enabled");
+            Check(visibleItems>pinned.size()+5,"manager's running Sillune entry returns when running area is enabled");
             Check(DockWindow()==dock,"settings reopen and toggle reuse the same native Dock window");
             CheckStored(true);
             Check(!app->ClockRunning()&&!app->CalendarRunning(),"Dock settings do not enable unrelated widgets");
@@ -107,9 +107,9 @@ int main(){
         std::to_wstring(GetCurrentProcessId());
     std::filesystem::create_directories(root);
     Probe probe;probe.preferences=root/L"dock.json";
-    probe.pinned={"C:\\LumeDockSettingsFixture\\first.exe","C:\\LumeDockSettingsFixture\\second.exe"};
+    probe.pinned={"C:\\SilluneDockSettingsFixture\\first.exe","C:\\SilluneDockSettingsFixture\\second.exe"};
     dock::Preferences seed;seed.enabled=seed.transparent=true;seed.pinned=probe.pinned;
-    seed.controlCenter=seed.lumeVisible=true;
+    seed.controlCenter=seed.silluneVisible=true;
     std::string encoded;
     Check(dock::Encode(seed,encoded),"encode isolated Dock preferences");
     auto legacy=nlohmann::json::parse(encoded);legacy.erase("showRunning");legacy.erase("runningPreview");

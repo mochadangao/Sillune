@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <fstream>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 #include "ui_integrity_manifest.h"
 namespace fs=std::filesystem;

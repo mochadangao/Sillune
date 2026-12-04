@@ -12,15 +12,15 @@
 
 namespace {
 using Json = nlohmann::json;
-using namespace lume::music;
-using namespace lume::ui;
-using lume::shell::MusicPreferencesSession;
+using namespace sillune::music;
+using namespace sillune::ui;
+using sillune::shell::MusicPreferencesSession;
 
 void Check(bool value, const char* reason) {
     if (!value) throw std::runtime_error(reason);
 }
 
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     std::map<std::string, std::string> data;
     std::string fail;
@@ -762,7 +762,7 @@ void RecoveryAndVersions() {
 }
 
 void LocalFiles() {
-    const auto leaf = "lume-music-preferences-test-" + std::to_string(GetCurrentProcessId()) + "-" +
+    const auto leaf = "sillune-music-preferences-test-" + std::to_string(GetCurrentProcessId()) + "-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto root = std::filesystem::temp_directory_path() / leaf;
     Check(std::filesystem::create_directory(root), "create isolated test root");
@@ -771,7 +771,7 @@ void LocalFiles() {
         ~Cleanup() { std::error_code error; std::filesystem::remove_all(root, error); }
     } cleanup{root};
     const auto path = root / L"\u504f\u597d.json";
-    lume::platform::windows::LocalSettingsFileStore files;
+    sillune::platform::windows::LocalSettingsFileStore files;
     auto legacy = LegacyPreferences();
     legacy["mode"] = "sonnet"; legacy["fontFamily"] = u8"\u5fae\u8f6f\u96c5\u9ed1";
     legacy["lyricsFontColor"] = "#123ABC"; legacy["lyricsKaraokeFillColor"] = "#456DEF";

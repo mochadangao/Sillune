@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-namespace lume {
+namespace sillune {
 
 class ServiceContainer final {
 public:
@@ -42,4 +42,4 @@ private:
     State state_ = State::Ready;
 };
 
-}  // namespace lume
+}  // namespace sillune

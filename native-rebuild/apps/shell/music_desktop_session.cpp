@@ -8,7 +8,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 
 using Json = nlohmann::json;
@@ -314,4 +314,4 @@ void MusicDesktopSession::Shutdown() {
     impl_->NotifyChanged();
 }
 
-} // namespace lume::shell
+} // namespace sillune::shell

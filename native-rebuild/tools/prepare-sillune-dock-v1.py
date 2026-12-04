@@ -5,9 +5,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 root = Path(__file__).resolve().parents[2]
 art = root / "output/imagegen"
-assets = root / "native-rebuild/ui/assets/icons/lume-rounded-v1"
-source = Image.open(art / "lume-dock-v1-generated.png").convert("RGB")
-alpha = Image.open(art / "lume-dock-v1-alpha.png").convert("RGBA")
+assets = root / "native-rebuild/ui/assets/icons/sillune-rounded-v1"
+source = Image.open(art / "sillune-dock-v1-generated.png").convert("RGB")
+alpha = Image.open(art / "sillune-dock-v1-alpha.png").convert("RGBA")
 mask = Image.new("L", source.size)
 mask.putdata([255 if g > 180 and g-r > 70 and g-b > 70 else 0 for r, g, b in source.getdata()])
 board_box = mask.getbbox()
@@ -34,7 +34,7 @@ manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n"
 font = lambda size: ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", size)
 preview = Image.new("RGB", (960, 570), "#121212")
 d = ImageDraw.Draw(preview)
-d.text((32, 22), "Lume · Dock 设置图标", font=font(26), fill="#F1F4F9")
+d.text((32, 22), "Sillune · Dock 设置图标", font=font(26), fill="#F1F4F9")
 d.text((32, 65), "底座与应用 · 九宫格 · 双滑杆", font=font(16), fill="#91A0B2")
 for index, (name, label) in enumerate((("dock", "Dock"), ("launchpad", "启动台"), ("control-center", "控制中心"))):
     x = 52+index*304
@@ -48,7 +48,7 @@ for index, (name, label) in enumerate((("dock", "Dock"), ("launchpad", "启动�
         image = Image.open(assets/f"{name}-default-24.png")
         preview.paste(image, (at+12,457), image)
 d.text((32, 530), "透明 PNG · 默认与选中同轮廓 · 24 / 48 / 72 / 256 px", font=font(16), fill="#91A0B2")
-preview_path = root/"docs/current/assets/lume-ui-icons-v1-dock-settings.png"
+preview_path = root/"docs/current/assets/sillune-ui-icons-v1-dock-settings.png"
 preview.save(preview_path, optimize=True)
 for size in (24,48,72,256):
     first=Image.open(assets/f"dock-default-{size}.png").convert("RGBA")

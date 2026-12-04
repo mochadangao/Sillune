@@ -4,7 +4,7 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <functional>
 #include <memory>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class RadialWindow final {
 public:
     static constexpr UINT Screenshot=100,Toggle=200,Dismiss=201;

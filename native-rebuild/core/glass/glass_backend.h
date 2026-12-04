@@ -2,7 +2,7 @@
 
 #include "core/glass/glass_types.h"
 
-namespace lume::glass {
+namespace sillune::glass {
 
 class IGlassBackend {
 public:
@@ -14,4 +14,4 @@ public:
     virtual void Destroy(BackendHandle handle) = 0;
 };
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

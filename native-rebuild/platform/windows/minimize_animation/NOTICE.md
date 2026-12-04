@@ -1,6 +1,6 @@
 # 来源与改动
 
-动画曲线与逐行漏斗的来源是 Lume 历史源码
+动画曲线与逐行漏斗的来源是 Sillune 历史源码
 `src/vscode-windhawk/bundled-mods/macos-minimize-animation.wh.cpp`，版本 3.1.2，
 作者 Abdullah Masood，原文件声明 MIT 许可证；原文件注明现代 genie 引擎移植自
 Potassiumuncher。窗口捕获、默认选项及任务栏定位语义同样以该文件为依据。

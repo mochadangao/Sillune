@@ -1,7 +1,7 @@
 #pragma once
 #include "core/widget/widget_preferences.h"
 #include "core/settings/file_store.h"
-namespace lume::widget {
+namespace sillune::widget {
 enum class LoadState { Fresh,Loaded,Recovered,Failed };
 struct LoadedPreferences {Preferences value;LoadState state=LoadState::Fresh;};
 class PreferencesStore final {

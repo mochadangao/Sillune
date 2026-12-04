@@ -2,7 +2,7 @@
 #include "platform/windows/weather/weather_worker.h"
 #include <windows.h>
 #include <array>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using WeatherTipText=std::array<std::wstring,9>;
 WeatherTipText WeatherTips(const WeatherReading&,const weather::LocalTime&);
 // Weather-owned, created with the widget and destroyed before its owner.

@@ -1,12 +1,12 @@
 #include "core/reminder/reminder_ledger.h"
 #include "todo_test_support.h"
 #include <limits>
-using namespace lume::reminder;
+using namespace sillune::reminder;
 using todo_test::Expect;
 using todo_test::Files;
-using lume::todo::Millis;
-static lume::todo::TaskView Task(std::string id, Millis at) {
-    lume::todo::TaskView task;
+using sillune::todo::Millis;
+static sillune::todo::TaskView Task(std::string id, Millis at) {
+    sillune::todo::TaskView task;
     task.id = std::move(id);
     task.reminderAt = at;
     return task;
@@ -14,7 +14,7 @@ static lume::todo::TaskView Task(std::string id, Millis at) {
 int main() {
     Files files;
     ReminderLedger ledger(files, "reminders.json");
-    lume::todo::RepositorySnapshot snapshot;
+    sillune::todo::RepositorySnapshot snapshot;
     snapshot.tasks = {Task("b", 100), Task("a", 100), Task("old", 99), Task("future", 200)};
     Expect(ledger.Evaluate(snapshot, 100).due.empty(), "unloaded ledger suppresses delivery");
     Expect(ledger.Load() && ledger.Ready(), "fresh ledger ready");

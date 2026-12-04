@@ -1,7 +1,7 @@
 #include "platform/windows/clock_runtime.h"
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 NativeClockRuntime::NativeClockRuntime(HINSTANCE instance, std::function<void(clock::Action)> handler) {
     registry_.Register("time", [this,instance,handler=std::move(handler)]() -> std::unique_ptr<widget::IWidget> {
         auto window = std::make_unique<NativeClockWindow>(instance, handler);

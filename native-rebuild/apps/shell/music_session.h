@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 class IMusicPlaybackHost {
 public:
@@ -102,4 +102,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

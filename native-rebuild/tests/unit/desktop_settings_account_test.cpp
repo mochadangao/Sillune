@@ -6,7 +6,7 @@
 #include <iostream>
 
 namespace {
-using lume::shell::DesktopApplication;
+using sillune::shell::DesktopApplication;
 struct Probe {
     DesktopApplication* app = nullptr;
     ULONGLONG started = 0;
@@ -68,7 +68,7 @@ struct Probe {
                 "disabled diagnostics do not read or overwrite previous records during tray-only startup");
             hidden = true;
             opened = true;
-            app->Open(lume::shell::ManagerPage::ApplicationSettings);
+            app->Open(sillune::shell::ManagerPage::ApplicationSettings);
         }
         if(settings&&account&&scaled&&GetTickCount64()-started>1000)app->Exit();
     }
@@ -81,7 +81,7 @@ int main() {
     const auto root = std::filesystem::current_path() /
         ("desktop-settings-account-fixture-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(root);
-    lume::shell::DesktopApplicationOptions options;
+    sillune::shell::DesktopApplicationOptions options;
     options.verification = true;
     options.startHidden = true;
     options.clockPreferencesPath = (root / "clock.json").u8string();

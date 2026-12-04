@@ -3,7 +3,7 @@
 #include "core/settings/file_store.h"
 #include <string_view>
 
-namespace lume::minimize_animation {
+namespace sillune::minimize_animation {
 constexpr std::size_t MaxPreferencesBytes = 4096;
 bool Encode(const Preferences&, std::string&);
 bool Decode(std::string_view, Preferences&);

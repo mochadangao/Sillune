@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 struct Dib {
     int width, height;
@@ -59,7 +59,7 @@ void CheckText(const Dib& black,const Dib& white,const char* label,unsigned dpi)
 }
 int main(){
     INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_STANDARD_CLASSES};InitCommonControlsEx(&controls);
-    WNDCLASSW wc{};wc.lpfnWndProc=Parent;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumeTodoTextFixture";
+    WNDCLASSW wc{};wc.lpfnWndProc=Parent;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"SilluneTodoTextFixture";
     if(!RegisterClassW(&wc))return 2;
     // Native EDIT skips painting beneath a hidden ancestor. Keep this fixture
     // visible but offscreen and nonactivating; never capture the user's desktop.
@@ -67,7 +67,7 @@ int main(){
         -32000,-32000,900,200,nullptr,nullptr,wc.hInstance,nullptr);
     if(!owner)return 2;
     for(const unsigned dpi:{96u,120u,144u,192u}){
-        lume::calendar::Preferences prefs;prefs.ActiveAppearance().textColor.rgb=0xffffff;
+        sillune::calendar::Preferences prefs;prefs.ActiveAppearance().textColor.rgb=0xffffff;
         todo_ui::Surface surface(dpi,prefs);
         // Neutral test matte: isolate glyph coverage from intended glass colors.
         DeleteObject(surface.background);surface.background=CreateSolidBrush(RGB(0,0,0));

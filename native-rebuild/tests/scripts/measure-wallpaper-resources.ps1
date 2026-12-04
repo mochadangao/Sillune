@@ -29,7 +29,7 @@ $nativeRoot = Split-Path $runtimeRoot -Parent
 if (-not $MpvExecutable) { $MpvExecutable = Join-Path $runtimeRoot 'mpv.exe' }
 if (-not $Fixture) { $Fixture = Join-Path $runtimeRoot 'test-pattern.mp4' }
 if (-not $TestExecutable) {
-    $TestExecutable = Join-Path $nativeRoot 'release\tests\unit\lume-wallpaper-session-playback-test.exe'
+    $TestExecutable = Join-Path $nativeRoot 'release\tests\unit\sillune-wallpaper-session-playback-test.exe'
 }
 if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $runtimeRoot ('resource-run-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
@@ -42,7 +42,7 @@ if (-not $OutputDirectory.StartsWith($runtimeRoot + '\', [StringComparison]::Ord
 if (-not $PhaseFile) { $PhaseFile = Join-Path $OutputDirectory 'wallpaper-session-phase.json' }
 $PhaseFile = [IO.Path]::GetFullPath($PhaseFile)
 
-if (-not ('LumeWallpaperResourceProbe.Native' -as [type])) {
+if (-not ('SilluneWallpaperResourceProbe.Native' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -50,7 +50,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
-namespace LumeWallpaperResourceProbe {
+namespace SilluneWallpaperResourceProbe {
  public sealed class Entry { public int Id; public int Parent; public string Name; }
  public sealed class Memory {
   public bool Complete; public int Error; public long PrivateCommitBytes;
@@ -235,13 +235,13 @@ function Get-Phase {
 
 if ($ValidateOnly) {
     $self = Get-Process -Id $PID
-    $memory = [LumeWallpaperResourceProbe.Native]::Read($self)
-    $gpu = if (-not $SkipGpu) { [LumeWallpaperResourceProbe.Gpu]::new() } else { $null }
+    $memory = [SilluneWallpaperResourceProbe.Native]::Read($self)
+    $gpu = if (-not $SkipGpu) { [SilluneWallpaperResourceProbe.Gpu]::new() } else { $null }
     try {
         Start-Sleep -Milliseconds 300
         $validation = [ordered]@{
             memory = $memory
-            snapshotCount = @([LumeWallpaperResourceProbe.Native]::Snapshot()).Count
+            snapshotCount = @([SilluneWallpaperResourceProbe.Native]::Snapshot()).Count
             gpu = if ($gpu) { $gpu.Read(@($PID)) } else { $null }
             noPlayerLaunched = $true
         }
@@ -323,7 +323,7 @@ $known = @{}
 $identities = @{}
 $previousCpu = @{}
 $samples = [Collections.Generic.List[object]]::new()
-$gpu = if (-not $SkipGpu) { [LumeWallpaperResourceProbe.Gpu]::new() } else { $null }
+$gpu = if (-not $SkipGpu) { [SilluneWallpaperResourceProbe.Gpu]::new() } else { $null }
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $launched = $null
 $timedOut = $false
@@ -331,11 +331,11 @@ $lastPhase = ''
 $phaseStarted = 0.0
 $finalResidual = @()
 try {
-    $launched = [LumeWallpaperResourceProbe.Native]::Launch($TestExecutable, ($quotedArguments -join ' '), $OutputDirectory, $stdout, $stderr)
+    $launched = [SilluneWallpaperResourceProbe.Native]::Launch($TestExecutable, ($quotedArguments -join ' '), $OutputDirectory, $stdout, $stderr)
     $known[$launched.Id] = $launched
     do {
         $sampleStart = $timer.Elapsed.TotalMilliseconds
-        $snapshot = @([LumeWallpaperResourceProbe.Native]::Snapshot())
+        $snapshot = @([SilluneWallpaperResourceProbe.Native]::Snapshot())
         $live = [Collections.Generic.HashSet[int]]::new()
         foreach ($entry in @($known.GetEnumerator())) {
             if (-not $entry.Value.HasExited) { $null = $live.Add([int]$entry.Key) }
@@ -367,7 +367,7 @@ try {
         foreach ($processId in $live) {
             $process = $known[$processId]
             try {
-                $memory = [LumeWallpaperResourceProbe.Native]::Read($process)
+                $memory = [SilluneWallpaperResourceProbe.Native]::Read($process)
                 $identity = '{0}:{1}' -f $processId, $process.StartTime.ToUniversalTime().Ticks
                 $cpu = $null
                 if ($previousCpu.ContainsKey($identity)) {

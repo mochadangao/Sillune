@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 struct IslandNotificationSettings {
     bool waterEnabled = false;
     int waterIntervalMinutes = 60;
@@ -46,4 +46,4 @@ private:
     std::string loaded_ = "fresh";
     std::string error_;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

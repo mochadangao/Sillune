@@ -29,8 +29,8 @@ test('账号模块提供独立控制器、公开快照验证和 Unicode 昵称�
 });
 
 test('账号与标题栏 DOM 行为回归',t=>{
-  const jsdom=process.env.LUME_JSDOM_PATH || process.env.LUME_JSDOM;
-  if(!jsdom) return t.skip('设置 LUME_JSDOM_PATH 为已有 jsdom/lib/api.js 绝对路径后运行 DOM 回归');
+  const jsdom=process.env.SILLUNE_JSDOM_PATH || process.env.SILLUNE_JSDOM;
+  if(!jsdom) return t.skip('设置 SILLUNE_JSDOM_PATH 为已有 jsdom/lib/api.js 绝对路径后运行 DOM 回归');
   assert.ok(existsSync(moduleUrl),'需要独立 account.js');
   const result=spawnSync(process.execPath,[fileURLToPath(new URL('./account-dom.mjs',import.meta.url)),jsdom],{encoding:'utf8'});
   assert.equal(result.status,0,result.stdout+result.stderr);
@@ -75,8 +75,8 @@ test('设置、账号与标题栏图标来源声明覆盖版本、许可与实�
     'SettingsWindow.tsx','UserSettings.tsx',
     'faSliders','faUserGear','faRocket','faInfoCircle','faCamera','faRotate',
     'faRightFromBracket','faCircleUser','faGear','faMusic',
-    'third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts',
-    'third_party/folia-major/upstream/shared/lume-titlebar/assets/vip-badge.webp',
+    'third_party/folia-major/upstream/shared/sillune-titlebar/titlebar.ts',
+    'third_party/folia-major/upstream/shared/sillune-titlebar/assets/vip-badge.webp',
     'src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/vip-badge.webp',
     'src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/logo-white.svg',
     'ui/assets/sources/settings-account-icons.md',

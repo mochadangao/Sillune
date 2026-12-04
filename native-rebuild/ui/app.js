@@ -64,7 +64,7 @@ import { mountMusicDrop } from "./music-drop.js";
 import { createWallpaperScrollMemory } from "./wallpaper-navigation.js";
 import { mountApplicationSettings } from "./application-settings.js";
 import { createNoticeController } from "./notice.js";
-import { createLumeModalController } from "./lume-modal.js";
+import { createSilluneModalController } from "./sillune-modal.js";
 import { setLanguage, t } from "./localization.js";
 import { initialMusicState, normalizeMusicState, applyMusicLyrics, applyMusicScore } from "./music-runtime-state.js";
 import { DIAGNOSTICS_ENABLED, createDiagnosticsRecorder, buildDiagnosticReport, diagnosticReportText } from "./diagnostics.js";
@@ -215,7 +215,7 @@ const titlebar = mountTitlebar(
     dispatch(state.view==="music"?{type:"music-leave"}:{type:"navigate",view:"music"});
   }, onLogout: () => applicationSettings.logout() },
 );
-const modal = createLumeModalController(document, {
+const modal = createSilluneModalController(document, {
   onLogin: () => showApplicationSettings("user"),
   onUpdateDownload: () => {
     const accepted = applicationSettings.downloadUpdate();
@@ -1054,8 +1054,8 @@ const unsubscribe = bridge.subscribe((message) => {
     : [issue.module||'',issue.kind||'',issue.expected||'',issue.actual||'',issue.error||''].join('|')):'';
   if(issue&&!showedMismatchNotice&&!announcedDiagnosticFaults.has(issueKey)) {
     announcedDiagnosticFaults.add(issueKey);
-    showNotice(t('Lume 发现组件运行异常，诊断记录已保存。打开“诊断与维护”查看详情。',
-      'Lume detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
+    showNotice(t('Sillune 发现组件运行异常，诊断记录已保存。打开“诊断与维护”查看详情。',
+      'Sillune detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
   }
   if(message.type==='diagnostics-state'&&diagnosticsRecorder.native().events.length===0&&
       diagnosticsRecorder.native().mismatches.length===0)announcedDiagnosticFaults.clear();

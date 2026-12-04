@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('real lyric stages render, move, retain their canvas and release hidden work',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1'},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1'},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-stages-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require=createRequire(import.meta.url);
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR || path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const pixelDifference=(a,b)=>{
     const left=PNG.sync.read(a),right=PNG.sync.read(b);
@@ -49,7 +49,7 @@ test('real lyric stages render, move, retain their canvas and release hidden wor
         window.stageFrames=new Set();
         window.requestAnimationFrame=callback=>{const id=realRequest(time=>{stageFrames.delete(id);callback(time);});stageFrames.add(id);return id;};
         window.cancelAnimationFrame=id=>{stageFrames.delete(id);realCancel(id);};
-        const track={id:'fixture',title:'山间来信',artist:'Lume',album:'参考排版',duration:240,source:'C:/Music/fixture.mp3',artwork:''};
+        const track={id:'fixture',title:'山间来信',artist:'Sillune',album:'参考排版',duration:240,source:'C:/Music/fixture.mp3',artwork:''};
         const phrases=['风穿过了山谷','窗外亮起微光','沿着回忆走向远方','此刻让旋律缓缓流淌','雨落在安静的窗边','一首写给明天的歌'];
         window.stageState={...initialMusicState(),session:9,pageOpen:true,pageVisible:true,current:track,queue:[track],
           timeline:{position:25,duration:240},status:'paused',playing:false,

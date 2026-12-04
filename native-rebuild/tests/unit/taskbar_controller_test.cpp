@@ -3,12 +3,12 @@
 #include <iostream>
 #include <map>
 
-using namespace lume::taskbar;
+using namespace sillune::taskbar;
 namespace {
 void Check(bool ok, const char* what) {
     if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); }
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     std::map<std::string, std::string> data;
     bool failWrite = false, failRename = false;
@@ -230,7 +230,7 @@ int main() {
         Check(c.Shutdown() && !c.Snapshot().pendingRecovery, "restored payload finishes remaining recovery");
     }
     {
-        // A Lume surface may demand auto-hide independently of taskbar preferences.
+        // A Sillune surface may demand auto-hide independently of taskbar preferences.
         Files demandFiles; RecordStore demandStore(demandFiles);
         Port win11; win11.files = &demandFiles; win11.mode = Mode::Windows11X64;
         Controller c(demandStore, "taskbar.json", win11);

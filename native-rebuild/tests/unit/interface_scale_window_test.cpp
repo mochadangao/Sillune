@@ -10,7 +10,7 @@
 
 namespace {
 using Json=nlohmann::json;
-lume::platform::windows::WebViewPageWindow* active=nullptr;
+sillune::platform::windows::WebViewPageWindow* active=nullptr;
 bool failed=false,finished=false;
 void Check(bool pass,const char* reason) {
     if(!pass){failed=true;std::cerr<<"FAIL: "<<reason<<'\n';}
@@ -22,7 +22,7 @@ std::wstring Wide(const Json& value) {const auto s=value.dump(-1,' ',true);retur
 }
 int main(int argc,char** argv) {
     const unsigned dpi=argc>1?static_cast<unsigned>(std::strtoul(argv[1],nullptr,10)):96;
-    lume::platform::windows::WebViewPageWindow window;active=&window;
+    sillune::platform::windows::WebViewPageWindow window;active=&window;
     RECT reference{};
     std::map<std::string,Json> baselines;
     Json samples=Json::array();
@@ -41,7 +41,7 @@ int main(int argc,char** argv) {
             const int percent=message.at("value");
             Check(window.SetInterfaceScale(percent),"native window accepts a valid scale");
             RECT current{};GetWindowRect(window.Handle(),&current);
-            const auto expected=lume::ui::ScaleManagerWindowBounds({reference.left,reference.top,
+            const auto expected=sillune::ui::ScaleManagerWindowBounds({reference.left,reference.top,
                 reference.right-reference.left,reference.bottom-reference.top},percent);
             if(!message.value("fullscreen",false)) {
                 Check(current.left==reference.left&&current.top==reference.top,"native top-left stays fixed");
@@ -125,8 +125,8 @@ int main(int argc,char** argv) {
           'applicationSettings','user','autostart','support','about','modal'];
         for(const page of routes){
           if(page==='modal'){
-            const {createLumeModalController}=await import('https://lume.localhost/lume-modal.js');
-            createLumeModalController(document).showQuota(false);
+            const {createSilluneModalController}=await import('https://sillune.localhost/sillune-modal.js');
+            createSilluneModalController(document).showQuota(false);
           }else if(['home','wallpaperLocal','wallpaperOfficial','desktopBeauty','widgets'].includes(page)){
             if(page!=='home'){
               const link=document.querySelector(`[data-view="${page}"],[data-open="${page}"]`);

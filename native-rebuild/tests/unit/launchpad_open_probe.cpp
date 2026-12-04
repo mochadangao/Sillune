@@ -3,8 +3,8 @@
 // samples how far the launchpad area differs from the background, so a glass
 // flash before the opening animation shows as a jump in the first frames.
 // Captures only the probe's own synthetic background, never the real desktop.
-// LUME_PROBE_REAL=1 opens over the real desktop instead and takes no screen
-// samples; with LUME_GLASS_LOG=<path> and LUME_GLASS_TIMING=1 the glass then
+// SILLUNE_PROBE_REAL=1 opens over the real desktop instead and takes no screen
+// samples; with SILLUNE_GLASS_LOG=<path> and SILLUNE_GLASS_TIMING=1 the glass then
 // records each presented frame per worker (<path>.<thread id>).
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/dock/launchpad_window.h"
@@ -30,7 +30,7 @@
 #include <cstdio>
 #include <thread>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 LRESULT CALLBACK Background(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     if (message == WM_PAINT) {
@@ -61,7 +61,7 @@ void BestShift(const ScreenFrame& a, const ScreenFrame& b, int w, int h, RECT cr
             if (n && sum / n < error) { error = sum / n; dx = sx; dy = sy; }
         }
 }
-// LUME_PROBE_CAPTURE: per presented frame, the difference to the previous and
+// SILLUNE_PROBE_CAPTURE: per presented frame, the difference to the previous and
 // to the final frame, and how three crops moved since the previous frame
 // (centre, left, right). Uniform scaling about the centre moves the left and
 // right crops by equal and opposite amounts; a jolt shows as an outlier.
@@ -193,7 +193,7 @@ int main() {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = Background;
-    wc.lpszClassName = L"LumeLaunchpadOpenProbeHost";
+    wc.lpszClassName = L"SilluneLaunchpadOpenProbeHost";
     RegisterClassW(&wc);
     WNDCLASSW view{};
     view.hInstance = wc.hInstance; view.lpfnWndProc = DefWindowProcW; view.lpszClassName = L"SHELLDLL_DefView";
@@ -201,31 +201,31 @@ int main() {
     HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, work.left, work.top,
                                 work.right - work.left, work.bottom - work.top, nullptr, nullptr, wc.hInstance, nullptr);
     CreateWindowExW(0, view.lpszClassName, L"", WS_CHILD, 0, 0, 1, 1, host, nullptr, wc.hInstance, nullptr);
-    // LUME_PROBE_REAL: open over the real desktop so the glass samples real
+    // SILLUNE_PROBE_REAL: open over the real desktop so the glass samples real
     // sources; the probe then takes no screen samples (glass timing only).
-    const bool real = getenv("LUME_PROBE_REAL") != nullptr;
+    const bool real = getenv("SILLUNE_PROBE_REAL") != nullptr;
     logFrames = real;
-    if (const char* log = getenv("LUME_PROBE_FRAME_LOG")) ui_stall::SetLogPath(std::wstring(log, log + strlen(log)));
+    if (const char* log = getenv("SILLUNE_PROBE_FRAME_LOG")) ui_stall::SetLogPath(std::wstring(log, log + strlen(log)));
     if (!real) ShowWindow(host, SW_SHOWNOACTIVATE);
     Pump(150);
-    std::vector<lume::dock::Item> items{{lume::dock::Kind::Launchpad, {}, "L", false}, {lume::dock::Kind::Pinned, "C:/A/a.exe", "A", false}};
+    std::vector<sillune::dock::Item> items{{sillune::dock::Kind::Launchpad, {}, "L", false}, {sillune::dock::Kind::Pinned, "C:/A/a.exe", "A", false}};
     DockWindow dock(wc.hInstance, {});
     DockAppearance look; look.frosted = true;
     dock.Show(items, look);
-    std::vector<lume::dock::Entry> entries;
+    std::vector<sillune::dock::Entry> entries;
     for (int i = 0; i < 25; ++i) entries.push_back({"C:/I/" + std::to_string(i), "item " + std::to_string(i), false});
-    // LUME_PROBE_DESKTOP (with LUME_PROBE_REAL): the user's real desktop
+    // SILLUNE_PROBE_DESKTOP (with SILLUNE_PROBE_REAL): the user's real desktop
     // entries and Shell icons, loaded as the Dock session does: each show
     // requests the icons, and loaded ones repaint the launchpad.
-    const bool desktop = real && getenv("LUME_PROBE_DESKTOP") != nullptr;
+    const bool desktop = real && getenv("SILLUNE_PROBE_DESKTOP") != nullptr;
     if (desktop)
-        entries = lume::dock::LaunchpadItems(dock_sources::DesktopPaths(), {}, {}, dock_sources::PathKey,
+        entries = sillune::dock::LaunchpadItems(dock_sources::DesktopPaths(), {}, {}, dock_sources::PathKey,
                                              dock_sources::SearchKey);
     OrganizerIconCache icons;
     static LaunchpadWindow* iconTarget = nullptr;
     WNDCLASSW helperClass{};
     helperClass.hInstance = wc.hInstance;
-    helperClass.lpszClassName = L"LumeLaunchpadOpenProbeIcons";
+    helperClass.lpszClassName = L"SilluneLaunchpadOpenProbeIcons";
     helperClass.lpfnWndProc = [](HWND h, UINT m, WPARAM w, LPARAM l) -> LRESULT {
         if (m == WM_APP + 1 && iconTarget) {
             const double start = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -243,7 +243,7 @@ int main() {
         ports.icon = [&](const std::string& path) { return icons.Find(OrganizerWide(path)); };
         ports.visibility = [&] {
             std::vector<std::wstring> paths;
-            for (const auto& entry : lume::dock::LaunchpadItems(dock_sources::DesktopPaths(), {}, {}, dock_sources::PathKey,
+            for (const auto& entry : sillune::dock::LaunchpadItems(dock_sources::DesktopPaths(), {}, {}, dock_sources::PathKey,
                                                                 dock_sources::SearchKey))
                 paths.push_back(OrganizerWide(entry.path));
             icons.SetPaths(paths, [helper] { PostMessageW(helper, WM_APP + 1, 0, 0); },
@@ -251,30 +251,30 @@ int main() {
         };
         std::cout << "desktop entries: " << entries.size() << std::endl;
     }
-    // LUME_PROBE_SPECTRUM (with LUME_PROBE_REAL): a stand-in audio spectrum
+    // SILLUNE_PROBE_SPECTRUM (with SILLUNE_PROBE_REAL): a stand-in audio spectrum
     // as in the app while sound plays: the same bottom, glass-free widget at
     // its default size above the Dock, redrawn on the UI thread every 10 ms.
     std::vector<float> levels(96, 0.f);
     WidgetWindowPorts spectrumPorts{
         [&](WidgetCanvas& c, float w, float h) {
-            DrawSpectrumPulse(c, w, h, levels, lume::spectrum::BarStyle{9, 1});
+            DrawSpectrumPulse(c, w, h, levels, sillune::spectrum::BarStyle{9, 1});
         },
         {}, {}, {}};
     spectrumPorts.glass = false;
     spectrumPorts.hoverPane = false;
     spectrumPorts.bottom = true;
     spectrumPorts.showCloseButton = false;
-    NativeWidgetWindow spectrumWindow(wc.hInstance, L"probe spectrum", lume::spectrum::WindowLimits, spectrumPorts);
+    NativeWidgetWindow spectrumWindow(wc.hInstance, L"probe spectrum", sillune::spectrum::WindowLimits, spectrumPorts);
     std::atomic<bool> playing{false};
     std::thread audio;
-    if (real && getenv("LUME_PROBE_SPECTRUM")) {
+    if (real && getenv("SILLUNE_PROBE_SPECTRUM")) {
         spectrumPorts.update = [&] {
             const double t = GetTickCount64() / 1000.0;
             for (std::size_t i = 0; i < levels.size(); ++i)
                 levels[i] = static_cast<float>(.5 + .45 * std::sin(t * 7 + i * .37) * std::cos(t * 3 + i * .11));
             spectrumWindow.Paint();
         };
-        auto prefs = lume::widget::Defaults(lume::spectrum::WindowLimits);
+        auto prefs = sillune::widget::Defaults(sillune::spectrum::WindowLimits);
         prefs.enabled = true;
         prefs.placed = true;
         prefs.x = (work.left + work.right - prefs.width) / 2;
@@ -312,26 +312,26 @@ int main() {
                 std::chrono::steady_clock::now().time_since_epoch()).count(), r.right - r.left, r.bottom - r.top);
         }
     });
-    const int rounds = getenv("LUME_PROBE_ROUNDS") ? std::max(1, atoi(getenv("LUME_PROBE_ROUNDS"))) : 4;
+    const int rounds = getenv("SILLUNE_PROBE_ROUNDS") ? std::max(1, atoi(getenv("SILLUNE_PROBE_ROUNDS"))) : 4;
     for (int round = 0; round < rounds; ++round) {
-        if (!getenv("LUME_PROBE_RAPID") || round == 0) launchpad.Prepare(bar, !getenv("LUME_PROBE_LIQUID"));
-        if (!getenv("LUME_PROBE_RAPID") || round == 0) Pump(round == 0 ? 1500 : 600);
+        if (!getenv("SILLUNE_PROBE_RAPID") || round == 0) launchpad.Prepare(bar, !getenv("SILLUNE_PROBE_LIQUID"));
+        if (!getenv("SILLUNE_PROBE_RAPID") || round == 0) Pump(round == 0 ? 1500 : 600);
         const double base = real ? 0 : Change(area);
         if (real) std::printf("S t=%.2f\n", std::chrono::duration<double, std::milli>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
-        // LUME_PROBE_CAPTURE=<dir>: record the launchpad rect as shown on screen,
+        // SILLUNE_PROBE_CAPTURE=<dir>: record the launchpad rect as shown on screen,
         // every presented frame, through the opening and a while at rest.
         ScreenCapture capture;
-        const char* captureDir = real ? getenv("LUME_PROBE_CAPTURE") : nullptr;
+        const char* captureDir = real ? getenv("SILLUNE_PROBE_CAPTURE") : nullptr;
         if (captureDir) {
             RECT r{};
             GetWindowRect(launchpad.Handle(), &r);
             if (!capture.Start(r)) { std::cerr << "capture failed\n"; captureDir = nullptr; }
         }
-        launchpad.Show(bar, !getenv("LUME_PROBE_LIQUID"));
+        launchpad.Show(bar, !getenv("SILLUNE_PROBE_LIQUID"));
         std::vector<double> frames;
-        // LUME_PROBE_MIDCLOSE=<frames>: close after that many frames of the opening.
-        const int frameCount = getenv("LUME_PROBE_MIDCLOSE") ? std::max(1, atoi(getenv("LUME_PROBE_MIDCLOSE"))) : 24;
+        // SILLUNE_PROBE_MIDCLOSE=<frames>: close after that many frames of the opening.
+        const int frameCount = getenv("SILLUNE_PROBE_MIDCLOSE") ? std::max(1, atoi(getenv("SILLUNE_PROBE_MIDCLOSE"))) : 24;
         for (int i = 0; i < frameCount; ++i) {
             MSG m{};
             while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
@@ -344,19 +344,19 @@ int main() {
                 if (ms > 4 && real)
                     std::printf("U t=%.2f ms=%.2f msg=0x%x\n", std::chrono::duration<double, std::milli>(
                         std::chrono::steady_clock::now().time_since_epoch()).count() - ms, ms, m.message);
-                else if (ms > 4 && getenv("LUME_PROBE_GEOMETRY")) std::cout << "  slow message 0x" << std::hex << m.message << std::dec << " " << ms << " ms in frame " << i << std::endl;
+                else if (ms > 4 && getenv("SILLUNE_PROBE_GEOMETRY")) std::cout << "  slow message 0x" << std::hex << m.message << std::dec << " " << ms << " ms in frame " << i << std::endl;
             }
             DwmFlush();
-            // LUME_PROBE_ICONS: as in the app, icons finish loading and the
+            // SILLUNE_PROBE_ICONS: as in the app, icons finish loading and the
             // desktop list refreshes while the launchpad is still opening.
-            if (getenv("LUME_PROBE_ICONS") && i == 8) launchpad.Invalidate();
-            if (getenv("LUME_PROBE_ICONS") && i == 12) launchpad.Refresh();
+            if (getenv("SILLUNE_PROBE_ICONS") && i == 8) launchpad.Invalidate();
+            if (getenv("SILLUNE_PROBE_ICONS") && i == 12) launchpad.Refresh();
             frames.push_back(real ? 0 : Change(area));
-            // LUME_PROBE_SNAPSHOT=<dir>: save the launchpad's final rect as it
+            // SILLUNE_PROBE_SNAPSHOT=<dir>: save the launchpad's final rect as it
             // shows on screen in round 0, mid-opening (frame 4) and at rest (23).
-            // LUME_PROBE_TURN: at frame 18 turn to page 2, as the wheel does.
-            if (getenv("LUME_PROBE_TURN") && round == 0 && i == 14) launchpad.Turn(1);
-            if (const char* dir = getenv("LUME_PROBE_SNAPSHOT"); dir && round == 0 && (i == 4 || i == 23)) {
+            // SILLUNE_PROBE_TURN: at frame 18 turn to page 2, as the wheel does.
+            if (getenv("SILLUNE_PROBE_TURN") && round == 0 && i == 14) launchpad.Turn(1);
+            if (const char* dir = getenv("SILLUNE_PROBE_SNAPSHOT"); dir && round == 0 && (i == 4 || i == 23)) {
                 RECT r{};
                 GetWindowRect(launchpad.Handle(), &r);
                 const int w = r.right - r.left, h = r.bottom - r.top;
@@ -381,14 +381,14 @@ int main() {
                 }
                 DeleteObject(shot); DeleteDC(memory); ReleaseDC(nullptr, screen);
             }
-            if (!real && getenv("LUME_PROBE_GEOMETRY")) {
+            if (!real && getenv("SILLUNE_PROBE_GEOMETRY")) {
                 RECT win{}; GetWindowRect(launchpad.Handle(), &win);
                 const RECT glass = Box(work);
                 std::cout << "  f" << i << " window=" << win.left << "," << win.top << "-" << win.right << "," << win.bottom
                           << " seen=" << glass.left << "," << glass.top << "-" << glass.right << "," << glass.bottom << std::endl;
             }
         }
-        if (!real && getenv("LUME_PROBE_SETTLE")) {
+        if (!real && getenv("SILLUNE_PROBE_SETTLE")) {
             // After the spring: the hand-off to the live search field. Prints
             // each frame's interval and the change in the panel and its search band.
             RECT win{}; GetWindowRect(launchpad.Handle(), &win);
@@ -425,11 +425,11 @@ int main() {
         while (stall < static_cast<int>(frames.size()) && frames[stall] - base < 2) ++stall;
         if (base < 4 && final > base + 4 && (jump > (final - base) * .45 || stall > 5)) ++failures;
         if (final > base + 4 && (frames[0] - base > (final - base) * .6 || frames[1] - base > (final - base) * .8)) ++failures;
-        // LUME_PROBE_HOVER (real mode): once opened, move the pointer onto the
+        // SILLUNE_PROBE_HOVER (real mode): once opened, move the pointer onto the
         // panel and print the panel's mean brightness each frame (M lines), so
         // a flash on hover shows as a jump. Samples only that number.
-        if (real && getenv("LUME_PROBE_HOVER")) {
-            Pump(getenv("LUME_PROBE_HOVER_MS") ? static_cast<DWORD>(atoi(getenv("LUME_PROBE_HOVER_MS"))) : 700);
+        if (real && getenv("SILLUNE_PROBE_HOVER")) {
+            Pump(getenv("SILLUNE_PROBE_HOVER_MS") ? static_cast<DWORD>(atoi(getenv("SILLUNE_PROBE_HOVER_MS"))) : 700);
             POINT restore{};
             GetCursorPos(&restore);
             RECT r{};
@@ -462,9 +462,9 @@ int main() {
             std::printf("%s\n", trace.c_str());
             SetCursorPos(restore.x, restore.y);
         }
-        if (real && !getenv("LUME_PROBE_MIDCLOSE")) Pump(700);  // let the opening finish before closing
-        // LUME_PROBE_TYPE: type into the search field at rest (round 0), then clear it.
-        if (real && getenv("LUME_PROBE_TYPE") && round == 0) {
+        if (real && !getenv("SILLUNE_PROBE_MIDCLOSE")) Pump(700);  // let the opening finish before closing
+        // SILLUNE_PROBE_TYPE: type into the search field at rest (round 0), then clear it.
+        if (real && getenv("SILLUNE_PROBE_TYPE") && round == 0) {
             for (const wchar_t c : std::wstring(L"Bl")) { SendMessageW(launchpad.SearchHandle(), WM_CHAR, c, 0); Pump(150); }
             Pump(400);
         }
@@ -476,18 +476,18 @@ int main() {
         if (real) std::printf("H t=%.2f\n", std::chrono::duration<double, std::milli>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
         launchpad.Hide();
-        // LUME_PROBE_REOPEN: reopen while the close is still running, as when
+        // SILLUNE_PROBE_REOPEN: reopen while the close is still running, as when
         // the Dock's launchpad icon is clicked twice quickly.
-        if (real && getenv("LUME_PROBE_REOPEN")) {
+        if (real && getenv("SILLUNE_PROBE_REOPEN")) {
             Pump(90);
             std::printf("R t=%.2f\n", std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now().time_since_epoch()).count());
-            launchpad.Show(bar, !getenv("LUME_PROBE_LIQUID"));
+            launchpad.Show(bar, !getenv("SILLUNE_PROBE_LIQUID"));
             Pump(700);
             launchpad.Hide();
         }
-        // LUME_PROBE_SNAPSHOT: one frame of the close as well (round 0, ~6 frames in).
-        if (const char* dir = getenv("LUME_PROBE_SNAPSHOT"); dir && round == 0) {
+        // SILLUNE_PROBE_SNAPSHOT: one frame of the close as well (round 0, ~6 frames in).
+        if (const char* dir = getenv("SILLUNE_PROBE_SNAPSHOT"); dir && round == 0) {
             for (int k = 0; k < 6; ++k) { MSG m{}; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); DwmFlush(); }
             RECT r{};
             GetWindowRect(launchpad.Handle(), &r);
@@ -511,9 +511,9 @@ int main() {
             }
             DeleteObject(shot); DeleteDC(memory); ReleaseDC(nullptr, screen);
         }
-        // LUME_PROBE_RAPID=<ms>: reopen that soon after closing (a user clicking
+        // SILLUNE_PROBE_RAPID=<ms>: reopen that soon after closing (a user clicking
         // the Dock icon again and again), without the Dock's prepare.
-        Pump(getenv("LUME_PROBE_RAPID") ? static_cast<DWORD>(atoi(getenv("LUME_PROBE_RAPID"))) : 700);
+        Pump(getenv("SILLUNE_PROBE_RAPID") ? static_cast<DWORD>(atoi(getenv("SILLUNE_PROBE_RAPID"))) : 700);
     }
     sampling = false;
     playing = false;

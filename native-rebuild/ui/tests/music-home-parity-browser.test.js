@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 
 // Test-only source harness. Every generated file belongs to the evidence directory.
 const ui = fileURLToPath(new URL('..', import.meta.url));
-const upstream = 'H:/refactor/history/lume1.0.1/third_party/folia-major/upstream';
+const upstream = 'H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream';
 const evidence = path.resolve(ui, `../../build-artifacts/native-rebuild/music-home-parity-${new Date().toISOString().replace(/[:.]/g,'-')}`);
 const slash = value => value.replaceAll('\\', '/');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -75,7 +75,7 @@ export const useTranslation = () => ({t:key => ({'home.playlists':data().listTit
 export const getSongArtistLabel = song => song.artists.map(artist => artist.name).join(', ');
 export const getSongCoverUrl = song => song.coverUrl;
 export const getPlaybackSourceRef = () => ({kind:'online',providerId:'netease',providerData:{}});
-export const getLumeEmbeddedTopInset = () => data().topInset;
+export const getSilluneEmbeddedTopInset = () => data().topInset;
 const trackState = () => ({tracks:guest() ? [] : data().historicalTracks,loading:false,error:null,retry:deny('retry')});
 export const usePlaylistHomeTracks = trackState;
 export const useLikedTracks = trackState;
@@ -95,7 +95,7 @@ import {createRoot} from 'react-dom/client';
 import {Search,Loader2} from 'lucide-react';
 import {MusicHomeNextLayout} from 'historical-layout';
 import HistoricalOnlineProviderConnectPanel from 'historical-guest';
-import {getLumeEmbeddedTopInset,accountService} from 'parity-fakes';
+import {getSilluneEmbeddedTopInset,accountService} from 'parity-fakes';
 const f = window.parityFixture;
 // T09 intentionally changed the content, not the original guest-panel layout.
 function OnlineProviderConnectPanel(props) {
@@ -157,7 +157,7 @@ async function buildReference({requireHistory, remember, report}) {
   const fakePaths = [
     'src/services/onlineMusic/songMetadata', 'src/services/onlineMusic/application/libraryService',
     'src/services/onlineMusic/application/accountService', 'src/utils/appPlaybackGuards',
-    'src/components/visualizer/lumeTopVisualCompositor', 'src/components/folia-grid/likedTracks',
+    'src/components/visualizer/silluneTopVisualCompositor', 'src/components/folia-grid/likedTracks',
     'src/components/folia-grid/playlistHomeTracks', 'src/components/folia-grid/recentPlayedSongs',
     'src/stores/useSearchNavigationStore', 'src/stores/useOnlineProviderAccountStore',
   ];
@@ -377,11 +377,11 @@ async function comparisonImages(PNG, historical, current, name) {
 }
 
 test('T02/T03 historical home JSX and current musicPage share controlled scene evidence',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:240000},async () => {
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:240000},async () => {
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url),requireHistory=createRequire(path.join(upstream,'package.json'));
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const fixtureBytes=await readFile(new URL('./fixtures/music-parity.json',import.meta.url));
   const originalFixture=JSON.parse(fixtureBytes);

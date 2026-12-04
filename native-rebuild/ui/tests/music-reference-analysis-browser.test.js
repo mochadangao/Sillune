@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('native analysis crosses the real iframe bridge without React churn or stale playback',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-analysis-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const cover=new PNG({width:16,height:16});
   cover.data.fill(255);
@@ -76,7 +76,7 @@ test('native analysis crosses the real iframe bridge without React churn or stal
         window.fixture={lines:Array.from({length:8},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:['A melody through the night','The morning comes in quietly'][i%2],
           words:[],translation:''})),
-          current:{id:'analysis-fixture',source:'online:analysis-fixture',title:'Measured sound',artist:'Lume',album:'Reference',
+          current:{id:'analysis-fixture',source:'online:analysis-fixture',title:'Measured sound',artist:'Sillune',album:'Reference',
             artwork:'assets/music/forest.webp'},
           currentTime:13,activeLineIndex:2,duration:48,playing:true,visible:true,
           analysis:{energy:0,bins:Array(32).fill(0)}};

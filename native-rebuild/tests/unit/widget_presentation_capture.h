@@ -1,5 +1,5 @@
 #pragma once
-// Opt-in screen evidence for the production NativeWidgetWindow and LumeGlass.
+// Opt-in screen evidence for the production NativeWidgetWindow and SilluneGlass.
 // Only our isolated background rectangle is captured; no user state is loaded.
 #include "vendor/nlohmann/json.hpp"
 #include "material_release_wait.h"
@@ -13,7 +13,7 @@
 #include <cmath>
 
 namespace widget_presentation_capture {
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 using Json=nlohmann::json;
 inline void Require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 inline void Pump(DWORD milliseconds){
@@ -132,13 +132,13 @@ inline int Run(const char* directory){
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         const auto output=std::filesystem::absolute(std::filesystem::u8path(directory));
         std::filesystem::create_directories(output);
-        Module material{LoadLibraryW(L"LumeGlass.dll")};Require(material.value!=nullptr,"LumeGlass.dll unavailable");
-        const auto statistics=Function<LumeMaterialStatisticsFn>(material.value,"LumeMaterialStatistics");
+        Module material{LoadLibraryW(L"SilluneGlass.dll")};Require(material.value!=nullptr,"SilluneGlass.dll unavailable");
+        const auto statistics=Function<SilluneMaterialStatisticsFn>(material.value,"SilluneMaterialStatistics");
         Require(statistics!=nullptr,"material statistics unavailable");
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.lpfnWndProc=Background;wc.hInstance=GetModuleHandleW(nullptr);
-        wc.lpszClassName=L"LumeIsolatedPresentationBackground";
+        wc.lpszClassName=L"SilluneIsolatedPresentationBackground";
         Require(RegisterClassExW(&wc)||GetLastError()==ERROR_CLASS_ALREADY_EXISTS,"background registration failed");
-        Window background{CreateWindowExW(WS_EX_TOOLWINDOW,wc.lpszClassName,L"Lume isolated visual verification",
+        Window background{CreateWindowExW(WS_EX_TOOLWINDOW,wc.lpszClassName,L"Sillune isolated visual verification",
             WS_POPUP,40,40,960,680,nullptr,nullptr,wc.hInstance,nullptr)};
         Require(background.value!=nullptr,"background window unavailable");
         ShowWindow(background.value,SW_SHOWNOACTIVATE);UpdateWindow(background.value);
@@ -149,7 +149,7 @@ inline int Run(const char* directory){
         for(const bool frosted:{false,true}){
             const auto mode=frosted?"frosted":"liquid",modeOutput=mode;
             const auto target=output/modeOutput;std::filesystem::create_directories(target);
-            const lume::widget::Limits limits{340,216,320,204,720,720};
+            const sillune::widget::Limits limits{340,216,320,204,720,720};
             WidgetWindowPorts ports;ports.showCloseButton=false;
             ports.draw=[](WidgetCanvas& canvas,float,float){
                 canvas.Text(L"Native material first frame",{24,20,292,26},18,0xffffff,1,true);
@@ -157,7 +157,7 @@ inline int Run(const char* directory){
                 canvas.Text(L"Close restores this patterned background",{24,160,292,20},12);
             };
             NativeWidgetWindow window(wc.hInstance,L"Isolated production widget",limits,ports);
-            auto preferences=lume::widget::Defaults(limits);preferences.placed=true;
+            auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;
             preferences.x=120;preferences.y=120;preferences.frosted=frosted;preferences.locked=true;
             Require(window.Configure(preferences),"test widget configure failed");
             const int width=MulDiv(340,static_cast<int>(dpi),96),height=MulDiv(216,static_cast<int>(dpi),96);
@@ -172,12 +172,12 @@ inline int Run(const char* directory){
             while(window.MaterialState()!=WidgetMaterialState::Ready&&GetTickCount64()<timeout)Pump(4);
             const bool ready=window.MaterialState()==WidgetMaterialState::Ready;
             recorder.phase=2;Pump(250);
-            LumeMaterialStatisticsData active{};active.size=sizeof(active);Require(statistics(&active)!=0,"active statistics failed");
+            SilluneMaterialStatisticsData active{};active.size=sizeof(active);Require(statistics(&active)!=0,"active statistics failed");
             recorder.phase=3;const auto closingAt=GetTickCount64()-recorder.started;
             window.Stop();const auto closedAt=GetTickCount64()-recorder.started;
             recorder.phase=4;Pump(250);recorder.Finish();
             Require(recorder.error.empty(),recorder.error.c_str());
-            LumeMaterialStatisticsData closed{};closed.size=sizeof(closed);
+            SilluneMaterialStatisticsData closed{};closed.size=sizeof(closed);
             Require(material_test::Released(statistics,closed,Pump),"closed statistics report actual resource release");
             double maximumBlack=0,maximumReadyChange=0,finalChange=1;
             unsigned baselineFrames=0,startingFrames=0,readyFrames=0,closedFrames=0;
@@ -204,7 +204,7 @@ inline int Run(const char* directory){
         }
         bool passed=true;for(const auto& mode:modes)passed=passed&&mode.at("passed").get<bool>();
         Json report{{"version",1},{"passed",passed},
-            {"scope","Production NativeWidgetWindow Start/Stop and production LumeGlass.dll, on an isolated patterned Win32 background. Compositor-paced screen samples include synchronous Start/Stop."},
+            {"scope","Production NativeWidgetWindow Start/Stop and production SilluneGlass.dll, on an isolated patterned Win32 background. Compositor-paced screen samples include synchronous Start/Stop."},
             {"limits","Actual monitor DPI only. Sampled frames cannot prove every scanout or all machines. Fixed foreground; no live feature data or Explorer/wallpaper integration acceptance."},
             {"phases",{"background","starting","ready","closing","closed"}},{"modes",modes}};
         std::ofstream stream(output/"presentation-report.json");stream<<report.dump(2);

@@ -4,7 +4,7 @@
 #include <iostream>
 #include <limits>
 
-using namespace lume::performance;
+using namespace sillune::performance;
 namespace {
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }

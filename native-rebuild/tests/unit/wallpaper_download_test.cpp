@@ -17,8 +17,8 @@
 
 namespace {
 using namespace std::chrono_literals;
-using namespace lume::platform::windows::wallpaper;
-using lume::wallpaper::CatalogItem;
+using namespace sillune::platform::windows::wallpaper;
+using sillune::wallpaper::CatalogItem;
 void Expect(bool value, const char* reason) {
     if (!value) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
 }
@@ -59,7 +59,7 @@ public:
         });
     }
     ~Server() { stopped_ = true; closesocket(listener_); if (worker_.joinable()) worker_.join(); }
-    std::string Url() const { return "http://127.0.0.1:" + std::to_string(port_) + "/lume/test.mp4"; }
+    std::string Url() const { return "http://127.0.0.1:" + std::to_string(port_) + "/sillune/test.mp4"; }
     std::atomic<unsigned> requests{0};
     std::vector<std::string> Headers() { std::lock_guard<std::mutex> lock(mutex_); return headers_; }
 private:
@@ -103,7 +103,7 @@ DownloadOptions Options() {
 CatalogItem Item(const std::string& url) {
     CatalogItem item;
     item.id = "fixture"; item.title = "Fixture";
-    item.kind = lume::wallpaper::MediaKind::Video;
+    item.kind = sillune::wallpaper::MediaKind::Video;
     item.mediaUrl = url; item.sizeBytes = 3;
     item.sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     return item;
@@ -383,14 +383,14 @@ void OfficialCatalogPresentation() {
 // SHA-256 and reports the speed. Usage: --live <url> <sha256> <bytes>
 int Live(int argc, char** argv) {
     if (argc != 5) { std::cerr << "usage: --live <url> <sha256> <bytes>\n"; return 2; }
-    lume::wallpaper::CatalogItem item;
+    sillune::wallpaper::CatalogItem item;
     item.id = "live-download-probe";
     item.mediaUrl = argv[2];
     item.sha256 = argv[3];
     item.sizeBytes = std::stoull(argv[4]);
-    item.kind = lume::wallpaper::MediaKind::Video;
+    item.kind = sillune::wallpaper::MediaKind::Video;
     const auto root = std::filesystem::temp_directory_path() /
-        ("lume-live-download-" + std::to_string(GetCurrentProcessId()));
+        ("sillune-live-download-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(root);
     std::atomic<bool> cancel{false};
     DownloadOptions options;
@@ -409,7 +409,7 @@ int main(int argc, char** argv) {
     WSADATA data{}; Expect(WSAStartup(MAKEWORD(2, 2), &data) == 0, "Winsock fixture start");
     const auto fixtureRoot = std::filesystem::absolute(std::filesystem::current_path() / "build-artifacts" / "fixtures");
     const auto base = fixtureRoot /
-        ("lume-wallpaper-download-test-" + std::to_string(
+        ("sillune-wallpaper-download-test-" + std::to_string(
             std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(base);
     SuccessAndRetry(base);

@@ -12,8 +12,8 @@ void Expect(bool value, const char* message) {
 }
 
 void TestClockPreferencesRoundTripWithoutLosingValues() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot before;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsSnapshot before;
     before.clock.enabled = false;
     before.clock.style = "insideDream";
     before.clock.Active() = {420,96,170,0x123456,164,true,true};
@@ -21,7 +21,7 @@ void TestClockPreferencesRoundTripWithoutLosingValues() {
     std::string encoded;
     Expect(codec.Encode(before, encoded), "clock preferences encode");
 
-    lume::settings::SettingsSnapshot after;
+    sillune::settings::SettingsSnapshot after;
     Expect(codec.Decode(encoded, after), "clock preferences decode");
     Expect(!after.clock.enabled, "enabled state survives round trip");
     Expect(after.clock.Active().x == 420 && after.clock.Active().y == 96 && after.clock.Active().alpha == 164,
@@ -33,8 +33,8 @@ void TestClockPreferencesRoundTripWithoutLosingValues() {
 }
 
 void TestNativeClockSchemaIsWrittenAndDefaultsDisabled() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot fresh;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsSnapshot fresh;
     std::string document;
     Expect(codec.Encode(fresh, document), "encode fresh native clock settings");
     Expect(document.find("\"schemaVersion\":3") != std::string::npos, "native clock writes schema 3");
@@ -43,15 +43,15 @@ void TestNativeClockSchemaIsWrittenAndDefaultsDisabled() {
 }
 
 void TestInvalidClockPreferencesAreRejected() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot decoded;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsSnapshot decoded;
     Expect(!codec.Decode("{\"schemaVersion\":2,\"clock\":{\"enabled\":true,\"style\":\"unknown\"}}", decoded),
            "unknown clock styles are rejected");
 }
 
 void TestNewStylesAndExistingThreeProfileFiles() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot value, restored;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsSnapshot value, restored;
     std::string encoded;
     for (const auto* style : {"sevenSegment", "pixel", "simple", "largeDate"}) {
         value.clock.style=style;
@@ -62,9 +62,9 @@ void TestNewStylesAndExistingThreeProfileFiles() {
             restored.clock.Active().x==-200 && restored.clock.Active().locked,"new style appearance is retained");
     }
     value.clock.style="analogSquare";
-    value.clock.Active().material=lume::clock::kMaterialFrosted;
+    value.clock.Active().material=sillune::clock::kMaterialFrosted;
     Expect(codec.Encode(value,encoded) && codec.Decode(encoded,restored) && restored.clock.style=="analogSquare" &&
-        restored.clock.Active().material==lume::clock::kMaterialFrosted,"clock material round trip");
+        restored.clock.Active().material==sillune::clock::kMaterialFrosted,"clock material round trip");
     // This is the exact schema accepted by the preceding three-style release.
     const std::string profile=R"({"x":120,"y":240,"scale":170,"color":1193046,"alpha":164,"customColor":true,"locked":true})";
     const std::string old=R"({"schemaVersion":3,"clock":{"enabled":true,"style":"mond","profiles":{"welfare":)"+
@@ -72,10 +72,10 @@ void TestNewStylesAndExistingThreeProfileFiles() {
     Expect(codec.Decode(old,restored),"previous release profiles still load");
     Expect(restored.clock.enabled && restored.clock.Active().color==0x123456 && restored.clock.Active().x==120 &&
         restored.clock.Active().locked,"legacy user settings remain intact");
-    for (std::size_t i=3;i<lume::clock::kStyleCount;++i)
+    for (std::size_t i=3;i<sillune::clock::kStyleCount;++i)
         Expect(restored.clock.profiles[i].color==0xffffff && !restored.clock.profiles[i].customColor &&
             restored.clock.profiles[i].scale==100 && restored.clock.profiles[i].material==
-            lume::clock::kMaterialLiquid,
+            sillune::clock::kMaterialLiquid,
             "new styles default to white after upgrade");
     const std::string five=R"({"schemaVersion":3,"clock":{"enabled":true,"style":"pixel","profiles":{"welfare":)"+
         profile+",\"mond\":"+profile+",\"insideDream\":"+profile+",\"sevenSegment\":"+profile+
@@ -87,14 +87,14 @@ void TestNewStylesAndExistingThreeProfileFiles() {
 }
 
 void TestLegacyMigrationAndInvalidProfiles() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot value;
+    sillune::settings::JsonSettingsCodec codec;
+    sillune::settings::SettingsSnapshot value;
     Expect(codec.Decode(R"({"schemaVersion":2,"clock":{"enabled":true,"x":1500,"y":80,"opacity":85,"style":"mond"},"widgets":[]})", value), "decode previous stage preferences");
     Expect(value.clock.enabled && value.clock.style == "mond" && value.clock.Active().x == 532 && value.clock.Active().alpha == 255,
         "legacy unused default coordinates must not override real skin defaults");
     Expect(codec.Decode(R"({"clock":{"enabled":false,"x":-220,"y":110,"opacity":50,"style":"welfare"},"schemaVersion":1})", value), "legacy key order independent");
     Expect(value.clock.Active().x == -220 && value.clock.Active().alpha == 128, "preserve explicit legacy appearance values");
-    value.schemaVersion = lume::settings::kCurrentSchemaVersion;
+    value.schemaVersion = sillune::settings::kCurrentSchemaVersion;
     value.clock.Active().scale = 55;
     std::string encoded;
     Expect(!codec.Encode(value, encoded), "reject unsupported scale step");
@@ -104,16 +104,16 @@ void TestLegacyMigrationAndInvalidProfiles() {
 }
 
 void TestCorruptDocumentsCannotBePartiallyAccepted() {
-    lume::settings::JsonSettingsCodec codec;
+    sillune::settings::JsonSettingsCodec codec;
     std::string valid;
     Expect(codec.Encode({}, valid), "encode fixture");
     for (const auto& invalid : {valid.substr(0, valid.size() - 1), valid + " garbage",
             std::string("prefix") + valid,
             std::string(R"({"schemaVersion":2,"clock":{"enabled":"false","x":0,"y":0,"opacity":85,"style":"welfare"},"widgets":[]})")}) {
-        lume::settings::SettingsSnapshot result;
+        sillune::settings::SettingsSnapshot result;
         Expect(!codec.Decode(invalid, result), "rejects malformed complete documents and wrong value types");
     }
-    lume::settings::SettingsSnapshot input;
+    sillune::settings::SettingsSnapshot input;
     input.widgets.push_back({"weather", 0, 0, 320, 152, true, false});
     Expect(!codec.Encode(input, valid), "clock-only codec refuses to silently discard unrelated widgets");
 }

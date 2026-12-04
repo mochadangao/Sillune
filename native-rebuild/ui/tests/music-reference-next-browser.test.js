@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames through the stage protocol',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:300000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:300000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-reference-next-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const difference=(a,b)=>{
     const x=PNG.sync.read(a),y=PNG.sync.read(b);let count=0;
@@ -48,7 +48,7 @@ test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames thro
         window.addEventListener('message',event=>messages.push(event.data));
         window.fixture={lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:['风穿过了山谷','窗外亮起微光','A melody through the night'][i%3],words:[],translation:''})),
-          current:{id:'reference-fixture',title:'山间来信',artist:'Lume',album:'Reference',artwork:'assets/music/forest.webp'},
+          current:{id:'reference-fixture',title:'山间来信',artist:'Sillune',album:'Reference',artwork:'assets/music/forest.webp'},
           currentTime:25,activeLineIndex:4,duration:72,playing:true,visible:true};
         const frame=document.createElement('iframe');frame.id='stage';frame.style.cssText='width:100%;height:100%;border:0;display:block';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
@@ -103,7 +103,7 @@ test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames thro
           const out=[];
           for(let i=0;i<10;i++){
             await new Promise(r=>requestAnimationFrame(r));
-            canvas.lumeMaterialSceneRefresh();ctx.clearRect(0,0,32,18);ctx.drawImage(canvas,0,0,32,18);
+            canvas.silluneMaterialSceneRefresh();ctx.clearRect(0,0,32,18);ctx.drawImage(canvas,0,0,32,18);
             const d=ctx.getImageData(0,0,32,18).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j]>10)n++;
             out.push(n);
           }

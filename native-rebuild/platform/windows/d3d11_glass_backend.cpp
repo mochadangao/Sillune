@@ -2,7 +2,7 @@
 
 #include <dxgi.h>
 
-namespace lume::glass {
+namespace sillune::glass {
 
 D3D11GlassBackend::~D3D11GlassBackend() {
     Stop();
@@ -88,4 +88,4 @@ void D3D11GlassBackend::Destroy(BackendHandle handle) {
     instances_.erase(handle);
 }
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

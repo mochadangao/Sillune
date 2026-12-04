@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::shell {
+namespace sillune::shell {
 using platform::windows::WindowsLocalTime;
 
 std::vector<platform::windows::IslandTodo> IslandTodoAdapter::ForDay(calendar::Date day) const {
@@ -100,4 +100,4 @@ dynamic_island::Weather IslandWeather(const platform::windows::WeatherReading& r
     return next;
 }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -1,6 +1,6 @@
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/dock/dock_spring.h"
 #include "platform/windows/dock/dock_reflection.h"
 #include "platform/windows/dock/dock_desktop_layer.h"
@@ -24,11 +24,11 @@
 #include <set>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr const wchar_t* IconClass = lume::window_ids::DockIconsClass;
-constexpr const wchar_t* BarClass = lume::window_ids::DockBarClass;
-constexpr wchar_t GhostClass[] = L"LumeNativeDockDragIcon", PreviewClass[] = L"LumeNativeDockPreview";
+constexpr const wchar_t* IconClass = sillune::window_ids::DockIconsClass;
+constexpr const wchar_t* BarClass = sillune::window_ids::DockBarClass;
+constexpr wchar_t GhostClass[] = L"SilluneNativeDockDragIcon", PreviewClass[] = L"SilluneNativeDockPreview";
 constexpr UINT_PTR PreviewTimer = 0x7c3;
 constexpr UINT PreviewHoverDelayMs = 500;
 constexpr UINT_PTR PreviewLeaveTimer = 0x7c4;
@@ -107,7 +107,7 @@ float DockWindow::Magnification(float distance, float spacing) {
 }
 std::size_t DockWindow::DropSlot(const std::vector<dock::Item>& items, float x, std::size_t skip, float spacing) {
     // Count the other pinned items whose centre lies left of x; before the
-    // first pinned item (over the launchpad or Lume) the slot is 0.
+    // first pinned item (over the launchpad or Sillune) the slot is 0.
     std::size_t slot = 0;
     for (std::size_t i = 0; i < items.size(); ++i) {
         if (i == skip || items[i].kind != dock::Kind::Pinned) continue;
@@ -164,7 +164,7 @@ struct DockWindow::Impl {
                     table.slots[table.count++] = {kind, area, key, r.left, r.top, r.right, r.bottom};
             };
             // Keep visible running icons first even if a very large collection fills the table.
-            for (auto kind : {dock::Kind::Running, dock::Kind::Window, dock::Kind::Pinned, dock::Kind::Lume, dock::Kind::Collection}) {
+            for (auto kind : {dock::Kind::Running, dock::Kind::Window, dock::Kind::Pinned, dock::Kind::Sillune, dock::Kind::Collection}) {
                 for (std::size_t i = 0; i < items.size(); ++i) {
                     const auto& item = items[i];
                     if (item.kind != kind) continue;
@@ -279,7 +279,7 @@ struct DockWindow::Impl {
     WidgetBitmap iconBitmap, barBitmap;
     LayeredSurface iconSurface, barSurface;
     WidgetMaterialRuntime material;
-    LumeMaterialParameters lastMaterial{};
+    SilluneMaterialParameters lastMaterial{};
     FrameClock clock;
     DockDesktopLayer desktopLayer;
     OrganizerDropTarget dropTarget;
@@ -320,9 +320,9 @@ struct DockWindow::Impl {
     bool Create() {
         if (icons) return true;
         if (!Register(IconClass) || !Register(BarClass)) return false;
-        bar = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, BarClass, L"Lume Dock",
+        bar = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, BarClass, L"Sillune Dock",
                               WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, this);
-        icons = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, IconClass, L"Lume Dock", WS_POPUP,
+        icons = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, IconClass, L"Sillune Dock", WS_POPUP,
                                 0, 0, 1, 1, nullptr, nullptr, instance, this);
         if (!bar || !icons) { Stop(); return false; }
         if(!window_layer::Register(icons,window_layer::Kind::Desktop)||
@@ -344,7 +344,7 @@ struct DockWindow::Impl {
         for (const auto i : order) {
             if (i == skip) continue;
             if (movingRunning ? items[i].kind == dock::Kind::Running :
-                items[i].kind == dock::Kind::Lume || items[i].kind == dock::Kind::Pinned)
+                items[i].kind == dock::Kind::Sillune || items[i].kind == dock::Kind::Pinned)
                 result.push_back(i);
         }
         return result;
@@ -379,7 +379,7 @@ struct DockWindow::Impl {
         std::size_t n = 0;
         for (auto& i : result) {
             const auto kind = items[i].kind;
-            if (running ? kind == dock::Kind::Running : kind == dock::Kind::Pinned || kind == dock::Kind::Lume)
+            if (running ? kind == dock::Kind::Running : kind == dock::Kind::Pinned || kind == dock::Kind::Sillune)
                 i = primary[n++];
         }
         return result;
@@ -398,8 +398,8 @@ struct DockWindow::Impl {
             const auto kind = items[i].kind;
             const bool pastPinned = kind == dock::Kind::Separator || kind == dock::Kind::Running ||
                                     kind == dock::Kind::Window || kind == dock::Kind::SystemTray;
-            const bool gapAtLume = kind == dock::Kind::Lume && items[i].orderIndex == lastGapSlot;
-            if (!gapPlaced && ((kind == dock::Kind::Pinned && pinned == lastGapSlot) || gapAtLume || pastPinned)) {
+            const bool gapAtSillune = kind == dock::Kind::Sillune && items[i].orderIndex == lastGapSlot;
+            if (!gapPlaced && ((kind == dock::Kind::Pinned && pinned == lastGapSlot) || gapAtSillune || pastPinned)) {
                 x += GapWidth();
                 gapPlaced = true;
             }
@@ -507,7 +507,7 @@ struct DockWindow::Impl {
         if (!icons || !bar || !visible) return;
         // Explorer can hide either layered window during a desktop-host
         // restart. Reinsert both windows as one pair and explicitly show
-        // them so a refresh can recover without restarting Lume.
+        // them so a refresh can recover without restarting Sillune.
         const bool wasCovered = desktopLayer.Covered();
         desktopLayer.Place();
         if (desktopLayer.Covered() == wasCovered) return;
@@ -665,12 +665,12 @@ struct DockWindow::Impl {
         }
         PublishSlots();
         if (look.transparent || desktopLayer.Covered()) return true;  // "无": no glass under the icons
-        LumeMaterialParameters p;
+        SilluneMaterialParameters p;
         std::memset(&p, 0, sizeof(p));
         p.size = sizeof(p);
         p.owner = bar;
         p.frosted = frosted;
-        p.studioScope = lume::platform::windows::glass_scope::Dock;
+        p.studioScope = sillune::platform::windows::glass_scope::Dock;
         // Profile 3 selects the cool tint in the frosted shader; liquid glass
         // ignores the profile.
         p.opticalProfile = 3;
@@ -760,7 +760,7 @@ struct DockWindow::Impl {
     void SyncPreview() {
         const bool valid = hover < items.size() && dragged == None &&
             (items[hover].kind == dock::Kind::Window || items[hover].kind == dock::Kind::Running ||
-             ((items[hover].kind == dock::Kind::Pinned || items[hover].kind == dock::Kind::Lume) && items[hover].running));
+             ((items[hover].kind == dock::Kind::Pinned || items[hover].kind == dock::Kind::Sillune) && items[hover].running));
         if (valid && (hover == previewIndex || hover == pendingPreview)) {
             KillTimer(icons, PreviewLeaveTimer);
             previewLeaving = false;
@@ -823,7 +823,7 @@ struct DockWindow::Impl {
             if (!Register(PreviewClass)) return;
             // Accept input: WS_EX_TRANSPARENT would send preview clicks through.
             preview = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
-                PreviewClass, L"Lume Dock 窗口预览", WS_POPUP, 0, 0, 1, 1, icons, nullptr, instance, this);
+                PreviewClass, L"Sillune Dock 窗口预览", WS_POPUP, 0, 0, 1, 1, icons, nullptr, instance, this);
             if (!preview) return;
             window_layer::Register(preview,window_layer::Kind::Popup,icons);
             previewCanvas = std::make_unique<WidgetCanvas>();
@@ -1075,7 +1075,7 @@ struct DockWindow::Impl {
         if (ghost) return true;
         if (!Register(GhostClass)) return false;
         ghost = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST,
-                                GhostClass, L"Lume Dock", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, this);
+                                GhostClass, L"Sillune Dock", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, this);
         if (!ghost) return false;
         window_layer::Register(ghost,window_layer::Kind::Popup,icons);
         ghostCanvas = std::make_unique<WidgetCanvas>();
@@ -1185,7 +1185,7 @@ struct DockWindow::Impl {
     }
     struct PlaceTarget {
         std::size_t pinnedSlot = None;
-        std::size_t lumePosition = None;
+        std::size_t sillunePosition = None;
     };
     PlaceTarget PersistenceTarget(std::size_t skip, std::size_t insertion) const {
         auto primary = Primary(skip);
@@ -1197,8 +1197,8 @@ struct DockWindow::Impl {
             const auto kind = items[primary[i]].kind;
             if (primary[i] == skip && (kind == dock::Kind::Pinned || kind == dock::Kind::Running))
                 target.pinnedSlot = pinnedBefore;
-            if (kind == dock::Kind::Lume)
-                target.lumePosition = pinnedBefore;
+            if (kind == dock::Kind::Sillune)
+                target.sillunePosition = pinnedBefore;
             if (kind == dock::Kind::Pinned || (primary[i] == skip && kind == dock::Kind::Running))
                 ++pinnedBefore;
         }
@@ -1242,9 +1242,9 @@ struct DockWindow::Impl {
         collectTarget = hit != None && items[hit].kind == dock::Kind::Collection &&
             items[dragged].kind == dock::Kind::Pinned ? hit : None;
         if (collectTarget != None) { discardTarget = None; Animate(); return; }
-        // Pinned icons and Lume can be dropped on the Recycle Bin to leave the Dock.
+        // Pinned icons and Sillune can be dropped on the Recycle Bin to leave the Dock.
         discardTarget = hit != None && hit != dragged && AcceptsDrop(hit) &&
-            (items[dragged].kind == dock::Kind::Pinned || items[dragged].kind == dock::Kind::Lume ||
+            (items[dragged].kind == dock::Kind::Pinned || items[dragged].kind == dock::Kind::Sillune ||
              items[dragged].kind == dock::Kind::StartMenu) ? hit : None;
         if (discardTarget != None) { Animate(); return; }
         if (items[dragged].kind == dock::Kind::StartMenu) { Animate(); return; }
@@ -1277,15 +1277,15 @@ struct DockWindow::Impl {
         const auto target = PersistenceTarget(from, dropSlot);
         const auto originalPinned =
             items[from].kind == dock::Kind::Pinned ? items[from].orderIndex : None;
-        const auto originalLume = [&] {
+        const auto originalSillune = [&] {
             for (const auto& item : items)
-                if (item.kind == dock::Kind::Lume) return item.orderIndex;
+                if (item.kind == dock::Kind::Sillune) return item.orderIndex;
             return None;
         }();
-        const bool changed = items[from].kind == dock::Kind::Running ? pinningRunning : items[from].kind == dock::Kind::Lume
-                                 ? target.lumePosition != originalLume
+        const bool changed = items[from].kind == dock::Kind::Running ? pinningRunning : items[from].kind == dock::Kind::Sillune
+                                 ? target.sillunePosition != originalSillune
                                  : items[from].kind == dock::Kind::Pinned
-                                       ? target.pinnedSlot != originalPinned || target.lumePosition != originalLume
+                                       ? target.pinnedSlot != originalPinned || target.sillunePosition != originalSillune
                                        : target.pinnedSlot != None;
         // Leave the icon where it was released; its offset springs it home.
         auto& m = motion[Key(items[from])];
@@ -1313,7 +1313,7 @@ struct DockWindow::Impl {
             if (!ports.collect(sourcePath, group) && hasPending) Show(std::move(pending), pendingLook);
         }
         else if (commit && changed && ports.place)
-            ports.place(from, target.pinnedSlot, target.lumePosition);
+            ports.place(from, target.pinnedSlot, target.sillunePosition);
         if (hasPending) Show(std::move(pending), pendingLook);
     }
     void DragOver(const OrganizerDropFeedback& feedback) {
@@ -1704,4 +1704,4 @@ bool DockWindow::DropPathsAt(const std::vector<std::string>& paths, POINT screen
     ScreenToClient(impl_->icons, &screen);
     return impl_->DropPaths(paths, screen);
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

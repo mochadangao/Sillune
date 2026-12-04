@@ -4,7 +4,7 @@
 #include <mutex>
 #include <random>
 #include <thread>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using namespace weather;
 using Steady = std::chrono::steady_clock;
 struct WeatherWorker::State {

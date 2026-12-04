@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::taskbar {
+namespace sillune::taskbar {
 enum class HideBehavior { AutoHide, FullyHidden };
 struct Preferences {
     bool enabled = false;
@@ -78,4 +78,4 @@ struct Status {
     // Hiding is applied independently of transparency, including Dock demand.
     bool hideApplied = false, effectiveAutoHide = false, fullyHidden = false, autoHideDemand = false;
 };
-}  // namespace lume::taskbar
+}  // namespace sillune::taskbar

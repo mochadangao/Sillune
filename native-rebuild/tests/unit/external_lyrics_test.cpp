@@ -12,7 +12,7 @@ void Check(bool value, const char* reason) {
 }
 }
 
-namespace lume::music::online {
+namespace sillune::music::online {
 Json Execute(auth::Provider, std::string_view action, const Json&, const Json&,
     const auth::Cancelled& cancelled, const auth::Exchange&) {
     if (cancelled && cancelled()) throw std::runtime_error("cancelled");
@@ -25,7 +25,7 @@ Json Execute(auth::Provider, std::string_view action, const Json&, const Json&,
 }
 
 int main() {
-    using namespace lume;
+    using namespace sillune;
     using platform::windows::ReadMediaTimeline;
     const auto absent = ReadMediaTimeline(0, 0, 13438700000.0, false, true);
     Check(!absent.known && absent.position == 0, "NetEase default SMTC timestamp is unknown, never thirteen billion seconds");

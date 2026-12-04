@@ -1,5 +1,5 @@
 // Runs the entire scenario process (including material worker threads) on an
-// isolated desktop. No input-desktop switch or running Lume is involved.
+// isolated desktop. No input-desktop switch or running Sillune is involved.
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/dock/dock_desktop_layer.h"
@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
-using lume::dock::Item;
-using lume::dock::Kind;
+using namespace sillune::platform::windows;
+using sillune::dock::Item;
+using sillune::dock::Kind;
 namespace {
 char* checkpoint=nullptr;
 void Check(bool ok, const char* why) {
@@ -94,7 +94,7 @@ HWND Surface(HWND owner) {
     struct Search { HWND owner, surface; } search{owner, nullptr};
     EnumWindows([](HWND window, LPARAM data) -> BOOL {
         auto& s = *reinterpret_cast<Search*>(data);
-        if (GetPropW(window, L"LumeGlassSurfaceOwner") == s.owner) { s.surface = window; return FALSE; }
+        if (GetPropW(window, L"SilluneGlassSurfaceOwner") == s.owner) { s.surface = window; return FALSE; }
         return TRUE;
     }, reinterpret_cast<LPARAM>(&search));
     return search.surface;
@@ -132,7 +132,7 @@ int LiveIdle(bool fixture, bool frosted = false) {
     const HWND previousForeground = GetForegroundWindow();
     MONITORINFO info{}; info.cbSize = sizeof(info);
     GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &info);
-    const HWND host = fixture ? Window(L"LumeProbeIdleDesktop", info.rcWork) : desktop_level::Host();
+    const HWND host = fixture ? Window(L"SilluneProbeIdleDesktop", info.rcWork) : desktop_level::Host();
     const HWND view = fixture ? Window(L"SHELLDLL_DefView", {0, 0, 1, 1}, WS_CHILD, host) : nullptr;
     if (fixture) { ShowWindow(host, SW_SHOW); SetForegroundWindow(host); }
     Check(WaitFor([&] { return desktop_level::IsDesktopForegroundWindow(GetForegroundWindow(), host); }, fixture ? 30000 : 0),
@@ -141,7 +141,7 @@ int LiveIdle(bool fixture, bool frosted = false) {
     Check(watcher.Start(GetModuleHandleW(nullptr)), "start idle desktop watcher");
     desktop_level::Watcher::ForegroundChanged(host);
     DockWindow dock(GetModuleHandleW(nullptr), {});
-    Check(dock.Show({{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Lume, {}, "Lume", false}}, frosted), "show idle Dock");
+    Check(dock.Show({{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Sillune, {}, "Sillune", false}}, frosted), "show idle Dock");
     const bool ready = WaitFor([&] { auto glass = Surface(dock.BarHandle()); return glass && IsWindowVisible(glass); }, 5000);
     if (!ready) {
         std::printf("idle startup: material=%d iconsVisible=%d barVisible=%d desktop=%d\n",
@@ -185,9 +185,9 @@ int LiveMaterial() {
     MONITORINFO info{}; info.cbSize = sizeof(info);
     GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &info);
     RECT bounds{info.rcWork.left, info.rcWork.top, info.rcWork.left + 100, info.rcWork.top + 100};
-    HWND manager = Window(L"LumeProbeLiveApplication", bounds);
+    HWND manager = Window(L"SilluneProbeLiveApplication", bounds);
     SetWindowPos(manager, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Lume, {}, "Lume", false}};
+    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Sillune, {}, "Sillune", false}};
     DockWindow dock(GetModuleHandleW(nullptr), {});
     Check(dock.Show(items, true), "show live material Dock");
     Check(WaitFor([&] {
@@ -218,22 +218,22 @@ int LiveMaterial() {
 }
 int Scenario() {
     wchar_t checkpointName[100]{};
-    GetEnvironmentVariableW(L"LUME_TEST_LAYER_CHECKPOINT",checkpointName,100);
+    GetEnvironmentVariableW(L"SILLUNE_TEST_LAYER_CHECKPOINT",checkpointName,100);
     HANDLE checkpointMap=*checkpointName?OpenFileMappingW(FILE_MAP_WRITE,FALSE,checkpointName):nullptr;
     if(checkpointMap)checkpoint=static_cast<char*>(MapViewOfFile(checkpointMap,FILE_MAP_WRITE,0,0,512));
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "initialize isolated COM");
     MONITORINFO info{}; info.cbSize = sizeof(info);
     Check(GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &info), "read monitor");
     const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-    HWND host = Window(L"LumeDockApplicationHost", info.rcMonitor);
+    HWND host = Window(L"SilluneDockApplicationHost", info.rcMonitor);
     HWND view = Window(L"SHELLDLL_DefView", {0, 0, 1, 1}, WS_CHILD, host);
     ShowWindow(host, SW_SHOWNOACTIVATE);
-    HWND browser = Window(L"LumeProbeBrowser", info.rcWork, WS_OVERLAPPEDWINDOW);
+    HWND browser = Window(L"SilluneProbeBrowser", info.rcWork, WS_OVERLAPPEDWINDOW);
     ShowWindow(browser, SW_SHOWMAXIMIZED);
     SetWindowPos(host, HWND_TOP, 0, 0, 0, 0, flags);
     Check(desktop_level::Host() == host, "scenario uses its own desktop host");
     window_layer::desktopForeground=[] { return desktop_level::DesktopForeground(); };
-    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Lume, {}, "Lume", true},
+    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Sillune, {}, "Sillune", true},
                                   {Kind::Pinned, "C:\\fixture.exe", "Fixture", false}};
     DockWindow dock(GetModuleHandleW(nullptr), {});
     const HWND foreground = GetForegroundWindow();
@@ -249,7 +249,7 @@ int Scenario() {
                               desktop_level::Above(browser, dock.Handle()); }),
           "dismissing summon restores the Dock below the foreground application");
     Check(GetForegroundWindow() == foreground, "initial placement preserves foreground");
-    HWND settings=Window(L"LumeProbeWindowedSettings",{100,100,700,600},WS_OVERLAPPEDWINDOW);
+    HWND settings=Window(L"SilluneProbeWindowedSettings",{100,100,700,600},WS_OVERLAPPEDWINDOW);
     ShowWindow(settings,SW_SHOW);SetForegroundWindow(settings);
     desktop_level::Watcher::ForegroundChanged(settings);
     SendMessageW(dock.Handle(),desktop_level::Message(),0,0);
@@ -262,7 +262,7 @@ int Scenario() {
     // A genuine different-process application exercises the same policy.
     Child external(L"--application", DesktopName());
     HWND app = nullptr;
-    Check(WaitFor([&] { app = FindWindowW(L"LumeProbeExternalApplication", nullptr); return app != nullptr; }),
+    Check(WaitFor([&] { app = FindWindowW(L"SilluneProbeExternalApplication", nullptr); return app != nullptr; }),
           "wait for different-process application");
     DWORD appPid = 0; GetWindowThreadProcessId(app, &appPid);
     Check(appPid == external.process.dwProcessId && appPid != GetCurrentProcessId(), "fixture is a separate process");
@@ -375,10 +375,10 @@ int Scenario() {
         SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, flags);
         BelowApplication(dock, app, "implicit raise is rejected");
     }
-    HWND manager = Window(L"LumeOriginalPageWindow", info.rcMonitor);
+    HWND manager = Window(L"SilluneOriginalPageWindow", info.rcMonitor);
     ShowWindow(manager, SW_SHOWNOACTIVATE);
-    HWND managerGlass = Window(L"LumeProbeManagerGlass", info.rcMonitor);
-    SetPropW(managerGlass, L"LumeGlassSurfaceOwner", manager);
+    HWND managerGlass = Window(L"SilluneProbeManagerGlass", info.rcMonitor);
+    SetPropW(managerGlass, L"SilluneGlassSurfaceOwner", manager);
     SetWindowPos(managerGlass, manager, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
     ShowWindow(browser, SW_HIDE);
     ShowWindow(app, SW_HIDE);
@@ -413,10 +413,10 @@ int Scenario() {
     Check(!(GetWindowLongPtrW(dock.Handle(),GWL_EXSTYLE)&WS_EX_TOPMOST)&&
           !(GetWindowLongPtrW(dock.BarHandle(),GWL_EXSTYLE)&WS_EX_TOPMOST),
           "minimized and hidden recovery never promotes Dock to topmost");
-    // A taskbar/overlay can be the first non-Lume window above the desktop.
+    // A taskbar/overlay can be the first non-Sillune window above the desktop.
     // Inserting after its HWND would silently promote the Dock to topmost;
     // the next idle sweep demotes each layer separately and exposes glass.
-    HWND topmost = Window(L"LumeProbeTopmostOverlay", {0, 0, 100, 40});
+    HWND topmost = Window(L"SilluneProbeTopmostOverlay", {0, 0, 100, 40});
     SetWindowPos(topmost, HWND_TOPMOST, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
     IdleOrder idle{dock.Handle(), dock.BarHandle()};
     SetWindowSubclass(idle.icons, IdleOrder::Observe, 1, reinterpret_cast<DWORD_PTR>(&idle));
@@ -453,7 +453,7 @@ int Scenario() {
     ShowWindow(manager,SW_HIDE);ShowWindow(managerGlass,SW_HIDE);
     // Also exercise a downward repair: an application can reinsert itself
     // below the entire Dock group without activating or moving the pointer.
-    HWND lower = Window(L"LumeProbeLoweredApplication", {0, 0, 100, 40});
+    HWND lower = Window(L"SilluneProbeLoweredApplication", {0, 0, 100, 40});
     for (int cycle = 0; cycle < 10; ++cycle) {
         SetWindowPos(lower, HWND_BOTTOM, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
         desktop_level::Watcher::ForegroundChanged(lower);
@@ -477,7 +477,7 @@ int Scenario() {
     // fullscreen applications. Their bounds may span every display.
     MONITORINFO overlayMonitor{sizeof(overlayMonitor)};
     Check(GetMonitorInfoW(MonitorFromWindow(dock.BarHandle(),MONITOR_DEFAULTTOPRIMARY),&overlayMonitor),"read overlay monitor");
-    HWND passive=Window(L"LumeProbePassiveOverlay",overlayMonitor.rcMonitor);
+    HWND passive=Window(L"SilluneProbePassiveOverlay",overlayMonitor.rcMonitor);
     for(const DWORD extra:{DWORD{0},DWORD{WS_EX_TRANSPARENT}}){
         SetWindowLongPtrW(passive,GWL_EXSTYLE,WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|extra);
         SetLayeredWindowAttributes(passive,0,1,LWA_ALPHA);
@@ -512,9 +512,9 @@ int Scenario() {
     BelowApplication(dock, app, "topmost application never makes Dock topmost");
     ShowWindow(app, SW_HIDE);
 
-    HWND launchpad = Window(L"LumeDockLaunchpad", info.rcWork);
+    HWND launchpad = Window(L"SilluneDockLaunchpad", info.rcWork);
     SetWindowPos(launchpad, HWND_TOP, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
-    HWND search = Window(L"LumeProbeLaunchpadSearch", {0, 0, 200, 40}, WS_POPUP | WS_VISIBLE, launchpad);
+    HWND search = Window(L"SilluneProbeLaunchpadSearch", {0, 0, 200, 40}, WS_POPUP | WS_VISIBLE, launchpad);
     Check(dock.Show(items, true), "show during launchpad interaction");
     Check(desktop_level::Above(dock.Handle(), launchpad) && desktop_level::Above(dock.Handle(), search),
           "launchpad and its owned search do not suppress Dock interaction");
@@ -523,7 +523,7 @@ int Scenario() {
     ShowWindow(browser, SW_SHOWNOACTIVATE);
     Check(dock.Show(items, false), "refresh while desktop host is missing");
     BelowApplication(dock, browser, "missing host cannot raise Dock over application");
-    host = Window(L"LumeDockApplicationHost", info.rcMonitor);
+    host = Window(L"SilluneDockApplicationHost", info.rcMonitor);
     view = Window(L"SHELLDLL_DefView", {0, 0, 1, 1}, WS_CHILD, host);
     ShowWindow(host, SW_SHOWNOACTIVATE);
     SetWindowPos(host, HWND_BOTTOM, 0, 0, 0, 0, flags);
@@ -623,23 +623,23 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 1 && wcscmp(argv[1], L"--live-idle-fixture") == 0) return LiveIdle(true);
     if (argc > 1 && wcscmp(argv[1], L"--live-idle-frosted") == 0) return LiveIdle(true, true);
     if (argc > 1 && wcscmp(argv[1], L"--application") == 0) {
-        Window(L"LumeProbeExternalApplication", {0, 0, 800, 600}, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        Window(L"SilluneProbeExternalApplication", {0, 0, 800, 600}, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
         MSG message{};
         while (GetMessageW(&message, nullptr, 0, 0) > 0) { TranslateMessage(&message); DispatchMessageW(&message); }
         return 0;
     }
     if (argc > 1 && wcscmp(argv[1], L"--scenario") == 0) return Scenario();
-    const std::wstring name = L"LumeDockApplicationTest-" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring name = L"SilluneDockApplicationTest-" + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
     DWORD code = 1;
     {
-        const auto checkpointName=L"Local\\LumeLayerCheckpoint-"+std::to_wstring(GetCurrentProcessId());
+        const auto checkpointName=L"Local\\SilluneLayerCheckpoint-"+std::to_wstring(GetCurrentProcessId());
         HANDLE map=CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,512,checkpointName.c_str());
         char* last=map?static_cast<char*>(MapViewOfFile(map,FILE_MAP_READ,0,0,512)):nullptr;
-        SetEnvironmentVariableW(L"LUME_TEST_LAYER_CHECKPOINT",checkpointName.c_str());
+        SetEnvironmentVariableW(L"SILLUNE_TEST_LAYER_CHECKPOINT",checkpointName.c_str());
         Child scenario(L"--scenario", std::wstring(L"WinSta0\\") + name);
-        SetEnvironmentVariableW(L"LUME_TEST_LAYER_CHECKPOINT",nullptr);
+        SetEnvironmentVariableW(L"SILLUNE_TEST_LAYER_CHECKPOINT",nullptr);
         const bool finished=WaitForSingleObject(scenario.process.hProcess, 25000) == WAIT_OBJECT_0;
         if(!finished&&last)std::fprintf(stderr,"last scenario checkpoint: %s\n",last);
         if(last)UnmapViewOfFile(last);if(map)CloseHandle(map);

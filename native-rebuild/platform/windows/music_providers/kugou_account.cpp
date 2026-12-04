@@ -27,7 +27,7 @@
 #include <cstdio>
 #include <chrono>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 using Ordered = nlohmann::ordered_json;
 using Params = std::map<std::string, std::string>;
@@ -410,4 +410,4 @@ Reply RunKugou(Operation operation, Json& secrets, const Cancelled& cancelled, c
         return State("error", "invalid-response");
     }
 }
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

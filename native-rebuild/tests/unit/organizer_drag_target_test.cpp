@@ -1,6 +1,6 @@
-// Where an icon dragged out of the organizer may be dropped: over Lume's own
+// Where an icon dragged out of the organizer may be dropped: over Sillune's own
 // windows only those that take files count as a target.
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/organizer/shell_drag.h"
 #include <windows.h>
 #include <cstdlib>
@@ -9,10 +9,10 @@ namespace {
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 }
 int main(){
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     WNDCLASSW windowClass{};windowClass.lpfnWndProc=DefWindowProcW;windowClass.hInstance=GetModuleHandleW(nullptr);
-    windowClass.lpszClassName=L"LumeDragTargetTest";
+    windowClass.lpszClassName=L"SilluneDragTargetTest";
     Expect(RegisterClassW(&windowClass)!=0,"window class");
     // A small window of this process, above everything; somewhere nothing else topmost is.
     HWND window=nullptr;POINT inside{};
@@ -26,15 +26,15 @@ int main(){
         DestroyWindow(window);window=nullptr;
     }
     Expect(window!=nullptr,"a place on screen where the test window is on top");
-    Expect(!OverDesktop(inside),"a Lume window is not the desktop");
-    Expect(!OverProgram(inside),"an ordinary Lume window (a clock, the Dock) is not a place to drop an icon");
-    SetPropW(window,lume::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
-    Expect(OverProgram(inside),"a Lume window that takes files (the island's tray, the 时光 widget) is");
-    RemovePropW(window,lume::window_ids::FileDropProp);
+    Expect(!OverDesktop(inside),"a Sillune window is not the desktop");
+    Expect(!OverProgram(inside),"an ordinary Sillune window (a clock, the Dock) is not a place to drop an icon");
+    SetPropW(window,sillune::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
+    Expect(OverProgram(inside),"a Sillune window that takes files (the island's tray, the 时光 widget) is");
+    RemovePropW(window,sillune::window_ids::FileDropProp);
     Expect(!OverProgram(inside),"and no longer once it stops taking them");
-    SetPropW(window,lume::window_ids::DesktopShelfProp,reinterpret_cast<HANDLE>(1));
+    SetPropW(window,sillune::window_ids::DesktopShelfProp,reinterpret_cast<HANDLE>(1));
     Expect(OverProgram(inside),"another organizer still is");
-    RemovePropW(window,lume::window_ids::DesktopShelfProp);
+    RemovePropW(window,sillune::window_ids::DesktopShelfProp);
     DestroyWindow(window);
     std::cout<<"organizer drag target passed\n";
     return 0;

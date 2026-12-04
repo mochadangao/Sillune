@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <map>
 #include "vendor/nlohmann/json.hpp"
-using namespace lume::organizer;
+using namespace sillune::organizer;
 void Expect(bool value,const char* message){if(!value){std::cerr<<message<<'\n';std::exit(1);}}
 int main(){
     auto state=Defaults();
@@ -82,7 +82,7 @@ int main(){
             Find(moving,other)->items[150].id==id(6000)&&Find(moving,other)->items.back().id==id(6149)&&Valid(moving,key),
             "moving into a large target keeps original order and all selected references");
     }
-    struct Files:lume::settings::IFileStore{
+    struct Files:sillune::settings::IFileStore{
         std::map<std::string,std::string> data;bool fail=false;
         bool Read(const std::string& p,std::string& out)const override{auto i=data.find(p);if(i==data.end())return false;out=i->second;return true;}
         bool ReadBounded(const std::string& p,std::size_t limit,std::string& out)const override{

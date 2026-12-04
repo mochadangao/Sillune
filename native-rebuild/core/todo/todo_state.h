@@ -2,7 +2,7 @@
 // Persistence values. Window clients need only todo_repository.h / TaskView.
 #include "core/todo/todo_types.h"
 
-namespace lume::todo {
+namespace sillune::todo {
 struct TaskRecord {
     TaskView view;
     std::optional<Millis> completedAt;
@@ -24,4 +24,4 @@ struct TodoState {
     std::string preservedJson = "{}";
     bool inlineOutbox = true;
 };
-} // namespace lume::todo
+} // namespace sillune::todo

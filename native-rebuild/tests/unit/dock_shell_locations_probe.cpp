@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <objbase.h>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 
 namespace {
 bool CheckSettingsMinimizeRestore(const std::string& path) {

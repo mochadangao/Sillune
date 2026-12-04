@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 // UI-thread projection between the player's public snapshot and the island's
 // public media model. Providers retain ownership of playback, artwork I/O and
 // lyric loading; this adapter owns only the projected lyric cache.

@@ -8,9 +8,9 @@
 #include <tuple>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t kClass[] = L"LumeLocalReminderRuntime";
+constexpr wchar_t kClass[] = L"SilluneLocalReminderRuntime";
 constexpr UINT kRefresh = WM_APP + 0x392;
 constexpr UINT_PTR kTimer = 1;
 constexpr UINT_PTR kAttentionTimer = 2;
@@ -331,4 +331,4 @@ bool LocalReminderRuntime::TimerArmed() const { return impl_->timerArmed; }
 std::optional<todo::Millis> LocalReminderRuntime::NextAt() const { return impl_->nextAt; }
 LocalReminderError LocalReminderRuntime::Error() const { return impl_->error; }
 reminder::ErrorCode LocalReminderRuntime::LedgerError() const { return impl_->ledger.Error(); }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

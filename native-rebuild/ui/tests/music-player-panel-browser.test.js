@@ -9,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 test('真实 Edge 验证播放器右侧面板的 tab、关闭焦点、iframe 连续性与音乐壁纸往返',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async t=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async t=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-player-panel-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const file=path.resolve(ui,'.'+new URL(req.url,'http://localhost').pathname);
     if(!file.startsWith(ui+path.sep))return res.writeHead(403).end();
@@ -31,7 +31,7 @@ test('真实 Edge 验证播放器右侧面板的 tab、关闭焦点、iframe 连
     page.setDefaultTimeout(15000);
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{
-      if(message.type()==='error'&&/Content Security Policy|Refused to|lume reference/i.test(message.text()))
+      if(message.type()==='error'&&/Content Security Policy|Refused to|sillune reference/i.test(message.text()))
         csp.push(message.text());
     });
     await page.addInitScript(()=>{
@@ -51,7 +51,7 @@ test('真实 Edge 验证播放器右侧面板的 tab、关闭焦点、iframe 连
       const {initialMusicState}=await import('./music.js');
       const {query,nav,lyrics,score,...native}=initialMusicState();
       const {validHostMessage}=await import('./bridge.js');
-      const track={id:'panel-fixture',title:'Panel fixture',artist:'Lume',album:'Reference',
+      const track={id:'panel-fixture',title:'Panel fixture',artist:'Sillune',album:'Reference',
         source:'C:/Music/panel-fixture.mp3',artwork:'',duration:180};
       window.panelSnapshot={...native,version:1,type:'music-state',session:22,revision:1,
         pageOpen:true,pageVisible:true,status:'paused',playing:false,current:track,queue:[track],

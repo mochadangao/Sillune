@@ -4,7 +4,7 @@
 #include "core/weather/weather_preferences.h"
 #include "platform/windows/weather/weather_worker.h"
 #include <windows.h>
-namespace lume::shell {
+namespace sillune::shell {
 class WeatherSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;

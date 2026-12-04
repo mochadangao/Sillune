@@ -8,10 +8,10 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('cached wallpaper catalog upgrades an active preview and loops without reloading media',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1'||!process.env.LUME_UI_TEST_VIDEO,timeout:60000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1'||!process.env.SILLUNE_UI_TEST_VIDEO,timeout:60000,
 },async()=>{
   const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
-  const video=await readFile(process.env.LUME_UI_TEST_VIDEO);
+  const video=await readFile(process.env.SILLUNE_UI_TEST_VIDEO);
   const cover=await readFile(path.join(root,'assets/black-texture.webp'));
   const server=createServer(async(req,res)=>{
     try{
@@ -24,11 +24,11 @@ test('cached wallpaper catalog upgrades an active preview and loops without relo
     }catch{res.writeHead(404).end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||
     path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   let browser;
   try{
-    browser=await chromium.launch({headless:true,executablePath:process.env.LUME_BROWSER_EXECUTABLE});
+    browser=await chromium.launch({headless:true,executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE});
     const page=await browser.newPage({viewport:{width:1100,height:720}});
     const errors=[],requests=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -91,9 +91,9 @@ test('cached wallpaper catalog upgrades an active preview and loops without relo
       playing:!v.paused&&!v.ended,rate:v.playbackRate})),{same:true,loop:true,playing:true,rate:1});
     assert.equal(requests.filter(url=>url.endsWith('/previews/short.mp4')).length,before,
       'the buffered clip repeats without another media request');
-    if(process.env.LUME_UI_SCREENSHOT_DIR){
-      await mkdir(process.env.LUME_UI_SCREENSHOT_DIR,{recursive:true});
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,'preview-loop.png')});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR){
+      await mkdir(process.env.SILLUNE_UI_SCREENSHOT_DIR,{recursive:true});
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,'preview-loop.png')});
     }
     await page.evaluate(()=>window.emitPreview({catalogError:'WALLPAPER_CATALOG_OFFLINE:video:WALLPAPER_HTTP_503'}));
     assert.equal(await page.locator('video').evaluate(v=>v===window.loopVideo&&!v.paused),true);

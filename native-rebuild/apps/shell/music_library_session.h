@@ -6,7 +6,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicLibrarySessionOptions {
     // Required absolute, local root. No user-config discovery, no account coupling.
@@ -61,4 +61,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

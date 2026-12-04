@@ -5,10 +5,10 @@
 #include <array>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 
-constexpr wchar_t kWindowClass[] = L"LumeNativeHomeWindow";
+constexpr wchar_t kWindowClass[] = L"SilluneNativeHomeWindow";
 constexpr UINT_PTR kClockTimer = 1;
 constexpr COLORREF kBackground = RGB(12, 14, 17);
 constexpr COLORREF kPanel = RGB(22, 25, 30);
@@ -70,11 +70,11 @@ bool NativeHomeWindow::Create(HINSTANCE instance, ui::HomeScreenModel& model,
     windowClass.lpszClassName = kWindowClass;
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    windowClass.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_LUME_APP));
+    windowClass.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_SILLUNE_APP));
     windowClass.hIconSm = windowClass.hIcon;
     if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
 
-    window_ = CreateWindowExW(0, kWindowClass, L"Lume", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+    window_ = CreateWindowExW(0, kWindowClass, L"Sillune", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                               CW_USEDEFAULT, CW_USEDEFAULT, 1180, 790, nullptr, nullptr, instance_, this);
     return window_ != nullptr;
 }
@@ -227,7 +227,7 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
     GetClientRect(window, &client);
     Fill(dc, client, kBackground);
     RECT brand{42, 18, 280, 66};
-    Text(dc, L"LUME", brand, 25, kText);
+    Text(dc, L"SILLUNE", brand, 25, kText);
     RECT tagline{42, 53, 300, 82};
     Text(dc, L"桌面体验工作台", tagline, 12, kMuted);
     RECT line{42, 78, client.right - 42, 79};
@@ -238,7 +238,7 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
         RECT hero{42, 116, client.right - 42, 350};
         RoundPanel(dc, hero, RGB(18, 22, 27), RGB(45, 52, 61), 20);
         RECT eyebrow{72, 154, client.right - 72, 180};
-        Text(dc, L"LUME DESKTOP", eyebrow, 12, RGB(111, 177, 237));
+        Text(dc, L"SILLUNE DESKTOP", eyebrow, 12, RGB(111, 177, 237));
         RECT title{72, 188, client.right - 72, 234};
         Text(dc, L"桌面体验，随心定制", title, 30, kText);
         RECT subtitle{74, 240, client.right - 72, 276};
@@ -260,7 +260,7 @@ void NativeHomeWindow::Draw(HWND window, HDC dc) {
             Text(dc, descriptions[static_cast<std::size_t>(i)], desc, 13, kMuted);
         }
         RECT foot{42, client.bottom - 54, client.right - 42, client.bottom - 24};
-        Text(dc, L"Lume 1.1.5 · 界面预览", foot, 11, RGB(112, 120, 131));
+        Text(dc, L"Sillune 1.1.5 · 界面预览", foot, 11, RGB(112, 120, 131));
     } else if (state.page == ui::HomePage::DesktopBeauty) {
         RECT title{42, 110, client.right - 42, 152};
         Text(dc, L"桌面美化", title, 27, kText);
@@ -400,4 +400,4 @@ void NativeHomeWindow::ApplyAction(int controlId) {
     for (HWND control : controls_) InvalidateRect(control, nullptr, FALSE);
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

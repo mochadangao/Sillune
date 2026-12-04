@@ -17,7 +17,7 @@
 #include <thread>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 
 bool OnlineTrack(const music::Track& track) {
@@ -1489,4 +1489,4 @@ void MusicSession::Shutdown() { impl_->Shutdown(); }
 bool MusicSession::HasWork() const noexcept { return impl_->HasWork(); }
 bool MusicSession::HostRunning() const noexcept { return impl_->HostRunning(); }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

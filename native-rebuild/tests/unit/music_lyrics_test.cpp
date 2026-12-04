@@ -24,7 +24,7 @@ void Check(bool value, const char* message) {
 }
 
 std::filesystem::path FixturePath(const char* extension) {
-    const auto root = std::filesystem::temp_directory_path() / "lume-music-lyrics-test";
+    const auto root = std::filesystem::temp_directory_path() / "sillune-music-lyrics-test";
     std::filesystem::create_directories(root);
     return root / (std::string("track") + extension);
 }
@@ -34,8 +34,8 @@ void Write(const std::filesystem::path& path, const std::string& value) {
     file << value;
 }
 
-lume::music::Track TrackFor(const std::filesystem::path& path) {
-    lume::music::Track track;
+sillune::music::Track TrackFor(const std::filesystem::path& path) {
+    sillune::music::Track track;
     track.id = "local-test-track";
     track.source = path.u8string();
     track.duration = 42.0;
@@ -50,7 +50,7 @@ void TestParsesTimelineAndBoundsLastLine() {
         "[00:01.20][00:03.500]First line\n"
         "[00:05.00]Second line\n");
 
-    const auto result = lume::music::LoadLocalLyrics(TrackFor(audio));
+    const auto result = sillune::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.error.empty(), "valid LRC has no error");
     Check(result.lines.size() == 3, "multiple timestamps become timeline lines");
     if (result.lines.size() != 3) return;
@@ -67,19 +67,19 @@ void TestRejectsFilesOutsideReadLimits() {
     Write(audio, "audio fixture");
     const auto lyric = std::filesystem::path(audio).replace_extension(".lrc");
     Write(lyric,
-        std::string(lume::music::kLyricsMaxLineBytes + 1, 'x') + "\n");
-    Check(lume::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
+        std::string(sillune::music::kLyricsMaxLineBytes + 1, 'x') + "\n");
+    Check(sillune::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
         "overlong line is rejected");
 
     std::string manyLines;
-    for (std::size_t index = 0; index <= lume::music::kLyricsMaxLines; ++index)
+    for (std::size_t index = 0; index <= sillune::music::kLyricsMaxLines; ++index)
         manyLines += "[00:01.00]x\n";
     Write(lyric, manyLines);
-    Check(lume::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
+    Check(sillune::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
         "excessive line count is rejected");
 
-    Write(lyric, std::string(lume::music::kLyricsMaxFileBytes + 1, 'x'));
-    Check(lume::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
+    Write(lyric, std::string(sillune::music::kLyricsMaxFileBytes + 1, 'x'));
+    Check(sillune::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(),
         "oversized file is rejected before parsing");
 }
 
@@ -90,17 +90,17 @@ void TestOnlyCurrentImportedLocalTrackCanResolveSidecar() {
 
     auto providerTrack = TrackFor(audio);
     providerTrack.id = "remote-track";
-    Check(lume::music::LoadLocalLyrics(providerTrack).lines.empty(),
+    Check(sillune::music::LoadLocalLyrics(providerTrack).lines.empty(),
         "non-local track cannot resolve a local sidecar");
 
     auto arbitraryPath = TrackFor(audio);
     arbitraryPath.source = (audio.parent_path() / "other.mp3").u8string();
-    Check(lume::music::LoadLocalLyrics(arbitraryPath).lines.empty(),
+    Check(sillune::music::LoadLocalLyrics(arbitraryPath).lines.empty(),
         "missing current imported source cannot be redirected to another sidecar");
 }
 
 void TestParsingRejectsMalformedAndUnboundedInput() {
-    using namespace lume::music;
+    using namespace sillune::music;
     const auto sorted = ParseLrc("\xEF\xBB\xBF[00:05.100]later\r\n[00:01.2]first\n[offset:+100]\n", 10);
     Check(sorted.lines.size() == 2 && sorted.lines[0].startTime == 1.3 &&
         sorted.lines[1].startTime == 5.2, "UTF-8 BOM, CRLF, stable sorting and global millisecond offset");
@@ -121,20 +121,20 @@ void TestParsingRejectsMalformedAndUnboundedInput() {
 }
 
 void TestParserExpansionAndProtocolBudgets() {
-    using namespace lume::music;
+    using namespace sillune::music;
     Check(kLyricsMaxLines == 2000, "lyrics budget remains at the original 2000 lines");
     std::string physical;
     for (int index = 0; index < 2000; ++index) physical += "[00:01]x\n";
     Check(ParseLrc(physical).lines.size() == 1, "exactly 2000 physical lines are accepted");
     Check(ParseLrc(physical + "[00:02]x\n").lines.empty(), "2001 physical lines are rejected");
-    lume::ui::MusicLyricsMessage overBudget{1, "local-test", {}};
+    sillune::ui::MusicLyricsMessage overBudget{1, "local-test", {}};
     for (int index = 0; index < 2001; ++index)
         overBudget.lines.push_back({double(index), double(index + 1), "x", {}, {}});
-    Check(lume::ui::EncodeMusicLyrics(overBudget).find(L"\"lines\":[]") != std::wstring::npos,
+    Check(sillune::ui::EncodeMusicLyrics(overBudget).find(L"\"lines\":[]") != std::wstring::npos,
         "wire encoder enforces 2000 line budget independently");
-    Check(!lume::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\"}"),
+    Check(!sillune::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\"}"),
         "lyric requests require an explicit session");
-    Check(!lume::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"session\":9007199254740992,\"id\":\"local-test\"}"),
+    Check(!sillune::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"session\":9007199254740992,\"id\":\"local-test\"}"),
         "lyric session must be a JS safe integer");
     const std::string text(2000, 'x');
     std::string expanded;
@@ -150,20 +150,20 @@ void TestParserExpansionAndProtocolBudgets() {
     const auto late = ParseLrc("[offset:1000]\n[1439:59.500]outside\n", 0);
     Check(late.lines.empty(), "offset cannot push time beyond the one day ceiling");
 
-    const auto frame = lume::ui::EncodeMusicLyrics({7, "local-test", {{1.25, 3.5, "quote: \"", {}, {}}}});
+    const auto frame = sillune::ui::EncodeMusicLyrics({7, "local-test", {{1.25, 3.5, "quote: \"", {}, {}}}});
     const auto json = nlohmann::json::parse(frame);
     Check(json.size() == 5 && json["type"] == "music-lyrics" && json["session"] == 7 &&
         json["trackId"] == "local-test" && json["lines"][0]["startTime"] == 1.25 &&
         json["lines"][0]["words"].empty() && json["lines"][0]["translation"] == "",
         "native encoder emits the exact bridge contract");
-    const auto bilingual = lume::ui::EncodeMusicLyrics({7, "local-test",
+    const auto bilingual = sillune::ui::EncodeMusicLyrics({7, "local-test",
         {{1, 2, "你好", {}, "Hello", "nǐ hǎo"}}});
     const auto bilingualJson = nlohmann::json::parse(bilingual);
     Check(bilingualJson["lines"][0]["translation"] == "Hello" &&
         bilingualJson["lines"][0]["romanization"] == "nǐ hǎo", "native encoder preserves both subtitle tracks");
-    const auto invalid = lume::ui::EncodeMusicLyrics({7, "local-test", {{2, 1, "bad", {}, {}}}});
+    const auto invalid = sillune::ui::EncodeMusicLyrics({7, "local-test", {{2, 1, "bad", {}, {}}}});
     Check(invalid.find(L"\"lines\":[]") != std::wstring::npos, "encoder fails closed for an invalid timeline");
-    Check(!lume::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\",\"path\":\"C:/secret.lrc\"}"),
+    Check(!sillune::ui::ParseMusicPageJson(L"{\"version\":1,\"scope\":\"music\",\"action\":\"loadLyrics\",\"id\":\"local-test\",\"path\":\"C:/secret.lrc\"}"),
         "page protocol never accepts a lyrics filesystem path");
 }
 
@@ -174,11 +174,11 @@ void TestSidecarDoesNotFollowSymlinks() {
     Write(audio, "audio fixture");
     Write(outside, "[00:01]outside lyric\n");
     const bool created = CreateSymbolicLinkW(link.c_str(), outside.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE) != 0;
-    if (created) Check(lume::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(), "reader rejects reparse-point sidecars");
+    if (created) Check(sillune::music::LoadLocalLyrics(TrackFor(audio)).lines.empty(), "reader rejects reparse-point sidecars");
     else std::cout << "symlink fixture unavailable on this Windows account\n";
     auto remote = TrackFor(audio);
     remote.source = "https://example.invalid/track.mp3";
-    Check(lume::music::LoadLocalLyrics(remote).lines.empty(), "remote source cannot trigger file reads");
+    Check(sillune::music::LoadLocalLyrics(remote).lines.empty(), "remote source cannot trigger file reads");
 }
 
 void TestSourceIdentityIsPinnedUntilSidecarReadCompletes() {
@@ -188,7 +188,7 @@ void TestSourceIdentityIsPinnedUntilSidecarReadCompletes() {
     Write(std::filesystem::path(audio).replace_extension(".lrc"), "[00:01]pinned source\n");
     int cancellationChecks = 0;
     bool renamedDuringRead = false;
-    const auto result = lume::music::LoadLocalLyrics(TrackFor(audio), [&] {
+    const auto result = sillune::music::LoadLocalLyrics(TrackFor(audio), [&] {
         if (++cancellationChecks == 2) renamedDuringRead = MoveFileW(audio.c_str(), moved.c_str()) != FALSE;
         return false;
     });
@@ -240,7 +240,7 @@ void TestReplacedSourceDirectoryCannotRedirectLyrics() {
     const bool created = Junction(original, outside);
     Check(created, "directory junction fixture can be created without symlink privileges");
     if (created) {
-        Check(lume::music::LoadLocalLyrics(imported).lines.empty(),
+        Check(sillune::music::LoadLocalLyrics(imported).lines.empty(),
             "source directory changed to a junction cannot redirect the authorized lyrics read");
         Check(RemoveDirectoryW(original.c_str()) != FALSE, "junction fixture is removed without touching its target");
     } else {
@@ -257,14 +257,14 @@ void TestDecodesCommonSidecarEncodings() {
     const auto lyric = std::filesystem::path(audio).replace_extension(".lrc");
     // Two lines (U+7B2C U+4E00 U+53E5, U+7B2C U+4E8C U+53E5) in GBK, one using [mm:ss:xx].
     Write(lyric, "[00:01.00]\xb5\xda\xd2\xbb\xbe\xe4\n[00:02:50]\xb5\xda\xb6\xfe\xbe\xe4\n");
-    auto result = lume::music::LoadLocalLyrics(TrackFor(audio));
+    auto result = sillune::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 2 && result.lines[0].fullText == "\xe7\xac\xac\xe4\xb8\x80\xe5\x8f\xa5" &&
         result.lines[1].startTime == 2.5, "GBK sidecar and [mm:ss:xx] timestamps are read");
     Write(lyric, std::string("\xFF\xFE[\0" "0\0" "0\0" ":\0" "0\0" "1\0" "]\0" "a\0", 18));
-    result = lume::music::LoadLocalLyrics(TrackFor(audio));
+    result = sillune::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 1 && result.lines[0].fullText == "a", "UTF-16LE sidecar is read");
     Write(lyric, std::string("\xFE\xFF\0[" "\0" "0" "\0" "0" "\0:" "\0" "0" "\0" "1" "\0]" "\0" "b", 18));
-    result = lume::music::LoadLocalLyrics(TrackFor(audio));
+    result = sillune::music::LoadLocalLyrics(TrackFor(audio));
     Check(result.lines.size() == 1 && result.lines[0].fullText == "b", "UTF-16BE sidecar is read");
 }
 
@@ -279,7 +279,7 @@ int main() {
     TestSourceIdentityIsPinnedUntilSidecarReadCompletes();
     TestReplacedSourceDirectoryCannotRedirectLyrics();
     std::error_code error;
-    std::filesystem::remove_all(std::filesystem::temp_directory_path() / "lume-music-lyrics-test", error);
+    std::filesystem::remove_all(std::filesystem::temp_directory_path() / "sillune-music-lyrics-test", error);
     if (!passed) return 1;
     std::cout << "music lyrics parser behavior passed\n";
     return 0;

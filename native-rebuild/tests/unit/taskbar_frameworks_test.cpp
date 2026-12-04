@@ -9,8 +9,8 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace lume::platform::windows;
-using lume::taskbar::Error;
+using namespace sillune::platform::windows;
+using sillune::taskbar::Error;
 namespace {
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 std::string VersionText(std::uint64_t v) {
@@ -25,7 +25,7 @@ void PrintStatus(bool arm64) {
 }
 std::filesystem::path TemporaryDirectory() {
     const auto root = std::filesystem::temp_directory_path() /
-        (L"lume-taskbar-framework-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        (L"sillune-taskbar-framework-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     Check(root.is_absolute() && std::filesystem::equivalent(root.parent_path(), std::filesystem::temp_directory_path()) &&
           std::filesystem::create_directory(root), "create an exclusively owned temporary directory");
     return root;
@@ -169,33 +169,33 @@ int ExplicitRuntime(const std::string& action, const std::filesystem::path& payl
         error = StageTaskbarPayload(paths, arm64, cancel, executable);
         if (error == Error::None)
             error = EnsureTaskbarFrameworks(executable.parent_path() / L"frameworks", arm64, cancel);
-        std::cout << "verified deployment result=" << lume::taskbar::ErrorName(error) << '\n';
+        std::cout << "verified deployment result=" << sillune::taskbar::ErrorName(error) << '\n';
         PrintStatus(arm64);
     } else {
         // Explicit opt-in only: exercises the same production port without
         // changing persisted settings, auto-hide or taskbar visibility.
         WindowsTaskbarPort port(paths, cancel);
-        lume::taskbar::Mode mode = lume::taskbar::Mode::Unknown;
+        sillune::taskbar::Mode mode = sillune::taskbar::Mode::Unknown;
         bool autoHideBefore = false, autoHideAfter = false;
         const auto before = port.ReadAutoHide(autoHideBefore);
         error = port.Acquire(true, mode);
-        std::cout << "acquire=" << lume::taskbar::ErrorName(error) << " mode=" << lume::taskbar::ModeName(mode) << '\n';
-        if (error == Error::None && (mode == lume::taskbar::Mode::Windows11X64 || mode == lume::taskbar::Mode::Windows11Arm64)) {
+        std::cout << "acquire=" << sillune::taskbar::ErrorName(error) << " mode=" << sillune::taskbar::ModeName(mode) << '\n';
+        if (error == Error::None && (mode == sillune::taskbar::Mode::Windows11X64 || mode == sillune::taskbar::Mode::Windows11Arm64)) {
             error = port.StartCore();
-            std::cout << "start=" << lume::taskbar::ErrorName(error) << " ready=" << port.CoreAlive() << '\n';
+            std::cout << "start=" << sillune::taskbar::ErrorName(error) << " ready=" << port.CoreAlive() << '\n';
             if (error == Error::None) {
                 Sleep(1500);
                 if (!port.CoreAlive()) error = Error::CoreExited;
             }
             const auto stopped = port.StopCore(false);
-            std::cout << "stop=" << lume::taskbar::ErrorName(stopped) << " ready=" << port.CoreAlive() << '\n';
+            std::cout << "stop=" << sillune::taskbar::ErrorName(stopped) << " ready=" << port.CoreAlive() << '\n';
             if (error == Error::None) error = stopped;
             if (error == Error::None) {
                 // A previous-process recovery must remain possible at shutdown
                 // when frameworks are already installed, even after cancellation.
                 cancel = true;
                 const auto recovered = port.StopCore(true);
-                std::cout << "cancelled registered-framework recovery=" << lume::taskbar::ErrorName(recovered)
+                std::cout << "cancelled registered-framework recovery=" << sillune::taskbar::ErrorName(recovered)
                           << " ready=" << port.CoreAlive() << '\n';
                 if (recovered != Error::None) error = recovered;
             }

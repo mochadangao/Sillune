@@ -2,7 +2,7 @@
 #include <shellapi.h>
 #include <cstring>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr std::size_t MaxCallbackCharacters = 8192;
 bool SameExecutable(HWND target) {

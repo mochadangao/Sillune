@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct WidgetRect { float x=0,y=0,width=0,height=0; };
 struct WidgetBitmap { unsigned width=0,height=0;std::vector<std::uint32_t> pixels; };
 enum class WidgetTextAlign { Left,Center,Right };

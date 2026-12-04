@@ -18,7 +18,7 @@
 #include <string>
 
 namespace {
-using namespace lume::wallpaper;
+using namespace sillune::wallpaper;
 using Json = nlohmann::json;
 void Expect(bool value, const char* reason) {
     if (!value) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
@@ -527,7 +527,7 @@ int main() {
     OfficialCatalogPolicyPreservesMedia();
     const auto fixtureRoot = std::filesystem::absolute(std::filesystem::current_path() / "build-artifacts" / "fixtures");
     const auto base = fixtureRoot /
-        ("lume-wallpaper-library-test-" + std::to_string(
+        ("sillune-wallpaper-library-test-" + std::to_string(
             std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(base);
     LibraryLifecycle(base);

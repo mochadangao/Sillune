@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace lume::music::auth;
+using namespace sillune::music::auth;
 namespace {
 void Expect(bool ok, const char* why) {
     if (!ok) { std::cerr << why << '\n'; std::exit(1); }
@@ -29,7 +29,7 @@ HttpResponse Response(const Json& body, std::vector<std::string> cookies = {}) {
     HttpResponse r; r.status = 200; r.body = body.dump(); r.cookies = std::move(cookies); return r;
 }
 }
-namespace lume::music::auth {
+namespace sillune::music::auth {
 std::string RandomHex(std::size_t bytes) { return std::string(bytes * 2, 'a'); }
 std::string HashHex(std::string_view input, std::string_view) {
     hashes.emplace_back(input); return std::string(32, 'd');

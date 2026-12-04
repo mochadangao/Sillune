@@ -6,7 +6,7 @@ import {initialMusicState} from "../music.js";
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preferences.js';
 import {rendererModule} from "./music-view-dom.mjs";
 
-const jsdomPath = process.env.LUME_JSDOM_PATH;
+const jsdomPath = process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM} = jsdomPath ? createRequire(import.meta.url)(jsdomPath) : {};
 const test = (name, run) => nodeTest(name, {skip:!jsdomPath}, run);
 const controllerUrl = new URL("../music-view.js", import.meta.url);
@@ -48,7 +48,7 @@ const nativeState = (fields = {}) => ({...initialMusicState(), session:7, revisi
 async function setup(t, state = nativeState(), production = false, extraOptions = {}) {
   const mount = production ? (await import(controllerUrl.href)).mountMusicView : await mountFunction();
   const dom = new JSDOM('<main id="host"></main><button id="outside" data-music-action="toggle">Outside</button>',
-    {url:"https://lume.localhost/", pretendToBeVisual:true});
+    {url:"https://sillune.localhost/", pretendToBeVisual:true});
   const {document} = dom.window, root = document.querySelector("main");
   const sent = [], imported = [], notices = [], commits = [];
   let accepted = true, importAccepted = true;
@@ -258,7 +258,7 @@ test("captureView restores only bounded display state and scroll without copying
   assert.equal(Object.hasOwn(saved,'queue'),false);
   assert.equal(Object.hasOwn(saved,'lyrics'),false);
   f.controller.dispose();
-  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main');
   const controller=f.mount(root,{snapshot:nativeState({session:8,current:tracks[1],lyrics:[]}),viewState:saved,
     createBackground:()=>({update(){},dispose(){}}),

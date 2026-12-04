@@ -1,7 +1,7 @@
 #include "platform/windows/calendar/calendar_todo_ui.h"
 #include <iostream>
 #include <vector>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 int main() {
     int failures=0;
     for(unsigned dpi:{96u,120u,144u,168u,192u,288u}) {
@@ -13,7 +13,7 @@ int main() {
         auto dc=CreateCompatibleDC(nullptr);
         auto bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);
         auto old=SelectObject(dc,bitmap);
-        lume::calendar::Preferences prefs;
+        sillune::calendar::Preferences prefs;
         todo_ui::Surface surface(dpi,prefs);
         DRAWITEMSTRUCT item{};item.hDC=dc;item.rcItem={0,0,size,size};
         surface.Button(item,false,RGB(255,105,97),todo_ui::Surface::Appearance::Swatch);

@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 bool ValidText(const nlohmann::json& value, std::size_t max) {
@@ -158,4 +158,4 @@ std::string EncodeHostEvent(const HostEvent& event) {
     return json.dump();
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

@@ -2,7 +2,7 @@
 #include "core/calendar/calendar_settings.h"
 #include <functional>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 class ICalendarRuntime {
 public:
     virtual ~ICalendarRuntime() = default;
@@ -43,4 +43,4 @@ private:
     Save save_;
     ControllerError error_ = ControllerError::None;
 };
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

@@ -32,8 +32,8 @@ export function mountGalleryBackground({root,backdrop,artwork,sleeveImage,discIm
     const nextScene=next?.canvas && (next.media===null || validMusicBackgroundMedia(next.media) ||
       next.media?.id==='default-forest') ? next : null;
     if(scene?.canvas!==nextScene?.canvas) {
-      scene?.canvas.removeEventListener('lume-glass-media-frame',draw);
-      nextScene?.canvas.addEventListener('lume-glass-media-frame',draw);
+      scene?.canvas.removeEventListener('sillune-glass-media-frame',draw);
+      nextScene?.canvas.addEventListener('sillune-glass-media-frame',draw);
     }
     scene=nextScene;source=scene?.mediaSource||null;visible=shown;
     const video=scene?.media?.kind==='video';
@@ -51,7 +51,7 @@ export function mountGalleryBackground({root,backdrop,artwork,sleeveImage,discIm
   }
   return {update,dispose(){
     if(disposed)return;disposed=true;
-    scene?.canvas.removeEventListener('lume-glass-media-frame',draw);observer?.disconnect();
+    scene?.canvas.removeEventListener('sillune-glass-media-frame',draw);observer?.disconnect();
     canvases.forEach(canvas=>{canvas.width=canvas.height=1;canvas.remove();});
     images.forEach(image=>image.removeAttribute('src'));backdrop.removeAttribute('src');
     scene=source=null;

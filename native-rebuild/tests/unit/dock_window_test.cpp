@@ -17,9 +17,9 @@
 #include <iostream>
 #include <tuple>
 
-using namespace lume::platform::windows;
-using lume::dock::Item;
-using lume::dock::Kind;
+using namespace sillune::platform::windows;
+using sillune::dock::Item;
+using sillune::dock::Kind;
 namespace {
 int failures = 0;
 HWND FixtureWindow(const wchar_t* className) {
@@ -103,13 +103,13 @@ int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     {   // The Recycle Bin shortcut accepts dropped files; other shortcuts do not.
-        using namespace lume::platform::windows;
+        using namespace sillune::platform::windows;
         const auto bin=ShellLocationShortcut(L"::{645FF040-5081-101B-9F08-00AA002F954E}");
         const auto pc=ShellLocationShortcut(L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
         Check(bin&&pc&&dock_sources::IsRecycleBin(*bin)&&!dock_sources::IsRecycleBin(*pc)&&!dock_sources::IsRecycleBin("C:\\Windows\\notepad.exe"),"recycle bin shortcut recognised");
         Check(!dock_sources::Recycle(nullptr,{*bin}),"the recycle bin never recycles itself");
     }
-    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Lume, {}, "Lume", true, 0},
+    const std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Sillune, {}, "Sillune", true, 0},
                                   {Kind::Pinned, "C:\\Apps\\a.exe", "A", true, 0}, {Kind::Pinned, "C:\\Apps\\b.exe", "B", false, 1},
                                   {Kind::Pinned, "C:\\Apps\\c.exe", "C", false, 2}, {Kind::Separator, {}, {}, false},
                                   {Kind::Running, "C:\\Apps\\d.exe", "D", true}};
@@ -135,8 +135,8 @@ int main() {
     unsigned iconReads=0;
     DockWindow dock(GetModuleHandleW(nullptr), {[&](const Item&)->std::shared_ptr<const WidgetBitmap>{++iconReads;return {};}, [&](std::size_t i) { activated = i; },
                                                 [&](std::size_t i, POINT) { context = i; },
-                                                [&](std::size_t index, std::size_t pinnedSlot, std::size_t lumePosition) {
-                                                    moved = {index, pinnedSlot, lumePosition};
+                                                [&](std::size_t index, std::size_t pinnedSlot, std::size_t sillunePosition) {
+                                                    moved = {index, pinnedSlot, sillunePosition};
                                                 }, {}});
     Check(dock.Show(items, false), "dock shows");
     MONITORINFO monitor{};
@@ -218,14 +218,14 @@ int main() {
     // Pinned icons swap in both directions.
     Check(drag(2, pitch * 2 + pitch / 4) == std::tuple<std::size_t, std::size_t, std::size_t>{2, 2, 0},
           "first pinned icon moves right past two others");
-    const auto movedLeftAcrossLume = drag(4, -(pitch * 3 + pitch / 4));
-    Check(movedLeftAcrossLume == std::tuple<std::size_t, std::size_t, std::size_t>{4, 0, 1},
-          "last pinned icon moves left across Lume");
+    const auto movedLeftAcrossSillune = drag(4, -(pitch * 3 + pitch / 4));
+    Check(movedLeftAcrossSillune == std::tuple<std::size_t, std::size_t, std::size_t>{4, 0, 1},
+          "last pinned icon moves left across Sillune");
     Check(drag(3, pitch + pitch / 4) == std::tuple<std::size_t, std::size_t, std::size_t>{3, 2, 0},
           "middle pinned icon moves one place right");
     const auto movedMiddleLeft = drag(3, -(pitch * 2 + pitch / 4));
     Check(movedMiddleLeft == std::tuple<std::size_t, std::size_t, std::size_t>{3, 0, 1},
-          "middle pinned icon moves one place left across Lume");
+          "middle pinned icon moves one place left across Sillune");
     Check(drag(6, (centre[2] + centre[3]) / 2 - centre[6]) ==
               std::tuple<std::size_t, std::size_t, std::size_t>{6, 1, 0},
           "a running program dropped between pinned apps reports their insertion slot");
@@ -247,7 +247,7 @@ int main() {
     SendMessageW(dock.Handle(), WM_MOUSELEAVE, 0, 0);Pump(600);
     DockAppearance appearance;
     appearance.transparent = true;
-    appearance.positionMode = lume::dock::PositionLeft;
+    appearance.positionMode = sillune::dock::PositionLeft;
     appearance.positionOffset = 0;
     appearance.bottomOffset = 80; appearance.iconSpacing = 24;
     Check(dock.Show(items, appearance), "custom position and spacing apply");Pump(800);
@@ -274,7 +274,7 @@ int main() {
     Check(dock.Show(items, appearance), "left offset can reach the centre");Pump(800);
     const RECT leftCentered = dock.ScreenBounds();
     Check(std::abs(leftCentered.left - centeredBarLeft) <= 2, "50 percent left offset reaches the centre");
-    appearance.positionMode = lume::dock::PositionRight;
+    appearance.positionMode = sillune::dock::PositionRight;
     appearance.positionOffset = 0;
     Check(dock.Show(items, appearance), "right alignment applies");Pump(800);
     const RECT right = dock.ScreenBounds();
@@ -288,53 +288,53 @@ int main() {
     const RECT restored = dock.ScreenBounds();
     Check(std::abs(restored.left - bounds.left) <= 2 && std::abs(restored.bottom - bounds.bottom) <= 2,
           "default layout restores centre and original height");
-    // Lume may be hidden or moved between pinned entries; its drag and
+    // Sillune may be hidden or moved between pinned entries; its drag and
     // context hit must remain independent of the visible array index.
     const std::vector<Item> movedItems{{Kind::Launchpad, {}, "Launchpad", false},
                                        {Kind::Pinned, "C:\\Apps\\a.exe", "A", false, 0},
-                                       {Kind::Lume, {}, "Lume", true, 1},
+                                       {Kind::Sillune, {}, "Sillune", true, 1},
                                        {Kind::Pinned, "C:\\Apps\\b.exe", "B", false, 1}};
-    Check(dock.Show(movedItems, appearance), "dock shows Lume in a non-fixed slot");Pump(800);
+    Check(dock.Show(movedItems, appearance), "dock shows Sillune in a non-fixed slot");Pump(800);
     SendMessageW(dock.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, IconAt(dock, 1));
     SendMessageW(dock.Handle(), WM_LBUTTONUP, 0, IconAt(dock, 1));
     Check(activated == 1, "non-fixed pinned item remains clickable");
     context = 99;
     SendMessageW(dock.Handle(), WM_RBUTTONUP, 0, IconAt(dock, 2));
-    Check(context == 2, "moved Lume opens its item context menu");
+    Check(context == 2, "moved Sillune opens its item context menu");
     moved = {99, 99, 99};
     const int movedPitch = dock.IconBounds(3).left - dock.IconBounds(2).left;
-    const auto aBeforeLumeDrag = dock.IconBounds(1);
-    const LPARAM lumeDragEnd = BeginDragBy(dock, 2, -std::max(20, movedPitch * 2));
-    const auto aDuringLumeDrag = dock.IconBounds(1);
-    Check(aDuringLumeDrag.left > aBeforeLumeDrag.left + 8,
-          "Lume drag makes the neighboring icon yield space");
+    const auto aBeforeSilluneDrag = dock.IconBounds(1);
+    const LPARAM silluneDragEnd = BeginDragBy(dock, 2, -std::max(20, movedPitch * 2));
+    const auto aDuringSilluneDrag = dock.IconBounds(1);
+    Check(aDuringSilluneDrag.left > aBeforeSilluneDrag.left + 8,
+          "Sillune drag makes the neighboring icon yield space");
     Pump(800);Check(!dock.Animating(),"stationary held drag stops its animation clock");
-    SendMessageW(dock.Handle(),WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(GET_X_LPARAM(lumeDragEnd)+1,GET_Y_LPARAM(lumeDragEnd)));
+    SendMessageW(dock.Handle(),WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(GET_X_LPARAM(silluneDragEnd)+1,GET_Y_LPARAM(silluneDragEnd)));
     Check(dock.Animating(),"moving a held drag resumes frames");
-    SendMessageW(dock.Handle(), WM_LBUTTONUP, 0, lumeDragEnd);
+    SendMessageW(dock.Handle(), WM_LBUTTONUP, 0, silluneDragEnd);
     SendMessageW(dock.Handle(), WM_MOUSELEAVE, 0, 0);Pump(700);
     Check(moved == std::tuple<std::size_t, std::size_t, std::size_t>{2, DockWindow::None, 0},
-          "Lume drag reports its primary insertion slot");
-    // A pinned icon crossing Lume must report the same side that the
+          "Sillune drag reports its primary insertion slot");
+    // A pinned icon crossing Sillune must report the same side that the
     // animated preview uses. In particular, dropping past the last pinned
-    // icon must not leave Lume in front of that icon after commit.
+    // icon must not leave Sillune in front of that icon after commit.
     const std::vector<Item> crossItems{{Kind::Launchpad, {}, "Launchpad", false},
                                        {Kind::Pinned, "C:\\Apps\\a.exe", "A", false, 0},
-                                       {Kind::Lume, {}, "Lume", true, 1},
+                                       {Kind::Sillune, {}, "Sillune", true, 1},
                                        {Kind::Pinned, "C:\\Apps\\b.exe", "B", false, 1}};
     const auto centreOf = [&](std::size_t index) {
         const auto r = dock.IconBounds(index);
         return (r.left + r.right) / 2;
     };
-    Check(dock.Show(crossItems, appearance), "dock resets cross-Lume drag fixture");Pump(800);
+    Check(dock.Show(crossItems, appearance), "dock resets cross-Sillune drag fixture");Pump(800);
     const int crossPitch = dock.IconBounds(3).left - dock.IconBounds(2).left;
     moved = {99, 99, 99};
-    const int betweenLumeAndB = (centreOf(2) + centreOf(3)) / 2;
-    DragBy(dock, 1, betweenLumeAndB - centreOf(1));
+    const int betweenSilluneAndB = (centreOf(2) + centreOf(3)) / 2;
+    DragBy(dock, 1, betweenSilluneAndB - centreOf(1));
     SendMessageW(dock.Handle(), WM_MOUSELEAVE, 0, 0);Pump(700);
     Check(moved == std::tuple<std::size_t, std::size_t, std::size_t>{1, 0, 0},
-          "pinned drag between Lume and B preserves the primary order");
-    Check(dock.Show(crossItems, appearance), "dock resets cross-Lume drag fixture for trailing drop");Pump(800);
+          "pinned drag between Sillune and B preserves the primary order");
+    Check(dock.Show(crossItems, appearance), "dock resets cross-Sillune drag fixture for trailing drop");Pump(800);
     moved = {99, 99, 99};
     const int afterB = centreOf(3) + std::max(20, crossPitch / 2);
     DragBy(dock, 1, afterB - centreOf(1));
@@ -345,22 +345,22 @@ int main() {
         {Kind::Pinned, "C:\\Apps\\a.exe", "A", false, 0}, {Kind::Pinned, "C:\\Apps\\b.exe", "B", false, 1}};
     DockAppearance edgeLook;
     edgeLook.transparent = true;
-    for (const auto edge : {lume::dock::Edge::Top, lume::dock::Edge::Left, lume::dock::Edge::Right, lume::dock::Edge::Bottom}) {
+    for (const auto edge : {sillune::dock::Edge::Top, sillune::dock::Edge::Left, sillune::dock::Edge::Right, sillune::dock::Edge::Bottom}) {
         edgeLook.edge = edge;
         Check(dock.Show(edgeItems, edgeLook), "render the Dock at each edge");
         Pump(120);
         const auto bar = dock.ScreenBounds();
-        const bool vertical = lume::dock::Vertical(edge);
+        const bool vertical = sillune::dock::Vertical(edge);
         const auto first = dock.IconBounds(0), second = dock.IconBounds(1);
-        const LONG inset = edge == lume::dock::Edge::Left ? bar.left - monitor.rcWork.left :
-                           edge == lume::dock::Edge::Right ? monitor.rcWork.right - bar.right :
-                           edge == lume::dock::Edge::Top ? bar.top - monitor.rcWork.top : monitor.rcWork.bottom - bar.bottom;
+        const LONG inset = edge == sillune::dock::Edge::Left ? bar.left - monitor.rcWork.left :
+                           edge == sillune::dock::Edge::Right ? monitor.rcWork.right - bar.right :
+                           edge == sillune::dock::Edge::Top ? bar.top - monitor.rcWork.top : monitor.rcWork.bottom - bar.bottom;
         Check(inset >= 0 && inset < 50, "dock bar is contained and close to its chosen work-area edge");
         // The newly inserted Start icon can still be growing. Compare the
         // baseline facing the chosen screen edge, which is fixed at every scale.
-        const LONG baselineDelta = edge == lume::dock::Edge::Left ? first.left - second.left :
-                                   edge == lume::dock::Edge::Right ? first.right - second.right :
-                                   edge == lume::dock::Edge::Top ? first.top - second.top : first.bottom - second.bottom;
+        const LONG baselineDelta = edge == sillune::dock::Edge::Left ? first.left - second.left :
+                                   edge == sillune::dock::Edge::Right ? first.right - second.right :
+                                   edge == sillune::dock::Edge::Top ? first.top - second.top : first.bottom - second.bottom;
         Check((vertical ? first.bottom < second.bottom : first.right < second.right) && std::abs(baselineDelta) <= 1,
               "start follows launchpad on the correct axis");
         const auto click = IconAt(dock, 1);
@@ -369,7 +369,7 @@ int main() {
         SendMessageW(dock.Handle(), WM_LBUTTONUP, 0, click);
         Check(activated == 1, "start icon is clickable on the chosen edge");
     }
-    edgeLook.edge = lume::dock::Edge::Right;
+    edgeLook.edge = sillune::dock::Edge::Right;
     Check(dock.Show(edgeItems, edgeLook), "right-edge drag fixture shows");
     const auto dragStart = IconAt(dock, 2), dragEnd = IconAt(dock, 3);
     const auto destination = MAKELPARAM(GET_X_LPARAM(dragEnd), GET_Y_LPARAM(dragEnd) + 12);
@@ -382,7 +382,7 @@ int main() {
     Check(!dock.Handle() && !dock.BarHandle(), "stop destroys both windows");
     {
         const std::vector<Item> trayItems{{Kind::Launchpad, {}, "Launchpad", false},
-            {Kind::Lume, {}, "Lume", true, 0}, {Kind::Separator, {}, {}, false},
+            {Kind::Sillune, {}, "Sillune", true, 0}, {Kind::Separator, {}, {}, false},
             {Kind::SystemTray, {}, "控制中心", false}};
         std::size_t trayActivated = DockWindow::None;
         DockWindowPorts trayPorts;
@@ -401,8 +401,8 @@ int main() {
         trayDock.Stop();
     }
     {   // The Recycle Bin: files dropped on it go to dropOnto; a Dock icon dragged onto it is discarded.
-        const std::string binPath = "C:/Lume/bin.lnk";
-        const std::vector<Item> binItems{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Lume, {}, "Lume", true, 0},
+        const std::string binPath = "C:/Sillune/bin.lnk";
+        const std::vector<Item> binItems{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Sillune, {}, "Sillune", true, 0},
                                          {Kind::Pinned, "C:/Apps/a.exe", "A", false, 0}, {Kind::Pinned, binPath, "Bin", false, 1}};
         std::vector<std::string> recycled;std::string discarded;std::size_t placed=99;
         DockWindowPorts binPorts;
@@ -450,7 +450,7 @@ int main() {
         };
         const int away = static_cast<int>(160 * Scale(out.Handle()));
         Check(dragUp(1, away, false), "a pinned icon dragged above the Dock is marked for removal");
-        HWND ghost = FixtureWindow(L"LumeNativeDockDragIcon");
+        HWND ghost = FixtureWindow(L"SilluneNativeDockDragIcon");
         Check(ghost && IsWindowVisible(ghost), "the dragged icon follows the pointer outside the Dock");
         RECT ghostRect{};GetWindowRect(ghost, &ghostRect);RECT layer{};GetWindowRect(out.Handle(), &layer);
         Check(ghostRect.top < layer.top, "the dragged icon is drawn above the Dock's own window");
@@ -470,39 +470,39 @@ int main() {
         out.Stop();
     }
     {   // A minimized window sits at the end of the Dock as a live thumbnail.
-        WNDCLASSW wc{};wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"LumeDockThumbnailFixture";wc.hbrBackground=static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH));
+        WNDCLASSW wc{};wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"SilluneDockThumbnailFixture";wc.hbrBackground=static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH));
         RegisterClassW(&wc);
         HWND source = CreateWindowExW(0, wc.lpszClassName, L"Fixture", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 80, 80, 640, 400,
                                       nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         Pump(300);ShowWindow(source, SW_MINIMIZE);
-        // A running minimize animation (a real Lume on this desktop) defers the minimize.
+        // A running minimize animation (a real Sillune on this desktop) defers the minimize.
         for (int i = 0; i < 60 && !IsIconic(source); ++i) Pump(50);
         Pump(300);
         std::vector<Item> withWindow{{Kind::Launchpad, {}, "Launchpad", false}, {Kind::Pinned, "C:/Apps/a.exe", "A", false, 0}};
-        lume::dock::AppendWindows(withWindow, {{"C:/Apps/a.exe", "Fixture", reinterpret_cast<std::uint64_t>(source)}});
+        sillune::dock::AppendWindows(withWindow, {{"C:/Apps/a.exe", "Fixture", reinterpret_cast<std::uint64_t>(source)}});
         Check(withWindow.size() == 4 && withWindow[2].kind == Kind::Separator && withWindow[3].kind == Kind::Window,
               "minimized windows follow a separator");
         DockWindowPorts thumbPorts;
-        thumbPorts.slotsName = L"Local\\Lume.Dock.Slots.test." + std::to_wstring(GetCurrentProcessId());
+        thumbPorts.slotsName = L"Local\\Sillune.Dock.Slots.test." + std::to_wstring(GetCurrentProcessId());
         DockWindow thumbs(GetModuleHandleW(nullptr), thumbPorts);
         DockAppearance thumbLook;thumbLook.frosted = true;
-        if (std::getenv("LUME_DOCK_HOLD_MS")) thumbLook.bottomOffset = 160;  // above another dock, for screenshots
+        if (std::getenv("SILLUNE_DOCK_HOLD_MS")) thumbLook.bottomOffset = 160;  // above another dock, for screenshots
         Check(thumbs.Show(withWindow, thumbLook), "dock with a window shows");Pump(700);
         Check(thumbs.HasThumbnail(3), "the minimized window is drawn as a live DWM thumbnail");
         {   // The minimize animation finds the thumbnail's place, and the program icon's.
             RECT slot{}, icon = thumbs.IconBounds(3);
-            Check(lume::platform::windows::dock_slots::Find(source, 0, slot, thumbPorts.slotsName.c_str()) && slot.left >= icon.left - 2 &&
+            Check(sillune::platform::windows::dock_slots::Find(source, 0, slot, thumbPorts.slotsName.c_str()) && slot.left >= icon.left - 2 &&
                       slot.right <= icon.right + 2 && slot.bottom <= icon.bottom + 2,
                   "the Dock publishes where a minimized window sits");
             RECT program{}, pinnedIcon = thumbs.IconBounds(1);
-            Check(lume::platform::windows::dock_slots::Find(nullptr, lume::platform::windows::dock_slots::ProgramKey(L"C:\\Apps\\A.EXE"), program, thumbPorts.slotsName.c_str()) &&
+            Check(sillune::platform::windows::dock_slots::Find(nullptr, sillune::platform::windows::dock_slots::ProgramKey(L"C:\\Apps\\A.EXE"), program, thumbPorts.slotsName.c_str()) &&
                       std::abs(program.left - pinnedIcon.left) <= 2, "and where each program's icon sits");
         }
         // Optional visual check: keep it on screen for a screenshot.
-        if (const char* hold = std::getenv("LUME_DOCK_HOLD_MS")) Pump(static_cast<DWORD>(std::atoi(hold)));
+        if (const char* hold = std::getenv("SILLUNE_DOCK_HOLD_MS")) Pump(static_cast<DWORD>(std::atoi(hold)));
         {   // Resting the pointer on it shows a larger live preview above the Dock.
             SendMessageW(thumbs.Handle(), WM_MOUSEMOVE, 0, IconAt(thumbs, 3));Pump(700);
-            HWND preview = FixtureWindow(L"LumeNativeDockPreview");
+            HWND preview = FixtureWindow(L"SilluneNativeDockPreview");
             RECT previewRect{}, barRect{};
             if (preview) GetWindowRect(preview, &previewRect);
             GetWindowRect(thumbs.BarHandle(), &barRect);
@@ -512,16 +512,16 @@ int main() {
             // Passing over it quickly and leaving the Dock never leaves a preview behind.
             SendMessageW(thumbs.Handle(), WM_MOUSEMOVE, 0, IconAt(thumbs, 3));Pump(60);
             SendMessageW(thumbs.Handle(), WM_MOUSELEAVE, 0, 0);Pump(700);
-            preview = FixtureWindow(L"LumeNativeDockPreview");
+            preview = FixtureWindow(L"SilluneNativeDockPreview");
             Check(!preview || !IsWindowVisible(preview), "a preview never appears after the pointer has left");
         }
         withWindow.pop_back();withWindow.pop_back();
         Check(thumbs.Show(withWindow, false), "restored window leaves");Pump(300);
         Check(!thumbs.HasThumbnail(3), "the thumbnail goes with its window");
         {   RECT kept{};
-            Check(lume::platform::windows::dock_slots::Find(source, 0, kept, thumbPorts.slotsName.c_str()), "a restored window keeps its place briefly for the restore animation");
+            Check(sillune::platform::windows::dock_slots::Find(source, 0, kept, thumbPorts.slotsName.c_str()), "a restored window keeps its place briefly for the restore animation");
             Pump(1700);thumbs.Paint();
-            Check(!lume::platform::windows::dock_slots::Find(source, 0, kept, thumbPorts.slotsName.c_str()), "and then forgets it");
+            Check(!sillune::platform::windows::dock_slots::Find(source, 0, kept, thumbPorts.slotsName.c_str()), "and then forgets it");
         }
         ShowWindow(source, SW_SHOWNOACTIVATE);
         withWindow.push_back({Kind::Separator});
@@ -535,7 +535,7 @@ int main() {
         thumbLook.animation=true;
         withWindow[1].animationWindows={reinterpret_cast<std::uint64_t>(source)};
         withWindow.back().animationWindows=withWindow[1].animationWindows;
-        for (const auto edge : {lume::dock::Edge::Bottom,lume::dock::Edge::Top,lume::dock::Edge::Left,lume::dock::Edge::Right}) {
+        for (const auto edge : {sillune::dock::Edge::Bottom,sillune::dock::Edge::Top,sillune::dock::Edge::Left,sillune::dock::Edge::Right}) {
             thumbLook.edge=edge;
             Check(thumbs.Show(withWindow,thumbLook) && thumbs.SummonTemporarily(),"show fixture Dock on the selected edge");
             Pump(180);
@@ -602,7 +602,7 @@ int main() {
     Check(LaunchpadWindow::Hit(layout, 3, 0, 1, last.x + last.width / 2, last.y + last.height / 2).kind == LaunchpadWindow::HitKind::None,
           "empty cells are not items");
 
-    std::vector<lume::dock::Entry> entries;
+    std::vector<sillune::dock::Entry> entries;
     for (int i = 0; i < 30; ++i) entries.push_back({"C:\\Items\\" + std::to_string(i) + ".txt", "item " + std::to_string(i), false});
     entries.push_back({"C:\\Items\\special.txt", "special", true});
     entries.push_back({"collection:c1", "项目", true, true, "c1"});
@@ -611,12 +611,12 @@ int main() {
     int visibility = 0, backs = 0;
     LaunchpadWindow launchpad(GetModuleHandleW(nullptr), {
         [&] { return entries; },
-        [](const std::vector<lume::dock::Entry>& all, const std::string& query) {
-            std::vector<lume::dock::Entry> result;
+        [](const std::vector<sillune::dock::Entry>& all, const std::string& query) {
+            std::vector<sillune::dock::Entry> result;
             for (const auto& e : all) if (e.name.find(query) != std::string::npos) result.push_back(e);
             return result;
         },
-        {}, [&](const lume::dock::Entry& e) { opened = e.path; }, {}, {}, [&] { ++visibility; },
+        {}, [&](const sillune::dock::Entry& e) { opened = e.path; }, {}, {}, [&] { ++visibility; },
         [&] { ++backs; }, [&](const std::string& id, const std::string& title) { renamed = id + "|" + title; }, {}, {}, {}, {},
         [&](std::vector<std::string> order) { arranged = std::move(order); }});
     Check(launchpad.Show(RECT{}, true), "launchpad shows");
@@ -770,12 +770,12 @@ int main() {
 
     // Dragging a launchpad item onto a collection tile moves it into the
     // collection instead of reordering it in the flat grid.
-    std::vector<lume::dock::Entry> dropEntries{{"C:\\Items\\a.txt", "a", false},
+    std::vector<sillune::dock::Entry> dropEntries{{"C:\\Items\\a.txt", "a", false},
                                                {"collection:c1", "项目", true, true, "c1"}};
     std::string movedInto;
     LaunchpadWindow dropPad(GetModuleHandleW(nullptr), {
         [&] { return dropEntries; }, [](const auto& all, const std::string&) { return all; },
-        {}, {}, {}, {}, {}, {}, {}, {}, {}, [&](const lume::dock::Entry& entry, const std::string& id) {
+        {}, {}, {}, {}, {}, {}, {}, {}, {}, [&](const sillune::dock::Entry& entry, const std::string& id) {
             movedInto = entry.path + "|" + id;
             return true;
         }, {}, {}, {}, {}, {}});

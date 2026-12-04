@@ -11,9 +11,9 @@
 #include <cstring>
 #include <map>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
-struct Files final : lume::settings::IFileStore {
+struct Files final : sillune::settings::IFileStore {
     std::map<std::string,std::string> values;
     bool Read(const std::string& p,std::string& out) const override {auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p) const override {return values.count(p)!=0;}
@@ -33,25 +33,25 @@ int main(int argc, char** argv) {
         Files files;
         desktop_level::Watcher watcher;
         if(policyMode&&!watcher.Start(GetModuleHandleW(nullptr)))return 5;
-        std::unique_ptr<lume::shell::DockSession> session;
+        std::unique_ptr<sillune::shell::DockSession> session;
         auto bitmap = std::make_shared<WidgetBitmap>();
         bitmap->width = bitmap->height = 64;
         bitmap->pixels.assign(64 * 64, 0xff579bd1u);
         DockWindowPorts ports;
-        ports.icon = [bitmap](const lume::dock::Item&) { return bitmap; };
+        ports.icon = [bitmap](const sillune::dock::Item&) { return bitmap; };
         DockWindow dock(GetModuleHandleW(nullptr), ports);
         DockAppearance look; look.transparent = true;
         if (sessionMode) {
-            session=std::make_unique<lume::shell::DockSession>(GetModuleHandleW(nullptr),lume::shell::DockSessionOptions{"probe.json",true},
-                lume::shell::DockSession::Notify{},std::function<void()>{},std::function<void()>{},[]{return false;},&files);
-            session->HandlePage(lume::ui::ParsePageCommand(L"v1|dock|material|none"));
-            session->HandlePage(lume::ui::ParsePageCommand(L"v1|dock|enabled|true"));
+            session=std::make_unique<sillune::shell::DockSession>(GetModuleHandleW(nullptr),sillune::shell::DockSessionOptions{"probe.json",true},
+                sillune::shell::DockSession::Notify{},std::function<void()>{},std::function<void()>{},[]{return false;},&files);
+            session->HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|material|none"));
+            session->HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|enabled|true"));
             if(!session->Running())return 4;
-            if(noPreload) for(HWND h=FindWindowExW(HWND_MESSAGE,nullptr,L"LumeDockSession",nullptr);h;h=FindWindowExW(HWND_MESSAGE,h,L"LumeDockSession",nullptr)) {
+            if(noPreload) for(HWND h=FindWindowExW(HWND_MESSAGE,nullptr,L"SilluneDockSession",nullptr);h;h=FindWindowExW(HWND_MESSAGE,h,L"SilluneDockSession",nullptr)) {
                 DWORD pid=0;GetWindowThreadProcessId(h,&pid);if(pid==GetCurrentProcessId())KillTimer(h,0x7b4);
             }
-        } else if (!dock.Show({{lume::dock::Kind::Pinned,"C:/fixture-a.exe","Diagnostic A"},
-                       {lume::dock::Kind::Pinned,"C:/fixture-b.exe","Diagnostic B"}}, look)) return 3;
+        } else if (!dock.Show({{sillune::dock::Kind::Pinned,"C:/fixture-a.exe","Diagnostic A"},
+                       {sillune::dock::Kind::Pinned,"C:/fixture-b.exe","Diagnostic B"}}, look)) return 3;
         const HWND icons=session?session->Handle():dock.Handle();
         std::printf("READY pid=%lu icons=%p mode=%s\n", GetCurrentProcessId(), icons, argc>1?argv[1]:"normal");
         std::fflush(stdout);

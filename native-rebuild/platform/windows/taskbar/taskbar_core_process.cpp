@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using taskbar::Error;
 Error TaskbarCoreDialogError(std::wstring_view text) {
     // The upstream uses the same restart notice for both a pinned DLL that
@@ -343,7 +343,7 @@ struct TaskbarCoreProcess::Impl {
         PROCESS_INFORMATION created{};
         auto command = std::wstring(L"\"") + launch.executable.wstring() + L"\"";
         if (!launch.arguments.empty()) command += L" " + launch.arguments;
-        if (!diagnosticsFile.empty()) command += L" --lume-status-file \"" + diagnosticsFile.wstring() + L"\"";
+        if (!diagnosticsFile.empty()) command += L" --sillune-status-file \"" + diagnosticsFile.wstring() + L"\"";
         // The kernel assigns the child to the kill-on-close job as part of
         // creation, including while suspended and before this call returns.
         const bool started = api.createProcess(launch.executable.c_str(), command.data(), nullptr, nullptr, FALSE,
@@ -437,4 +437,4 @@ bool TaskbarCoreProcess::ReloadResolved() const {
         current && current != impl_->launchExplorerPid;
 }
 std::uintptr_t TaskbarCoreProcess::ExitSignal() const { return reinterpret_cast<std::uintptr_t>(impl_->process); }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

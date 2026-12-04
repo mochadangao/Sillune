@@ -12,7 +12,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace lume::diagnostics {
+namespace sillune::diagnostics {
 namespace {
 
 std::atomic<std::uint64_t> gOperationCounter{0};
@@ -651,4 +651,4 @@ bool Collector::PersistLocked() const {
     return true;
 }
 
-}  // namespace lume::diagnostics
+}  // namespace sillune::diagnostics

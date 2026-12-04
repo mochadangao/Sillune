@@ -1,4 +1,4 @@
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/radial/radial_window.h"
 #include "platform/windows/radial/radial_shortcut.h"
 #include <windows.h>
@@ -12,7 +12,7 @@ VOID CALLBACK QuitTimer(HWND window,UINT,UINT_PTR timer,DWORD){KillTimer(window,
 bool released=false,timedOut=false;
 VOID CALLBACK ReleaseTimer(HWND window,UINT,UINT_PTR timer,DWORD){
     KillTimer(window,timer);released=true;
-    SendMessageW(window,lume::platform::windows::RadialShortcut::ReleaseMessage,0,0);
+    SendMessageW(window,sillune::platform::windows::RadialShortcut::ReleaseMessage,0,0);
 }
 VOID CALLBACK TimeoutTimer(HWND window,UINT,UINT_PTR timer,DWORD){
     KillTimer(window,timer);timedOut=true;PostQuitMessage(24);
@@ -25,10 +25,10 @@ int main(){
     const auto owner=CreateWindowExW(WS_EX_TOOLWINDOW,L"STATIC",L"radial menu test",WS_POPUP,0,0,1,1,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     Expect(owner!=nullptr,"menu owner created");
     Expect(SetTimer(owner,1,20,QuitTimer)!=0,"quit timer created");
-    Expect(LumeWidgetMenu::ShowRadial(owner,{32000,32000},false)==0,"quit dismisses radial context menu");
+    Expect(SilluneWidgetMenu::ShowRadial(owner,{32000,32000},false)==0,"quit dismisses radial context menu");
     MSG message{};Expect(PeekMessageW(&message,nullptr,WM_QUIT,WM_QUIT,PM_REMOVE)&&message.wParam==23,"context menu preserves outer-loop WM_QUIT and code");
     DestroyWindow(owner);
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     RadialWindow* active=nullptr;
     RadialWindow radial(GetModuleHandleW(nullptr),[&](UINT command){if(command==RadialWindow::Dismiss&&active)active->Hide();},[]{});
     active=&radial;

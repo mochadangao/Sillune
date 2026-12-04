@@ -1,0 +1,23 @@
+.sillune-ui-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+.sillune-icon-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+.sillune-icon-button:hover { background: rgba(255,255,255,.05); }
+.sillune-icon-button[aria-pressed="true"] { background: #26374f; }
+.sillune-icon-button:disabled .sillune-ui-icon,
+.sillune-icon-button[aria-disabled="true"] .sillune-ui-icon { opacity: .38; }

@@ -94,10 +94,10 @@ test("减少动态效果时到期直接隐藏，不保留淡出计时", () => {
   assert.equal(jobs.size, 0);
 });
 
-test("真实 app 组件成功和失败提示接入生命周期", { skip: !process.env.LUME_JSDOM_PATH }, () => {
+test("真实 app 组件成功和失败提示接入生命周期", { skip: !process.env.SILLUNE_JSDOM_PATH }, () => {
   const result = spawnSync(process.execPath, [
     fileURLToPath(new URL("./component-notice-dom.mjs", import.meta.url)),
-    process.env.LUME_JSDOM_PATH,
+    process.env.SILLUNE_JSDOM_PATH,
   ], { encoding: "utf8", timeout: 30000 });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });

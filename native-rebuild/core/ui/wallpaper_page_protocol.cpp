@@ -4,9 +4,9 @@
 #include <charconv>
 #include <set>
 #include <stdexcept>
-namespace lume::ui {
+namespace sillune::ui {
 bool ValidWallpaperId(std::string_view id) noexcept {
-    return lume::wallpaper::IsSafeWallpaperId(id);
+    return sillune::wallpaper::IsSafeWallpaperId(id);
 }
 std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view input) noexcept {
     if(input.empty()||input.size()>1024)return {};

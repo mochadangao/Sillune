@@ -23,7 +23,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows::wallpaper {
+namespace sillune::platform::windows::wallpaper {
 namespace {
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
@@ -100,7 +100,7 @@ bool LoadKey(const std::string& root, Key& key, std::string& error, bool create)
         }
         if (!Random(key.data(), key.size())) { error = "WALLPAPER_PROTECTION_RANDOM"; return false; }
         DATA_BLOB plain{static_cast<DWORD>(key.size()), key.data()}, encoded{};
-        if (!CryptProtectData(&plain, L"Lume native wallpaper cache", nullptr, nullptr, nullptr,
+        if (!CryptProtectData(&plain, L"Sillune native wallpaper cache", nullptr, nullptr, nullptr,
             CRYPTPROTECT_UI_FORBIDDEN, &encoded)) {
             SecureZeroMemory(key.data(), key.size()); error = "WALLPAPER_PROTECTION_DPAPI"; return false;
         }
@@ -177,7 +177,7 @@ public:
         std::vector<unsigned char> object(length); Key derived{};
         if (ok) ok = BCryptCreateHash(hmac, &hash, object.data(), length, const_cast<PUCHAR>(master.data()),
             static_cast<ULONG>(master.size()), 0) >= 0;
-        const unsigned char domain[] = "Lume native wallpaper v2";
+        const unsigned char domain[] = "Sillune native wallpaper v2";
         if (ok) ok = BCryptHashData(hash, const_cast<PUCHAR>(domain), sizeof(domain), 0) >= 0 &&
             BCryptHashData(hash, const_cast<PUCHAR>(salt), 16, 0) >= 0 &&
             BCryptFinishHash(hash, derived.data(), static_cast<ULONG>(derived.size()), 0) >= 0;
@@ -249,7 +249,7 @@ public:
     }
     bool Append(const std::uint8_t* bytes, std::size_t size, std::string& error) noexcept override {
         try {
-            if (finished_ || failed_ || (!bytes && size) || size > lume::wallpaper::kMaxWallpaperBytes - total_)
+            if (finished_ || failed_ || (!bytes && size) || size > sillune::wallpaper::kMaxWallpaperBytes - total_)
                 return Fail(error, "WALLPAPER_PROTECTION_APPEND");
             total_ += size;
             while (size) {
@@ -315,7 +315,7 @@ std::string Narrow(const std::wstring& value) {
 }
 struct Url { std::wstring host, path; INTERNET_PORT port = 443; bool secure = true, local = false; };
 std::optional<Url> ParseUrl(const std::string& value, bool loopback) {
-    auto normalized = lume::wallpaper::NormalizeOfficialUrl(value);
+    auto normalized = sillune::wallpaper::NormalizeOfficialUrl(value);
     const auto input = Wide(normalized.empty() ? value : normalized);
     if (input.empty() || value.find_first_of("\\\r\n\t#") != std::string::npos) return {};
     URL_COMPONENTS parts{}; parts.dwStructSize = sizeof(parts);
@@ -401,7 +401,7 @@ TransferResult Transfer(std::string urlText, const std::atomic<bool>& cancel, bo
     std::optional<ByteRange> range = std::nullopt) {
     auto url = ParseUrl(urlText, loopback);
     if (!url) return {false, false, 0, 0, "WALLPAPER_DOWNLOAD_URL_INVALID"};
-    Internet session(WinHttpOpen(L"Lume/1.1.5 (Windows wallpaper)",
+    Internet session(WinHttpOpen(L"Sillune/1.1.5 (Windows wallpaper)",
         url->local ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     if (!session.value) return {false, true, 0, 0, "WALLPAPER_HTTP_SESSION"};
@@ -659,7 +659,7 @@ std::shared_ptr<EncryptedMediaReader> EncryptedMediaReader::Open(
         SecureZeroMemory(key.data(), key.size());
         state->size = Get64(state->header.data() + 16);
         const auto records = (state->size + kChunk - 1) / kChunk;
-        ok = ok && state->size > 0 && state->size <= lume::wallpaper::kMaxWallpaperBytes &&
+        ok = ok && state->size > 0 && state->size <= sillune::wallpaper::kMaxWallpaperBytes &&
             physical.QuadPart == static_cast<LONGLONG>(kHeader + state->size + records * 16);
         if (!ok) { error = "WALLPAPER_PROTECTED_FILE_INVALID"; return {}; }
         return std::shared_ptr<EncryptedMediaReader>(new EncryptedMediaReader(std::move(state)));
@@ -705,10 +705,10 @@ ProtectedWriterFactory MakeProtectedWriterFactory(const std::string& libraryRoot
     } catch (...) { return {}; }
 }
 
-lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, const CatalogFetchOptions& options,
+sillune::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, const CatalogFetchOptions& options,
     const VideoCatalogReady& videosReady) noexcept {
     try {
-        lume::wallpaper::CatalogResult combined;
+        sillune::wallpaper::CatalogResult combined;
         std::set<std::string> seen;
         const std::array<std::string, 2> urls{options.videoUrl, options.imageUrl};
         for (std::size_t index = 0; index < urls.size(); ++index) {
@@ -716,7 +716,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
             if (cancel.load()) { combined.error = "WALLPAPER_CANCELLED"; return combined; }
             std::string text;
             TransferResult transfer;
-            lume::wallpaper::CatalogResult parsed;
+            sillune::wallpaper::CatalogResult parsed;
             // A cold first connection (proxy discovery, DNS, TLS) can time out on
             // slower networks; retry transient failures before giving up. A
             // clean EOF on a truncated identity response is discovered by
@@ -725,7 +725,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
                 if (attempt) std::this_thread::sleep_for(std::chrono::milliseconds(500 * attempt));
                 if (cancel.load()) break;
                 text.clear();
-                transfer = Transfer(urls[index], cancel, options.allowLoopbackForTests, true, lume::wallpaper::kMaxCatalogBytes, 0,
+                transfer = Transfer(urls[index], cancel, options.allowLoopbackForTests, true, sillune::wallpaper::kMaxCatalogBytes, 0,
                     [&text](const unsigned char* bytes, std::size_t size, std::string&) {
                         text.append(reinterpret_cast<const char*>(bytes), size); return true;
                     });
@@ -733,7 +733,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
                     if (!transfer.retry || attempt == 2) break;
                     continue;
                 }
-                parsed = lume::wallpaper::ParseCatalog(text);
+                parsed = sillune::wallpaper::ParseCatalog(text);
                 if (parsed.error.empty() || options.allowLoopbackForTests || attempt == 2) break;
             }
             if (!transfer.ok) {
@@ -745,7 +745,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
             }
             auto nextIds = seen;
             if (parsed.error.empty()) {
-                const auto expectedKind = index == 0 ? lume::wallpaper::MediaKind::Video : lume::wallpaper::MediaKind::Image;
+                const auto expectedKind = index == 0 ? sillune::wallpaper::MediaKind::Video : sillune::wallpaper::MediaKind::Image;
                 for (const auto& item : parsed.items) {
                     auto id = item.id;
                     std::transform(id.begin(), id.end(), id.begin(),
@@ -753,7 +753,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
                     if (item.kind != expectedKind) { parsed.error = "WALLPAPER_CATALOG_COLLECTION"; break; }
                     if (!nextIds.insert(id).second) { parsed.error = "WALLPAPER_CATALOG_ID"; break; }
                 }
-                if (combined.items.size() + parsed.items.size() > lume::wallpaper::kMaxLibraryItems)
+                if (combined.items.size() + parsed.items.size() > sillune::wallpaper::kMaxLibraryItems)
                     parsed.error = "WALLPAPER_CATALOG_SIZE";
             }
             if (!parsed.error.empty()) {
@@ -763,7 +763,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
                 continue;
             }
             seen = std::move(nextIds);
-            lume::wallpaper::ApplyOfficialCatalogPolicy(parsed.items);
+            sillune::wallpaper::ApplyOfficialCatalogPolicy(parsed.items);
             for (auto& item : parsed.items) combined.items.push_back(std::move(item));
             if (index == 0) combined.videoCatalogLoaded = true;
             else combined.imageCatalogLoaded = true;
@@ -773,7 +773,7 @@ lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, con
     } catch (...) { return {{}, "WALLPAPER_CATALOG_FETCH"}; }
 }
 
-DownloadResult Download(const lume::wallpaper::CatalogItem& item, const std::string& destination,
+DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::string& destination,
     const std::atomic<bool>& cancel, const ProgressCallback& progress, const DownloadOptions& options) noexcept {
     fs::path staging;
     // Declared before the writer's scope so every return/exception closes the
@@ -787,8 +787,8 @@ DownloadResult Download(const lume::wallpaper::CatalogItem& item, const std::str
         if (cancel.load()) return {false, true, {}, "WALLPAPER_CANCELLED", 0};
         if (!ParseUrl(item.mediaUrl, options.allowLoopbackForTests))
             return {false, false, {}, "WALLPAPER_DOWNLOAD_URL_INVALID", 0};
-        if (!lume::wallpaper::IsSafeWallpaperId(item.id) || !item.sizeBytes ||
-            item.sizeBytes > lume::wallpaper::kMaxWallpaperBytes || item.sha256.size() != 64 ||
+        if (!sillune::wallpaper::IsSafeWallpaperId(item.id) || !item.sizeBytes ||
+            item.sizeBytes > sillune::wallpaper::kMaxWallpaperBytes || item.sha256.size() != 64 ||
             !std::all_of(item.sha256.begin(), item.sha256.end(), [](unsigned char ch) {
                 return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f');
             })) return {false, false, {}, "WALLPAPER_DOWNLOAD_METADATA", 0};
@@ -801,7 +801,7 @@ DownloadResult Download(const lume::wallpaper::CatalogItem& item, const std::str
         // Small files gain nothing from splitting; tests on loopback keep one stream.
         bool parallel = item.sizeBytes > 2 * kSegment && !options.allowLoopbackForTests;
         // Retries stay on the CDN: a direct COS read is billed as COS egress.
-        const auto normalized = lume::wallpaper::NormalizeOfficialUrl(item.mediaUrl);
+        const auto normalized = sillune::wallpaper::NormalizeOfficialUrl(item.mediaUrl);
         const auto& requestUrl = normalized.empty() ? item.mediaUrl : normalized;
         // One staging file, hash and byte count across attempts: a failed attempt
         // keeps what it verified-in-order wrote, and the next continues from there.
@@ -890,4 +890,4 @@ DownloadResult Download(const lume::wallpaper::CatalogItem& item, const std::str
         return {false, cancel.load(), {}, cancel.load() ? "WALLPAPER_CANCELLED" : transfer.error, received};
     } catch (...) { cleanup(); return {false, cancel.load(), {}, "WALLPAPER_DOWNLOAD_FAILED", 0}; }
 }
-} // namespace lume::platform::windows::wallpaper
+} // namespace sillune::platform::windows::wallpaper

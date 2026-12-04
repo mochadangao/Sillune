@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 LRESULT CALLBACK Background(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     if (message == WM_PAINT) {
@@ -93,7 +93,7 @@ int main(int argc, char**) {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = Background;
-    wc.lpszClassName = L"LumeSpectrumProbeHost";
+    wc.lpszClassName = L"SilluneSpectrumProbeHost";
     RegisterClassW(&wc);
     WNDCLASSW view{};
     view.hInstance = wc.hInstance;
@@ -109,8 +109,8 @@ int main(int argc, char**) {
     // Explorer's does; the probe then reads only z-order, never pixels.
     SetWindowPos(host, GetWindow(realHost, GW_HWNDPREV), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     Pump(150);
-    std::vector<lume::dock::Item> items{{lume::dock::Kind::Launchpad, {}, "L", false}, {lume::dock::Kind::Lume, {}, "Lume", false},
-                                        {lume::dock::Kind::Pinned, R"(C:A.exe)", "A", false}};
+    std::vector<sillune::dock::Item> items{{sillune::dock::Kind::Launchpad, {}, "L", false}, {sillune::dock::Kind::Sillune, {}, "Sillune", false},
+                                        {sillune::dock::Kind::Pinned, R"(C:A.exe)", "A", false}};
     DockWindow dock(wc.hInstance, {});
     DockAppearance look;
     look.frosted = true;
@@ -121,7 +121,7 @@ int main(int argc, char**) {
     Pump(400);
     const RECT bar = dock.ScreenBounds();
     // The spectrum: bare, clear, at the bottom of the desktop layer.
-    const lume::widget::Limits limits{880, 300, 200, 60, 2640, 600};
+    const sillune::widget::Limits limits{880, 300, 200, 60, 2640, 600};
     WidgetWindowPorts ports;
     int frame = 0;
     ports.draw = [&](WidgetCanvas& canvas, float w, float h) {
@@ -130,7 +130,7 @@ int main(int argc, char**) {
     };
     ports.glass = false; ports.hoverPane = false; ports.bottom = true; ports.showCloseButton = false;
     NativeWidgetWindow widget(wc.hInstance, L"probe spectrum", limits, ports);
-    auto prefs = lume::widget::Defaults(limits);
+    auto prefs = sillune::widget::Defaults(limits);
     prefs.placed = true;
     prefs.x = work.left + 40;
     prefs.y = work.top + 40;

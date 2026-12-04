@@ -2,7 +2,7 @@
 #include <string>
 #include <utility>
 
-namespace lume::settings {
+namespace sillune::settings {
 class IFileStore {
 public:
     virtual ~IFileStore() = default;
@@ -20,4 +20,4 @@ public:
     virtual bool Rename(const std::string& from, const std::string& to) = 0;
     virtual bool Remove(const std::string& path) = 0;
 };
-}  // namespace lume::settings
+}  // namespace sillune::settings

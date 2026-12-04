@@ -1,5 +1,5 @@
 #include "core/calendar/calendar_preferences_store.h"
-namespace lume::calendar {
+namespace sillune::calendar {
 PreferencesLoadResult CalendarPreferencesStore::Load(const std::string& path) const {
     PreferencesLoadResult result;
     if (path.empty()) {

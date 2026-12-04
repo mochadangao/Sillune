@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
-namespace lume::organizer {
+namespace sillune::organizer {
 namespace {
 constexpr const char* ApplicationsId="d0c00000-0000-4000-8000-000000000001";
 constexpr const char* FilesId="d0c00000-0000-4000-8000-000000000002";

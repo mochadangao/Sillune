@@ -31,7 +31,7 @@ const components=[
 const action=scope=>scope==='clock'?'toggle':`${scope}-toggle`;
 const reset=scope=>scope==='clock'?'reset':`${scope}-reset`;
 const selector=key=>`[id="${key}"], [data-action="${key}"]`;
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 afterEach(()=>setLanguage('zh-CN'));
 
 for(const [scope,page,controls] of components) {
@@ -87,7 +87,7 @@ async function withApp(scope,id,exercise) {
     const errors=[],virtualConsole=new VirtualConsole();
     virtualConsole.on('jsdomError',error=>errors.push(error.message));
     const dom=new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-      {url:'https://lume.localhost/',pretendToBeVisual:true,virtualConsole});
+      {url:'https://sillune.localhost/',pretendToBeVisual:true,virtualConsole});
     const originals=Object.fromEntries(['window','document','matchMedia'].map(key=>
       [key,Object.getOwnPropertyDescriptor(globalThis,key)]));
     globalThis.window=dom.window;

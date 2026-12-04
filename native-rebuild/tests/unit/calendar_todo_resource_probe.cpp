@@ -9,8 +9,8 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 void Pump(DWORD duration){

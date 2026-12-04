@@ -11,7 +11,7 @@ void Check(bool value, const char* name) {
 }
 
 int main() {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     Check(MapTrayCommand(1).value_or(TrayAction::Exit) == TrayAction::Open,
         "tray open command");
     Check(MapTrayCommand(2).value_or(TrayAction::Open) == TrayAction::Exit,
@@ -32,7 +32,7 @@ int main() {
     for (const auto& invalid : {L"https://login?code=a", L"lume://login.evil?code=a",
         L"lume://login:443?code=a", L"lume://login?code=a#fragment",
         L"lume://login?code=a\" --anything", L"lume://login?code=a\\b",
-        L"lume://login?code=a\n", L"lume://other?code=a", L"lume://login"}) {
+        L"lume://login?code=a\n", L"sillune://other?code=a", L"lume://login"}) {
         Check(!IsLoginActivationUri(invalid), "non-login or unsafe activation rejected");
     }
     Check(!IsLoginActivationUri(std::wstring(9000, L'a')), "oversized activation rejected");
@@ -65,7 +65,7 @@ int main() {
     EnumThreadWindows(GetCurrentThreadId(), [](HWND hwnd, LPARAM result) -> BOOL {
         wchar_t name[80]{};
         GetClassNameW(hwnd, name, 80);
-        if (std::wstring(name) != L"LumeNativeApplicationTray") return TRUE;
+        if (std::wstring(name) != L"SilluneNativeApplicationTray") return TRUE;
         *reinterpret_cast<HWND*>(result) = hwnd;
         return FALSE;
     }, reinterpret_cast<LPARAM>(&target));

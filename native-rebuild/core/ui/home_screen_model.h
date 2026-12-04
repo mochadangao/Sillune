@@ -1,6 +1,6 @@
 #pragma once
 
-namespace lume::ui {
+namespace sillune::ui {
 
 enum class HomePage { Home, DesktopBeauty, ClockSettings, WallpaperPlaceholder };
 enum class ClockStyle { Welfare, Mond, InsideDream };
@@ -28,4 +28,4 @@ private:
     HomeScreenSnapshot state_{};
 };
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

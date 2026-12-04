@@ -14,9 +14,9 @@ Set-StrictMode -Version Latest
 $BuildDirectory = (Resolve-Path -LiteralPath $BuildDirectory).Path
 $widgetMode = $Mode -in @('weather-only', 'almanac-only', 'performance-only', 'organizer-only', 'widgets-combined')
 $productMode = $Mode -eq 'product-combined'
-$probeName = if ($productMode) { 'lume-product-resource-probe.exe' } elseif ($widgetMode) { 'lume-widget-resource-probe.exe' } else { 'lume-clock-resource-probe.exe' }
+$probeName = if ($productMode) { 'sillune-product-resource-probe.exe' } elseif ($widgetMode) { 'sillune-widget-resource-probe.exe' } else { 'sillune-clock-resource-probe.exe' }
 $probePath = Join-Path $BuildDirectory $probeName
-if (-not (Test-Path -LiteralPath $probePath)) { throw "Build the explicit lume-clock-resource-probe target first: $probePath" }
+if (-not (Test-Path -LiteralPath $probePath)) { throw "Build the explicit sillune-clock-resource-probe target first: $probePath" }
 $null = New-Item -ItemType Directory -Path $OutputDirectory -Force
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $phasePath = Join-Path $OutputDirectory 'phase.json'
@@ -362,7 +362,7 @@ function Get-WidgetDataValidation($Records,[string]$Mode,[int]$Rounds) {
 function Get-OwnedHelperTraceRecords($Events,[int]$ProbePid,[long]$RootStartFileTime) {
     foreach($event in $Events) {
         $value=$event.SourceEventArgs.NewEvent
-        if($value.ProcessName -ine 'LumeIconHost.exe' -or $value.ParentProcessID -ne $ProbePid -or
+        if($value.ProcessName -ine 'SilluneIconHost.exe' -or $value.ParentProcessID -ne $ProbePid -or
             [long]$value.TIME_CREATED -lt $RootStartFileTime){continue}
         $kind=if($event.SourceIdentifier -match '_start$'){'start'}elseif($event.SourceIdentifier -match '_stop$'){'stop'}else{continue}
         [pscustomobject]@{
@@ -389,12 +389,12 @@ try {
     if($helperTraceRequired) {
         # Capture helpers shorter than one polling interval without extending
         # their lifetimes or modifying the production extraction workload.
-        $tracePrefix='LumeWidget_'+[guid]::NewGuid().ToString('N')
+        $tracePrefix='SilluneWidget_'+[guid]::NewGuid().ToString('N')
         foreach($kind in @('start','stop')) {
             $className=if($kind -eq 'start'){'Win32_ProcessStartTrace'}else{'Win32_ProcessStopTrace'}
             $source=$tracePrefix+'_'+$kind
             try {
-                $null=Register-CimIndicationEvent -Query "SELECT * FROM $className WHERE ProcessName='LumeIconHost.exe'" -SourceIdentifier $source -ErrorAction Stop
+                $null=Register-CimIndicationEvent -Query "SELECT * FROM $className WHERE ProcessName='SilluneIconHost.exe'" -SourceIdentifier $source -ErrorAction Stop
                 $helperSubscriptions+=$source
             } catch {$helperTraceError=$_.Exception.Message}
         }
@@ -660,7 +660,7 @@ $helperTraceIncomplete=$helperTraceRequired -and ($null -ne $helperTraceError -o
 $helperCoverageIncomplete=$helperTraceRequired -and ($jobResourceValidation.incomplete -or
     $jobResourceValidation.lifecycleFailed -or -not $jobResourceValidation.required -or
     -not $jobResourceValidation.childrenRequired)
-$materialDll=Join-Path $BuildDirectory 'LumeGlass.dll'
+$materialDll=Join-Path $BuildDirectory 'SilluneGlass.dll'
 $summary = [ordered]@{
     startedUtc = $started.ToString('o'); finishedUtc = [DateTime]::UtcNow.ToString('o'); probePath = $probePath
     executedScriptSha256 = $scriptHash; probeSha256 = $probeHash
@@ -712,7 +712,7 @@ $summary = [ordered]@{
         'DXGI uses the material renderer adapter index 0/node 0. Other adapters and child processes are outside that API snapshot coverage; raw WMI records retain their process and physical-adapter identities.',
         'Microsoft KB4490156 documents cumulative GPU Process Memory counter errors. An observed API/counter discrepancy does not identify the exact OS or driver defect.',
         'External GDI/USER zero values are not checked for API failure; root GUI-resource conclusions use the complete counters in memory-snapshots.jsonl.',
-        'Measurements cover the isolated verification probe and its descendants, not the existing user LumeShell.',
+        'Measurements cover the isolated verification probe and its descendants, not the existing user SilluneShell.',
         'No production settings are loaded or saved; WebView profile is test-webview-profile/<probe PID>.',
         'Minimization is exercised by ShowWindow and verifies WM_SIZE handling, not a browser click on the minimize button.',
         'Phase summaries exclude the first two seconds; close endpoints allow additional child-process shutdown time.'

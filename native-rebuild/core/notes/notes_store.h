@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::notes {
+namespace sillune::notes {
 using Millis = std::int64_t;
 struct Note {
     std::string id, title, body;
@@ -54,4 +54,4 @@ class NotesStore final {
     settings::IFileStore &files_;
     std::string path_;
 };
-} // namespace lume::notes
+} // namespace sillune::notes

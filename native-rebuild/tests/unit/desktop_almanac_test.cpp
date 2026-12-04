@@ -5,14 +5,14 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 bool passed=true;
 void Check(bool ok,const char* reason){if(!ok){passed=false;std::cerr<<"FAIL: "<<reason<<'\n';}}
 HWND AlmanacWindow(){
     HWND result=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
         wchar_t title[80]{};GetWindowTextW(hwnd,title,80);
-        if(std::wstring(title)==L"Lume 黄历")*reinterpret_cast<HWND*>(data)=hwnd;
+        if(std::wstring(title)==L"Sillune 黄历")*reinterpret_cast<HWND*>(data)=hwnd;
         return TRUE;
     },reinterpret_cast<LPARAM>(&result));
     return result;

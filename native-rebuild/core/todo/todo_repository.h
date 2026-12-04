@@ -4,7 +4,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::todo {
+namespace sillune::todo {
 class TodoRepository {
   public:
     using IdFactory = std::function<std::string()>;
@@ -23,4 +23,4 @@ class TodoRepository {
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-} // namespace lume::todo
+} // namespace sillune::todo

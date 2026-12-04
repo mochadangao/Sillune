@@ -6,10 +6,10 @@ import {initialMusicState} from '../music.js';
 import {DEFAULT_MUSIC_PREFERENCES as defaults} from '../music-preferences.js';
 import {mountMusicVisualizer} from '../music-visualizer.js';
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 function fixture(t,viewState,extra={}) {
-  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
   Object.defineProperty(dom.window,'isSecureContext',{value:true,configurable:true});
   const root=dom.window.document.querySelector('main'),commits=[],previews=[],updates=[];
   const track={id:'one',title:'First light',artist:'Artist',album:'Album',source:'C:/one.mp3',artwork:'',duration:60};
@@ -51,7 +51,7 @@ test('player panel follows the four original tabs and exposes only real settings
   assert.equal(f.root.querySelector('.MusicLyricsBody'),null);
   for(const control of f.root.querySelectorAll('[data-music-unavailable]'))assert.ok(control.disabled);
   f.tab('account');assert.match(f.find('[data-music-panel-content="account"]').textContent,/游客/);
-  assert.equal(f.root.querySelector('[data-music-action="logout"]'),null,'Lume sign-in is not a provider account');
+  assert.equal(f.root.querySelector('[data-music-action="logout"]'),null,'Sillune sign-in is not a provider account');
 });
 
 test('Lumiere uses its original colors without changing other style preferences',{skip:!jsdomPath},t=>{

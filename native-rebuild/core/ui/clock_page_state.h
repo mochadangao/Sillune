@@ -3,7 +3,7 @@
 #include "core/ui/page_bridge.h"
 #include <optional>
 #include <string>
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<clock::Action> ClockActionForPage(PageCommand command);
 std::wstring ClockPageState(const clock::ClockController& controller);
 }

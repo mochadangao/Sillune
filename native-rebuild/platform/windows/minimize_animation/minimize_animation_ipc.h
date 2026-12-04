@@ -4,7 +4,7 @@
 #include <cstring>
 #include <string>
 
-namespace lume::platform::windows::minimize_detail {
+namespace sillune::platform::windows::minimize_detail {
 constexpr LONG ProtocolVersion = 1;
 constexpr DWORD HostDrainTimeoutMs = 2000;
 template<class Function> Function Procedure(HMODULE module,const char* name) noexcept {
@@ -20,7 +20,7 @@ constexpr unsigned NativeBits = 64;
 constexpr unsigned NativeBits = 32;
 #endif
 inline std::wstring ObjectName(unsigned bits, const wchar_t* suffix) {
-    return L"Local\\Lume.MinimizeAnimation.v1."+std::to_wstring(bits)+L"."+suffix;
+    return L"Local\\Sillune.MinimizeAnimation.v1."+std::to_wstring(bits)+L"."+suffix;
 }
 // Cross-bitness wire format. No pointers, size_t, bool, or compiler STL types.
 // Single settings writer (Shell); readers use the Interlocked sequence.

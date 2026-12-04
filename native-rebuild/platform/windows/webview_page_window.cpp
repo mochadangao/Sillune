@@ -1,9 +1,9 @@
 #include "platform/windows/webview_page_window.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/webview_com_support.h"
-#include "platform/windows/lume_resource.h"
+#include "platform/windows/sillune_resource.h"
 #include "core/ui/page_lifecycle_protocol.h"
 #include "core/ui/original_window_layout.h"
 #include "core/ui/webview_lifecycle.h"
@@ -27,13 +27,13 @@
 #include <mutex>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using namespace webview_detail;
 namespace {
-constexpr const wchar_t* kClassName = lume::window_ids::ManagerClass;
-constexpr wchar_t kPageUrl[] = L"https://lume.localhost/index.html";
-constexpr wchar_t kMusicFontPrefix[] = L"https://lume-fonts.localhost/";
-constexpr wchar_t kMusicFontFilter[] = L"https://lume-fonts.localhost/*";
+constexpr const wchar_t* kClassName = sillune::window_ids::ManagerClass;
+constexpr wchar_t kPageUrl[] = L"https://sillune.localhost/index.html";
+constexpr wchar_t kMusicFontPrefix[] = L"https://sillune-fonts.localhost/";
+constexpr wchar_t kMusicFontFilter[] = L"https://sillune-fonts.localhost/*";
 constexpr std::uint64_t kMaxMusicFontBytes = 50ULL * 1024 * 1024;
 constexpr UINT kDragMessage = WM_APP + 21;
 constexpr UINT kFullscreenMessage = WM_APP + 22;
@@ -48,8 +48,8 @@ constexpr UINT_PTR kCleanupTimeout = 2;
 constexpr UINT_PTR kIntegrityPoll = 3;
 constexpr UINT_PTR kCloseLinger = 4;
 constexpr UINT kStartupTimeoutMilliseconds = 15000;
-constexpr wchar_t kLoadingClassName[] = L"LumeManagerLoadingSurface";
-// The page's own --lume-page-background (app.css, theme.css), so the page
+constexpr wchar_t kLoadingClassName[] = L"SilluneManagerLoadingSurface";
+// The page's own --sillune-page-background (app.css, theme.css), so the page
 // replaces the loading surface without a change of colour.
 constexpr COLORREF kLoadingDarkBackground = RGB(0x12, 0x12, 0x12);
 constexpr COLORREF kLoadingDarkText = RGB(0xb8, 0xb8, 0xbd);
@@ -77,7 +77,13 @@ std::filesystem::path ProfileDirectory(bool verification) {
     if (verification) return ExecutableDirectory() / L"test-webview-profile" / std::to_wstring(GetCurrentProcessId());
     PWSTR local = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) return {};
-    const auto path = std::filesystem::path(local) / L"Lume" / L"WebView2";
+    const auto fresh = std::filesystem::path(local) / L"Sillune" / L"WebView2";
+    const auto legacy = std::filesystem::path(local) / L"Lume" / L"WebView2";
+    std::error_code error;
+    // Reuse the old browser profile after an in-place upgrade so sessions and
+    // caches survive until the new profile has been created.
+    const auto path = !std::filesystem::exists(fresh, error) && std::filesystem::exists(legacy, error)
+        ? legacy : fresh;
     CoTaskMemFree(local);
     return path;
 }
@@ -256,7 +262,7 @@ public:
         if(!GetWindowRect(manager,&bounds))return false;
         manager_=manager;radiusPixels_=radiusPixels;lightTheme_=lightTheme;text_=std::move(text);
         // Unowned: an owned window would stay above the manager it gives way to.
-        hwnd_=CreateWindowExW(WS_EX_TOOLWINDOW,kLoadingClassName,L"Lume",WS_POPUP,bounds.left,bounds.top,
+        hwnd_=CreateWindowExW(WS_EX_TOOLWINDOW,kLoadingClassName,L"Sillune",WS_POPUP,bounds.left,bounds.top,
             bounds.right-bounds.left,bounds.bottom-bounds.top,nullptr,nullptr,instance,this);
         if(!hwnd_)return false;
         ConfigureRoundedWindow(hwnd_,radiusPixels_,true);
@@ -441,7 +447,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     }
     void ShowLoadingSurface(HINSTANCE instance) {
         if (!loadingSurfaceEnabled) return;
-        auto text = std::wstring(loadingEnglish ? L"Opening Lume…" : L"Lume 正在打开…");
+        auto text = std::wstring(loadingEnglish ? L"Opening Sillune…" : L"Sillune 正在打开…");
         if (!loadingSurface.Show(instance, hwnd, PageCornerRadiusPixels(), loadingLightTheme, std::move(text)))
             diag::Log("webview-startup", "loading-surface-unavailable");
     }
@@ -685,7 +691,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     HRESULT FontResponse(ICoreWebView2WebResourceRequestedEventArgs* args, IStream* stream,
         const wchar_t* type = L"application/octet-stream") {
         ComPtr<ICoreWebView2WebResourceResponse> response;
-        const auto headers = std::wstring(L"Access-Control-Allow-Origin: https://lume.localhost\r\n"
+        const auto headers = std::wstring(L"Access-Control-Allow-Origin: https://sillune.localhost\r\n"
             L"Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ") + type;
         const auto hr = environment->CreateWebResourceResponse(stream, stream ? 200 : 404,
             stream ? L"OK" : L"Not Found", headers.c_str(), response.Put());
@@ -723,9 +729,9 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         lifecycleView.CopyFrom(mapped.Get());
         view->QueryInterface(InterfaceId(kWebView19Id), reinterpret_cast<void**>(memoryView.Put()));
         const auto& root = uiDirectory;
-        hr = mapped->SetVirtualHostNameToFolderMapping(L"lume.localhost", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+        hr = mapped->SetVirtualHostNameToFolderMapping(L"sillune.localhost", root.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         if(SUCCEEDED(hr)&&!wallpaperMediaDirectory.empty()) {
-            hr=mapped->SetVirtualHostNameToFolderMapping(L"lume-wallpaper.localhost",
+            hr=mapped->SetVirtualHostNameToFolderMapping(L"sillune-wallpaper.localhost",
                 wallpaperMediaDirectory.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         }
         if (FAILED(hr)) { Fail(L"无法加载本地界面资源", hr); return; }
@@ -843,7 +849,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if (FAILED(hr)) { Fail(L"无法监听页面加载", hr); return; } completedRegistered = true;
         Layout(); controller->put_IsVisible(TRUE);
         hr = view->Navigate(kPageUrl);
-        if (FAILED(hr)) Fail(L"无法打开 Lume 页面", hr);
+        if (FAILED(hr)) Fail(L"无法打开 Sillune 页面", hr);
     }
     void Initialize() {
         const auto directory = ExecutableDirectory();
@@ -866,7 +872,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 <<" damaged="<<integrity.damaged<<'\n';
             const auto description=L"界面文件损坏或缺失："+integrity.failedFile;
             Fail(description.c_str(),HRESULT_FROM_WIN32(ERROR_CRC),
-                L"自动恢复未完成，请使用同版本或更新的 Lume 安装包覆盖安装。账户、设置和壁纸数据可保留。");return;
+                L"自动恢复未完成，请使用同版本或更新的 Sillune 安装包覆盖安装。账户、设置和壁纸数据可保留。");return;
         }
         uiDirectory=integrity.directory;
         Startup(integrity.recovered?"ui-recovered":"ui-verified");
@@ -1074,7 +1080,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     WNDCLASSEXW windowClass{}; windowClass.cbSize = sizeof(windowClass);
     windowClass.hInstance = instance; windowClass.lpfnWndProc = WindowProc; windowClass.lpszClassName = kClassName;
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    windowClass.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_LUME_APP)); windowClass.hIconSm = windowClass.hIcon;
+    windowClass.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_SILLUNE_APP)); windowClass.hIconSm = windowClass.hIcon;
     if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) { state_.reset(); CoUninitialize(); return 1; }
     const HMONITOR primary = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
     MONITORINFO monitor{}; monitor.cbSize = sizeof(monitor); GetMonitorInfoW(primary, &monitor);
@@ -1106,7 +1112,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     state_->referenceHeight=static_cast<int>(std::lround(bounds.height*scale));
     state_->referenceDpi=static_cast<int>(openDpi);
     const auto scaled=ui::ScaleManagerWindowBounds({0,0,state_->referenceWidth,state_->referenceHeight},interfaceScale_);
-    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, L"Lume", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
+    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, L"Sillune", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
         area.left + static_cast<int>(std::lround(bounds.x*scale)), area.top + static_cast<int>(std::lround(bounds.y*scale)),
         scaled.width,scaled.height,nullptr,nullptr,instance,state_.get());
     if (!hwnd) { state_.reset(); CoUninitialize(); return 1; }

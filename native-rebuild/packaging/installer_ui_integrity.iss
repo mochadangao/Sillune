@@ -2,7 +2,7 @@ var UiFilesVerified: Boolean;
 
 function UiWasVerified: Boolean;
 begin
-  Log('Lume UI launch check: ' + IntToStr(Ord(UiFilesVerified)));
+  Log('Sillune UI launch check: ' + IntToStr(Ord(UiFilesVerified)));
   Result := UiFilesVerified;
 end;
 
@@ -40,7 +40,7 @@ begin
   UiFilesVerified := False;
     #include UiIntegrityChecksFile
   UiFilesVerified := True;
-  Log('Lume UI and recovery files flushed and SHA-256 verified');
+  Log('Sillune UI and recovery files flushed and SHA-256 verified');
 end;
 
 <event('CurStepChanged')>
@@ -56,7 +56,7 @@ begin
   if not UiFilesVerified then
     Result := 14;
   #ifdef SignedNotificationIdentity
-  if not IsVerifiedLumeStart then
+  if not IsVerifiedSilluneStart then
     Result := 15;
   #endif
 end;
@@ -66,7 +66,7 @@ procedure UiIntegrityFinishPage(CurPageID: Integer);
 begin
   if (CurPageID = wpFinished) and (not UiFilesVerified) then
   begin
-    WizardForm.FinishedLabel.Caption := '界面文件未能通过校验，Lume 尚未启动。请重新运行安装包修复。';
+    WizardForm.FinishedLabel.Caption := '界面文件未能通过校验，Sillune 尚未启动。请重新运行安装包修复。';
     WizardForm.RunList.Visible := False;
   end;
 end;

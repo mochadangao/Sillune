@@ -8,7 +8,7 @@ void Check(bool value, const char* reason) {
 }
 }
 int main() {
-    using namespace lume::ui;
+    using namespace sillune::ui;
     const auto language = ParseApplicationSettingsPageJson(
         LR"({"version":1,"scope":"app-settings","action":"language","value":"en"})");
     Check(language && language->action == ApplicationSettingsAction::Language && language->language == "en",

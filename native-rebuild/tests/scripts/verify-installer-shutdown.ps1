@@ -2,8 +2,8 @@ param([switch]$OnlyPathGuard)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $build = Join-Path $repo 'build-artifacts\native-rebuild\release'
-$helper = Join-Path $build 'LumeSetupShutdown.exe'
-$fixture = Join-Path $build 'lume-installer-shutdown-test.exe'
+$helper = Join-Path $build 'SilluneSetupShutdown.exe'
+$fixture = Join-Path $build 'sillune-installer-shutdown-test.exe'
 $output = Join-Path $repo ('build-artifacts\installer-shutdown-inno\' + [DateTime]::Now.ToString('yyyyMMdd-HHmmss-fff'))
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $owned = [Collections.Generic.List[Diagnostics.Process]]::new()
@@ -37,7 +37,7 @@ try {
     $records.Add([ordered]@{ scenario='directory-junction'; exitCode=$probe.ExitCode; outsideAlive=(-not $player.HasExited) })
     if ($probe.ExitCode -ne 2 -or $player.HasExited) { throw 'Directory junction must not extend shutdown to an external player' }
     if (-not $OnlyPathGuard) {
-        $iscc = if ($env:LUME_ISCC) { $env:LUME_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
+        $iscc = if ($env:SILLUNE_ISCC) { $env:SILLUNE_ISCC } elseif ($env:LUME_ISCC) { $env:LUME_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
         $replacement = Join-Path $repo 'native-rebuild\tests\fixtures\installer_replacement.txt'
         $shutdownCode = Join-Path $repo 'native-rebuild\packaging\installer_shutdown.iss'
         & $iscc "/DOutputDir=$output" "/DShutdownHelperFile=$helper" "/DReplacementFile=$replacement" "/DShutdownCode=$shutdownCode" `
@@ -45,7 +45,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Isolated Inno installer compilation failed' }
         $installer = Join-Path $output 'installer-shutdown-verification.exe'
         foreach ($mode in @('fresh', 'fresh-nested', 'existing-empty')) {
-            $target = if ($mode -eq 'fresh-nested') { Join-Path $output 'new parent\Lume test' } else { Join-Path $output $mode }
+            $target = if ($mode -eq 'fresh-nested') { Join-Path $output 'new parent\Sillune test' } else { Join-Path $output $mode }
             if ($mode -eq 'existing-empty') { New-Item -ItemType Directory -Path $target | Out-Null }
             elseif (Test-Path -LiteralPath $target) { throw "Fresh-install target already exists: $target" }
             $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
@@ -54,7 +54,7 @@ try {
             $owned.Add($setup)
             if (-not $setup.WaitForExit(25000)) { throw "First installation timed out: $mode" }
             $setup.Refresh()
-            $installed = Join-Path $target 'LumeShell.exe'
+            $installed = Join-Path $target 'SilluneShell.exe'
             $matched = (Test-Path -LiteralPath $installed) -and
                 ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $replacement).Hash)
             $records.Add([ordered]@{ scenario=$mode; exitCode=$setup.ExitCode; installed=$matched })
@@ -63,7 +63,7 @@ try {
         foreach ($mode in @('normal', 'legacy', 'stubborn')) {
             $target = Join-Path $output $mode
             New-Item -ItemType Directory -Path $target | Out-Null
-            $shell = Join-Path $target 'LumeShell.exe'
+            $shell = Join-Path $target 'SilluneShell.exe'
             Copy-Item -LiteralPath $fixture -Destination $shell
             $marker = Join-Path $target 'ready.txt'
             $process = Start-Fixture $shell $mode $marker
@@ -81,7 +81,7 @@ try {
             if ($setup.ExitCode -ne 0 -or -not $process.HasExited -or -not $replaced) { throw "Isolated installation failed: $mode" }
             if ($mode -ne 'stubborn' -and -not (Test-Path -LiteralPath ($marker + '.clean'))) { throw 'Responsive process skipped graceful cleanup' }
         }
-        $blockedShell = Join-Path $redirected 'LumeShell.exe'
+        $blockedShell = Join-Path $redirected 'SilluneShell.exe'
         Copy-Item -LiteralPath $fixture -Destination $blockedShell
         $blocked = Start-Fixture $blockedShell 'normal' (Join-Path $redirected 'ready.txt')
         $before = (Get-FileHash -LiteralPath $blockedShell).Hash

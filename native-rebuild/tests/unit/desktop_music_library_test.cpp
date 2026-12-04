@@ -16,8 +16,8 @@
 namespace {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
-using namespace lume;
-using namespace lume::shell;
+using namespace sillune;
+using namespace sillune::shell;
 
 struct HostFixture {
     std::atomic<int> starts{0}, loads{0}, stops{0};
@@ -96,8 +96,8 @@ void WriteWav(const fs::path& path) {
 BOOL CALLBACK CountNativeControls(HWND window, LPARAM parameter) {
     wchar_t name[128]{};
     GetClassNameW(window, name, 128);
-    if (std::wstring(name) == L"LumeMusicMediaDispatch" ||
-        std::wstring(name) == L"LumeNativeDesktopWidget")
+    if (std::wstring(name) == L"SilluneMusicMediaDispatch" ||
+        std::wstring(name) == L"SilluneNativeDesktopWidget")
         ++*reinterpret_cast<int*>(parameter);
     return TRUE;
 }
@@ -298,7 +298,7 @@ int RunCase(bool corruptQueue) {
     fs::path root;
     try {
         const auto parent = fs::absolute(fs::temp_directory_path()).lexically_normal();
-        root = UniqueTestDirectory(parent, "lume-desktop-music-library-");
+        root = UniqueTestDirectory(parent, "sillune-desktop-music-library-");
         const auto libraryRoot = root / "library";
         const auto widgetPath = root / "music-widget.json";
         const auto wav = root / "fixture.wav";
@@ -394,7 +394,7 @@ int RunCase(bool corruptQueue) {
             return 1;
         }
         // Only remove the unique, direct child reserved by this test.
-        if (root.parent_path() == parent && root.filename().u8string().rfind("lume-desktop-music-library-", 0) == 0)
+        if (root.parent_path() == parent && root.filename().u8string().rfind("sillune-desktop-music-library-", 0) == 0)
             fs::remove_all(root);
         std::cout << "PASS: " << (corruptQueue ? "corrupt queue preserved" : "valid queue persisted")
             << ", real WebView2 missing-track ACK/UI pending, playback and manager close/reopen\n";

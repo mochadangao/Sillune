@@ -5,7 +5,7 @@
 #include <memory>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct ClockBitmap {
     unsigned width = 0;
     unsigned height = 0;
@@ -32,4 +32,4 @@ private:
     std::unique_ptr<State> state_;
     std::uint32_t glassScope_ = 12;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

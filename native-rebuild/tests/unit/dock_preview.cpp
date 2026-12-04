@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
 void Pump(DWORD milliseconds) {
@@ -90,7 +90,7 @@ int main(int argc, char** argv) {
         WNDCLASSW wc{};
         wc.hInstance = GetModuleHandleW(nullptr);
         wc.lpfnWndProc = Background;
-        wc.lpszClassName = L"LumeDockIsolatedPreview";
+        wc.lpszClassName = L"SilluneDockIsolatedPreview";
         RegisterClassW(&wc);
         const auto& work = monitor.rcWork;
         background = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP,
@@ -102,19 +102,19 @@ int main(int argc, char** argv) {
 
         std::vector<std::string> pinned{"C:\\Windows\\explorer.exe", "C:\\Windows\\System32\\notepad.exe",
                                         "C:\\Windows\\System32\\cmd.exe"};
-        auto items = lume::dock::DockItems(pinned, pinned, {{"C:\\Windows\\System32\\notepad.exe", "Notepad"},
+        auto items = sillune::dock::DockItems(pinned, pinned, {{"C:\\Windows\\System32\\notepad.exe", "Notepad"},
                                                             {"C:\\Windows\\System32\\mspaint.exe", "Paint"}},
                                            OrganizerPathKey);
         std::vector<std::wstring> paths;
         for (const auto& item : items) if (!item.path.empty()) paths.push_back(OrganizerWide(item.path));
-        std::vector<lume::dock::Entry> entries;
+        std::vector<sillune::dock::Entry> entries;
         for (const auto* name : {"C:\\Windows\\System32\\calc.exe", "C:\\Windows\\System32\\notepad.exe",
                                  "C:\\Windows\\System32\\mspaint.exe", "C:\\Windows\\System32\\cmd.exe",
                                  "C:\\Windows\\explorer.exe", "C:\\Windows\\regedit.exe", "C:\\Windows\\System32\\taskmgr.exe",
                                  "C:\\Windows\\System32\\charmap.exe", "C:\\Windows\\System32\\magnify.exe",
                                  "C:\\Windows\\System32\\osk.exe", "C:\\Windows\\System32\\snippingtool.exe",
                                  "C:\\Windows\\System32\\mstsc.exe", "C:\\Windows", "C:\\Windows\\System32\\drivers\\etc\\hosts"}) {
-            entries.push_back({name, lume::dock::EntryName(name), false});
+            entries.push_back({name, sillune::dock::EntryName(name), false});
             paths.push_back(OrganizerWide(name));
         }
         for (int i = 0; i < 12; ++i) entries.push_back({"C:\\Windows\\Long" + std::to_string(i) + ".exe", "Long application name number " + std::to_string(i), false});
@@ -124,9 +124,9 @@ int main(int argc, char** argv) {
         while (icons.CachedPaths() < paths.size() && GetTickCount64() < deadline) Pump(50);
         std::cout << "icons cached " << icons.CachedPaths() << " of " << paths.size() << '\n';
 
-        DockWindow dock(wc.hInstance, {[&](const lume::dock::Item& item) { return icons.Find(OrganizerWide(item.path)); }, {}, {}});
+        DockWindow dock(wc.hInstance, {[&](const sillune::dock::Item& item) { return icons.Find(OrganizerWide(item.path)); }, {}, {}});
         LaunchpadWindow launchpad(wc.hInstance, {[&] { return entries; },
-            [](const std::vector<lume::dock::Entry>& all, const std::string&) { return all; },
+            [](const std::vector<sillune::dock::Entry>& all, const std::string&) { return all; },
             [&](const std::string& path) { return icons.Find(OrganizerWide(path)); }, {}, {}, {}, {}});
         // Both dock layers above the isolated background, icon layer on top.
         const auto raise = [&] {
@@ -152,12 +152,12 @@ int main(int argc, char** argv) {
             ShowWindow(background, SW_SHOWNOACTIVATE);
         }
         for (const bool frosted : {true, false}) {
-            if(getenv("LUME_DOCK_REFLECTION_ONLY"))break;
+            if(getenv("SILLUNE_DOCK_REFLECTION_ONLY"))break;
             const std::string material = frosted ? "frosted" : "liquid";
             DockAppearance shown;
             shown.frosted = frosted;
             // Lift above any other dock on the desktop when asked.
-            if (getenv("LUME_DOCK_LIFT")) shown.bottomOffset = 160;
+            if (getenv("SILLUNE_DOCK_LIFT")) shown.bottomOffset = 160;
             Require(dock.Show(items, shown), "dock shows");
             raise();
             const auto ready = GetTickCount64() + 5000;
@@ -229,7 +229,7 @@ int main(int argc, char** argv) {
                 int hoverTick = 0;
                 while (AnimationSeconds() - start < .7) {
                     // Synthetic hover over the grid while it opens (as a pointer resting there would).
-                    if (getenv("LUME_DOCK_HOVER") && ++hoverTick % 3 == 0) {
+                    if (getenv("SILLUNE_DOCK_HOVER") && ++hoverTick % 3 == 0) {
                         RECT lp{}; GetClientRect(launchpad.Handle(), &lp);
                         SendMessageW(launchpad.Handle(), WM_MOUSEMOVE, 0, MAKELPARAM(lp.right / 3 + hoverTick, lp.bottom / 2));
                     }

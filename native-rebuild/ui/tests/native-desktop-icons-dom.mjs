@@ -1,9 +1,9 @@
-// 使用 LUME_JSDOM_PATH 加载既有依赖；可选参数为原生会话日志。
+// 使用 SILLUNE_JSDOM_PATH 加载既有依赖；可选参数为原生会话日志。
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {installStartupBrowserApis} from './startup-dom.mjs';
-const {JSDOM}=createRequire(import.meta.url)(process.env.LUME_JSDOM_PATH || process.argv[2]);
+const {JSDOM}=createRequire(import.meta.url)(process.env.SILLUNE_JSDOM_PATH || process.argv[2]);
 const message=(fields={})=>({
   version:1,type:'icons-state',enabled:true,running:true,enableAutoHide:false,
   autoHideDelay:3,showIconsOnAnyInput:true,manuallyHidden:false,desktops:1,
@@ -13,7 +13,7 @@ const nativeReply=process.argv[3]
   ? JSON.parse(readFileSync(process.argv[3],'utf8').match(/saved_visibility_reply=(\{[^\r\n]+\})/)[1])
   : message({enableAutoHide:true,result:'applied',saved:true,error:'visibility'});
 const dom=new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-  {url:'https://lume.localhost/',pretendToBeVisual:true});
+  {url:'https://sillune.localhost/',pretendToBeVisual:true});
 globalThis.window=dom.window;
 globalThis.document=dom.window.document;
 const finishStartup=installStartupBrowserApis(dom.window);

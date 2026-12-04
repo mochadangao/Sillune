@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace lume::webview {
+namespace sillune::webview {
 
 class IWebViewRuntime {
 public:
@@ -29,4 +29,4 @@ private:
     State state_ = State::Ready;
 };
 
-}  // namespace lume::webview
+}  // namespace sillune::webview

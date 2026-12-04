@@ -13,7 +13,7 @@
 #include <vector>
 
 namespace {
-using namespace lume::platform::windows::organizer_icon_ipc;
+using namespace sillune::platform::windows::organizer_icon_ipc;
 template<class T>struct Com {
     T* value=nullptr;
     ~Com(){if(value)value->Release();}
@@ -49,7 +49,7 @@ bool CopyPixels(IWICImagingFactory* factory,IWICBitmapSource* source,Message& me
     message.width=width;message.height=height;return true;
 }
 bool ShellImage(IWICImagingFactory* factory,const wchar_t* path,Message& message) {
-#ifdef LUME_ICON_TEST_FIXTURE
+#ifdef SILLUNE_ICON_TEST_FIXTURE
     // Exercise the native resource/target fallbacks without changing Shell
     // registrations or the user's shortcuts.
     if(std::wstring_view(path).find(L"shell-unavailable")!=std::wstring_view::npos)return false;
@@ -90,7 +90,7 @@ bool NativeAppIcon(const wchar_t* path) {
     return HasExtension(path,L".exe")||HasExtension(path,L".ico");
 }
 bool ExtractImage(IWICImagingFactory* factory,Message& message) {
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     if (_wcsicmp(message.path, WindowsSettingsImage().c_str()) == 0) {
         const auto app = std::wstring(L"shell:AppsFolder\\") + WindowsSettingsAppId;
         if (ShellImage(factory, app.c_str(), message)) return true;
@@ -160,7 +160,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int) {
     if(args&&count==3&&_wcsicmp(args[1],L"--open")==0) {
         // Hand the foreground right on to whatever the shell starts.
         AllowSetForegroundWindow(ASFW_ANY);
-        const auto opened=lume::platform::windows::OpenShellTarget(args[2]);
+        const auto opened=sillune::platform::windows::OpenShellTarget(args[2]);
         LocalFree(args);return opened?0:10;
     }
     if(!args||count!=5){if(args)LocalFree(args);return 2;}
@@ -180,7 +180,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int) {
            message->pathLength>=MaxPath||message->path[message->pathLength]!=L'\0'||
            !message->requestedSide||message->requestedSide>MaxSide||
            wcslen(message->path)!=message->pathLength){result=6;break;}
-#ifdef LUME_ICON_TEST_FIXTURE
+#ifdef SILLUNE_ICON_TEST_FIXTURE
         // Compiled only into the disposable fault-injection fixture.
         const std::wstring_view path(message->path);
         if(path==L"C:\\blocked")Sleep(INFINITE);

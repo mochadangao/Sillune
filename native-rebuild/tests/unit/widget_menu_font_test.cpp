@@ -10,11 +10,11 @@ class MissingVariableFamily : public FontFamily {
 public:
     explicit MissingVariableFamily(const WCHAR* name)
         : FontFamily(wcscmp(name, L"Segoe UI Variable Text") == 0
-            ? L"Lume deliberately missing font 96342" : name) {}
+            ? L"Sillune deliberately missing font 96342" : name) {}
 };
 }
 #define FontFamily MissingVariableFamily
-#include "platform/windows/widget_ui/LumeWidgetMenu.cpp"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.cpp"
 #undef FontFamily
 
 int main(int argc,char** argv) {

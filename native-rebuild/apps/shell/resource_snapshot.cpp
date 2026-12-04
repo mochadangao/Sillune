@@ -10,7 +10,7 @@
 #include <queue>
 #include <unordered_set>
 
-namespace lume::shell::resources {
+namespace sillune::shell::resources {
 namespace {
 using Json = nlohmann::json;
 
@@ -25,9 +25,9 @@ bool Contains(std::wstring_view value, std::wstring_view needle) {
     return value.find(needle) != std::wstring_view::npos;
 }
 
-using lume::text::Utf8;
+using sillune::text::Utf8;
 
-using lume::text::Wide;
+using sillune::text::Wide;
 
 void Add(ResourceGroup& group, const ProcessSample& process) {
     group.processes.push_back(process);
@@ -161,8 +161,9 @@ void ProcessCounters(ProcessSample& sample) {
 ResourceRole ClassifyProcess(std::wstring_view name, std::wstring_view commandLine) {
     const auto executable = Lower(name);
     const auto command = Lower(commandLine);
-    if (executable == L"lumeshell.exe" || executable == L"lume.exe") return ResourceRole::Shell;
-    if (executable == L"lumemusichost.exe") return ResourceRole::MusicHost;
+    if (executable == L"silluneshell.exe" || executable == L"sillune.exe" ||
+        executable == L"lumeshell.exe" || executable == L"lume.exe") return ResourceRole::Shell;
+    if (executable == L"sillunemusichost.exe" || executable == L"lumemusichost.exe") return ResourceRole::MusicHost;
     if (executable == L"mpv.exe") return ResourceRole::Wallpaper;
     if (executable != L"msedgewebview2.exe") return ResourceRole::Other;
     if (Contains(command, L"--type=gpu-process")) return ResourceRole::WebViewGpu;
@@ -267,4 +268,4 @@ std::wstring EncodeResourceSnapshot(const ResourceSnapshot& snapshot) {
     return Wide(value.dump());
 }
 
-}  // namespace lume::shell::resources
+}  // namespace sillune::shell::resources

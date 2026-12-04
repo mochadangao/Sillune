@@ -63,7 +63,7 @@ All changes are expressed as counted substitutions that fail on source drift.
 ## Verification And Limits
 
 From `native-rebuild/ui`, run `node --test tests/music-effects*.test.js`.
-For real installed Edge coverage, set `LUME_EFFECTS_BROWSER_TESTS=1` first.
+For real installed Edge coverage, set `SILLUNE_EFFECTS_BROWSER_TESTS=1` first.
 The browser test serves only the standalone effect leaves and reused Three,
 then closes its server/browser. Screenshots and pixel metrics go to
 `build-artifacts/native-rebuild/music-effects`, never the shipped UI subtree.

@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json=nlohmann::json;
 namespace fs=std::filesystem;
@@ -322,7 +322,7 @@ Json Analyze(const std::vector<Json>& records,const ReadData& data,std::string& 
     return state;
 }
 std::string Human(const Json& state){
-    std::ostringstream text;text<<"Lume 动态壁纸资源历史\r\n";
+    std::ostringstream text;text<<"Sillune 动态壁纸资源历史\r\n";
     const auto status=state.value("status",std::string{});
     if(status=="disabled")text<<"未配置历史目录。从支持此功能的新版运行后开始记录；旧版运行时段没有历史。\r\n";
     else if(status=="empty")text<<"最近72小时暂无有效历史。从支持此功能的新版运行后开始记录；没有记录不表示资源占用为零。\r\n";
@@ -396,4 +396,4 @@ WallpaperResourceHistoryExport ReadWallpaperResourceHistory(const fs::path& dire
             {"storage",{{"configured",!directory.empty()},{"readFailures",1},{"writeFailures",0},{"lastWriteError",""},{"lastReadError","unexpected_read_failure"}}}};}catch(...){}
     }return result;
 }
-} // namespace lume::shell
+} // namespace sillune::shell

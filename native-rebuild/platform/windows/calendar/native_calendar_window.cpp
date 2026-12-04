@@ -1,9 +1,9 @@
 #include "platform/windows/calendar/native_calendar_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/StdAfx.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include "platform/windows/widget_ui/widget_snap_protocol.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/widget_placement.h"
@@ -12,9 +12,9 @@
 #include <cmath>
 #include <cstring>
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t kClass[]=L"LumeNativeDesktopCalendar";
+constexpr wchar_t kClass[]=L"SilluneNativeDesktopCalendar";
 constexpr UINT_PTR kMidnightTimer=1,kHighlightTimer=2,kRemoteHighlightTimer=3,kAgendaTimer=4;
 // Redraws the theme that shows how much of today is left.
 constexpr UINT_PTR kRemainingTimer=5;
@@ -28,7 +28,7 @@ BOOL CALLBACK CollectNeighbor(HWND w,LPARAM data) {
     if(w==out.own||pid!=GetCurrentProcessId()||!IsWindowVisible(w))return TRUE;
     wchar_t cls[96]{};GetClassNameW(w,cls,96);const std::wstring name(cls);
     // Generic widget identity only: no clock implementation dependency.
-    if(!lume::window_ids::HasDesktopClassPrefix(name.c_str())&&!GetPropW(w,lume::window_ids::DesktopWidgetProp))return TRUE;
+    if(!sillune::window_ids::HasDesktopClassPrefix(name.c_str())&&!GetPropW(w,sillune::window_ids::DesktopWidgetProp))return TRUE;
     RECT r{};if(GetWindowRect(w,&r)){out.values.push_back(BoundsRect(r));out.handles.push_back(w);}return TRUE;
 }
 Neighbors NeighborsOf(HWND w) {Neighbors out{w,{},{}};EnumWindows(CollectNeighbor,reinterpret_cast<LPARAM>(&out));return out;}
@@ -78,10 +78,10 @@ bool NativeCalendarWindow::Start(bool preservePosition) {
     WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance_;wc.lpfnWndProc=WindowProc;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=kClass;
     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){renderer_.reset();return false;}
     const auto& profile=*preferences_.Active();
-    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,kClass,L"Lume Calendar",WS_POPUP,profile.x,profile.y,1,1,nullptr,nullptr,instance_,this);
+    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,kClass,L"Sillune Calendar",WS_POPUP,profile.x,profile.y,1,1,nullptr,nullptr,instance_,this);
     if(!window_){renderer_.reset();return false;}
     if(!window_layer::Register(window_,window_layer::Kind::Desktop)){Stop();return false;}
-    SetPropW(window_,lume::window_ids::DesktopWidgetProp,reinterpret_cast<HANDLE>(1));SetPropW(window_,widget_snap::Capability,reinterpret_cast<HANDLE>(1));dpi_=GetDpiForWindow(window_);if(!dpi_)dpi_=96;
+    SetPropW(window_,sillune::window_ids::DesktopWidgetProp,reinterpret_cast<HANDLE>(1));SetPropW(window_,widget_snap::Capability,reinterpret_cast<HANDLE>(1));dpi_=GetDpiForWindow(window_);if(!dpi_)dpi_=96;
     if(!ApplyBounds(!preservePosition)||!Paint()){Stop();return false;}
     confirmedBounds_=CurrentBounds();
     DesktopLevel(window_);ArmMidnightTimer();
@@ -169,7 +169,7 @@ void NativeCalendarWindow::UpdateMaterial() {
     // The "普通" material draws its own opaque panel.
     const auto selection=preferences_.MaterialChoice();
     if(selection==calendar::Material::Solid){if(material_.State()!=WidgetMaterialState::Detached)material_.Detach();return;}
-    LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window_;
+    SilluneMaterialParameters p{};p.size=sizeof(p);p.owner=window_;
     p.frosted=selection==calendar::Material::FrostedGlass;p.studioScope=glassScope_;
     const auto rgb=preferences_.TextColor().rgb;
     p.opticalProfile=1;p.lightForeground=299*((rgb>>16)&255)+587*((rgb>>8)&255)+114*(rgb&255)>=128000;
@@ -235,11 +235,11 @@ void NativeCalendarWindow::ShowMenu(POINT position) {
     dayTooltip_.Hide();picker_.Close();MenuGraphics graphics;if(!graphics.valid)return;
     menuOpen_=true;const auto alive=alive_;const auto owner=window_;
     const auto selection=preferences_.MaterialChoice();
-    const auto command=LumeWidgetMenu::ShowActions(owner,position,false,false,false,false,selection!=calendar::Material::LiquidGlass,true,preferences_.locked,true,static_cast<int>(preferences_.theme),selection==calendar::Material::Solid,L"新建日历");
+    const auto command=SilluneWidgetMenu::ShowActions(owner,position,false,false,false,false,selection!=calendar::Material::LiquidGlass,true,preferences_.locked,true,static_cast<int>(preferences_.theme),selection==calendar::Material::Solid,L"新建日历");
     if(!*alive)return;
     menuOpen_=false;if(window_!=owner||!IsWindow(owner))return;
     switch(command) {
-    case LumeWidgetMenu::CreateCommand:Dispatch({calendar::ActionType::Create});return;
+    case SilluneWidgetMenu::CreateCommand:Dispatch({calendar::ActionType::Create});return;
     case 1:Dispatch({calendar::ActionType::Enable,0});return;
     case 8:Dispatch({calendar::ActionType::Material,0});return;
     case 9:Dispatch({calendar::ActionType::Material,1});return;
@@ -250,16 +250,16 @@ void NativeCalendarWindow::ShowMenu(POINT position) {
     case 14:Dispatch({calendar::ActionType::SelectTheme,1});return;
     case 15:Dispatch({calendar::ActionType::SelectTheme,2});return;
     case 16:Dispatch({calendar::ActionType::SelectTheme,3});return;
-    case LumeWidgetMenu::CalendarSquareCommand:case LumeWidgetMenu::CalendarSquareCommand+1:
-    case LumeWidgetMenu::CalendarSquareCommand+2:case LumeWidgetMenu::CalendarSquareCommand+3:
-        Dispatch({calendar::ActionType::SelectTheme,static_cast<int>(calendar::Theme::Tile)+static_cast<int>(command-LumeWidgetMenu::CalendarSquareCommand)});return;
+    case SilluneWidgetMenu::CalendarSquareCommand:case SilluneWidgetMenu::CalendarSquareCommand+1:
+    case SilluneWidgetMenu::CalendarSquareCommand+2:case SilluneWidgetMenu::CalendarSquareCommand+3:
+        Dispatch({calendar::ActionType::SelectTheme,static_cast<int>(calendar::Theme::Tile)+static_cast<int>(command-SilluneWidgetMenu::CalendarSquareCommand)});return;
     case 20:Dispatch({calendar::ActionType::Material,2});return;
     case 21:case 22:case 23:{
         // Like the clock: 21 background (the solid material), 23 text, 22 accent.
         const auto current=command==21?preferences_.PanelColor():command==23?preferences_.TextColor():preferences_.HighlightColor();
-        LumeWidgetColor color{static_cast<BYTE>((current.rgb>>16)&255),static_cast<BYTE>((current.rgb>>8)&255),static_cast<BYTE>(current.rgb&255),static_cast<BYTE>(current.alpha)};
+        SilluneWidgetColor color{static_cast<BYTE>((current.rgb>>16)&255),static_cast<BYTE>((current.rgb>>8)&255),static_cast<BYTE>(current.rgb&255),static_cast<BYTE>(current.alpha)};
         const COLORREF defaults=command==21?RGB(44,44,46):command==23?RGB(255,255,255):RGB(10,132,255);
-        if(!LumeWidgetColorPicker::Show(owner,color,defaults)||!*alive||window_!=owner)return;
+        if(!SilluneWidgetColorPicker::Show(owner,color,defaults)||!*alive||window_!=owner)return;
         const auto type=command==21?calendar::ActionType::PanelColor:command==23?calendar::ActionType::TextColor:calendar::ActionType::HighlightColor;
         Dispatch({type,(color.red<<16)|(color.green<<8)|color.blue,color.alpha});
         return;
@@ -376,7 +376,7 @@ LRESULT CALLBACK NativeCalendarWindow::WindowProc(HWND w,UINT message,WPARAM wp,
     if(message==widget_corner::Message()){if(IsWindowVisible(w))self->Paint();return 0;}
     if(message==desktop_level::Message()){if(IsWindowVisible(w))desktop_level::Place(w,false);return 0;}
     switch(message) {
-    case LumeMaterialStatusChangedMessage:{self->Paint();const auto callback=self->onMaterialChanged_;if(callback)callback();return 0;}
+    case SilluneMaterialStatusChangedMessage:{self->Paint();const auto callback=self->onMaterialChanged_;if(callback)callback();return 0;}
     case widget_snap::CancelMessage:{
         const auto edges=self->view_.alignedEdges|self->remoteEdges_;
         KillTimer(w,kHighlightTimer);KillTimer(w,kRemoteHighlightTimer);
@@ -581,11 +581,11 @@ LRESULT CALLBACK NativeCalendarWindow::WindowProc(HWND w,UINT message,WPARAM wp,
         self->dayTooltip_.Stop();
         self->material_.Detach();
         KillTimer(w,kMidnightTimer);KillTimer(w,kHighlightTimer);KillTimer(w,kRemoteHighlightTimer);KillTimer(w,kAgendaTimer);self->CancelTodoEditor();
-        self->ClearSnap();RemovePropW(w,lume::window_ids::DesktopWidgetProp);RemovePropW(w,widget_snap::Capability);RemovePropW(w,widget_snap::ActiveEdges);
+        self->ClearSnap();RemovePropW(w,sillune::window_ids::DesktopWidgetProp);RemovePropW(w,widget_snap::Capability);RemovePropW(w,widget_snap::ActiveEdges);
         SetWindowLongPtrW(w,GWLP_USERDATA,0);self->window_=nullptr;self->picker_.Close();self->renderer_.reset();self->bitmap_={};self->todos_.Update({});self->agenda_={};
         self->dragging_=false;self->sizing_=false;self->view_={};self->snap_={};self->confirmedBounds_.reset();self->interactionBounds_.reset();self->islandWheelDelta_=0;self->remoteEdges_=0;self->remoteSource_=nullptr;break;
     default:break;
     }
     return DefWindowProcW(w,message,wp,lp);
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

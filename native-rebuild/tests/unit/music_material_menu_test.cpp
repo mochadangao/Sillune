@@ -1,7 +1,7 @@
 // Real controls/menu on an isolated desktop which is never switched to.
 // No SMTC registration, user preferences, audio, capture or consent request.
 #include "platform/windows/music_desktop_controls.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include <objbase.h>
 #include <atomic>
 #include <chrono>
@@ -11,7 +11,7 @@
 #include <thread>
 
 namespace {
-using lume::platform::windows::MusicDesktopControls;
+using sillune::platform::windows::MusicDesktopControls;
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }
@@ -20,7 +20,7 @@ HWND Menu(DWORD thread, HWND owner) {
     EnumThreadWindows(thread,[](HWND window,LPARAM context) -> BOOL {
         auto& state = *reinterpret_cast<Search*>(context);
         wchar_t name[64]{}; GetClassNameW(window,name,64);
-        if (std::wstring(name) != L"LumeWidgetMenuWindow" ||
+        if (std::wstring(name) != L"SilluneWidgetMenuWindow" ||
             GetWindow(window,GW_OWNER) != state.owner) return TRUE;
         state.result = window; return FALSE;
     },reinterpret_cast<LPARAM>(&search));
@@ -82,7 +82,7 @@ void Choose(MusicDesktopControls& controls,bool frosted) {
 
 int main() {
     const auto original = GetThreadDesktop(GetCurrentThreadId());
-    const auto name = L"LumeMusicMaterial-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"SilluneMusicMaterial-" + std::to_wstring(GetCurrentProcessId());
     const auto desktop = CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     Expect(desktop && SetThreadDesktop(desktop),"create isolated material-test desktop");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"initialize test apartment");
@@ -91,18 +91,18 @@ int main() {
         unsigned requests = 0, applied = 0; HWND source = nullptr; bool selected = true;
         MusicDesktopControls controls(GetModuleHandleW(nullptr),{},
             [&](auto action,const auto&) {
-                if (action == lume::platform::windows::WidgetAction::Liquid ||
-                    action == lume::platform::windows::WidgetAction::Frosted) ++applied;
+                if (action == sillune::platform::windows::WidgetAction::Liquid ||
+                    action == sillune::platform::windows::WidgetAction::Frosted) ++applied;
             });
-        auto prefs = lume::widget::Defaults(MusicDesktopControls::Limits);
+        auto prefs = sillune::widget::Defaults(MusicDesktopControls::Limits);
         prefs.enabled = true; prefs.frosted = true;
         // This is a native menu/intent integration test. Retain the real
         // material submenu and Configure path while keeping its background a
-        // solid fixture, so no unrelated LumeGlass capture worker is started
+        // solid fixture, so no unrelated SilluneGlass capture worker is started
         // on a desktop that deliberately has no interactive display.
         prefs.solid = true;
         Expect(controls.Configure(prefs) && controls.Show(),"show music controls only on the isolated desktop");
-        Expect(!GetPropW(controls.Handle(),lume::window_ids::GlassOwnerProp),
+        Expect(!GetPropW(controls.Handle(),sillune::window_ids::GlassOwnerProp),
             "native menu fixture does not start a background capture worker");
         std::cout << "real music controls ready" << std::endl;
         controls.SetMaterialSelectionHandler([&](bool frosted,HWND owner) {
@@ -121,7 +121,7 @@ int main() {
         Choose(controls,true);
         Expect(controls.Bounds().frosted && controls.Bounds().solid && requests == 1 && applied == 1,
             "standalone controls retain local application after the host port is cleared");
-        Expect(!GetPropW(controls.Handle(),lume::window_ids::GlassOwnerProp),
+        Expect(!GetPropW(controls.Handle(),sillune::window_ids::GlassOwnerProp),
             "standalone material choice preserves the fixture without capture");
         std::cout << "standalone material applied; shutting down controls" << std::endl;
         controls.Shutdown();

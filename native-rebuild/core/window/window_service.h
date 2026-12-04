@@ -8,7 +8,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::window {
+namespace sillune::window {
 
 class WindowService final : public IService {
 public:
@@ -51,4 +51,4 @@ private:
     State state_ = State::Ready;
 };
 
-}  // namespace lume::window
+}  // namespace sillune::window

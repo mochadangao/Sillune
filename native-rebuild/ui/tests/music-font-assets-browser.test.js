@@ -8,9 +8,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('real imported font decodes per document, paints all available modes and releases on hide/dispose',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:240000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:240000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url));
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||
     path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   const bytes=await readFile(path.join(ui,'assets/fonts/Quicksand.otf'));
   const id='0123456789abcdef0123456789abcdef';
@@ -37,7 +37,7 @@ test('real imported font decodes per document, paints all available modes and re
       const page=await browser.newPage({viewport:{width,height:844}});
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
-      await page.route('https://lume-fonts.localhost/**',route=>route.fulfill({
+      await page.route('https://sillune-fonts.localhost/**',route=>route.fulfill({
         status:200,headers:{'access-control-allow-origin':'*','content-type':'font/otf','content-length':String(bytes.length)},body:bytes,
       }));
       await page.addInitScript(()=>{
@@ -64,7 +64,7 @@ test('real imported font decodes per document, paints all available modes and re
         window.asset=asset;
         window.state={lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:'A melody through the night',translation:'',words:[]})),
-          current:{id:'font-fixture',title:'Font test',artist:'Lume',album:'',artwork:''},
+          current:{id:'font-fixture',title:'Font test',artist:'Sillune',album:'',artwork:''},
           currentTime:25,activeLineIndex:4,duration:72,playing:false,visible:true,
           preferences:{...DEFAULT_MUSIC_PREFERENCES,mode,fontFamily:'Arial'}};
         window.controller=mountMusicVisualizer(document.getElementById('host'),{

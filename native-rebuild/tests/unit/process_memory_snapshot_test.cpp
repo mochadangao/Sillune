@@ -66,7 +66,7 @@ bool Check(bool passed, const char* operation) {
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "Usage: lume-process-memory-snapshot-test <new-output.jsonl>\n";
+        std::cerr << "Usage: sillune-process-memory-snapshot-test <new-output.jsonl>\n";
         return 2;
     }
     try {

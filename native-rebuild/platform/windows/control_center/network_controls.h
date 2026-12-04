@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows::control_center {
+namespace sillune::platform::windows::control_center {
 // Wi-Fi networks in range (strongest first, one row per SSID).
 struct Network {
     std::wstring ssid;
@@ -37,4 +37,4 @@ bool PairDevice(const std::wstring& id);
 // The Windows accent color the panel uses for "on" (0xRRGGBB): the darker
 // accent shade Windows uses for filled controls, default blue when unknown.
 std::uint32_t AccentColor();
-}  // namespace lume::platform::windows::control_center
+}  // namespace sillune::platform::windows::control_center

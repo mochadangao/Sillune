@@ -6,7 +6,7 @@
 #include <iostream>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 void CheckRuntimeLoader(const std::filesystem::path& directory) {
@@ -37,9 +37,11 @@ void CheckRuntimeLoader(const std::filesystem::path& directory) {
         Check(FreeLibrary(*iterator) != FALSE, "release only the test's runtime module references");
 }
 void CheckCoreProtocolProbe(const std::filesystem::path& directory, const std::filesystem::path& report) {
-    const auto executable = directory / L"LumeTaskbarCore.exe";
+    const auto executable = directory / L"SilluneTaskbarCore.exe";
     // This verified build handles the probe before creating the app, a worker,
     // a mutex or a hook. It never connects to the real Explorer taskbar.
+    // The pinned vendor binary keeps the pre-rename CLI flag; renaming it would
+    // make the probe exit without writing the report.
     auto command = L"\"" + executable.wstring() + L"\" --lume-status-probe \"" + report.wstring() + L"\"";
     const auto job = CreateJobObjectW(nullptr, nullptr);
     Check(job != nullptr, "create safe-probe containment job");
@@ -69,29 +71,29 @@ void CheckCoreProtocolProbe(const std::filesystem::path& directory, const std::f
 int main(int count, char** args) {
     namespace fs = std::filesystem;
     std::atomic_bool cancelled{true}; fs::path executable;
-    Check(StageTaskbarPayload({}, false, cancelled, executable) == lume::taskbar::Error::Cancelled,
+    Check(StageTaskbarPayload({}, false, cancelled, executable) == sillune::taskbar::Error::Cancelled,
           "cancelled staging allocates nothing");
-    Check(VerifyTaskbarPayload({}, false) == lume::taskbar::Error::MissingPayload, "missing explicit payload is rejected");
+    Check(VerifyTaskbarPayload({}, false) == sillune::taskbar::Error::MissingPayload, "missing explicit payload is rejected");
     if (count != 2) {
         std::cout << "taskbar payload guards passed; full pinned payload requires explicit read-only path\n";
         return 0;
     }
     const auto source = fs::absolute(fs::u8path(args[1])).lexically_normal();
-    Check(VerifyTaskbarPayload(source, false) == lume::taskbar::Error::None, "pinned x64 source includes its complete fixed runtime dependencies");
-    Check(VerifyTaskbarPayload(source, true) == lume::taskbar::Error::None, "pinned arm64 source includes its complete fixed runtime dependencies");
+    Check(VerifyTaskbarPayload(source, false) == sillune::taskbar::Error::None, "pinned x64 source includes its complete fixed runtime dependencies");
+    Check(VerifyTaskbarPayload(source, true) == sillune::taskbar::Error::None, "pinned arm64 source includes its complete fixed runtime dependencies");
     const auto root = fs::temp_directory_path() /
-        (L"lume-taskbar-payload-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        (L"sillune-taskbar-payload-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     Check(root.is_absolute() && fs::equivalent(root.parent_path(), fs::temp_directory_path()) && fs::create_directory(root),
           "test owns a new explicit temporary directory");
     TaskbarPaths paths{"", source, root}; cancelled = false;
-    Check(StageTaskbarPayload(paths, false, cancelled, executable) == lume::taskbar::Error::None &&
+    Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
           fs::is_regular_file(executable), "verified core staged without executing it");
     const auto stamp = fs::last_write_time(executable);
-    Check(StageTaskbarPayload(paths, false, cancelled, executable) == lume::taskbar::Error::None &&
+    Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
           fs::last_write_time(executable) == stamp, "unchanged verified core is reused");
     const auto dll = executable.parent_path() / L"ExplorerHooks.dll";
     { std::ofstream corrupt(dll, std::ios::binary | std::ios::app); corrupt << "corrupt"; }
-    Check(StageTaskbarPayload(paths, false, cancelled, executable) == lume::taskbar::Error::None &&
+    Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
           fs::file_size(dll) == fs::file_size(source / L"x64/ExplorerHooks.dll"), "damaged staged dependency repaired from verified source");
     for (const auto* name : {L"msvcp140.dll", L"msvcp140_atomic_wait.dll", L"vcruntime140.dll", L"vcruntime140_1.dll"})
         Check(fs::is_regular_file(executable.parent_path() / name), "x64 staging carries each required Microsoft runtime");
@@ -99,17 +101,17 @@ int main(int count, char** args) {
         const auto staged = executable.parent_path() / L"frameworks" / name;
         Check(fs::is_regular_file(staged), "x64 staging carries offline framework packages");
         { std::ofstream corrupt(staged, std::ios::binary | std::ios::app); corrupt << "tampered"; }
-        Check(StageTaskbarPayload(paths, false, cancelled, executable) == lume::taskbar::Error::None &&
+        Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
               fs::file_size(staged) == fs::file_size(source / L"x64/frameworks" / name),
               "tampered cached framework is repaired before deployment");
     }
     const auto runtime = executable.parent_path() / L"msvcp140.dll";
     { std::ofstream corrupt(runtime, std::ios::binary | std::ios::app); corrupt << "corrupt-runtime"; }
-    Check(StageTaskbarPayload(paths, false, cancelled, executable) == lume::taskbar::Error::None &&
+    Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
           fs::file_size(runtime) == fs::file_size(source / L"x64/msvcp140.dll"),
           "tampered runtime is repaired using its compiled hash");
     fs::path arm64Executable;
-    Check(StageTaskbarPayload(paths, true, cancelled, arm64Executable) == lume::taskbar::Error::None &&
+    Check(StageTaskbarPayload(paths, true, cancelled, arm64Executable) == sillune::taskbar::Error::None &&
           fs::is_regular_file(arm64Executable), "ARM64 dependencies stage without executing ARM64 code");
     for (const auto* name : {L"msvcp140.dll", L"msvcp140_atomic_wait.dll", L"vcruntime140.dll"})
         Check(fs::is_regular_file(arm64Executable.parent_path() / name), "ARM64 staging carries each required Microsoft runtime");
@@ -127,7 +129,7 @@ int main(int count, char** args) {
 #endif
     const auto broken = root / L"broken"; fs::create_directory(broken);
     { std::ofstream manifest(broken / L"SHA256SUMS.txt"); manifest << "untrusted"; }
-    Check(VerifyTaskbarPayload(broken, false) == lume::taskbar::Error::PayloadIntegrity, "modified manifest cannot authorize replacement binaries");
+    Check(VerifyTaskbarPayload(broken, false) == sillune::taskbar::Error::PayloadIntegrity, "modified manifest cannot authorize replacement binaries");
     Check(fs::equivalent(root.parent_path(), fs::temp_directory_path()), "cleanup remains inside owned temporary directory");
     fs::remove_all(root);
     std::cout << "taskbar pinned payload verification, staging and safe protocol probe passed; no Explorer integration ran\n";

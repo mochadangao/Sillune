@@ -7,7 +7,7 @@
 // malformed UTF-8) yields an empty string rather than replacement characters.
 // Copies that differ on purpose (length limits, throwing on failure, control
 // character filtering, lenient decoding) keep their own helpers.
-namespace lume::text {
+namespace sillune::text {
 
 inline std::string Utf8(std::wstring_view value) {
     if (value.empty()) return {};
@@ -33,4 +33,4 @@ inline std::wstring Wide(std::string_view value) {
     return result;
 }
 
-}  // namespace lume::text
+}  // namespace sillune::text

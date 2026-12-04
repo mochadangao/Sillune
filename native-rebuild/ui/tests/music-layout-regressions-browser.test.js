@@ -8,10 +8,10 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('Gallery font covers title, artist and lyrics',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url)),require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
     if(pathname==='/favicon.ico')return res.writeHead(204).end();

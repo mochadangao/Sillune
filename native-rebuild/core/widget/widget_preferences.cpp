@@ -1,6 +1,6 @@
 #include "core/widget/widget_preferences.h"
 #include "core/settings/fixed_json_reader.h"
-namespace lume::widget {
+namespace sillune::widget {
 Preferences Defaults(Limits limits){Preferences p;p.width=limits.defaultWidth;p.height=limits.defaultHeight;return p;}
 bool Valid(const Preferences& p,Limits l){
     return p.width>=l.minWidth&&p.width<=l.maxWidth&&p.height>=l.minHeight&&p.height<=l.maxHeight&&

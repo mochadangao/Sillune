@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 test('desktop entry uses the bundled static forest independently of home posters and Escape preserves playback',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
@@ -56,7 +56,7 @@ test('desktop entry uses the bundled static forest independently of home posters
         download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false});
       const {initialMusicState}=await import('./music.js'),{query,nav,lyrics,score,...native}=initialMusicState();
       const {validHostMessage}=await import('./bridge.js');
-      const track={id:'fixture',title:'Desktop fixture',artist:'Lume',album:'',artwork:'',source:'C:/fixture.wav',duration:60};
+      const track={id:'fixture',title:'Desktop fixture',artist:'Sillune',album:'',artwork:'',source:'C:/fixture.wav',duration:60};
       const snapshot={...native,version:1,type:'music-state',session:1,revision:1,pageOpen:true,pageVisible:true,
         status:'paused',current:track,queue:[track],timeline:{position:3,duration:60},
         capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true}};

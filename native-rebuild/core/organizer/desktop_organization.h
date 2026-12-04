@@ -1,6 +1,6 @@
 #pragma once
 #include "core/organizer/organizer_model.h"
-namespace lume::organizer {
+namespace sillune::organizer {
 struct DesktopEntry {Item item;bool application=false;};
 struct DesktopSnapshot {std::vector<DesktopEntry> entries;bool complete=false;};
 // One window with Desktop and Files tabs for first use; no desktop I/O here.

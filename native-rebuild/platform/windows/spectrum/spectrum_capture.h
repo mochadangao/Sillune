@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // System loopback analysis of whatever the default output device plays, so
 // the spectrum follows any player. UI-thread-owned lifecycle; the worker only
 // publishes magnitudes and a notification (post a message, touch no UI).

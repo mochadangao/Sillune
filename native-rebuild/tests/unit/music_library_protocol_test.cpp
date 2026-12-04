@@ -2,7 +2,7 @@
 #include <iostream>
 
 int main() {
-    using lume::ui::ParseMusicLibraryCommand;
+    using sillune::ui::ParseMusicLibraryCommand;
     if (!ParseMusicLibraryCommand(LR"({"version":1,"scope":"music-library","action":"snapshot"})") ||
         !ParseMusicLibraryCommand(LR"({"version":1,"scope":"music-library","action":"play","id":"local-123"})") ||
         !ParseMusicLibraryCommand(LR"({"version":1,"scope":"music-library","action":"page","offset":100,"limit":100})"))

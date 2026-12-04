@@ -7,7 +7,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
-namespace lume::shell {
+namespace sillune::shell {
 struct RadialSessionOptions {
     std::string preferencesPath;
     bool verification=false;

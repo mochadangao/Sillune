@@ -2,7 +2,7 @@
 #include "core/todo/todo_time.h"
 #include <algorithm>
 
-namespace lume::todo {
+namespace sillune::todo {
 namespace {
 bool ReadCodepoint(const std::string &text, std::size_t &at, std::uint32_t &cp) noexcept {
     const auto first = static_cast<unsigned char>(text[at++]);
@@ -359,4 +359,4 @@ Error CompleteTask(TaskRecord &target, Millis now, const std::string &nextId, st
     next = std::move(following);
     return Error::None;
 }
-} // namespace lume::todo
+} // namespace sillune::todo

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicBackgroundSessionOptions {
     // The media directory is always rooted below this isolated directory.
@@ -53,4 +53,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

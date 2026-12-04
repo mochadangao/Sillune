@@ -1,8 +1,8 @@
 #include "platform/windows/weather/weather_timezone.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::weather;
-using lume::platform::windows::WeatherTimezone;
+using namespace sillune::weather;
+using sillune::platform::windows::WeatherTimezone;
 namespace {
 void Expect(bool value, const char* reason) {
     if (!value) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }

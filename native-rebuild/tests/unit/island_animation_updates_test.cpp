@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 constexpr UINT FrameMessage = WM_APP + 0x6e4;
 unsigned checks = 0;
@@ -67,14 +67,14 @@ struct Inputs {
         view.media.playing = false;
         view.media.id = "paused-probe";
         view.media.title = L"Before the animation update";
-        view.media.artist = L"Lume";
+        view.media.artist = L"Sillune";
         view.media.duration = 180;
         view.media.position = 45;
         view.time = L"10:08";
         view.date = L"Native animation state test";
         view.english = true;
         weather.enabled = weather.available = weather.hasRange = true;
-        weather.city = L"Lume";
+        weather.city = L"Sillune";
         weather.condition = L"Cloudy";
         weather.code = 3;
         Change(1);
@@ -249,7 +249,7 @@ void Run() {
 }
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name = L"LumeIslandAnimationUpdates-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"SilluneIslandAnimationUpdates-" + std::to_wstring(GetCurrentProcessId());
     const HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desktop) { std::cerr << "FAIL: create isolated desktop\n"; return EXIT_FAILURE; }
     std::string failure;

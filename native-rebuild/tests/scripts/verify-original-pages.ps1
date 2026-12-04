@@ -22,7 +22,7 @@ try {
     if (-not $nodeTests) { throw 'Missing UI behavior tests' }
     Invoke-Checked 'node' (@('--test') + $nodeTests)
 } finally { Pop-Location }
-$imports = & objdump -p (Join-Path $repoRoot 'build-artifacts\native-rebuild\release\LumeShell.exe')
+$imports = & objdump -p (Join-Path $repoRoot 'build-artifacts\native-rebuild\release\SilluneShell.exe')
 if ($LASTEXITCODE -ne 0 -or ($imports | Select-String 'DLL Name:.*(libgcc|libstdc|libwinpthread)')) { throw 'Invalid compiler runtime dependencies' }
 $report.Add('pass=static-compiler-runtime')
 $violations = Get-ChildItem (Join-Path $sourceRoot 'core\ui') -File | Select-String -Pattern '#include.*windows|\bHWND\b'

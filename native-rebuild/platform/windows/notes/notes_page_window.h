@@ -5,7 +5,7 @@
 #include <string>
 #include "core/widget/widget_preferences.h"
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct NotesPageOptions {
     std::string noteId;
     widget::Preferences preferences;
@@ -43,4 +43,4 @@ class NotesPageWindow final {
     struct State;
     std::shared_ptr<State> state_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

@@ -4,7 +4,7 @@
 #include <deque>
 #include <iostream>
 #include <stdexcept>
-using namespace lume::weather;
+using namespace sillune::weather;
 using namespace weather_fixture;
 namespace {
 void Expect(bool value, const char* reason) {

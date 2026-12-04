@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 // Page protocol for the shared to-do board shown in the island and to-do list
 // settings pages. Every page reads and writes the same TodoSession, so the
 // calendar, the desktop list, the island and these pages always agree.
@@ -25,4 +25,4 @@ private:
     TodoSession* todos_;
     Open open_;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

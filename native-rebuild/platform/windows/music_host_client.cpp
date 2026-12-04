@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 HANDLE AsHandle(void* value) {
@@ -19,7 +19,7 @@ void* AsPointer(HANDLE value) {
 }
 
 std::wstring PipeName() {
-    return L"\\\\.\\pipe\\LumeMusic." + std::to_wstring(GetCurrentProcessId()) + L"." +
+    return L"\\\\.\\pipe\\SilluneMusic." + std::to_wstring(GetCurrentProcessId()) + L"." +
         std::to_wstring(GetTickCount64());
 }
 
@@ -186,4 +186,4 @@ bool MusicHostClient::Running() const noexcept {
         WaitForSingleObject(AsHandle(process_), 0) == WAIT_TIMEOUT;
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

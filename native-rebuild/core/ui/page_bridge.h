@@ -3,7 +3,7 @@
 #include "core/dynamic_island/expanded_widgets.h"
 #include <string_view>
 
-namespace lume::ui {
+namespace sillune::ui {
 
 enum class PageCommand {
     Invalid,
@@ -207,4 +207,4 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept;
 // WebView JSON must be a canonical, unescaped JSON string with no surrounding whitespace.
 PageCommand ParsePageJson(std::wstring_view json) noexcept;
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

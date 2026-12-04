@@ -4,7 +4,7 @@
 #include "platform/windows/material/material_api.h"
 #include <cstdint>
 #include <optional>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline constexpr int OrganizerCollapsedWidth=260;
 inline constexpr int OrganizerCollapsedHeight=44;
 struct OrganizerMotionFrame;
@@ -51,7 +51,7 @@ struct OrganizerLayout {
 float OrganizerTabWidth(const std::wstring&);
 // RGB marker color; None is 0 and adds no drawing to the original appearance.
 OrganizerLayout LayoutOrganizer(float width,float height,const organizer::Collection&,const OrganizerViewState& = {});
-std::vector<LumeMaterialPanel> OrganizerSearchPanels(const OrganizerLayout&,const OrganizerViewState&);
+std::vector<SilluneMaterialPanel> OrganizerSearchPanels(const OrganizerLayout&,const OrganizerViewState&);
 using OrganizerImage=std::function<std::shared_ptr<const WidgetBitmap>(const organizer::Item&)>;
 void DrawOrganizer(WidgetCanvas&,float width,float height,const organizer::Collection&,std::optional<std::size_t> hover,
     const OrganizerImage& image={},const OrganizerViewState& = {},const OrganizerMotionFrame* motion=nullptr);

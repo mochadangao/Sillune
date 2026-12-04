@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 IslandMediaAdapter::IslandMediaAdapter(ResolveArtwork artwork, ReadLyrics lyrics, ConvertLyrics convert)
     : resolveArtwork_(std::move(artwork)), readLyrics_(std::move(lyrics)), convertLyrics_(std::move(convert)) {}
 

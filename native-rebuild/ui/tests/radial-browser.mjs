@@ -8,7 +8,7 @@ import http from 'node:http';
 
 const {chromium}=createRequire(import.meta.url)(path.resolve(process.argv[2]));
 const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
-const output=fs.mkdtempSync(path.join(os.tmpdir(),'lume-1.0.3-radial-ui-'));
+const output=fs.mkdtempSync(path.join(os.tmpdir(),'sillune-1.0.3-radial-ui-'));
 const server=http.createServer((request,response)=>{
   const route=new URL(request.url,'http://localhost').pathname;
   const file=path.resolve(ui,'.'+(route==='/'?'/index.html':route));

@@ -22,13 +22,13 @@
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "platform/windows/text_util.h"
 #include "platform/windows/performance/performance_monitor.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include "platform/windows/widget_ui/layered_surface.h"
 #include "platform/windows/widget_ui/text_fit.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/dock/frame_clock.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/material/widget_material_runtime.h"
 #include <objidl.h>
 #include <gdiplus.h>
@@ -49,9 +49,9 @@
 #include <filesystem>
 #include <fstream>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t ClassName[] = L"LumeWindowsDynamicIsland";
+constexpr wchar_t ClassName[] = L"SilluneWindowsDynamicIsland";
 constexpr UINT_PTR TickTimer = 1, AnimationTimer = 2, HoverTimer = 3, CollapseTimer = 4, BarsTimer = 5, IdleTimer = 6, NoticeTimer = 7,
     CalendarTimer = 8, ClockFlipTimer = 9, EditHintTimer = 10, CopyFeedbackTimer = 11,
     ClipboardRetryTimer=12,ToolMotionTimer=13,StageFeedbackTimer=14,ToolReorderTimer=15;
@@ -374,7 +374,7 @@ struct IslandWindow::Impl {
     bool watchingOutside=false;
     bool menuOpen = false, animating = false;
     WidgetMaterialRuntime glass;
-    LumeMaterialParameters lastGlass{};
+    SilluneMaterialParameters lastGlass{};
     EditWidget editWidget;
     static inline std::vector<Impl*> instances;
     static inline HHOOK outsideHook=nullptr;  // Shared only while at least one island is expanded.
@@ -580,7 +580,7 @@ struct IslandWindow::Impl {
     IslandAnimationSpeed trajectorySpeed=IslandAnimationSpeed::Normal;
     IslandBounce trajectoryBounce=IslandBounce::Normal;
     Motion sampled{};
-    std::vector<LumeMaterialKeyframe> keyframes;
+    std::vector<SilluneMaterialKeyframe> keyframes;
     std::vector<float> shapeFrames;
     std::array<Spring*, 6> Springs() { return {&width, &height, &presence, &tuck, &pageFade,&shape}; }
     static LONGLONG QpcFrequency() {
@@ -764,7 +764,7 @@ struct IslandWindow::Impl {
             const float w = std::clamp(m.x[0], 1.f, CanvasWidth), h = std::clamp(m.x[1], 1.f, CanvasHeight);
             const float tucked = static_cast<float>(info.rcMonitor.top + Px(TuckedSliver)) - h * px;
             const float y = shown + (tucked - shown) * std::clamp(m.x[3], 0.f, 1.2f);
-            LumeMaterialKeyframe k{};
+            SilluneMaterialKeyframe k{};
             k.lensX = (center - w * px / 2 - static_cast<float>(window.left)) / dipScale;
             k.lensY = (y - static_cast<float>(window.top)) / dipScale;
             k.lensWidth = w * scale;
@@ -780,12 +780,12 @@ struct IslandWindow::Impl {
     void SubmitGlass() {
         if (!Glass() || !visible || suppressed) { DetachGlass(); return; }
         const float scale = ScaleFactor();
-        LumeMaterialParameters p{};
+        SilluneMaterialParameters p{};
         p.size = sizeof(p);
         p.owner = hwnd;
         p.frosted = display.material == IslandMaterial::Frosted;
         p.opticalProfile = 5u; // One continuous capsule-to-attached outline.
-        p.studioScope = lume::platform::windows::glass_scope::DynamicIsland;
+        p.studioScope = sillune::platform::windows::glass_scope::DynamicIsland;
         p.islandShape=std::clamp(shape.x,0.f,1.f);
         p.lightForeground = 1;
         p.reducedMotion = Animations() ? 0u : 1u;
@@ -1748,7 +1748,7 @@ struct IslandWindow::Impl {
                 }
             }
         }
-        const std::wstring title=display.countdownTitle.empty()?(view.english?L"Countdown":L"倒数日"):lume::text::Wide(display.countdownTitle);
+        const std::wstring title=display.countdownTitle.empty()?(view.english?L"Countdown":L"倒数日"):sillune::text::Wide(display.countdownTitle);
         alpha*=display.countdownSolidAlpha/255.f;
         const auto tint=[&](unsigned white){
             const auto channel=[&](unsigned shift){return (((display.countdownSolidColor>>shift)&255)*(100-white)+255*white+50)/100;};
@@ -1793,7 +1793,7 @@ struct IslandWindow::Impl {
         if(c.PushClip({x,y+h-footer,w,footer})){
             c.Rounded(card,std::min(radius,footer*.5f),0xf4f3f1,alpha);c.PopClip();
         }
-        const auto title=display.countdownTitle.empty()?std::wstring(view.english?L"Countdown":L"倒数日"):lume::text::Wide(display.countdownTitle);
+        const auto title=display.countdownTitle.empty()?std::wstring(view.english?L"Countdown":L"倒数日"):sillune::text::Wide(display.countdownTitle);
         const auto background=display.countdownBackgroundColor;
         const auto headerInk=(((background>>16)&255)*299+((background>>8)&255)*587+(background&255)*114)>180000?0x262626u:0xffffffu;
         c.Text(FitWeightedText(c,title,w-16,15,WidgetTextWeight::Semibold),{x+8,y,w-16,header},15,headerInk,alpha,
@@ -2144,12 +2144,12 @@ struct IslandWindow::Impl {
         if (!hwnd) return;
         window_layer::ConfigureIsland(hwnd, AboveApplications(), transientLayer || display.hideFullscreen);
         if (AboveApplications()) {
-            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp);
+            RemovePropW(hwnd, sillune::window_ids::DesktopWidgetProp);
             desktop_level::Forget(hwnd);
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         } else {
-            SetPropW(hwnd, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
+            SetPropW(hwnd, sillune::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
             SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
             desktop_level::Place(hwnd, false);
@@ -2540,7 +2540,7 @@ struct IslandWindow::Impl {
         const DWORD style = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | (display.topmost ? WS_EX_TOPMOST : 0);
         MONITORINFO target{sizeof(target)};
         ReadMonitor(target);
-        hwnd = CreateWindowExW(style, ClassName, L"Lume", WS_POPUP,
+        hwnd = CreateWindowExW(style, ClassName, L"Sillune", WS_POPUP,
             target.rcWork.left+(target.rcWork.right-target.rcWork.left)/2,target.rcWork.top,1,1,nullptr,nullptr,instance,this);
         if (!hwnd) return false;
         if(!window_layer::Register(hwnd,window_layer::Kind::Island,nullptr,display.topmost,display.hideFullscreen)){Stop();return false;}
@@ -2552,7 +2552,7 @@ struct IslandWindow::Impl {
         SyncFileIcons();
         canvas = std::make_unique<WidgetCanvas>();
         RefreshTools(false);
-        if (!display.topmost) SetPropW(hwnd, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
+        if (!display.topmost) SetPropW(hwnd, sillune::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
         if (!SetTimer(hwnd, TickTimer, 1000, nullptr)) { Stop(); return false; }
         SyncPerformance();
         instances.push_back(this);
@@ -2598,7 +2598,7 @@ struct IslandWindow::Impl {
     }
     void Stop() {
         CancelToolDrag();toolMotion.Reset();toolMotionAt=0;
-        if(hwnd)RemovePropW(hwnd,lume::window_ids::FileDropProp);
+        if(hwnd)RemovePropW(hwnd,sillune::window_ids::FileDropProp);
         fileDrop.Detach();
         fileDropAttached=false;
         draggingFile=false;
@@ -2779,8 +2779,8 @@ struct IslandWindow::Impl {
         }
         DragAcceptFiles(hwnd,tools->stashEnabled?TRUE:FALSE);
         // While the tray is on, icons dragged out of the organizer are taken too.
-        if(tools->stashEnabled)SetPropW(hwnd,lume::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
-        else RemovePropW(hwnd,lume::window_ids::FileDropProp);
+        if(tools->stashEnabled)SetPropW(hwnd,sillune::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
+        else RemovePropW(hwnd,sillune::window_ids::FileDropProp);
         if(!tools->stashEnabled){
             fileDrop.Detach();fileDropAttached=false;fileDragOver=false;fileDragCount=0;
         }else if(!fileDropAttached){
@@ -2907,13 +2907,13 @@ struct IslandWindow::Impl {
     }
     void StagedMenu(std::size_t index,POINT point){
         if(index>=tools->files.size())return;
-        const std::vector<LumeWidgetMenu::Action> actions{
+        const std::vector<SilluneWidgetMenu::Action> actions{
             {view.english?L"Open":L"打开",1,true},
             {view.english?L"Copy":L"复制",2,true},
             {view.english?L"Cut":L"剪切",3,true},
             {view.english?L"Remove from tray":L"移出暂存",4,true}};
         menuOpen=true;KillTimer(hwnd,CollapseTimer);
-        const auto chosen=LumeWidgetMenu::ShowItems(hwnd,point,actions,true);
+        const auto chosen=SilluneWidgetMenu::ShowItems(hwnd,point,actions,true);
         menuOpen=false;
         if(index>=tools->files.size())return;
         if(chosen==1)OpenStaged(index);
@@ -2923,12 +2923,12 @@ struct IslandWindow::Impl {
     void FileMenu() {
         if(!tools->stashEnabled)return;
         POINT at{};GetCursorPos(&at);
-        std::vector<LumeWidgetMenu::Action> actions;
+        std::vector<SilluneWidgetMenu::Action> actions;
         actions.push_back({view.english?L"Copy all files":L"复制全部暂存文件",1,!tools->files.empty()});
         actions.push_back({view.english?L"Clear file tray":L"清空暂存（不删除文件）",2,!tools->files.empty()});
         for(std::size_t i=0;i<tools->files.size();++i)actions.push_back({std::filesystem::path(tools->files[i]).filename().wstring(),static_cast<UINT>(100+i),true});
         if(tools->files.empty())actions.push_back({view.english?L"Drop files onto the island":L"将文件拖到灵动岛即可暂存",0,false});
-        menuOpen=true;const auto command=LumeWidgetMenu::ShowItems(hwnd,at,actions);menuOpen=false;
+        menuOpen=true;const auto command=SilluneWidgetMenu::ShowItems(hwnd,at,actions);menuOpen=false;
         if(command==2){tools->files.clear();compactData.files=0;stagedCount=0;SyncFileIcons();NotifyTools();Activity();if(page==IslandPage::Files)Place();else Animate();return;}
         std::vector<std::wstring> chosen;
         if(command==1)chosen=tools->files;
@@ -3048,7 +3048,7 @@ struct IslandWindow::Impl {
         menuOpen = true;
         KillTimer(hwnd, CollapseTimer);
         const bool frosted = display.material == IslandMaterial::Frosted, none = display.material == IslandMaterial::None;
-        const UINT command = LumeWidgetMenu::ShowIsland(hwnd, at, frosted, none, editCountdown);
+        const UINT command = SilluneWidgetMenu::ShowIsland(hwnd, at, frosted, none, editCountdown);
         menuOpen = false;
         Gdiplus::GdiplusShutdown(token);
         using dynamic_island::Action;
@@ -3362,7 +3362,7 @@ struct IslandWindow::Impl {
         case WM_CLOSE: if (self->act) self->act(dynamic_island::Action::Close); return 0;
         case WM_NCDESTROY:
             if (!self->display.topmost) desktop_level::Forget(hwnd);
-            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp);
+            RemovePropW(hwnd, sillune::window_ids::DesktopWidgetProp);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             if (self->hwnd == hwnd) self->hwnd = nullptr;
             break;
@@ -3465,7 +3465,7 @@ IslandPreviewFrame IslandWindow::Preview(const IslandDisplay& display,bool expan
     if(!impl_->preview) {
         impl_->preview=std::make_unique<Impl>(impl_->instance,Act{});
         auto& sample=impl_->preview->view.media;
-        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Lume";
+        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Sillune";
         sample.position=35;sample.duration=180;sample.energy=.35f;
         sample.spectrum={.3f,.45f,.7f,.5f,.8f,.6f,.4f,.55f,.7f,.45f,.6f,.35f,.5f,.8f,.65f,.4f};
         wchar_t executable[32768]{};
@@ -3543,6 +3543,6 @@ std::wstring IslandWindow::CompactReadings(){
 }
 void IslandWindow::Settle() { impl_->Settle(); }
 }
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 std::shared_ptr<const WidgetBitmap> DecodeMediaArtwork(const std::string& value) { return DecodeArtwork(value); }
 }

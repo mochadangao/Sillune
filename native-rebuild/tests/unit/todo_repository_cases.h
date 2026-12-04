@@ -10,7 +10,7 @@
 #include <thread>
 
 namespace todo_test {
-class BlockingFiles final : public lume::settings::IFileStore {
+class BlockingFiles final : public sillune::settings::IFileStore {
   public:
     Files files;
     bool block = false, entered = false, released = false;
@@ -39,7 +39,7 @@ class BlockingFiles final : public lume::settings::IFileStore {
     }
 };
 inline void SerializationCase() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     BlockingFiles files;
     Utc utc;
     int id = 0;
@@ -75,7 +75,7 @@ inline void SerializationCase() {
            "late original command rejected after switch");
 }
 inline std::string Seed(const Utc &utc, const std::string &extra = {}) {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     const auto start = At(2024, 1, 31, 9), end = At(2024, 1, 31, 10);
     return "{\"version\":1,\"revision\":77,\"customRoot\":{\"a\":[1,true]},\"reminded\":{\"one\":0},"
            "\"tasks\":[{\"id\":\"one\",\"title\":\"recurring\",\"revision\":8,\"createdAt\":0,\"updatedAt\":"
@@ -88,7 +88,7 @@ inline std::string Seed(const Utc &utc, const std::string &extra = {}) {
            extra + "}],\"outbox\":[]}" + (utc.ToLocal(0) ? "" : "");
 }
 inline void CalendarRepeatCases() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     Utc utc;
     Files files;
     int id = 0;
@@ -147,7 +147,7 @@ inline void CalendarRepeatCases() {
            "an unedited rule keeps its stored form and unknown fields");
 }
 inline void RecurrenceCases() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     Utc utc;
     const auto midnight = [&](Millis due, Frequency frequency, Millis expected) {
         TaskRecord task;
@@ -233,7 +233,7 @@ inline void RecurrenceCases() {
            "next year overflow refuses whole completion");
 }
 inline void IoFailureCases() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     Utc utc;
     const auto seed = Seed(utc);
     int id = 0;
@@ -326,7 +326,7 @@ inline void IoFailureCases() {
            "cleanup remove failure reports original failed commit without changing primary");
 }
 inline void LargeSnapshotCase() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     Utc utc;
     TodoJsonCodec codec;
     TodoState state;

@@ -3,7 +3,7 @@
 核对日期：2026-09-26。
 
 只读来源：
-`H:\refactor\history\lume1.0.1\src\vscode-windhawk\bundled-mods\macos-minimize-animation.wh.cpp`
+`H:\refactor\history\sillune1.0.1\src\vscode-windhawk\bundled-mods\macos-minimize-animation.wh.cpp`
 
 本目录的 `upstream/macos-minimize-animation.wh.cpp` 是原样快照，仅供审查和许可
 追溯，不参与编译，也不包含 Windhawk 引擎。两份文件的实测属性相同：
@@ -24,4 +24,4 @@
 失败回滚和会话都是独立实现。具体差异与完整 MIT 许可文字见 `NOTICE.md`。
 
 分发应保留 `NOTICE.md` 和本来源记录。`build-minimize-hosts.ps1` 会复制为
-`LumeMinimize.NOTICE.md` 与 `LumeMinimize.SOURCES.md`。
+`SilluneMinimize.NOTICE.md` 与 `SilluneMinimize.SOURCES.md`。

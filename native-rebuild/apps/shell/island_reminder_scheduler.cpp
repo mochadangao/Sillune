@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 constexpr std::uint64_t Minute = 60000, Hour = 60 * Minute;
 int TimeOfDay(const std::string& text) {
@@ -212,4 +212,4 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
     previousTemperature_ = weather.temperature; previousWeatherAt_ = tick.nowMs;
     return notices;
 }
-} // namespace lume::shell
+} // namespace sillune::shell

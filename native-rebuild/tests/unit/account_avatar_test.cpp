@@ -1,7 +1,7 @@
 #include <iostream>
 #include "platform/windows/account/avatar.h"
 #include <cstdlib>
-using namespace lume::account;
+using namespace sillune::account;
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 int main() {
     const auto png = Unbase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8_x8AAwMCAO-aXx8AAAAASUVORK5CYII");

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lume::window {
+namespace sillune::window {
 
 using WindowId = std::uint64_t;
 
@@ -53,4 +53,4 @@ struct WindowSnapshot {
     bool visible = false;
 };
 
-}  // namespace lume::window
+}  // namespace sillune::window

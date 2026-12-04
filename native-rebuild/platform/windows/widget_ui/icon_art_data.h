@@ -1,7 +1,7 @@
 // Generated from icons/*.png by icons/generate_png_masks.py. Do not edit.
 #pragma once
 #include <cstdint>
-namespace lume::platform::windows::icon_art::generated {
+namespace sillune::platform::windows::icon_art::generated {
 inline constexpr int MaskSide = 96;
 struct Range { std::uint32_t offset, length; };
 inline constexpr Range Ranges[] = {{0,3180},{3180,1716},{4896,2998},{7894,3386},{11280,4398},{15678,2084},{17762,3810},{21572,2406},{23978,2296},{26274,3824},{30098,2596},{32694,2966},{35660,2888},{38548,5200},{43748,3712},{47460,5078},{52538,3730},{56268,590},{56858,3666},{60524,3110},{63634,3964},{67598,5590},{73188,3590}};

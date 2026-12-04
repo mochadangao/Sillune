@@ -14,9 +14,9 @@ void Expect(bool value, const char* message) {
 }
 
 void TestBoundsMatchOriginalJavaScript() {
-    using lume::ui::PageBounds;
+    using sillune::ui::PageBounds;
     struct Case { PageBounds workArea; PageBounds expected; };
-    // Golden outputs from history/lume1.0.1/src/lume-electron-shell/host/windowState.js,
+    // Golden outputs from history/sillune1.0.1/src/sillune-electron-shell/host/windowState.js,
     // calculateMainWindowBounds; DIP inputs preserve display-origin offsets.
     const Case cases[] = {
         {{0, 0, 1920, 1040}, {266, 130, 1387, 780}},
@@ -34,7 +34,7 @@ void TestBoundsMatchOriginalJavaScript() {
         {{0, 0, 900, 2000}, {112, 810, 675, 380}},
     };
     for (const auto& item : cases) {
-        const auto actual = lume::ui::CalculateOriginalWindowBounds(item.workArea);
+        const auto actual = sillune::ui::CalculateOriginalWindowBounds(item.workArea);
         Expect(actual.x == item.expected.x && actual.y == item.expected.y &&
                    actual.width == item.expected.width && actual.height == item.expected.height,
                "window bounds match historical JavaScript golden output");
@@ -53,13 +53,13 @@ void TestZoomLimitsAndInvalidDimensions() {
         {std::numeric_limits<int>::max(), std::numeric_limits<int>::max(), 2.0},
     };
     for (const auto& item : cases) {
-        Expect(std::abs(lume::ui::CalculateOriginalZoom(item.width, item.height) - item.expected) < 1e-12,
+        Expect(std::abs(sillune::ui::CalculateOriginalZoom(item.width, item.height) - item.expected) < 1e-12,
                "zoom uses smaller DIP ratio, clamp, and invalid-input fallback");
     }
 }
 
 void TestRestoreAcrossDpiAndWorkAreaChanges() {
-    using lume::ui::PageBounds;
+    using sillune::ui::PageBounds;
     struct Case {
         PageBounds saved;
         PageBounds oldArea;
@@ -91,7 +91,7 @@ void TestRestoreAcrossDpiAndWorkAreaChanges() {
          {100, 100, 960, 540}},
     };
     for (const auto& item : cases) {
-        const auto actual = lume::ui::RestoreOriginalWindowBounds(
+        const auto actual = sillune::ui::RestoreOriginalWindowBounds(
             item.saved, item.oldArea, item.currentArea, item.oldDpi, item.currentDpi);
         Expect(actual.x == item.expected.x && actual.y == item.expected.y &&
                    actual.width == item.expected.width && actual.height == item.expected.height,
@@ -105,17 +105,17 @@ void TestRestoreAcrossDpiAndWorkAreaChanges() {
 }  // namespace
 
 int main() {
-    for(const lume::ui::PageBounds work: {lume::ui::PageBounds{0,0,1920,1040},
-        lume::ui::PageBounds{-1920,0,1536,824},lume::ui::PageBounds{0,0,800,600}}) {
-        const auto baseline=lume::ui::CalculateManagerWindowBounds(work);
+    for(const sillune::ui::PageBounds work: {sillune::ui::PageBounds{0,0,1920,1040},
+        sillune::ui::PageBounds{-1920,0,1536,824},sillune::ui::PageBounds{0,0,800,600}}) {
+        const auto baseline=sillune::ui::CalculateManagerWindowBounds(work);
         for(int percent=50;percent<=75;++percent) {
-            const auto size=lume::ui::ScaleManagerWindowBounds(baseline,percent);
+            const auto size=sillune::ui::ScaleManagerWindowBounds(baseline,percent);
             const double ratio=percent/75.0;
             Expect(size.x==baseline.x&&size.y==baseline.y,"scale preserves the top-left anchor");
             Expect(std::abs(size.width-baseline.width*ratio)<=0.5&&
                    std::abs(size.height-baseline.height*ratio)<=0.5,"window dimensions use one proportional ratio");
-            const auto zoom=lume::ui::CalculateManagerZoom(baseline.width,baseline.height,percent);
-            const auto original=lume::ui::CalculateOriginalZoom(baseline.width,baseline.height);
+            const auto zoom=sillune::ui::CalculateManagerZoom(baseline.width,baseline.height,percent);
+            const auto original=sillune::ui::CalculateOriginalZoom(baseline.width,baseline.height);
             Expect(std::abs(zoom-original*ratio)<1e-12,"all text and controls follow the window ratio below the old zoom floor");
             Expect(std::abs(size.width/zoom-baseline.width/original)<=0.5/zoom+1e-9,
                    "logical layout width stays unchanged within physical pixel rounding");

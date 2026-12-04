@@ -2,7 +2,7 @@
 #include "core/todo/todo_state.h"
 #include <cstddef>
 
-namespace lume::todo {
+namespace sillune::todo {
 class TodoJsonCodec {
   public:
     static constexpr std::size_t MaxBytes = 8 * 1024 * 1024;
@@ -14,4 +14,4 @@ class TodoJsonCodec {
     Error Operation(const TaskRecord &task, const std::string &id, bool deleted, Millis now,
                     std::string &output) const;
 };
-} // namespace lume::todo
+} // namespace sillune::todo

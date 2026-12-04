@@ -1,5 +1,5 @@
 // Offline development-only comparison. Original files are read-only.
-// First run lume-weather-view-test --capture <output>, then:
+// First run sillune-weather-view-test --capture <output>, then:
 // node capture-weather-reference.mjs <original-widgets-dir> <output> <playwright-dir>
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

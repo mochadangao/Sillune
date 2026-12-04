@@ -6,14 +6,14 @@
 #include <type_traits>
 #include <utility>
 
-using namespace lume::clock;
+using namespace sillune::clock;
 static_assert(std::is_same_v<ClockController::Save,
-    std::function<bool(const lume::settings::ClockSettings&)>>,
+    std::function<bool(const sillune::settings::ClockSettings&)>>,
     "clock persistence accepts only clock settings");
 static_assert(std::is_same_v<decltype(std::declval<const ClockController&>().Snapshot()),
-    const lume::settings::ClockSettings&>,
+    const sillune::settings::ClockSettings&>,
     "clock controller exposes only clock settings");
-static_assert(!std::is_constructible_v<ClockController, lume::settings::SettingsSnapshot,
+static_assert(!std::is_constructible_v<ClockController, sillune::settings::SettingsSnapshot,
     IClockRuntime&, ClockController::Save>,
     "clock controller cannot receive the application settings snapshot");
 
@@ -39,9 +39,9 @@ int main() {
     Runtime runtime;
     bool failSave = false;
     int saves = 0;
-    lume::settings::SettingsSnapshot persisted;
+    sillune::settings::SettingsSnapshot persisted;
     persisted.widgets.push_back({"weather", 10, 20, 320, 152, true, false});
-    ClockController controller(persisted.clock, runtime, [&](const lume::settings::ClockSettings& value) {
+    ClockController controller(persisted.clock, runtime, [&](const sillune::settings::ClockSettings& value) {
         ++saves;
         auto next = persisted;
         next.clock = value;

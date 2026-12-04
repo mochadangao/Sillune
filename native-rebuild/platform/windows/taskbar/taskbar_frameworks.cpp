@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using taskbar::Error;
 namespace {
 using namespace winrt::Windows::Foundation;
@@ -198,4 +198,4 @@ Error EnsureTaskbarFrameworks(const std::filesystem::path& directory, bool arm64
     }
     return cancel ? Error::Cancelled : Error::FrameworkInstall;
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

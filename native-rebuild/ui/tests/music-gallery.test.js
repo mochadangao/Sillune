@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 const test=(name,fn)=>nodeTest(name,{skip:!jsdomPath},fn);
 const rendererUrl=new URL('../music-visualizers/gallery.js',import.meta.url);
@@ -13,7 +13,7 @@ const snapshot=fields=>({lines:data,activeLineIndex:1000,currentTime:5001,playin
 async function setup(t, fields={}, {noCanvas=false}={}) {
   assert.ok(existsSync(rendererUrl),'gallery.js must implement mountGallery');
   const {mountGallery}=await import(rendererUrl);
-  const dom=new JSDOM('<main id="host"></main>',{url:'https://lume.localhost/music.html',pretendToBeVisual:true});
+  const dom=new JSDOM('<main id="host"></main>',{url:'https://sillune.localhost/music.html',pretendToBeVisual:true});
   const {window}=dom, document=window.document,host=document.querySelector('main');
   Object.defineProperty(document,'fonts',{value:new window.EventTarget()});
   let now=0,id=0,hidden=false,measurements=0;
@@ -217,7 +217,7 @@ test('a gap between lines rests halfway past the last sung line without dimming 
 test('tapping a line asks the page to seek there and long lines are never clipped',async t=>{
   const long=data.map((line,i)=>i===1001?{...line,fullText:'很长的一句歌词'.repeat(20)}:line);
   const f=await setup(t,{lines:long,playing:false});
-  const seeks=[];f.host.addEventListener('lume-lyric-seek',event=>seeks.push(event.detail.time));
+  const seeks=[];f.host.addEventListener('sillune-lyric-seek',event=>seeks.push(event.detail.time));
   const row=f.host.querySelector('[data-gallery-lyric-line="1001"]');
   row.dispatchEvent(new f.window.MouseEvent('click',{bubbles:true}));
   assert.deepEqual(seeks,[5005]);

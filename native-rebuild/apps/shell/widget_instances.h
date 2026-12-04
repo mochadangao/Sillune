@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 // The widgets of one kind on the desktop. The first is the one the component
 // list switches on and off; the others are added with 新建 in a widget's
 // right-click menu and are gone again once closed. Each keeps its own
@@ -300,4 +300,4 @@ private:
     std::size_t selected_ = 0;
     bool loaded_ = false;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

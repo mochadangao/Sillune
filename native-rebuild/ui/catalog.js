@@ -72,7 +72,7 @@ export const widgets = [
   {
     id: "music",
     title: "音乐",
-    description: "在桌面显示 Lume 音乐的歌曲和进度，并控制播放、暂停与切歌。",
+    description: "在桌面显示 Sillune 音乐的歌曲和进度，并控制播放、暂停与切歌。",
   },
   {
     id: "spectrum",
@@ -110,7 +110,7 @@ const englishItems = {
   weather: ["Weather", "Display current weather on your desktop."],
   almanac: ["Almanac", "Display the lunar calendar and daily auspicious and inauspicious activities."],
   performance: ["Performance", "View CPU, GPU, memory and network status on your desktop."],
-  music: ["Music", "Display the current Lume Music track and progress, with playback and track controls."],
+  music: ["Music", "Display the current Sillune Music track and progress, with playback and track controls."],
   pomodoro: ["Tomato timer", "Time your work with focus sessions, short breaks and long breaks."],
   moments: ["Moments", "Put your own photos and videos on the desktop; several take turns."],
   countdown: ["Countdown", "Count down to a day or up from one: a holiday, a birthday, an anniversary."],

@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-using namespace lume::application_settings;
+using namespace sillune::application_settings;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }

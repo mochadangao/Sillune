@@ -23,9 +23,9 @@
 namespace {
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
-using lume::shell::MusicLibraryWorker;
-using lume::shell::MusicLibraryWorkerResult;
-using Action = lume::shell::MusicLibraryPlaybackAction;
+using sillune::shell::MusicLibraryWorker;
+using sillune::shell::MusicLibraryWorkerResult;
+using Action = sillune::shell::MusicLibraryPlaybackAction;
 using Json = nlohmann::json;
 using Microsoft::WRL::ComPtr;
 
@@ -160,7 +160,7 @@ std::string Fetch(const std::string& url, const std::wstring& origin, DWORD& sta
 
 int main() {
     const auto com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "lume-library-worker-");
+    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "sillune-library-worker-");
     try {
         {
             MusicLibraryWorker lazy({root / "unused", {}});
@@ -241,7 +241,7 @@ int main() {
         }
         Check(plays == 1 && enqueues == 1 && inserts == 1, "stale play suppressed, ordered additions retained");
 
-        lume::music::MusicSnapshot snapshot;
+        sillune::music::MusicSnapshot snapshot;
         snapshot.queue = {*track, *worker.Resolve(other)};
         snapshot.currentIndex = 0;
         snapshot.current = snapshot.queue[0];
@@ -288,7 +288,7 @@ int main() {
             }
             online.current = online.queue[0];
             online.volume = 0.27;
-            online.repeat = lume::music::RepeatMode::All;
+            online.repeat = sillune::music::RepeatMode::All;
             const auto onlineRoot = storage / "online-preferences";
             {
                 MusicLibraryWorker writer({onlineRoot, {}});
@@ -301,7 +301,7 @@ int main() {
             Check(loaded.size() == 1 && loaded[0].restoredQueue &&
                 loaded[0].restoredQueue->queue.empty() && loaded[0].restoredQueue->volume == 0.27 &&
                 loaded[0].restoredQueue->muted && loaded[0].restoredQueue->shuffle &&
-                loaded[0].restoredQueue->repeat == lume::music::RepeatMode::All,
+                loaded[0].restoredQueue->repeat == sillune::music::RepeatMode::All,
                 "online volume mute shuffle repeat survive process restart without persisting provider tracks");
         }
         invalid.queue[0].id = "online:forbidden";
@@ -372,15 +372,15 @@ int main() {
         const auto artworkUrl = art->artworkUrl;
         DWORD status = 0;
         std::wstring cors;
-        const auto png = Fetch(artworkUrl, L"https://lume.localhost", status, &cors);
-        Check(status == 200 && cors == L"https://lume.localhost" &&
+        const auto png = Fetch(artworkUrl, L"https://sillune.localhost", status, &cors);
+        Check(status == 200 && cors == L"https://sillune.localhost" &&
             png.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) == 0,
             "native embedded cover is served through restricted loopback");
         Fetch(artworkUrl, L"https://untrusted.invalid", status, &cors);
         Check(status == 200 && cors.empty(), "untrusted web origin receives no CORS permission");
         Check(worker.Artwork(other), "coverless replacement accepted");
         Idle(worker);
-        Fetch(artworkUrl, L"https://lume.localhost", status);
+        Fetch(artworkUrl, L"https://sillune.localhost", status);
         Check(status != 200, "cover replacement revokes previous single lease");
         Check(worker.Artwork(id), "replacement cover");
         results = Idle(worker);
@@ -388,7 +388,7 @@ int main() {
         Check(!nextUrl.empty(), "replacement lease created");
         worker.SetVisible(false);
         Idle(worker);
-        Fetch(nextUrl, L"https://lume.localhost", status);
+        Fetch(nextUrl, L"https://sillune.localhost", status);
         Check(status != 200 && !worker.Artwork(id), "hidden view releases lease and rejects requests");
         worker.SetVisible(true);
         const auto beforeArt = wakes.load();
@@ -412,7 +412,7 @@ int main() {
             results = Idle(restored);
             Check(results.size() == 1 && results[0].restored && results[0].action == Action::Restore &&
                 results[0].restoredQueue && !results[0].restoredQueue->playing &&
-                results[0].restoredQueue->status == lume::music::PlaybackStatus::Paused &&
+                results[0].restoredQueue->status == sillune::music::PlaybackStatus::Paused &&
                 results[0].restoredQueue->position == 0.7 &&
                 !results[0].restoredQueue->queue[0].source.empty(), "queue restores paused with native sources");
             const auto restoredTime = fs::last_write_time(storage / "queue.json");
@@ -510,7 +510,7 @@ int main() {
             const auto firstUrl = page.at("tracks")[0].at("artwork").get<std::string>();
             const auto overlapUrl = page.at("tracks")[1].at("artwork").get<std::string>();
             DWORD galleryStatus = 0;
-            Check(!Fetch(firstUrl, L"https://lume.localhost", galleryStatus).empty() && galleryStatus == 200,
+            Check(!Fetch(firstUrl, L"https://sillune.localhost", galleryStatus).empty() && galleryStatus == 200,
                 "page lease serves actual PNG bytes");
             Check(gallery.Page(1, 100), "overlapping next page");
             results = Idle(gallery);
@@ -518,7 +518,7 @@ int main() {
             Check(next.at("tracks")[0].at("artwork") == overlapUrl &&
                 !next.at("tracks")[99].at("artwork").get<std::string>().empty(),
                 "overlapping leases reused, freed budget serves newly visible item");
-            Fetch(firstUrl, L"https://lume.localhost", galleryStatus);
+            Fetch(firstUrl, L"https://sillune.localhost", galleryStatus);
             Check(galleryStatus != 200, "off-page lease revoked");
             Check(gallery.Page(1, 100), "queued visible state before hide");
             gallery.SetVisible(false);
@@ -531,7 +531,7 @@ int main() {
                         Check(item.at("artwork") == "", "hidden state cannot refill previous page leases");
                 }
             }
-            Fetch(overlapUrl, L"https://lume.localhost", galleryStatus);
+            Fetch(overlapUrl, L"https://sillune.localhost", galleryStatus);
             Check(galleryStatus != 200, "hide closes shared page server");
             gallery.SetVisible(true);
             Check(gallery.Page(0, 2), "show reconstructs small page");
@@ -564,7 +564,7 @@ int main() {
             for (const auto& item : budgetPage.at("tracks")) {
                 const auto url = item.at("artwork").get<std::string>();
                 if (url.empty()) { ++emptyCount; continue; }
-                const auto body = Fetch(url, L"https://lume.localhost", galleryStatus);
+                const auto body = Fetch(url, L"https://sillune.localhost", galleryStatus);
                 Check(galleryStatus == 200, "budgeted image request succeeds");
                 pngBytes += body.size();
                 ++leaseCount;

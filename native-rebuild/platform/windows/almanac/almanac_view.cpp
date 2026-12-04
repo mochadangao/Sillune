@@ -2,9 +2,9 @@
 #include "platform/windows/text_util.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-using lume::text::Wide;
+using sillune::text::Wide;
 std::wstring Join(const std::vector<std::string_view>& values){
     std::wstring result;for(const auto value:values){if(!result.empty())result+=L"、";result+=Wide(value);}return result;
 }
@@ -18,7 +18,7 @@ void AlmanacView::SetDate(calendar::Date date){
     cycle_=day_?Wide(day_->cycle):L"";
     activities_={day_?Join(day_->yi):L"--",day_?Join(day_->ji):L"--"};
 }
-std::vector<LumeMaterialPanel> AlmanacView::Panels(float width,float height)const{
+std::vector<SilluneMaterialPanel> AlmanacView::Panels(float width,float height)const{
     const bool small=width-34<=340;
     const float gap=small?14.f:22.f,column=(width-34-gap)/2.08f;
     const float x=17+column+gap,y=18+(small?26.f:22.f),rowGap=small?8.f:12.f;

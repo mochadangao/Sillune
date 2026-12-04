@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 void Check(bool value, const char* why) {
     if (!value) { std::cerr << "FAIL: " << why << '\n'; std::exit(1); }
 }

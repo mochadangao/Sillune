@@ -1,5 +1,5 @@
 #include "platform/windows/taskbar/taskbar_desktop_recovery.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/shell_surface.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "core/taskbar/taskbar_store.h"
@@ -9,7 +9,7 @@
 #include <string>
 #include <algorithm>
 
-namespace lume::platform::windows::taskbar_desktop_recovery {
+namespace sillune::platform::windows::taskbar_desktop_recovery {
 namespace {
 bool Class(HWND window, const wchar_t* expected) {
     wchar_t name[64]{};
@@ -81,9 +81,9 @@ bool FullScreenAbove(HWND desktop, const RECT& monitor) {
         if ((style & (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) == (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) continue;
         if (shell_surface::ShellSurface(window)) continue;
         if (Process(window) == GetCurrentProcessId() &&
-            (GetPropW(window, lume::window_ids::DesktopWidgetProp) ||
-             GetPropW(window, lume::window_ids::GlassSurfaceOwnerProp) ||
-             GetPropW(window, lume::window_ids::DesktopCompanionOwnerProp))) continue;
+            (GetPropW(window, sillune::window_ids::DesktopWidgetProp) ||
+             GetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp) ||
+             GetPropW(window, sillune::window_ids::DesktopCompanionOwnerProp))) continue;
         DWORD cloak = 0;
         if (FAILED(DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloak, sizeof(cloak)))) return true;
         if (cloak) continue;
@@ -170,7 +170,7 @@ int Recovery::Tick(HWND settledDesktop, bool suppressed) {
         if (IsHungAppWindow(window)) return TRUE;
         if (!CanRepair(Read(window, s.desktop, s.shell), false, false)) return TRUE;
         // Explorer owns this HWND. Never synchronously wait for its window
-        // thread from Lume's UI thread; acceptance is verified on a later tick.
+        // thread from Sillune's UI thread; acceptance is verified on a later tick.
         constexpr UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS;
         if (SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, flags)) {
             s.pending.push_back({window, s.desktop, s.shell, GetTickCount64()});
@@ -180,4 +180,4 @@ int Recovery::Tick(HWND settledDesktop, bool suppressed) {
     }, reinterpret_cast<LPARAM>(&scan));
     return verified;
 }
-}  // namespace lume::platform::windows::taskbar_desktop_recovery
+}  // namespace sillune::platform::windows::taskbar_desktop_recovery

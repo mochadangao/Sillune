@@ -15,7 +15,7 @@ const account = (provider,fields={})=>({provider,request:0,status:'signed-out',p
   userId:'',displayName:'',qrImage:'',qrText:'',error:'',...fields});
 const message = (revision=0,patch={})=>({version:1,type:'music-provider-account-state',revision,
   accounts:MUSIC_PROVIDERS.map(provider=>account(provider,patch[provider]))});
-const pending = (request,patch={})=>({request,status:'authorizing',phase:'waiting',qrText:'LUME-TEST-ONLY',...patch});
+const pending = (request,patch={})=>({request,status:'authorizing',phase:'waiting',qrText:'SILLUNE-TEST-ONLY',...patch});
 const avatarUrl='https://q1.qlogo.cn/g?b=qq&nk=10001&s=100';
 const vipIconUrl='https://y.qq.com/mediastyle/lv-icon/v14/2x/vip5.png';
 const svipIconUrl='https://y.qq.com/mediastyle/lv-icon/v14/2x/svip5.png';
@@ -113,7 +113,7 @@ test('lazy snapshots, monotonic requests and revision fencing survive cancel, sw
   f.controller.receive(message(1,{qq:{request:50,status:'signed-in',userId:'fixture',displayName:'Fixture'}}));
   f.controller.open('netease');const first=f.request();assert.ok(first>50);
   f.controller.receive(message(2,{netease:pending(first)}));
-  assert.equal(f.state('netease').qrText,'LUME-TEST-ONLY');
+  assert.equal(f.state('netease').qrText,'SILLUNE-TEST-ONLY');
   f.controller.open('kugou');
   assert.deepEqual(f.sent.slice(-2).map(value=>[value.action,value.provider]),[['cancel','netease'],['begin','kugou']]);
   const second=f.request();
@@ -305,7 +305,7 @@ test('auth implementation has no playback owner, browser login, persistence or p
 });
 
 test('local QR bundle produces a genuine matrix and has recorded source/license provenance',()=>{
-  const qr=encoder.create('LUME-TEST-ONLY',{errorCorrectionLevel:'M'});
+  const qr=encoder.create('SILLUNE-TEST-ONLY',{errorCorrectionLevel:'M'});
   assert.equal(qr.modules.size,21);
   assert.ok(qr.modules.data.some(value=>value===1));
   assert.ok(qr.modules.data.some(value=>value===0));
@@ -317,10 +317,10 @@ test('local QR bundle produces a genuine matrix and has recorded source/license 
   assert.match(readFileSync(new URL('../music-provider-qr/LICENSE.txt',import.meta.url),'utf8'),/Permission is hereby granted/);
 });
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 function domFixture(t,options={},markup=musicProviderButtons()) {
-  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main'),f=fixture();
   root.innerHTML=markup;
   const view=mountMusicProviderAccountView(root,f.controller,options);
@@ -366,7 +366,7 @@ test('modal traps focus, escapes to opener, never displays raw QR text, and drop
   assert.equal(f.find('dialog').getAttribute('aria-modal'),'true');
   f.controller.receive(message(1,{qq:pending(f.request())}));
   await Promise.resolve();
-  assert.equal(f.root.textContent.includes('LUME-TEST-ONLY'),false);
+  assert.equal(f.root.textContent.includes('SILLUNE-TEST-ONLY'),false);
   assert.equal(f.find('dialog').querySelector('a,iframe,input'),null);
   f.find('[data-provider-select="qishui"]').focus();f.key('Tab');
   assert.equal(f.dom.window.document.activeElement,f.find('[data-provider-close]'));
@@ -427,7 +427,7 @@ test('account window names download and preparation phases and offers explicit d
   assert.equal(f.sent.filter(item=>item.action==='begin').length,2);
 });
 test('provider updates leave stage, playback clock calls, controls and local queue untouched',{skip:!jsdomPath},t=>{
-  const dom=new JSDOM('<main></main>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main'),f=fixture(),updates=[];
   const track={id:'local-test',title:'Local',artist:'Fixture',album:'',artwork:'',source:'C:/fixture.mp3',duration:100};
   const snapshot={...initialMusicState(),session:1,pageVisible:true,current:track,queue:[track],playing:true,
@@ -450,13 +450,13 @@ test('provider updates leave stage, playback clock calls, controls and local que
   assert.equal(root.querySelector('[data-music-progress]'),range);
   assert.deepEqual(view.snapshot().queue,queueBefore);
   assert.equal(root.querySelector('script'),null);
-  assert.equal(view.snapshot().account.signedIn,false,'Lume account is separate');
+  assert.equal(view.snapshot().account.signedIn,false,'Sillune account is separate');
   const name=root.querySelector('[data-music-provider-active-name]');
   assert.equal(name.textContent,'<script>fixture</script>');
   assert.equal(name.childElementCount,0,'nickname remains text, never parsed HTML');
   assert.equal(root.querySelector('[data-music-provider-active]').dataset.provider,'qq');
   view.update({...snapshot,account:{signedIn:true}},{syncClock:false});
-  assert.equal(root.querySelector('[data-music-progress]'),range,'Lume account projection does not rebuild music chrome');
+  assert.equal(root.querySelector('[data-music-progress]'),range,'Sillune account projection does not rebuild music chrome');
   view.dispose();assert.equal(dom.window.document.querySelector('dialog'),null);
 });
 

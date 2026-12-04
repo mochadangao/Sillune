@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace lume::glass {
+namespace sillune::glass {
 namespace {
 
 int Right(const PhysicalRect& rect) noexcept { return rect.x + rect.width; }
@@ -24,4 +24,4 @@ MaterialCoordinates ComputeMaterialCoordinates(const PhysicalRect& owner,
     };
 }
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

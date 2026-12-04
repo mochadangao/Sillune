@@ -3,7 +3,7 @@
 #include <atomic>
 #include <filesystem>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct TaskbarPaths {
     std::string stateFile;
     std::filesystem::path payloadRoot;
@@ -18,4 +18,4 @@ taskbar::Error StageTaskbarPayload(const TaskbarPaths&, bool arm64,
                                   const std::atomic_bool& cancel,
                                   std::filesystem::path& executable);
 taskbar::Error VerifyTaskbarPayload(const std::filesystem::path&, bool arm64);
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

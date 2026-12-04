@@ -19,7 +19,7 @@ unsigned long Value(const std::string& text) { return std::stoul(text, nullptr, 
 }
 
 int main() {
-    const fs::path root = LUME_SOURCE_ROOT;
+    const fs::path root = SILLUNE_SOURCE_ROOT;
     // value -> files writing it, from the sources (comments ignored).
     std::map<std::pair<unsigned long, std::string>, std::string> found;
     const std::regex literal(R"(WM_APP\s*\+\s*(0x[0-9a-fA-F]+|[0-9]+))");

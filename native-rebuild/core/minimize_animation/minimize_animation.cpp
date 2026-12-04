@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace lume::minimize_animation {
+namespace sillune::minimize_animation {
 bool operator==(const Preferences& a, const Preferences& b) noexcept {
     return a.enabled == b.enabled && a.durationMs == b.durationMs && a.restore == b.restore &&
         a.launch == b.launch && a.multiMonitor == b.multiMonitor &&

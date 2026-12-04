@@ -9,9 +9,9 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t kClass[]=L"LumeCalendarTodoEditor",kFormClass[]=L"LumeCalendarTodoForm";
+constexpr wchar_t kClass[]=L"SilluneCalendarTodoEditor",kFormClass[]=L"SilluneCalendarTodoForm";
 constexpr UINT kOutsideClick=WM_APP+532;
 enum Id { Title=101,Start,End,Lead,Notes,SaveButton,CancelButton,CloseButton,Repeat,ColorFirst=120 };
 bool Trigger(int id) { return id==Start||id==End||id==Lead||id==Repeat; }
@@ -363,7 +363,7 @@ struct CalendarTodoEditor::Impl : std::enable_shared_from_this<Impl> {
             surface->Label(dc,editing?L"编辑日程":L"新建日程",{x,y+20,layout.heading.width-40,24},DT_LEFT,18);
             surface->Label(dc,L"本机保存",{layout.footer.x-layout.panel.x,layout.footer.y-layout.panel.y,
                 layout.footer.width-148,32},DT_LEFT,11);
-            surface->Label(dc,feedback.empty()?L"Lume 运行时按设置提醒，日程仅存本机":feedback,
+            surface->Label(dc,feedback.empty()?L"Sillune 运行时按设置提醒，日程仅存本机":feedback,
                 {layout.feedback.x-layout.panel.x,layout.feedback.y-layout.panel.y,layout.feedback.width,14},DT_LEFT,11);
         }
     }

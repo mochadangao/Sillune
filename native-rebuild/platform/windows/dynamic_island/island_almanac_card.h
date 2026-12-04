@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <array>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline constexpr float IslandAlmanacWidth=208,IslandAlmanacHeight=208;
 struct IslandAlmanacReading {
     calendar::Date date{};
@@ -16,7 +16,7 @@ struct IslandAlmanacReading {
 inline IslandAlmanacReading ReadIslandAlmanac(calendar::Date date){
     IslandAlmanacReading out;out.date=date;
     if(const auto day=almanac::Lookup(date)){
-        const auto wide=[](std::string_view text){return lume::text::Wide(std::string(text));};
+        const auto wide=[](std::string_view text){return sillune::text::Wide(std::string(text));};
         out.available=true;out.year=wide(day->year);out.lunar=wide(day->lunarDate);
         if(const auto at=out.year.find(L'(');at!=std::wstring::npos)out.year.resize(at);
         for(std::size_t i=0;i<4;++i){

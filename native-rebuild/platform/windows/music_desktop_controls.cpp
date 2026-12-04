@@ -30,7 +30,7 @@
 #include <thread>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace music_desktop_detail {
 namespace Media = ABI::Windows::Media;
 namespace Foundation = ABI::Windows::Foundation;
@@ -38,7 +38,7 @@ namespace Streams = ABI::Windows::Storage::Streams;
 using Microsoft::WRL::ComPtr;
 using Action = ui::MusicAction;
 constexpr UINT kDrain = WM_APP + 0x6d1;
-constexpr wchar_t kMediaOwner[] = L"LumeMusicSMTCOwner";
+constexpr wchar_t kMediaOwner[] = L"SilluneMusicSMTCOwner";
 constexpr std::size_t kArtworkLimit = 2800000;
 constexpr std::size_t kMaxPending = 32;
 
@@ -455,7 +455,7 @@ struct MusicDesktopControls::Impl {
         : instance(instance), handler(std::move(handler)), widgetHandler(std::move(widgetHandler)),
           coverWorker(std::move(wake)) {
         WidgetWindowPorts ports;
-        ports.glassScope = lume::platform::windows::glass_scope::Music;
+        ports.glassScope = sillune::platform::windows::glass_scope::Music;
         ports.createLabel = L"新建音乐";  // Sends WidgetAction::Create.
         ports.draw = [this](WidgetCanvas& canvas, float w, float h) { Draw(canvas, w, h); };
         ports.interactiveAt = [this](float x, float y) { return Hit(x, y) >= 0; };
@@ -482,7 +482,7 @@ struct MusicDesktopControls::Impl {
                 try { callback(action, prefs); } catch (...) {}
             }
         };
-        window = std::make_unique<NativeWidgetWindow>(instance, L"Lume Music",
+        window = std::make_unique<NativeWidgetWindow>(instance, L"Sillune Music",
             MusicDesktopControls::Limits, std::move(ports));
     }
     ~Impl() { Shutdown(); }
@@ -511,12 +511,12 @@ struct MusicDesktopControls::Impl {
     bool Dispatcher() {
         if (dispatcher) return true;
         WNDCLASSW wc{};
-        wc.hInstance = instance; wc.lpfnWndProc = DispatchProc; wc.lpszClassName = L"LumeMusicMediaDispatch";
+        wc.hInstance = instance; wc.lpfnWndProc = DispatchProc; wc.lpszClassName = L"SilluneMusicMediaDispatch";
         if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
         // SMTC GetForWindow requires a top-level HWND, not HWND_MESSAGE.
         // No WS_VISIBLE, owner, taskbar entry, activation or desktop material.
         dispatcher = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            wc.lpszClassName, L"Lume Music Media", WS_POPUP, 0, 0, 1, 1,
+            wc.lpszClassName, L"Sillune Music Media", WS_POPUP, 0, 0, 1, 1,
             nullptr, nullptr, instance, this);
         return dispatcher != nullptr;
     }
@@ -648,7 +648,7 @@ struct MusicDesktopControls::Impl {
             L"\u4e0a\u4e00\u9996", state.playing ? L"\u6682\u505c" : L"\u64ad\u653e",
             L"\u4e0b\u4e00\u9996", L"\u64ad\u653e\u8fdb\u5ea6",
             state.title + L"\n" + state.artist + L"\n" + state.album};
-        SetWindowTextW(window->Handle(), (L"Lume Music: "+state.title).c_str());
+        SetWindowTextW(window->Handle(), (L"Sillune Music: "+state.title).c_str());
         for (UINT_PTR id = 1; id <= 5; ++id) {
             const auto r = id <= 3 ? layout.buttons[id-1] : id == 4 ? layout.seek :
                 WidgetRect{layout.title.x, layout.title.y, layout.title.width,
@@ -780,7 +780,7 @@ struct MusicDesktopControls::Impl {
         }
         try {
             if (external) {
-                // Another program's music: Lume has nothing of its own to announce.
+                // Another program's music: Sillune has nothing of its own to announce.
                 Check(controls->put_PlaybackStatus(Media::MediaPlaybackStatus_Closed));
                 Check(controls->put_IsEnabled(false));
                 Check(updater->ClearAll()); Check(updater->Update()); metadataDirty = true;
@@ -1064,4 +1064,4 @@ std::optional<LRESULT> MusicDesktopControls::ProcessMessage(HWND hwnd, UINT msg,
     return action && impl_->Dispatch(*action) ? std::optional<LRESULT>(TRUE) : std::nullopt;
 }
 
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

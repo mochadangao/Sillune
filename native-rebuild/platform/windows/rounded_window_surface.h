@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // DWM composes coverage alpha; the caller continues to own layout and content.
 // fullClient is for transparent WebView content; native controls use only a rim.
 void ConfigureRoundedWindow(HWND window,float radiusPixels,bool fullClient=false);

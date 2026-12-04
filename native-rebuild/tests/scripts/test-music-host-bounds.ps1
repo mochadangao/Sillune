@@ -19,7 +19,7 @@ function Run([string]$name, [string[]]$arguments = @()) {
     & (Join-Path $output "$name.exe") @arguments
     if ($LASTEXITCODE -ne 0) { throw "Test failed: $name" }
 }
-Build "LumeMusicHost" @("apps/music-host/main.cpp", "apps/music-host/music_host_runtime.cpp", $protocol, $audio) ($audioLibs + "-lshell32")
+Build "SilluneMusicHost" @("apps/music-host/main.cpp", "apps/music-host/music_host_runtime.cpp", $protocol, $audio) ($audioLibs + "-lshell32")
 Build "music_host_client_test" @("tests/unit/music_host_client_test.cpp", $protocol, $client)
 Build "music_audio_engine_test" @("tests/unit/music_audio_engine_test.cpp", $audio) $audioLibs
 Build "music_host_integration_test" @("tests/unit/music_host_integration_test.cpp", $protocol, $client)
@@ -27,7 +27,7 @@ Build "music_session_test" @("tests/unit/music_session_test.cpp", "apps/shell/mu
     "core/music/music_model.cpp", "core/music/music_lyrics.cpp", "core/ui/music_page_protocol.cpp",
     "platform/windows/music_local_files.cpp", "platform/windows/music_local_lyrics.cpp", $protocol, $client)
 Run "music_host_client_test"
-Run "music_host_integration_test" @((Join-Path $output "LumeMusicHost.exe"))
+Run "music_host_integration_test" @((Join-Path $output "SilluneMusicHost.exe"))
 Run "music_session_test"
 # Short deterministic local fixtures only; no download or credential access.
 $formats = @(
@@ -46,6 +46,6 @@ foreach ($format in $formats) {
     $inputs += $file
 }
 Run "music_audio_engine_test" $inputs
-& node (Join-Path $native "tests/unit/music_host_http_fixture.mjs") (Join-Path $output "music_host_integration_test.exe") (Join-Path $output "LumeMusicHost.exe") (Join-Path $output "stereo192.wav")
+& node (Join-Path $native "tests/unit/music_host_http_fixture.mjs") (Join-Path $output "music_host_integration_test.exe") (Join-Path $output "SilluneMusicHost.exe") (Join-Path $output "stereo192.wav")
 if ($LASTEXITCODE -ne 0) { throw "Real MF loopback HTTP test failed" }
 Write-Output "Independent music host/audio checks passed: $output"

@@ -5,7 +5,7 @@
 
 #include <filesystem>
 
-namespace lume::music {
+namespace sillune::music {
 
 class MusicBackgroundStore final {
 public:
@@ -35,4 +35,4 @@ private:
     bool writable_ = false;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

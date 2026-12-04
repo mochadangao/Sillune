@@ -1,10 +1,10 @@
 // 复用开发机已有 jsdom；不向产品包引入依赖。
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {mountAccount,LUME_LOGO} from '../account.js';
+import {mountAccount,SILLUNE_LOGO} from '../account.js';
 import {mountTitlebar} from '../titlebar.js';
 const {JSDOM}=createRequire(import.meta.url)(process.argv[2]);
-const dom=new JSDOM('<header></header><main></main><button id="outside">外部</button>',{url:'https://lume.localhost/',pretendToBeVisual:true});
+const dom=new JSDOM('<header></header><main></main><button id="outside">外部</button>',{url:'https://sillune.localhost/',pretendToBeVisual:true});
 const {document,KeyboardEvent,Event,MouseEvent}=dom.window;
 const profile={id:'user-1',displayName:'原昵称',avatarUrl:'data:image/png;base64,YWJj',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'};
 const snapshot=(revision,fields={})=>({version:1,type:'account-state',revision,status:'signed-in',busy:false,error:'',profile:{...profile},...fields});
@@ -141,7 +141,7 @@ try {
   assert.equal(logoutMessage.hidden,true);
   assert.equal(logoutMessage.getAttribute('role'),'status');
   assert.equal(logoutMessage.classList.contains('error'),false);
-  const login=find('.lume-titlebar__login'),menu=find('[data-lume-account-menu]');
+  const login=find('.sillune-titlebar__login'),menu=find('[data-sillune-account-menu]');
   login.focus();
   key(login,'ArrowDown');
   assert.equal(menu.hidden,false);
@@ -167,15 +167,15 @@ try {
   login.focus();
   titlebar.update(true);
   header.dispatchEvent(new Event('pointerleave'));
-  assert.equal(find('[data-lume-shared-titlebar]').dataset.visible,'true','全屏不隐藏已聚焦控件');
+  assert.equal(find('[data-sillune-shared-titlebar]').dataset.visible,'true','全屏不隐藏已聚焦控件');
   find('#outside').focus();
   await Promise.resolve();
-  assert.equal(find('[data-lume-shared-titlebar]').dataset.visible,'false');
+  assert.equal(find('[data-sillune-shared-titlebar]').dataset.visible,'false');
   header.dispatchEvent(new Event('pointerenter'));
-  assert.equal(find('[data-lume-shared-titlebar]').dataset.visible,'true');
+  assert.equal(find('[data-sillune-shared-titlebar]').dataset.visible,'true');
   login.click();
   header.dispatchEvent(new Event('pointerleave'));
-  assert.equal(find('[data-lume-shared-titlebar]').dataset.visible,'true','菜单打开期间保留控件');
+  assert.equal(find('[data-sillune-shared-titlebar]').dataset.visible,'true','菜单打开期间保留控件');
   titlebar.update(false);
   titlebar.setLanguage('en');
   assert.equal(find('[data-account-menu-action="settings"]').textContent,'User settings');
@@ -189,13 +189,13 @@ try {
   assert.deepEqual(commands.at(-1),['logout',{}]);
   titlebar.updateAccount(snapshot(2,{status:'signed-out',profile:null,error:'local-logout'}));
   assert.equal(menu.hidden,true);
-  assert.equal(find('[data-lume-account-label]').textContent,'Sign in');
+  assert.equal(find('[data-sillune-account-label]').textContent,'Sign in');
   assert.equal(login.title,'Signed out on this device.');
-  assert.equal(find('[data-lume-account-name]').textContent,'');
-  assert.equal(header.querySelector('[data-lume-vip-frame]'),null);
-  assert.equal(find('.lume-titlebar__avatar').hasAttribute('src'),false);
+  assert.equal(find('[data-sillune-account-name]').textContent,'');
+  assert.equal(header.querySelector('[data-sillune-vip-frame]'),null);
+  assert.equal(find('.sillune-titlebar__avatar').hasAttribute('src'),false);
   titlebar.updateAccount(snapshot(1));
-  assert.equal(find('[data-lume-account-label]').textContent,'Sign in');
+  assert.equal(find('[data-sillune-account-label]').textContent,'Sign in');
   login.click();
   assert.deepEqual(commands.at(-1),['login',{}]);
   titlebar.updateAccount(snapshot(3,{status:'authorizing',busy:true,profile:null}));
@@ -223,11 +223,11 @@ try {
     onLogout:()=>{callbackCalls.push('logout');return true;},
   });
   const priorCommands=commands.length;
-  find('.lume-titlebar__login').click();
+  find('.sillune-titlebar__login').click();
   assert.deepEqual(callbackCalls,['login']);
   assert.equal(commands.length,priorCommands,'注入回调与 bridge 不能重复发送');
   delegated.updateAccount(snapshot(1));
-  find('.lume-titlebar__login').click();
+  find('.sillune-titlebar__login').click();
   find('[data-account-menu-action="logout"]').click();
   assert.deepEqual(callbackCalls,['login','logout']);
   delegated.updateAccount(snapshot(2));
@@ -235,43 +235,43 @@ try {
   find('#outside').focus();
   await Promise.resolve();
   key(find('#outside'),'F6');
-  assert.equal(document.activeElement,find('.lume-titlebar__login'));
+  assert.equal(document.activeElement,find('.sillune-titlebar__login'));
   find('#outside').focus();
   await Promise.resolve();
-  assert.equal(find('[data-lume-shared-titlebar]').dataset.visible,'false','F6 不遗留虚假的 hover');
+  assert.equal(find('[data-sillune-shared-titlebar]').dataset.visible,'false','F6 不遗留虚假的 hover');
   delegated.update(false);
   for(const action of ['minimize','maximize','close']) {
     find(`[data-window="${action}"]`).click();
     assert.deepEqual(commands.at(-1),['window',action]);
   }
-  const drag=find('.lume-titlebar__drag');
+  const drag=find('.sillune-titlebar__drag');
   drag.dispatchEvent(new MouseEvent('pointerdown',{button:0,bubbles:true,cancelable:true}));
   assert.deepEqual(commands.at(-1),['window','drag']);
   delegated.updateAccount(snapshot(3,{profile:{...profile,displayName:'<img src=x onerror=alert(1)>'}}));
   assert.equal(header.querySelector('[onerror]'),null);
-  assert.equal(find('[data-lume-account-label]').textContent,'<img src=x onerror=alert(1)>');
-  find('.lume-titlebar__login').click();
+  assert.equal(find('[data-sillune-account-label]').textContent,'<img src=x onerror=alert(1)>');
+  find('.sillune-titlebar__login').click();
   delegated.updateAccount(snapshot(4,{profile:{...profile,id:'user-2'}}));
-  assert.equal(find('[data-lume-account-menu]').hidden,true,'切换账号关闭旧菜单，避免误操作新账号');
+  assert.equal(find('[data-sillune-account-menu]').hidden,true,'切换账号关闭旧菜单，避免误操作新账号');
   delegated.dispose();
   const avatarAccount=mountAccount(host,{bridge});
   const avatarTitlebar=mountTitlebar(header,bridge);
   const logoTemplate=document.createElement('template');
-  logoTemplate.innerHTML=LUME_LOGO;
+  logoTemplate.innerHTML=SILLUNE_LOGO;
   try {
     const noAvatar=snapshot(1,{profile:{...profile,avatarUrl:''}});
     avatarAccount.handleMessage(noAvatar);avatarTitlebar.updateAccount(noAvatar);
-    const fallback=find('[data-lume-avatar-fallback]');
-    assert.equal(fallback.innerHTML,logoTemplate.innerHTML,'顶部默认头像复用用户设置中的 Lume 图标');
+    const fallback=find('[data-sillune-avatar-fallback]');
+    assert.equal(fallback.innerHTML,logoTemplate.innerHTML,'顶部默认头像复用用户设置中的 Sillune 图标');
     assert.equal(fallback.innerHTML,find('[data-account-avatar-fallback]').innerHTML);
     assert.equal(fallback.hidden,false);
     avatarAccount.handleMessage(snapshot(2));avatarTitlebar.updateAccount(snapshot(2));
     assert.equal(fallback.hidden,true,'自定义头像存在时不叠加默认头像');
-    const customAvatar=find('.lume-titlebar__avatar');
+    const customAvatar=find('.sillune-titlebar__avatar');
     customAvatar.dispatchEvent(new Event('error'));
     assert.equal(customAvatar.hidden,true);
     assert.equal(customAvatar.hasAttribute('src'),false);
-    assert.equal(fallback.hidden,false,'头像解码失败后显示本地 Lume 图标');
+    assert.equal(fallback.hidden,false,'头像解码失败后显示本地 Sillune 图标');
     assert.equal(fallback.innerHTML,logoTemplate.innerHTML);
     avatarTitlebar.updateAccount(snapshot(3));
     assert.equal(customAvatar.hidden,true,'相同失败头像不能随快照反复加载');
@@ -291,13 +291,13 @@ try {
       assert.deepEqual({
         profileVisible:!find('[data-account-profile]').hidden,
         profileName:find('[data-account-profile-name]').textContent,
-        titlebarName:find('[data-lume-account-label]').textContent,
+        titlebarName:find('[data-sillune-account-label]').textContent,
       },{profileVisible:true,profileName:profile.displayName,titlebarName:profile.displayName},scenario);
       assert.equal(find('[data-account-name-input]').value,profile.displayName,scenario);
       assert.equal(find('[data-account-avatar]').getAttribute('src'),profile.avatarUrl,scenario);
-      assert.equal(find('.lume-titlebar__avatar').getAttribute('src'),profile.avatarUrl,scenario);
+      assert.equal(find('.sillune-titlebar__avatar').getAttribute('src'),profile.avatarUrl,scenario);
       assert.equal(find('[data-account-avatar-badge]').hidden,false,scenario);
-      assert.equal(find('.lume-titlebar__vip-badge').hidden,false,scenario);
+      assert.equal(find('.sillune-titlebar__vip-badge').hidden,false,scenario);
       assert.match(find('[data-account-message]').textContent,/网络/);
       const settled=snapshot(41,{error:'network-unavailable'});
       restoredAccount.handleMessage(settled);restoredTitlebar.updateAccount(settled);
@@ -307,9 +307,9 @@ try {
         assert.notEqual(button.getAttribute('aria-disabled'),'true',scenario);
       }
       const initialCommands=commands.length;
-      const restoredLogin=find('.lume-titlebar__login');
+      const restoredLogin=find('.sillune-titlebar__login');
       restoredLogin.click();
-      assert.equal(find('[data-lume-account-menu]').hidden,false,scenario);
+      assert.equal(find('[data-sillune-account-menu]').hidden,false,scenario);
       assert.equal(commands.length,initialCommands,'签入状态的错误快照不能将菜单误变成再次登录');
       key(document.activeElement,'Escape');
       const restoredField=input('同用户草稿😀');
@@ -318,9 +318,9 @@ try {
       const changed=snapshot(42,{profile:confirmedProfile,error:'network-unavailable'});
       restoredAccount.handleMessage(changed);restoredTitlebar.updateAccount(changed);
       assert.equal(find('[data-account-profile-name]').textContent,confirmedProfile.displayName,scenario);
-      assert.equal(find('[data-lume-account-label]').textContent,confirmedProfile.displayName,scenario);
+      assert.equal(find('[data-sillune-account-label]').textContent,confirmedProfile.displayName,scenario);
       assert.equal(find('[data-account-avatar]').getAttribute('src'),confirmedProfile.avatarUrl,scenario);
-      assert.equal(find('.lume-titlebar__avatar').getAttribute('src'),confirmedProfile.avatarUrl,scenario);
+      assert.equal(find('.sillune-titlebar__avatar').getAttribute('src'),confirmedProfile.avatarUrl,scenario);
       assert.equal(find('[data-account-name-input]'),restoredField,scenario);
       assert.equal(restoredField.value,'同用户草稿😀',scenario);
       assert.equal(document.activeElement,restoredField,scenario);

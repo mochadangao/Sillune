@@ -2,13 +2,13 @@
 #include <windows.h>
 #include <dwmapi.h>
 
-namespace lume::platform::windows::desktop_peek {
+namespace sillune::platform::windows::desktop_peek {
 // EXCLUDED_FROM_PEEK keeps a desktop surface visible while another app is
 // previewed. DISALLOW_PEEK would instead disable that window's own preview.
 // The documented contract supports setting this attribute. Keep our successful
 // setting on the HWND so a worker-owned glass surface can inherit it without
 // relying on DwmGetWindowAttribute supporting this set-only attribute.
-inline constexpr wchar_t ExcludedProp[] = L"LumeDesktopPeekExcluded";
+inline constexpr wchar_t ExcludedProp[] = L"SillunePeekExcluded";
 inline bool Excluded(HWND window) {
     return window && GetPropW(window, ExcludedProp) != nullptr;
 }
@@ -25,4 +25,4 @@ inline bool SyncFromOwner(HWND window, HWND owner) {
     return window && (Excluded(window) == excluded || SetExcluded(window, excluded));
 }
 inline void Forget(HWND window) { RemovePropW(window, ExcludedProp); }
-}  // namespace lume::platform::windows::desktop_peek
+}  // namespace sillune::platform::windows::desktop_peek

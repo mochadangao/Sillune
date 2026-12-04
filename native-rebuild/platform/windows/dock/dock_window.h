@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Looks the user chooses. iconScale zooms the whole Dock (icons, bar, gaps)
 // uniformly; 100 is the standard size.
 struct DockAppearance {
@@ -44,9 +44,9 @@ struct DockWindowPorts {
     // index is npos for the empty background.
     std::function<void(std::size_t index, POINT screen)> context;
     // items[index] dropped at a primary Dock insertion slot. `pinnedSlot`
-    // is the resulting slot in the persisted pinned list; `lumePosition`
-    // is the resulting position of the Lume item, or None when it is hidden.
-    std::function<void(std::size_t index, std::size_t pinnedSlot, std::size_t lumePosition)> place;
+    // is the resulting slot in the persisted pinned list; `sillunePosition`
+    // is the resulting position of the Sillune item, or None when it is hidden.
+    std::function<void(std::size_t index, std::size_t pinnedSlot, std::size_t sillunePosition)> place;
     // Files or folders dragged in from outside, inserted at pinned slot `slot`.
     std::function<bool(const std::vector<std::string>& paths, std::size_t slot)> drop;
     std::function<bool(const std::string& path, const std::string& collectionKey)> collect;
@@ -57,7 +57,7 @@ struct DockWindowPorts {
     std::function<bool(const std::vector<std::string>& paths, const dock::Item&)> dropOnto;
     // A Dock icon dragged onto such an item (the Recycle Bin): removes the
     // icon from the Dock. Never touches the program or file itself.
-    // Also called on drag-out: pinned/Lume items are removed, running items close.
+    // Also called on drag-out: pinned/Sillune items are removed, running items close.
     std::function<void(const dock::Item& dragged)> discard;
     // A minimized window whose program is playing music shows the cover
     // instead of the window; null otherwise.
@@ -115,7 +115,7 @@ public:
     // Item under x in the rest layout (bar-relative DIPs).
     static std::size_t Hit(const std::vector<dock::Item>&, float x, float y);
     static WidgetRect Slot(const std::vector<dock::Item>&, std::size_t index, float spacing = Gap);
-    // A drag from another Lume window (the launchpad) over the Dock: opens a gap
+    // A drag from another Sillune window (the launchpad) over the Dock: opens a gap
     // at the slot under the screen point and returns true while over the bar.
     bool DragHover(POINT screen);
     void DragLeave();
@@ -146,4 +146,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

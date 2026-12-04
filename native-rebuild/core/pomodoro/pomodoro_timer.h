@@ -5,7 +5,7 @@
 // The tomato timer: focus, short break, focus, ... and a long break after the
 // last round. Pure: time comes from the caller in milliseconds of any
 // monotonic clock, and nothing here sleeps, draws or stores.
-namespace lume::pomodoro {
+namespace sillune::pomodoro {
 enum class Phase { Focus, ShortBreak, LongBreak };
 struct Settings {
     int focusMinutes = 25;      // 1..120
@@ -99,4 +99,4 @@ private:
     int round_ = 1, completed_ = 0;
     std::int64_t remaining_ = 0, endsAt_ = 0;
 };
-}  // namespace lume::pomodoro
+}  // namespace sillune::pomodoro

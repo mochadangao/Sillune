@@ -57,7 +57,7 @@ for index, name in enumerate(NAMES):
 font = lambda size: ImageFont.truetype('C:/Windows/Fonts/msyh.ttc', size)
 preview = Image.new('RGB',(1200,640),'#101114')
 draw = ImageDraw.Draw(preview)
-draw.text((32,22),'Lume · 灵动岛统一图标',font=font(26),fill='#f3f5fa')
+draw.text((32,22),'Sillune · 灵动岛统一图标',font=font(26),fill='#f3f5fa')
 draw.text((32,66),'保留原有颜色与含义 · 柔和渐变 / 圆润面形',font=font(16),fill='#939dab')
 for index,name in enumerate(NAMES):
     file = out/(name+'.png')

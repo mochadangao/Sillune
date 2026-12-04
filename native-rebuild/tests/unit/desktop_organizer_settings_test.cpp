@@ -11,9 +11,9 @@
 // opens, no manager window and no browser is started, and what is operated in
 // the panel reaches the organizer and is saved.
 namespace {
-using namespace lume;
-constexpr wchar_t kOrganizerTitle[] = L"Lume 图标收纳";
-constexpr wchar_t kPanelClass[] = L"LumeSettingsPanel";
+using namespace sillune;
+constexpr wchar_t kOrganizerTitle[] = L"Sillune 图标收纳";
+constexpr wchar_t kPanelClass[] = L"SilluneSettingsPanel";
 constexpr UINT kOpenSettingsCommand = 11;
 constexpr ULONGLONG kScenarioDeadlineMilliseconds = 20000;
 constexpr UINT kTickMilliseconds = 40;

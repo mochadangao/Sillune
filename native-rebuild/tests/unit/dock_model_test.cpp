@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace lume::dock;
+using namespace sillune::dock;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* text) { if (!ok) { std::cerr << "FAIL: " << text << '\n'; ++failures; } }
@@ -125,13 +125,13 @@ int main() {
     Check(PageItems(many, 0).size() == 21 && PageItems(many, 2).size() == 3 && PageItems(many, 2)[0].name == "42", "page slice");
     Check(PageItems(many, 9).size() == 3 && PageItems(many, -4).size() == 21, "out-of-range pages clamp");
 
-    // Dock: launchpad, Lume, pinned (running dot via resolved target), separator, other running programs.
+    // Dock: launchpad, Sillune, pinned (running dot via resolved target), separator, other running programs.
     const std::vector<std::string> pinned{"C:\\Users\\a\\Desktop\\Chrome.lnk", "C:\\Apps\\music.exe"};
     const std::vector<std::string> targets{"C:\\Program Files\\Chrome\\chrome.exe", "C:\\Apps\\music.exe"};
     const auto dockItems = DockItems(pinned, targets,
         {{"c:\\program files\\chrome\\CHROME.EXE", "Chrome"}, {"C:\\Apps\\editor.exe", "Editor"}, {"C:\\Apps\\editor.exe", "Editor"}}, key);
-    Check(dockItems.size() == 7, "launchpad, Lume, 2 pinned, separator, 2 running");
-    Check(dockItems[0].kind == Kind::Launchpad && dockItems[1].kind == Kind::Lume, "fixed first two items");
+    Check(dockItems.size() == 7, "launchpad, Sillune, 2 pinned, separator, 2 running");
+    Check(dockItems[0].kind == Kind::Launchpad && dockItems[1].kind == Kind::Sillune, "fixed first two items");
     Check(dockItems[2].kind == Kind::Pinned && dockItems[2].running && dockItems[2].name == "Chrome", "shortcut target matches running program");
     Check(dockItems[3].kind == Kind::Pinned && !dockItems[3].running, "idle pinned program has no dot");
     Check(dockItems[4].kind == Kind::Separator && dockItems[5].kind == Kind::Running && dockItems[5].name == "Chrome" &&
@@ -163,42 +163,42 @@ int main() {
         const auto quiet = DockItems(pinned, targets, {hidden, other}, key);
         Check(quiet.size() == 4 && quiet[3].running, "minimized-only programs add no running icon; pinned keeps its dot");
     }
-    const auto movedLume = DockItems(pinned, targets, {}, key, true, 1);
-    Check(movedLume.size() == 4 && movedLume[0].kind == Kind::Launchpad &&
-          movedLume[1].kind == Kind::Pinned && movedLume[2].kind == Kind::Lume &&
-          movedLume[1].orderIndex == 0 && movedLume[2].orderIndex == 1,
-          "Lume follows its saved insertion slot");
+    const auto movedSillune = DockItems(pinned, targets, {}, key, true, 1);
+    Check(movedSillune.size() == 4 && movedSillune[0].kind == Kind::Launchpad &&
+          movedSillune[1].kind == Kind::Pinned && movedSillune[2].kind == Kind::Sillune &&
+          movedSillune[1].orderIndex == 0 && movedSillune[2].orderIndex == 1,
+          "Sillune follows its saved insertion slot");
     Check(DockItems(pinned, targets, {}, key, false, 0).size() == 3 &&
           DockItems(pinned, targets, {}, key, false, 0)[1].kind == Kind::Pinned,
-          "Lume can be hidden without removing pinned items");
+          "Sillune can be hidden without removing pinned items");
     {
         Preferences manager;
         manager.showStartMenu = false;
         manager.controlCenter = false;
-        manager.lumeVisible = false;
+        manager.silluneVisible = false;
         manager.pinned = pinned;
-        manager.lumePosition = 1;
-        const std::string executable = "C:\\Lume\\Lume.exe";
+        manager.sillunePosition = 1;
+        const std::string executable = "C:\\Sillune\\Sillune.exe";
         const std::vector<RunningApp> other{{"C:\\Apps\\editor.exe", "Editor"}};
         const auto open = DockItemsFor(manager, targets, other, key, executable, true);
         Check(open.size() == 6 && open[3].kind == Kind::Separator && open[4].name == "Editor" &&
-              open[5].kind == Kind::Running && open[5].path == executable && open[5].name == "Lume" && open[5].running,
+              open[5].kind == Kind::Running && open[5].path == executable && open[5].name == "Sillune" && open[5].running,
               "open manager appears after other running programs even when its pin is hidden");
         const auto closed = DockItemsFor(manager, targets, other, key, executable, false);
         Check(closed.size() == 5 && closed.back().name == "Editor", "closed manager leaves the running section");
         const auto quiet = DockItemsFor(manager, targets, {}, key, executable, false);
-        Check(quiet.size() == 3 && quiet.back().kind == Kind::Pinned, "resident widgets alone add no running Lume or separator");
-        manager.lumeVisible = true;
+        Check(quiet.size() == 3 && quiet.back().kind == Kind::Pinned, "resident widgets alone add no running Sillune or separator");
+        manager.silluneVisible = true;
         const auto both = DockItemsFor(manager, targets, other, key, executable, true);
-        Check(both.size() == 7 && both[2].kind == Kind::Lume && both.back().kind == Kind::Running &&
-              MotionKey(both[2]) != MotionKey(both.back()), "fixed and running Lume have independent animation identities");
+        Check(both.size() == 7 && both[2].kind == Kind::Sillune && both.back().kind == Kind::Running &&
+              MotionKey(both[2]) != MotionKey(both.back()), "fixed and running Sillune have independent animation identities");
         auto duplicate = other;
-        duplicate.push_back({"c:\\lume\\LUME.EXE", "Lume"});
+        duplicate.push_back({"c:\\sillune\\SILLUNE.EXE", "Sillune"});
         Check(DockItemsFor(manager, targets, duplicate, key, executable, true).size() == both.size(),
               "self entry is deduplicated by path key");
         Check(DockItemsFor(manager, targets, other, key, {}, true).size() == closed.size() + 1,
               "missing executable never creates a synthetic running entry");
-        Check(manager.lumePosition == 1 && manager.pinned == pinned, "manager visibility never changes stored pin order");
+        Check(manager.sillunePosition == 1 && manager.pinned == pinned, "manager visibility never changes stored pin order");
     }
     {
         Preferences tray;
@@ -252,10 +252,10 @@ int main() {
         visibility.controlCenter = false;
         visibility.showStartMenu = false;
         visibility.pinned = {pinned[0], "C:\\Users\\a\\Desktop\\WeGame.lnk", pinned[1]};
-        visibility.lumePosition = 1;
+        visibility.sillunePosition = 1;
         const std::vector<std::string> resolved{targets[0], "C:\\Program Files (x86)\\WeGame\\wegame.exe", targets[1]};
         const std::string launcherUi = "C:\\Program Files (x86)\\WeGame\\x64\\wegameui.exe";
-        const std::string executable = "C:\\Lume\\Lume.exe";
+        const std::string executable = "C:\\Sillune\\Sillune.exe";
         const std::vector<RunningApp> active{{"c:\\program files\\chrome\\CHROME.EXE", "Chrome"},
             {launcherUi, "WeGame UI", false, 12}, {"C:\\Apps\\editor.exe", "Editor"},
             {"C:\\Apps\\editor.exe", "Editor duplicate"}, {targets[1], "Music", true}};
@@ -272,10 +272,10 @@ int main() {
         const auto savedPins = visibility.pinned;
         visibility.showRunning = false;
         const auto hidden = DockItemsFor(visibility, resolved, active, key, executable, true);
-        Check(hidden.size() == 5 && hidden[0].kind == Kind::Launchpad && hidden[2].kind == Kind::Lume &&
+        Check(hidden.size() == 5 && hidden[0].kind == Kind::Launchpad && hidden[2].kind == Kind::Sillune &&
               std::none_of(hidden.begin(), hidden.end(), [](const auto& item) {
                   return item.kind == Kind::Running || item.kind == Kind::Separator;
-              }), "hiding running apps removes every running entry and its separator but keeps fixed Lume");
+              }), "hiding running apps removes every running entry and its separator but keeps fixed Sillune");
         Check(hidden.size() == 5 && hidden[1].kind == Kind::Pinned && hidden[1].running &&
               hidden[1].target == resolved[0] && hidden[1].orderIndex == 0 &&
               hidden[3].kind == Kind::Pinned && hidden[3].running && hidden[3].target == resolved[1] &&
@@ -289,19 +289,19 @@ int main() {
               std::count_if(centered.begin(), centered.end(), [](const auto& item) { return item.kind == Kind::Separator; }) == 1,
               "hidden running section retains only the control center's own separator");
         visibility.controlCenter = false;
-        visibility.lumeVisible = false;
-        const auto noLume = DockItemsFor(visibility, resolved, active, key, executable, true);
-        Check(noLume.size() == 4 && std::none_of(noLume.begin(), noLume.end(), [](const auto& item) {
-                  return item.kind == Kind::Lume || item.kind == Kind::Running || item.kind == Kind::Separator;
+        visibility.silluneVisible = false;
+        const auto noSillune = DockItemsFor(visibility, resolved, active, key, executable, true);
+        Check(noSillune.size() == 4 && std::none_of(noSillune.begin(), noSillune.end(), [](const auto& item) {
+                  return item.kind == Kind::Sillune || item.kind == Kind::Running || item.kind == Kind::Separator;
               }), "an open manager cannot recreate the hidden running section when its fixed icon is also hidden");
-        visibility.lumeVisible = true;
+        visibility.silluneVisible = true;
         visibility.showRunning = true;
         const auto restoredRunning = DockItemsFor(visibility, resolved, active, key, executable, true);
         Check(restoredRunning.size() == before.size() && std::equal(before.begin(), before.end(), restoredRunning.begin(),
               [](const auto& a, const auto& b) {
                   return a.kind == b.kind && a.path == b.path && a.name == b.name && a.running == b.running &&
                          a.orderIndex == b.orderIndex && a.target == b.target && a.runningProgram == b.runningProgram;
-              }) && visibility.pinned == savedPins && visibility.lumePosition == 1,
+              }) && visibility.pinned == savedPins && visibility.sillunePosition == 1,
               "reenabling the running section restores its original order without changing pinned preferences");
     }
 
@@ -332,11 +332,11 @@ int main() {
           "pin at a position");
     Check(PinAt(order, "c:\\a\\4.EXE", 9, key) == Change::Changed && order.pinned[3] == "C:\\A\\4.exe" && order.pinned.size() == 4,
           "pinning an already pinned path moves it");
-    order.lumePosition = 2;
-    Check(Unpin(order, "C:\\A\\2.exe", key) == Change::Changed && order.lumePosition == 1,
-          "removing a pinned item before Lume shifts its slot");
-    Check(PinAt(order, "C:\\A\\5.exe", 1, key) == Change::Changed && order.lumePosition == 2,
-          "inserting before Lume shifts its slot");
+    order.sillunePosition = 2;
+    Check(Unpin(order, "C:\\A\\2.exe", key) == Change::Changed && order.sillunePosition == 1,
+          "removing a pinned item before Sillune shifts its slot");
+    Check(PinAt(order, "C:\\A\\5.exe", 1, key) == Change::Changed && order.sillunePosition == 2,
+          "inserting before Sillune shifts its slot");
     // Encoding round trip and strict decoding.
     prefs.enabled = true;
     prefs.frosted = true;
@@ -363,49 +363,49 @@ int main() {
         Check(!Decode(std::string("{\"version\":1,\"enabled\":true,\"frosted\":false,\"pinned\":[],\"added\":[],")+invalid+"}",decoded,key),"launchpad scale rejects out of bounds and integer overflow");
     Check(Decode("{\"version\":1,\"enabled\":true,\"frosted\":false,\"pinned\":[],\"added\":[],\"iconScale\":140}",decoded,key)&&decoded.iconScale==120,"old Dock icon scale migrates without losing preferences");
     appearance.pinned = {"C:\\A\\1.exe", "C:\\A\\2.exe"};
-    appearance.lumeVisible = false;
-    appearance.lumePosition = 2;
-    Check(Encode(appearance, text) && Decode(text, decoded, key) && !decoded.lumeVisible &&
-          decoded.lumePosition == 2, "Lume visibility and position survive save/reopen");
+    appearance.silluneVisible = false;
+    appearance.sillunePosition = 2;
+    Check(Encode(appearance, text) && Decode(text, decoded, key) && !decoded.silluneVisible &&
+          decoded.sillunePosition == 2, "Sillune visibility and position survive save/reopen");
         Check(Decode("{\"version\":1,\"enabled\":true,\"frosted\":false,\"pinned\":[],\"added\":[]}", decoded, key) &&
-          decoded.position == 50 && decoded.positionMode == lume::dock::PositionCenter && decoded.positionOffset == 0 &&
+          decoded.position == 50 && decoded.positionMode == sillune::dock::PositionCenter && decoded.positionOffset == 0 &&
           decoded.bottomOffset == 0 && decoded.iconSpacing == 10,
           "older preferences preserve the original Dock layout");
     for (const auto* invalid : {"\"position\":101", "\"position\":-1", "\"positionMode\":3", "\"positionOffset\":51", "\"bottomOffset\":-20",
                                "\"bottomOffset\":180", "\"iconSpacing\":3", "\"iconSpacing\":25",
                                "\"iconSpacing\":\"10\"",
-                               "\"lumePosition\":33", "\"lumeVisible\":\"false\""})
+                               "\"sillunePosition\":33", "\"silluneVisible\":\"false\""})
         Check(!Decode(std::string("{\"version\":1,\"enabled\":true,\"frosted\":false,\"pinned\":[],\"added\":[],") +
                       invalid + "}", decoded, key), "invalid layout preference is rejected");
-    using lume::ui::PageCommand;
-        appearance.positionMode = lume::dock::PositionRight;
+    using sillune::ui::PageCommand;
+        appearance.positionMode = sillune::dock::PositionRight;
         appearance.positionOffset = 25;
         Check(Encode(appearance, text) && Decode(text, decoded, key) &&
-              decoded.positionMode == lume::dock::PositionRight && decoded.positionOffset == 25,
+              decoded.positionMode == sillune::dock::PositionRight && decoded.positionOffset == 25,
               "Dock position mode and offset survive save/reopen");
-        Check(lume::ui::ParsePageCommand(L"v1|dock|position|75") ==
+        Check(sillune::ui::ParsePageCommand(L"v1|dock|position|75") ==
               static_cast<PageCommand>(static_cast<int>(PageCommand::DockPositionFirst) + 75) &&
-          lume::ui::ParsePageCommand(L"v1|dock|positionMode|center") == PageCommand::DockPositionModeCenter &&
-          lume::ui::ParsePageCommand(L"v1|dock|positionMode|left") == PageCommand::DockPositionModeLeft &&
-          lume::ui::ParsePageCommand(L"v1|dock|positionMode|right") == PageCommand::DockPositionModeRight &&
-          lume::ui::ParsePageCommand(L"v1|dock|positionOffset|50") == PageCommand::DockPositionOffsetLast &&
-          lume::ui::ParsePageCommand(L"v1|dock|positionOffset|51") == PageCommand::Invalid &&
-          lume::ui::ParsePageCommand(L"v1|dock|bottomOffset|160") ==
+          sillune::ui::ParsePageCommand(L"v1|dock|positionMode|center") == PageCommand::DockPositionModeCenter &&
+          sillune::ui::ParsePageCommand(L"v1|dock|positionMode|left") == PageCommand::DockPositionModeLeft &&
+          sillune::ui::ParsePageCommand(L"v1|dock|positionMode|right") == PageCommand::DockPositionModeRight &&
+          sillune::ui::ParsePageCommand(L"v1|dock|positionOffset|50") == PageCommand::DockPositionOffsetLast &&
+          sillune::ui::ParsePageCommand(L"v1|dock|positionOffset|51") == PageCommand::Invalid &&
+          sillune::ui::ParsePageCommand(L"v1|dock|bottomOffset|160") ==
               static_cast<PageCommand>(static_cast<int>(PageCommand::DockBottomOffsetFirst) + 160) &&
-          lume::ui::ParsePageCommand(L"v1|dock|iconSpacing|24") ==
+          sillune::ui::ParsePageCommand(L"v1|dock|iconSpacing|24") ==
               static_cast<PageCommand>(static_cast<int>(PageCommand::DockIconSpacingFirst) + 20) &&
-          lume::ui::ParsePageCommand(L"v1|dock|iconScale|51") ==
+          sillune::ui::ParsePageCommand(L"v1|dock|iconScale|51") ==
               static_cast<PageCommand>(static_cast<int>(PageCommand::DockIconScaleFirst) + 1) &&
-          lume::ui::ParsePageCommand(L"v1|dock|position|075") == PageCommand::Invalid &&
-          lume::ui::ParsePageCommand(L"v1|dock|iconSpacing|25") == PageCommand::Invalid &&
-          lume::ui::ParsePageCommand(L"v1|dock|bottomOffset|161") == PageCommand::Invalid,
+          sillune::ui::ParsePageCommand(L"v1|dock|position|075") == PageCommand::Invalid &&
+          sillune::ui::ParsePageCommand(L"v1|dock|iconSpacing|25") == PageCommand::Invalid &&
+          sillune::ui::ParsePageCommand(L"v1|dock|bottomOffset|161") == PageCommand::Invalid,
           "native layout commands accept every integer in range");
-    Check(lume::ui::ParsePageCommand(L"v1|dock|launchpadScale|60")==PageCommand::DockLaunchpadScaleFirst&&
-        lume::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|120")==PageCommand::DockLaunchpadIconScaleLast&&
-        lume::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|121")==PageCommand::Invalid,"launchpad numeric commands enforce separate bounds");
-    Check(lume::ui::ParsePageCommand(L"v1|dock|systemTray|true")==PageCommand::DockSystemTrayOn&&
-          lume::ui::ParsePageCommand(L"v1|dock|systemTray|false")==PageCommand::DockSystemTrayOff&&
-          lume::ui::ParsePageCommand(L"v1|dock|systemTray|True")==PageCommand::Invalid,
+    Check(sillune::ui::ParsePageCommand(L"v1|dock|launchpadScale|60")==PageCommand::DockLaunchpadScaleFirst&&
+        sillune::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|120")==PageCommand::DockLaunchpadIconScaleLast&&
+        sillune::ui::ParsePageCommand(L"v1|dock|launchpadIconScale|121")==PageCommand::Invalid,"launchpad numeric commands enforce separate bounds");
+    Check(sillune::ui::ParsePageCommand(L"v1|dock|systemTray|true")==PageCommand::DockSystemTrayOn&&
+          sillune::ui::ParsePageCommand(L"v1|dock|systemTray|false")==PageCommand::DockSystemTrayOff&&
+          sillune::ui::ParsePageCommand(L"v1|dock|systemTray|True")==PageCommand::Invalid,
           "system tray setting uses the exact persisted preference protocol");
 
     {
@@ -465,11 +465,11 @@ int main() {
               FindCollection(capacity, "full")->paths.empty(), "full collection preserves source Dock icon");
     }
     {
-        Item lume{Kind::Lume}, pinnedItem{Kind::Pinned}, runningItem{Kind::Running}, separator{Kind::Separator},
+        Item sillune{Kind::Sillune}, pinnedItem{Kind::Pinned}, runningItem{Kind::Running}, separator{Kind::Separator},
             launchpad{Kind::Launchpad}, collection{Kind::Collection}, windowItem{Kind::Window};
-        Check(Movable(lume) && Movable(pinnedItem) && Movable(runningItem) && !Movable(separator) && !Movable(launchpad) &&
+        Check(Movable(sillune) && Movable(pinnedItem) && Movable(runningItem) && !Movable(separator) && !Movable(launchpad) &&
               !Movable(collection) && !Movable(windowItem), "movable kinds");
-        Check(Removable(lume) && Removable(pinnedItem) && Removable(runningItem) && !Removable(separator) &&
+        Check(Removable(sillune) && Removable(pinnedItem) && Removable(runningItem) && !Removable(separator) &&
               !Removable(launchpad) && !Removable(collection) && !Removable(windowItem), "removable kinds");
         pinnedItem.path = "C:\\A.exe"; windowItem.path = "C:\\A.exe"; windowItem.window = 42;
         Item other = windowItem; other.window = 43;

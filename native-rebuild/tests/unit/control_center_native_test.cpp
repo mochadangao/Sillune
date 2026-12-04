@@ -1,6 +1,6 @@
 #include "platform/windows/control_center/control_center_window.h"
 #include "platform/windows/control_center/panel_worker.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/material/material_api.h"
 #include <dwmapi.h>
 #include <windowsx.h>
@@ -14,8 +14,8 @@
 #include <mutex>
 #include <thread>
 #include <vector>
-using namespace lume::platform::windows;
-namespace cc=lume::platform::windows::control_center;
+using namespace sillune::platform::windows;
+namespace cc=sillune::platform::windows::control_center;
 using Json=nlohmann::json;
 namespace {
 void Check(bool value,const char* text){if(!value){std::cerr<<"FAIL: "<<text<<'\n';std::exit(1);}}
@@ -24,7 +24,7 @@ void Pump(unsigned duration=10){const auto end=GetTickCount64()+duration;do{MSG 
 unsigned prewarmShows=0;
 void CALLBACK PrewarmShow(HWINEVENTHOOK,DWORD,HWND window,LONG object,LONG,DWORD,DWORD){
     wchar_t name[64]{};
-    if(object==OBJID_WINDOW&&GetClassNameW(window,name,64)&&wcscmp(name,L"LumeControlCenter")==0)++prewarmShows;
+    if(object==OBJID_WINDOW&&GetClassNameW(window,name,64)&&wcscmp(name,L"SilluneControlCenter")==0)++prewarmShows;
 }
 template<class F>void Wait(F test,const char* text){const auto end=GetTickCount64()+3000;while(!test()&&GetTickCount64()<end)Pump();Check(test(),text);Pump();}
 void PrewarmVisibilityRegression(HWND owner){
@@ -47,12 +47,12 @@ void PrewarmVisibilityRegression(HWND owner){
     }
     UnhookWinEvent(hook);
     Check(prewarmShows==0&&reads==6,"six prewarm generations have no transient show event");
-    Check(!GetModuleHandleW(L"WebView2Loader.dll")&&!GetModuleHandleW(L"LumeGlass.dll"),"prewarm does not create a browser or material surface");
+    Check(!GetModuleHandleW(L"WebView2Loader.dll")&&!GetModuleHandleW(L"SilluneGlass.dll"),"prewarm does not create a browser or material surface");
     std::cout<<"PREWARM_VISIBILITY_PASS cycles=6 materials=3 samples="<<samples<<" shows=0 reads=6\n";
 }
 LPARAM Point(HWND window,int x,int y){const auto dpi=GetDpiForWindow(window);return MAKELPARAM(MulDiv(x,dpi,96),MulDiv(y,dpi,96));}
 void Click(HWND window,int x,int y){const auto point=Point(window,x,y);SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(window,WM_LBUTTONUP,0,point);Pump();}
-HWND Password(){HWND result=nullptr;EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{wchar_t name[64]{};GetClassNameW(window,name,64);if(std::wstring(name)==L"LumeControlCenterPassword"){*reinterpret_cast<HWND*>(data)=window;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&result));return result;}
+HWND Password(){HWND result=nullptr;EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{wchar_t name[64]{};GetClassNameW(window,name,64);if(std::wstring(name)==L"SilluneControlCenterPassword"){*reinterpret_cast<HWND*>(data)=window;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&result));return result;}
 unsigned Children(){unsigned count=0;const auto snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);Check(snapshot!=INVALID_HANDLE_VALUE,"process snapshot");PROCESSENTRY32W entry{};entry.dwSize=sizeof(entry);if(Process32FirstW(snapshot,&entry))do{if(entry.th32ParentProcessID==GetCurrentProcessId())++count;}while(Process32NextW(snapshot,&entry));CloseHandle(snapshot);return count;}
 void Shot(HWND window,const std::filesystem::path& path,bool composed=false){RECT rect{};GetClientRect(window,&rect);BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=rect.right;info.bmiHeader.biHeight=-rect.bottom;info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;void* pixels=nullptr;
     const auto dc=CreateCompatibleDC(nullptr);const auto bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&pixels,nullptr,0);Check(bitmap&&pixels,"capture buffer");const auto old=SelectObject(dc,bitmap);
@@ -78,7 +78,7 @@ LRESULT CALLBACK BackdropProc(HWND window,UINT message,WPARAM wp,LPARAM lp){
     return DefWindowProcW(window,message,wp,lp);
 }
 HWND GlassSurface(HWND owner){struct Search{HWND owner,surface=nullptr;}search{owner};EnumWindows([](HWND window,LPARAM context)->BOOL{auto& value=*reinterpret_cast<Search*>(context);DWORD pid=0;GetWindowThreadProcessId(window,&pid);
-    if(pid==GetCurrentProcessId()&&GetPropW(window,lume::window_ids::GlassSurfaceOwnerProp)==value.owner){value.surface=window;return FALSE;}return TRUE;
+    if(pid==GetCurrentProcessId()&&GetPropW(window,sillune::window_ids::GlassSurfaceOwnerProp)==value.owner){value.surface=window;return FALSE;}return TRUE;
 },reinterpret_cast<LPARAM>(&search));return search.surface;}
 void CheckFirstFrames(ControlCenterWindow& center,ULONGLONG opening,unsigned& frames,unsigned& placeholders,ULONGLONG& firstMs){
     RECT bounds{};GetWindowRect(center.Handle(),&bounds);const auto dpi=GetDpiForWindow(center.Handle());
@@ -105,11 +105,11 @@ int main(int argc,char** argv){
     const bool firstFrame=argument=="--first-frame-liquid"||argument=="--first-frame-frosted";
     const bool fallback=argument=="--material-fallback";
     const auto look=argument=="--interaction-liquid"||argument=="--first-frame-liquid"||fallback?ControlCenterWindow::Material::Liquid:argument=="--interaction-frosted"||argument=="--first-frame-frosted"?ControlCenterWindow::Material::Frosted:ControlCenterWindow::Material::None;
-    const auto previous=GetThreadDesktop(GetCurrentThreadId());const auto desktop=interaction||firstFrame?nullptr:CreateDesktopW((L"LumeControlCenterNative-"+std::to_wstring(GetCurrentProcessId())).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
+    const auto previous=GetThreadDesktop(GetCurrentThreadId());const auto desktop=interaction||firstFrame?nullptr:CreateDesktopW((L"SilluneControlCenterNative-"+std::to_wstring(GetCurrentProcessId())).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     Check(interaction||firstFrame||(desktop&&SetThreadDesktop(desktop)),"private desktop without changing the user's screen");
     Apartment apartment;
-    if(firstFrame){WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=BackdropProc;wc.lpszClassName=L"LumeControlCenterFirstFrameBackdrop";RegisterClassW(&wc);}
-    const auto owner=CreateWindowExW(firstFrame?WS_EX_TOPMOST|WS_EX_TOOLWINDOW:0,firstFrame?L"LumeControlCenterFirstFrameBackdrop":L"STATIC",L"Control center test owner",WS_POPUP|WS_VISIBLE,20,20,firstFrame?800:400,firstFrame?1040:100,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);Check(owner!=nullptr,"owner window");
+    if(firstFrame){WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=BackdropProc;wc.lpszClassName=L"SilluneControlCenterFirstFrameBackdrop";RegisterClassW(&wc);}
+    const auto owner=CreateWindowExW(firstFrame?WS_EX_TOPMOST|WS_EX_TOOLWINDOW:0,firstFrame?L"SilluneControlCenterFirstFrameBackdrop":L"STATIC",L"Control center test owner",WS_POPUP|WS_VISIBLE,20,20,firstFrame?800:400,firstFrame?1040:100,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);Check(owner!=nullptr,"owner window");
     std::atomic<int> refreshes{0},wifiChanges{0},volume{-1},connections{0},outputs{0},trayCalls{0},pairings{0};std::atomic<bool> wifiOn{true},muted{false},slow{false};
     auto queue=std::make_shared<cc::PanelWorker>([&](auto,const cc::PanelWorker::Job& job){
         if(job.key=="refresh"){++refreshes;if(slow)std::this_thread::sleep_for(std::chrono::milliseconds(700));}
@@ -141,9 +141,9 @@ int main(int argc,char** argv){
         const auto started=GetTickCount64();Check(center.Toggle(GetModuleHandleW(nullptr),owner,RECT{500,800,540,840},look),"native center opens");firstMs=GetTickCount64()-started;
         Check(center.IsOpen()&&IsWindowVisible(center.Handle()),"native first frame ready when Toggle returns");Check(GetModuleHandleW(L"WebView2Loader.dll")==nullptr,"no WebView loader");
         if(fallback){
-            Check(GetModuleHandleW(L"LumeGlass.dll")==nullptr,"fallback fixture runs beside no material DLL");
+            Check(GetModuleHandleW(L"SilluneGlass.dll")==nullptr,"fallback fixture runs beside no material DLL");
             Check(ForegroundPixel(center.Handle(),5,120)==RGB(30,30,34),"unavailable material immediately gives a usable solid panel");
-            Pump(1300);SendMessageW(center.Handle(),LumeMaterialStatusChangedMessage,0,0);Pump();
+            Pump(1300);SendMessageW(center.Handle(),SilluneMaterialStatusChangedMessage,0,0);Pump();
             Check(center.IsOpen()&&ForegroundPixel(center.Handle(),5,120)==RGB(30,30,34)&&!GlassSurface(center.Handle()),"fallback stays solid without a late material switch");
             Click(center.Handle(),60,95);Wait([&]{return wifiChanges.load()==1;},"fallback controls remain usable");
             center.Close();Wait([&]{return !queue->Running();},"fallback close retires the worker");
@@ -157,7 +157,7 @@ int main(int argc,char** argv){
             center.Close();Wait([&]{return !queue->Running();},"final first-frame worker retires");
             Check(center.Toggle(GetModuleHandleW(nullptr),owner,RECT{500,800,540,840},look),"open before immediate startup cancellation");center.Close();Pump(250);
             Check(!center.IsOpen()&&!IsWindowVisible(center.Handle())&&!GlassSurface(center.Handle()),"closing during material startup cannot expose a late frame");
-            Wait([&]{return !queue->Running();},"canceled startup retires its worker");DestroyWindow(owner);UnregisterClassW(L"LumeControlCenterFirstFrameBackdrop",GetModuleHandleW(nullptr));
+            Wait([&]{return !queue->Running();},"canceled startup retires its worker");DestroyWindow(owner);UnregisterClassW(L"SilluneControlCenterFirstFrameBackdrop",GetModuleHandleW(nullptr));
             std::cout<<"NATIVE_CONTROL_CENTER_FIRST_FRAME_PASS material="<<static_cast<int>(look)<<" opens=3 sampledFrames="<<frames<<" opaquePlaceholderFrames="<<placeholders<<" firstVisibleMs="<<firstOpen<<" reopenMs="<<reopenTimes[0]<<','<<reopenTimes[1]<<" controlsWithGlass=verified cancelStartup=verified\n";return 0;
         }
         if(fallback){DestroyWindow(owner);Pump();apartment.Close();SetThreadDesktop(previous);CloseDesktop(desktop);return 0;}
@@ -165,11 +165,11 @@ int main(int argc,char** argv){
         const auto detailsAt=[&](int x){
             RECT before{},after{};GetWindowRect(window,&before);
             Click(window,x,95);GetWindowRect(window,&after);
-            Check(center.IsOpen()&&center.Handle()==window&&EqualRect(&before,&after)&&!FindWindowW(L"LumeControlCenterDetails",nullptr),"list stays in the existing center without a second window or layout jump");
+            Check(center.IsOpen()&&center.Handle()==window&&EqualRect(&before,&after)&&!FindWindowW(L"SilluneControlCenterDetails",nullptr),"list stays in the existing center without a second window or layout jump");
         };
         const auto settingsClick=[&]{RECT bounds{};GetClientRect(window,&bounds);Click(window,100,MulDiv(bounds.bottom,96,GetDpiForWindow(window))-27);};
         if(interaction){
-            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=OutsideProc;wc.lpszClassName=L"LumeControlCenterNoActivateTest";wc.hbrBackground=static_cast<HBRUSH>(GetStockObject(DKGRAY_BRUSH));RegisterClassW(&wc);
+            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=OutsideProc;wc.lpszClassName=L"SilluneControlCenterNoActivateTest";wc.hbrBackground=static_cast<HBRUSH>(GetStockObject(DKGRAY_BRUSH));RegisterClassW(&wc);
             RECT bounds{};GetWindowRect(window,&bounds);const auto outside=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Outside click test",WS_POPUP,bounds.left-96,bounds.top+60,80,80,nullptr,nullptr,wc.hInstance,nullptr);Check(outside!=nullptr,"nonactivating outside test window");ShowWindow(outside,SW_SHOWNOACTIVATE);
             POINT original{};GetCursorPos(&original);const POINT inside{bounds.left+30,bounds.top+20},away{bounds.left-56,bounds.top+100};
             MouseClick(inside);Check(center.IsOpen(),"a real inside click keeps the panel open");
@@ -185,7 +185,7 @@ int main(int argc,char** argv){
         Click(window,233,246);Wait([&]{return volume.load()==75;},"native volume slider keeps correct scaling");
         SendMessageW(window,WM_KEYDOWN,VK_RIGHT,0);Pump();Wait([&]{return volume.load()==76;},"focused slider supports keyboard adjustment");
         Click(window,36,246);Wait([&]{return muted.load();},"mute button uses worker state");
-        detailsAt(160);Check(opened.empty(),"Wi-Fi arrow stays in Lume");
+        detailsAt(160);Check(opened.empty(),"Wi-Fi arrow stays in Sillune");
         Click(window,308,73);const auto password=Password();Check(password&&GetWindow(password,GW_OWNER)==window,"an unfamiliar secured network requests its password");
         SetWindowTextW(GetDlgItem(password,1),L"test-only-password");
         SendMessageW(password,WM_COMMAND,MAKEWPARAM(2,BN_CLICKED),0);

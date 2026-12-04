@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 // Only the historical pure crypto/file class is loaded. No app bootstrap or user configuration.
-const history=path.resolve(process.argv[2]||'H:/refactor/history/lume1.0.1');
+const history=path.resolve(process.argv[2]||'H:/refactor/history/sillune1.0.1');
 const root=path.resolve(fileURLToPath(new URL('../../..',import.meta.url)));
 const output=path.join(root,'build-artifacts/native-rebuild');
 await mkdir(output,{recursive:true});

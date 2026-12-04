@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // The task editor used by the calendar widget, the desktop to-do list and the
 // island. Native controls and DirectWrite draw the sheet without starting a
 // browser. It shares command validation and persistence with the manager board.
@@ -49,4 +49,4 @@ class TodoSheetWindow final {
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

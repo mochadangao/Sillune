@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace lume_studio_shape {
+namespace sillune_studio_shape {
 
 inline constexpr int kMaxContourPoints = 128;
 inline constexpr double kPi = 3.14159265358979323846;
@@ -207,21 +207,21 @@ inline ShaderConstants BuildShaderConstants(float lensWidth, float lensHeight, f
   return constants;
 }
 
-}  // namespace lume_studio_shape
+}  // namespace sillune_studio_shape
 
 // Included here, not at the top: it brings in windows.h, whose min / max macros
 // must not reach the code above when a consumer builds without NOMINMAX.
 #include "material_api.h"
 
-namespace lume_studio_shape {
+namespace sillune_studio_shape {
 
 inline float Limit(float value, float low, float high) {
   return !(value >= low) ? low : value > high ? high : value;  // NaN becomes low
 }
 
 // The settings with every value inside the range of its control.
-inline LumeStudioSettings Sanitized(LumeStudioSettings s) {
-  s.size = sizeof(LumeStudioSettings);
+inline SilluneStudioSettings Sanitized(SilluneStudioSettings s) {
+  s.size = sizeof(SilluneStudioSettings);
   s.refThickness = Limit(s.refThickness, 1, 80);
   s.refFactor = Limit(s.refFactor, 1, 4);
   s.refDistance = Limit(s.refDistance, 0, 0.2f);
@@ -264,8 +264,8 @@ inline constexpr float kMaxShadowReach = 160.0f;
 // the shadow offset; 90 at the default settings. The engine sizes the surface
 // with it and the shader fades the shadow out over its last third. Zero means
 // no shadow.
-inline float ShadowReach(const LumeStudioSettings& settings) {
-  const LumeStudioSettings s = Sanitized(settings);
+inline float ShadowReach(const SilluneStudioSettings& settings) {
+  const SilluneStudioSettings s = Sanitized(settings);
   const float peak = 0.6f * s.shadowFactor / 100.0f;
   if (!(peak > 0.00367f)) return 0;
   const float offset = std::fabs(s.shadowX) > std::fabs(s.shadowY) ? std::fabs(s.shadowX) : std::fabs(s.shadowY);
@@ -288,8 +288,8 @@ struct ControlConstants {
 
 // Panel units to the reference's uniforms (App.tsx): percentages to fractions,
 // degrees to radians, the shadow position negated.
-inline ControlConstants BuildControlConstants(const LumeStudioSettings& settings) {
-  const LumeStudioSettings s = Sanitized(settings);
+inline ControlConstants BuildControlConstants(const SilluneStudioSettings& settings) {
+  const SilluneStudioSettings s = Sanitized(settings);
   const float reach = ShadowReach(s);
   ControlConstants c;
   c.glass[0] = s.refThickness; c.glass[1] = s.refFactor; c.glass[2] = s.refDistance; c.glass[3] = s.refDispersion;
@@ -306,4 +306,4 @@ inline ControlConstants BuildControlConstants(const LumeStudioSettings& settings
   return c;
 }
 
-}  // namespace lume_studio_shape
+}  // namespace sillune_studio_shape

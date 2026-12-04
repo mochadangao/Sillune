@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 
 struct LocalMusicImportResult {
     std::vector<Track> tracks;
@@ -29,4 +29,4 @@ struct LocalMusicFileInfo {
 bool IsLocalMusicPath(std::wstring_view path) noexcept;
 LocalMusicFileInfo InspectLocalMusicFile(const std::wstring& path) noexcept;
 
-}  // namespace lume::music
+}  // namespace sillune::music

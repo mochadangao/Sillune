@@ -1,7 +1,7 @@
 #pragma once
 
 #include <windows.h>
-#include "../lume_window_ids.h"
+#include "../sillune_window_ids.h"
 #include <algorithm>
 #include <memory>
 #include <mutex>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume_glass {
+namespace sillune_glass {
 
 class WakeSignal {
   HANDLE event_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
@@ -73,7 +73,7 @@ class WindowEvents {
     const bool wholeWindowEvent = object == OBJID_WINDOW && child == CHILDID_SELF;
     const bool desktopIconEvent = object == OBJID_CLIENT && IsDesktopIconWindow(window);
     if (!wholeWindowEvent && !desktopIconEvent) return;
-    if (window && GetPropW(window, lume::window_ids::GlassSurfaceOwnerProp)) return;
+    if (window && GetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp)) return;
     current_->signal_->Notify();
   }
 public:
@@ -88,4 +88,4 @@ public:
   bool Available() const { return hook_ != nullptr; }
 };
 
-}  // namespace lume_glass
+}  // namespace sillune_glass

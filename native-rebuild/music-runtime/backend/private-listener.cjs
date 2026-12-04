@@ -4,8 +4,8 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 
 // The imported provider servers are reachable only by this host's authenticated fetch boundary.
-const TOKEN_HEADER = 'x-lume-music-runtime';
-const GUARDED = Symbol('lumePrivateListener');
+const TOKEN_HEADER = 'x-sillune-music-runtime';
+const GUARDED = Symbol('sillunePrivateListener');
 
 function sameToken(received, token) {
     if (typeof received !== 'string') return false;

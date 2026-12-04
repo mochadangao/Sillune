@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$probe = Join-Path $repoRoot 'build-artifacts\native-rebuild\release\lume-webview-page-window-test.exe'
+$probe = Join-Path $repoRoot 'build-artifacts\native-rebuild\release\sillune-webview-page-window-test.exe'
 $reportPath = Join-Path $repoRoot 'build-artifacts\native-rebuild\verification\page-process-cleanup.json'
 $runs = @()
 foreach ($iteration in 1..3) {
@@ -8,7 +8,7 @@ foreach ($iteration in 1..3) {
     $info.FileName = $probe
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
-    $info.EnvironmentVariables['LUME_VERIFY_HOLD_MS'] = '6000'
+    $info.EnvironmentVariables['SILLUNE_VERIFY_HOLD_MS'] = '6000'
     $process = [System.Diagnostics.Process]::Start($info)
     $owned = @{}
     $profileMarker = 'test-webview-profile\' + $process.Id

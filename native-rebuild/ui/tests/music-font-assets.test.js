@@ -61,7 +61,7 @@ test('metadata defines only bounded immutable local assets, never arbitrary fetc
   assert.equal(urls.length,0);
   await assert.rejects(manager.ensureFont(document,asset('de').family),/unavailable/);
   await manager.ensureFont(document,good.family);
-  assert.equal(urls[0][0],`https://lume-fonts.localhost/${good.id}.woff2`);
+  assert.equal(urls[0][0],`https://sillune-fonts.localhost/${good.id}.woff2`);
   assert.equal(urls[0][1].redirect,'error');
   assert.equal(document.fonts.size,1);
   manager.dispose();

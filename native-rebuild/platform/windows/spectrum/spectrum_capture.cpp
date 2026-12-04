@@ -15,7 +15,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr auto Interval=std::chrono::milliseconds(16);  // about 60 frames a second

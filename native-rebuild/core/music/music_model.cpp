@@ -5,7 +5,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 bool ValidTrack(const Track& track) {
@@ -352,4 +352,4 @@ void MusicModel::FailPlayback() {
     Touch();
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

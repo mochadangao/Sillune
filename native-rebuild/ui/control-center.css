@@ -1,11 +1,11 @@
-/* Lume control center (Dock): Wi-Fi, Bluetooth, hotspot, airplane, sound, brightness, tray. */
+/* Sillune control center (Dock): Wi-Fi, Bluetooth, hotspot, airplane, sound, brightness, tray. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; color-scheme: dark;
   font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; color: rgba(255,255,255,.94);
   user-select: none; -webkit-user-select: none; }
-/* Over Lume's glass the page only adds a light veil for legibility; without it, an opaque panel. */
+/* Over Sillune's glass the page only adds a light veil for legibility; without it, an opaque panel. */
 body[data-material="solid"] { background: #1e1e22; }
-/* No veil: the glass is the Dock's own LumeGlass, unchanged. */
+/* No veil: the glass is the Dock's own SilluneGlass, unchanged. */
 body[data-material="liquid"], body[data-material="frosted"] { background: transparent; }
 body[data-material="liquid"] .cc-tile, body[data-material="frosted"] .cc-tile { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }

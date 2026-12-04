@@ -1,5 +1,5 @@
 :root {
-  --lume-page-background: #121212;
+  --sillune-page-background: #121212;
   --range-track: #48484e;
   /* Original DesktopWidgetDetails Root / Panel navigation insets. */
   --widget-page-top: clamp(50px, 5.2vh, 64px);
@@ -30,7 +30,7 @@ body,
   position: relative;
   /* One antialiased mask after page composition. Root/body must stay transparent. */
   clip-path: inset(0 round 34px);
-  background: var(--lume-page-background);
+  background: var(--sillune-page-background);
   isolation: isolate;
 }
 #app.fullscreen {
@@ -77,7 +77,7 @@ svg {
   padding: clamp(50px, 5.2vh, 64px) clamp(24px, 4vw, 72px)
     clamp(4px, 0.8vh, 10px);
   color: #fff;
-  background: var(--lume-page-background);
+  background: var(--sillune-page-background);
   overflow: hidden;
 }
 @media (max-height: 760px) {
@@ -328,7 +328,7 @@ svg {
   overflow: auto;
   padding: 20px var(--settings-inline) 28px;
   padding-top: calc(var(--widget-page-top) - 8px);
-  background: var(--lume-page-background);
+  background: var(--sillune-page-background);
 }
 :where(
   .CardGrid,
@@ -1037,8 +1037,8 @@ select {
 }
 .wallpaper-preview-video { z-index: 1; opacity: 0; }
 .wallpaper-preview-video[data-ready="true"] { opacity: 1; }
-/* Original Lume capsule material, shared by quota and update prompts. */
-.lume-modal {
+/* Original Sillune capsule material, shared by quota and update prompts. */
+.sillune-modal {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
@@ -1060,13 +1060,13 @@ select {
   overflow-wrap: anywhere;
   -webkit-app-region: no-drag;
 }
-.lume-modal[open] { animation: lume-modal-appear 200ms cubic-bezier(0.16, 1, 0.3, 1); }
-.lume-modal::backdrop { background: rgba(7, 14, 26, 0.18); }
-.lume-modal [hidden] { display: none; }
-.lume-modal__header, .lume-modal__brand { display: flex; align-items: center; gap: 10px; }
-.lume-modal__brand { min-width: 0; font-size: 14px; font-weight: 650; }
-.lume-modal__brand svg { width: 30px; height: 30px; flex-shrink: 0; }
-.lume-modal__close {
+.sillune-modal[open] { animation: sillune-modal-appear 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.sillune-modal::backdrop { background: rgba(7, 14, 26, 0.18); }
+.sillune-modal [hidden] { display: none; }
+.sillune-modal__header, .sillune-modal__brand { display: flex; align-items: center; gap: 10px; }
+.sillune-modal__brand { min-width: 0; font-size: 14px; font-weight: 650; }
+.sillune-modal__brand svg { width: 30px; height: 30px; flex-shrink: 0; }
+.sillune-modal__close {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1082,12 +1082,12 @@ select {
   font-size: 12px;
   cursor: pointer;
 }
-.lume-modal__close:hover { background: rgba(255, 255, 255, 0.09); color: white; }
-.lume-modal__title { margin: 25px 0 10px; color: inherit; font-size: 22px; line-height: 1.4; font-weight: 650; }
-.lume-modal__version { margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 13px; line-height: 1.5; }
-.lume-modal__body { margin: 16px 0 0; color: rgba(255, 255, 255, 0.86); font-size: 14px; line-height: 1.75; }
-.lume-modal__actions { display: flex; gap: 12px; margin-top: 28px; }
-.lume-modal__button {
+.sillune-modal__close:hover { background: rgba(255, 255, 255, 0.09); color: white; }
+.sillune-modal__title { margin: 25px 0 10px; color: inherit; font-size: 22px; line-height: 1.4; font-weight: 650; }
+.sillune-modal__version { margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 13px; line-height: 1.5; }
+.sillune-modal__body { margin: 16px 0 0; color: rgba(255, 255, 255, 0.86); font-size: 14px; line-height: 1.75; }
+.sillune-modal__actions { display: flex; gap: 12px; margin-top: 28px; }
+.sillune-modal__button {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -1103,20 +1103,20 @@ select {
   cursor: pointer;
   transition: background 140ms ease, transform 140ms ease;
 }
-.lume-modal__button--primary { border-color: rgba(255, 255, 255, 0.72); background: rgba(255, 255, 255, 0.9); color: #15171b; }
-.lume-modal__button:hover { background: rgba(255, 255, 255, 0.12); }
-.lume-modal__button--primary:hover { background: white; }
-.lume-modal__button:active:not(:disabled) { transform: scale(0.98); }
-.lume-modal button:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 3px; }
-.lume-modal__button:disabled { opacity: 0.55; cursor: default; }
-@keyframes lume-modal-appear {
+.sillune-modal__button--primary { border-color: rgba(255, 255, 255, 0.72); background: rgba(255, 255, 255, 0.9); color: #15171b; }
+.sillune-modal__button:hover { background: rgba(255, 255, 255, 0.12); }
+.sillune-modal__button--primary:hover { background: white; }
+.sillune-modal__button:active:not(:disabled) { transform: scale(0.98); }
+.sillune-modal button:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 3px; }
+.sillune-modal__button:disabled { opacity: 0.55; cursor: default; }
+@keyframes sillune-modal-appear {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lume-modal[open] { animation: none; }
-  .lume-modal__button { transition: none; }
-  .lume-modal__button:active:not(:disabled) { transform: none; }
+  .sillune-modal[open] { animation: none; }
+  .sillune-modal__button { transition: none; }
+  .sillune-modal__button:active:not(:disabled) { transform: none; }
 }
 .wallpaper-preview-video:not([src]) { visibility: hidden; }
 .wallpaper-detail-shade {

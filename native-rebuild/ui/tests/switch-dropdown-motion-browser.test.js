@@ -108,12 +108,12 @@ async function sampleMenu(page,triggerSelector,menuSelector,name,output) {
   assert.equal(sample.close.inert,true,'outgoing menu cannot receive clicks');
   assert.equal(sample.close.ariaHidden,'true','outgoing menu is removed from accessibility while closing');
   await page.waitForTimeout(200);
-  assert.equal(await page.locator('[data-lume-motion-closing]').count(),0,'collapsed menu releases outgoing pixels');
+  assert.equal(await page.locator('[data-sillune-motion-closing]').count(),0,'collapsed menu releases outgoing pixels');
   return sample;
 }
 
 test('actual management pages animate every switch family and both dropdown implementations',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/switch-dropdown-motion-20261127',import.meta.url));
   const harness=await createBrowserHarness(output),report=[];

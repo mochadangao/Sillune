@@ -22,10 +22,10 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t kHostClass[] = L"Lume.Native.WallpaperHost";
+constexpr wchar_t kHostClass[] = L"Sillune.Native.WallpaperHost";
 constexpr DWORD kStartupTimeout = 10000;
 constexpr DWORD kCommandTimeout = 1200;
 constexpr DWORD kBalancedTimeout = 2400;
@@ -74,7 +74,7 @@ std::optional<std::wstring> FromUtf8(const std::string& value) {
     return result;
 }
 
-using lume::text::Utf8;
+using sillune::text::Utf8;
 
 std::optional<std::filesystem::path> LocalFile(const std::wstring& value) {
     if (value.empty() || value.find(L'\0') != std::wstring::npos) return {};
@@ -255,7 +255,7 @@ std::wstring NewPipeName() {
     static std::atomic<std::uint64_t> sequence{0};
     LARGE_INTEGER counter{};
     QueryPerformanceCounter(&counter);
-    return L"\\\\.\\pipe\\lume-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+    return L"\\\\.\\pipe\\sillune-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
         std::to_wstring(counter.QuadPart) + L"-" + std::to_wstring(++sequence);
 }
 
@@ -314,7 +314,7 @@ struct Player {
     std::string media;
     bool videoMedia = false;
     bool loaded = false;
-    bool streamPlugin = false;  // mpv loaded lume-mpv-stream.dll (lume:// URLs)
+    bool streamPlugin = false;  // mpv loaded sillune-mpv-stream.dll (sillune:// URLs)
     bool paused = false;
     int volume = 0;
     bool cover = true;
@@ -856,7 +856,7 @@ struct MpvProcessController::Impl {
         for (const auto& filter : filters) {
             if (!filter.is_object()) return Fail("MPV_IPC_INVALID_REPLY");
             const auto label = filter.find("label");
-            if (label != filter.end() && label->is_string() && *label == "lume-balanced") {
+            if (label != filter.end() && label->is_string() && *label == "sillune-balanced") {
                 if (present) return Fail("MPV_BALANCED_FILTER_INVALID");
                 present = true;
             }
@@ -868,11 +868,11 @@ struct MpvProcessController::Impl {
         bool present = false;
         if (!BalancedFilter(player, present, deadline)) return false;
         if (present &&
-            !BalancedRequest(player, Json::array({"vf", "remove", "@lume-balanced"}), nullptr, deadline))
+            !BalancedRequest(player, Json::array({"vf", "remove", "@sillune-balanced"}), nullptr, deadline))
             return false;
         const bool shouldBePresent = enabled && player.videoMedia;
         if (shouldBePresent &&
-            !BalancedRequest(player, Json::array({"vf", "add", "@lume-balanced:fps=30"}), nullptr, deadline))
+            !BalancedRequest(player, Json::array({"vf", "add", "@sillune-balanced:fps=30"}), nullptr, deadline))
             return false;
         bool actual = false;
         return BalancedFilter(player, actual, deadline) &&
@@ -1025,18 +1025,18 @@ struct MpvProcessController::Impl {
         if (!SetInformationJobObject(player.job.Get(), JobObjectExtendedLimitInformation,
                                      &limits, sizeof(limits))) return Fail("MPV_JOB_CONFIGURE_FAILED");
         player.pipeName = NewPipeName();
-        // Only Lume's own stream plugin, from beside mpv.exe; no user scripts.
-        // Installed beside mpv.exe; a build tree has it beside Lume's executable.
+        // Only Sillune's own stream plugin, from beside mpv.exe; no user scripts.
+        // Installed beside mpv.exe; a build tree has it beside Sillune's executable.
         std::error_code pluginError;
-        auto plugin = program.parent_path() / L"lume-mpv-stream.dll";
+        auto plugin = program.parent_path() / L"sillune-mpv-stream.dll";
         if (!std::filesystem::is_regular_file(plugin, pluginError)) {
             std::wstring self(32768, L'\0');
             self.resize(GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size())));
-            plugin = std::filesystem::path(self).parent_path() / L"lume-mpv-stream.dll";
+            plugin = std::filesystem::path(self).parent_path() / L"sillune-mpv-stream.dll";
         }
         player.streamPlugin = std::filesystem::is_regular_file(plugin, pluginError);
         std::vector<std::wstring> arguments = {
-            L"--no-config", L"--no-terminal", L"--title=Lume Wallpaper",
+            L"--no-config", L"--no-terminal", L"--title=Sillune Wallpaper",
             L"--audio=no", L"--volume=0", L"--mute=yes", L"--msg-level=all=warn",
             L"--loop-file=inf", L"--keep-open=yes", L"--image-display-duration=inf",
             L"--demuxer-max-bytes=8MiB", L"--demuxer-max-back-bytes=2MiB",
@@ -1053,7 +1053,7 @@ struct MpvProcessController::Impl {
             L"--wid=" + std::to_wstring(reinterpret_cast<std::uintptr_t>(player.host))
         };
         if (localVideo) arguments.push_back(L"--d3d11va-zero-copy=yes");
-        if (balancedMode && player.videoMedia) arguments.push_back(L"--vf-add=@lume-balanced:fps=30");
+        if (balancedMode && player.videoMedia) arguments.push_back(L"--vf-add=@sillune-balanced:fps=30");
         arguments.push_back(L"--scale=bilinear");
         arguments.push_back(L"--cscale=bilinear");
         arguments.push_back(balancedMode ? L"--dscale=bilinear" : L"--dscale=mitchell");
@@ -1191,14 +1191,14 @@ bool MpvProcessController::Start(std::uint64_t id, const std::string& mediaPath)
     return impl_->Start(id, mediaPath);
 }
 
-bool MpvProcessController::Command(std::uint64_t id, lume::wallpaper::MpvCommand command) {
+bool MpvProcessController::Command(std::uint64_t id, sillune::wallpaper::MpvCommand command) {
     impl_->error.clear();
     if (!impl_->CheckThread()) return false;
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
-    if (command != lume::wallpaper::MpvCommand::Pause && command != lume::wallpaper::MpvCommand::Resume)
+    if (command != sillune::wallpaper::MpvCommand::Pause && command != sillune::wallpaper::MpvCommand::Resume)
         return impl_->Fail("MPV_COMMAND_INVALID");
-    const bool pause = command == lume::wallpaper::MpvCommand::Pause;
+    const bool pause = command == sillune::wallpaper::MpvCommand::Pause;
     if (player->Native()) {
         // A still image has nothing to pause; remember it for a later mpv switch.
         player->paused = pause;
@@ -1457,4 +1457,4 @@ std::string MpvProcessController::PlaybackDiagnostics(std::uint64_t id) {
     return line.str();
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

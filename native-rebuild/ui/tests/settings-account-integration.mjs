@@ -5,7 +5,7 @@ const { JSDOM, VirtualConsole } = createRequire(import.meta.url)(process.argv[2]
 const failures = [], virtualConsole = new VirtualConsole();
 virtualConsole.on("jsdomError", (error) => failures.push(error.message));
 const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-  { url: "https://lume.localhost/", pretendToBeVisual: true, virtualConsole });
+  { url: "https://sillune.localhost/", pretendToBeVisual: true, virtualConsole });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.matchMedia = () => ({ matches: true });
@@ -92,12 +92,12 @@ try {
   assert.equal(find(".application-settings").dataset.settingsSection, "user");
   assert.equal(find("[data-account-name-input]").value, "\u672a\u4fdd\u5b58\u8349\u7a3f");
   receive({ ...account, revision: 4, status: "signed-out", profile: null });
-  assert.equal(find("[data-lume-account-label]").textContent, "Sign in");
-  assert.equal(find(".lume-titlebar__avatar").hasAttribute("src"), false);
+  assert.equal(find("[data-sillune-account-label]").textContent, "Sign in");
+  assert.equal(find(".sillune-titlebar__avatar").hasAttribute("src"), false);
   const logoutCommands=()=>commands.filter(command=>command?.scope==="account" && command.action==="logout");
   receive({...account,revision:5});
   click("[data-settings-back]");
-  click(".lume-titlebar__login");
+  click(".sillune-titlebar__login");
   click('[data-account-menu-action="logout"]');
   assert.equal(logoutCommands().length,1);
   click("[data-titlebar-settings]");
@@ -109,35 +109,35 @@ try {
   receive({...account,revision:6,status:"signed-out",profile:null,error:"local-logout"});
   assert.equal(find("[data-account-profile]").hidden,true);
   assert.equal(find("[data-account-name-input]").value,"");
-  assert.equal(find("[data-lume-account-label]").textContent,"Sign in");
+  assert.equal(find("[data-sillune-account-label]").textContent,"Sign in");
   receive({...account,revision:7});
   click('[data-account-action="logout"]');
   assert.deepEqual(logoutCommands()[1],logoutCommands()[0],"两个入口发送相同的原生退出命令");
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true",
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"true",
     "设置页发起退出后，顶部应立即同步忙碌，不必等原生快照");
-  click(".lume-titlebar__login");
+  click(".sillune-titlebar__login");
   click('[data-account-menu-action="logout"]');
   assert.equal(logoutCommands().length,2,"设置页退出等待响应时，顶部不能重复发送退出");
-  assert.doesNotMatch(find(".lume-titlebar__login").title,/disconnected|宿主未连接/,
+  assert.doesNotMatch(find(".sillune-titlebar__login").title,/disconnected|宿主未连接/,
     "阻止重复操作不能误报宿主断开");
   receive({...account,revision:8,busy:true});
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true");
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"true");
   receive({...account,revision:7});
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true","旧快照不能解除忙碌");
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"true","旧快照不能解除忙碌");
   receive({...account,revision:9,error:"storage-failed"});
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"false");
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"false");
   assert.equal(find('[data-account-action="logout"]').getAttribute("aria-disabled"),"false");
-  assert.equal(find("[data-lume-account-label]").textContent,"Test user","失败后保留已确认资料");
-  click(".lume-titlebar__login");
+  assert.equal(find("[data-sillune-account-label]").textContent,"Test user","失败后保留已确认资料");
+  click(".sillune-titlebar__login");
   click('[data-account-menu-action="logout"]');
   assert.equal(logoutCommands().length,3,"失败后可从另一个入口重试");
   receive({...account,revision:10,status:"signed-out",profile:null,error:"local-logout"});
-  assert.equal(find("[data-lume-account-label]").textContent,"Sign in");
+  assert.equal(find("[data-sillune-account-label]").textContent,"Sign in");
   click('[data-account-action="login"]');
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true");
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"true");
   receive({...account,revision:11,status:"authorizing",busy:true,profile:null});
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"false","共享忙碌不能阻止取消登录");
-  click(".lume-titlebar__login");
+  assert.equal(find(".sillune-titlebar__login").getAttribute("aria-disabled"),"false","共享忙碌不能阻止取消登录");
+  click(".sillune-titlebar__login");
   assert.equal(commands.at(-1).action,"cancelLogin");
   receive({...account,revision:12,status:"signed-out",profile:null,error:"cancelled"});
   assert.equal(find('[data-account-action="login"]').getAttribute("aria-disabled"),"false");

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reference": "lume1.0.1/third_party/folia-major/upstream",
+  "reference": "sillune1.0.1/third_party/folia-major/upstream",
   "versions": {
     "rolldown": "1.1.5",
     "motion-dom": "12.42.2",

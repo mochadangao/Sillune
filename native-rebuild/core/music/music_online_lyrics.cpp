@@ -6,7 +6,7 @@
 #include <iterator>
 #include <stdexcept>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 using Json = auth::Json;
@@ -453,4 +453,4 @@ LocalLyricsResult ParseOnlineLyrics(std::string_view provider, const auth::Json&
     return {{}, "unsupported-provider"};
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

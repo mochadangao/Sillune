@@ -8,8 +8,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <thread>
-using namespace lume::weather;
-using lume::platform::windows::WeatherHttp;
+using namespace sillune::weather;
+using sillune::platform::windows::WeatherHttp;
 using namespace std::chrono_literals;
 namespace {
 void Expect(bool value, const char* reason) {
@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
         const auto result = transport.Get(request, cancel);
         std::cout << "public-search status=" << result.status << " bytes=" << result.body.size() <<
             " body=" << result.body.substr(0, 250) << '\n';
-        lume::platform::windows::WeatherTimezone zone;
+        sillune::platform::windows::WeatherTimezone zone;
         WeatherProvider provider(
             [&](const HttpRequest& r, const Cancellation& c) {
                 const auto reply = transport.Get(r, c);

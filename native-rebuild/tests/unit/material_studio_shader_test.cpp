@@ -40,8 +40,8 @@ struct Constants {
     float lensOrigin[2]{},lensSize[2]{},effect[4]{};
     float sampleBoundsMin[2]{},sampleBoundsMax[2]{};
     float interaction[4]{},motion[4]{},readability[4]{},optical[4]{};
-    lume_studio_shape::ShaderConstants studio;
-    lume_studio_shape::ControlConstants controls;
+    sillune_studio_shape::ShaderConstants studio;
+    sillune_studio_shape::ControlConstants controls;
 };
 static_assert(sizeof(Constants)==2368,"HLSL cbuffer packing, as GlassConstants in material_engine.cpp");
 struct Pixel {std::uint8_t blue,green,red,alpha;};
@@ -59,9 +59,9 @@ std::string Text(const Pixel& p){
 // One premultiplied channel composited over a background channel.
 double Over(int channel,int alpha,int background){return channel+background*(255-alpha)/255.0;}
 struct Lens {int left=kLeft,top=kTop,width=kWidth,height=kHeight;float cornerRadiusDip=0.0f;};
-Constants Parameters(float dpi,const Lens& lens={},const LumeStudioSettings& settings=LumeStudioSettingsDefaults){
+Constants Parameters(float dpi,const Lens& lens={},const SilluneStudioSettings& settings=SilluneStudioSettingsDefaults){
     Constants c;
-    c.controls=lume_studio_shape::BuildControlConstants(lume_studio_shape::Sanitized(settings));
+    c.controls=sillune_studio_shape::BuildControlConstants(sillune_studio_shape::Sanitized(settings));
     c.surfaceSize[0]=c.surfaceSize[1]=static_cast<float>(kSize);
     c.outputSize[0]=c.outputSize[1]=static_cast<float>(kSize);
     c.lensOrigin[0]=static_cast<float>(lens.left);c.lensOrigin[1]=static_cast<float>(lens.top);
@@ -70,8 +70,8 @@ Constants Parameters(float dpi,const Lens& lens={},const LumeStudioSettings& set
     c.sampleBoundsMax[0]=c.sampleBoundsMax[1]=static_cast<float>(kSize-1);
     c.readability[0]=c.readability[1]=1.0f;
     c.optical[1]=6.0f;c.optical[2]=1.0f;
-    const float radius=lume_studio_shape::LensRadius(c.lensSize[0],c.lensSize[1],lens.cornerRadiusDip,dpi);
-    c.studio=lume_studio_shape::BuildShaderConstants(c.lensSize[0],c.lensSize[1],radius,dpi);
+    const float radius=sillune_studio_shape::LensRadius(c.lensSize[0],c.lensSize[1],lens.cornerRadiusDip,dpi);
+    c.studio=sillune_studio_shape::BuildShaderConstants(c.lensSize[0],c.lensSize[1],radius,dpi);
     return c;
 }
 
@@ -90,8 +90,8 @@ public:
         Check(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
             nullptr,0,D3D11_SDK_VERSION,device_.Out(),nullptr,context_.Out()),"create WARP device");
         Com<ID3DBlob> code;
-        Compile(lume_materials::kLiquidGlassStudioMaterial.pixelShader,"ps_5_0",code);
-        namespace shaders=lume_material_bytecode;
+        Compile(sillune_materials::kLiquidGlassStudioMaterial.pixelShader,"ps_5_0",code);
+        namespace shaders=sillune_material_bytecode;
         Expect(code->GetBufferSize()==sizeof(shaders::liquidStudio)&&
             std::memcmp(code->GetBufferPointer(),shaders::liquidStudio,sizeof(shaders::liquidStudio))==0,
             "embedded studio bytecode exactly matches a runtime compilation of the production HLSL");
@@ -170,11 +170,11 @@ public:
 };
 
 void ShapeConstants(){
-    static_assert(sizeof(lume_studio_shape::ShaderConstants)==2096);
+    static_assert(sizeof(sillune_studio_shape::ShaderConstants)==2096);
     for(const float dpi:{1.f,1.25f,1.5f,2.f}){
         const auto c=Parameters(dpi);
         const int count=static_cast<int>(c.studio.contourInfo[0]);
-        Expect(count>=8&&count<=lume_studio_shape::kMaxContourPoints&&count%4==0,
+        Expect(count>=8&&count<=sillune_studio_shape::kMaxContourPoints&&count%4==0,
             "contour has four mirrored quarters within the shader's 128 points, count="+std::to_string(count));
         Expect(std::abs(c.studio.contourInfo[1]-22.0f*dpi)<0.01f,"default corner radius is 22 DIP at dpi "+std::to_string(dpi));
         Expect(std::abs(c.studio.contourPoints[0][0]-kWidth/2/dpi)<0.01f&&std::abs(c.studio.contourPoints[0][1])<0.01f&&
@@ -292,10 +292,10 @@ void SquareDiagonals(Renderer& renderer){
 
 // Each control of the panel reaches the picture, and the defaults are the panel's.
 void Controls(Renderer& renderer){
-    using lume_studio_shape::ShadowReach;
-    Expect(std::abs(ShadowReach(LumeStudioSettingsDefaults)-90.0f)<0.1f,
-        "the default shadow reaches 90 CSS px, got "+std::to_string(ShadowReach(LumeStudioSettingsDefaults)));
-    auto settings=LumeStudioSettingsDefaults;
+    using sillune_studio_shape::ShadowReach;
+    Expect(std::abs(ShadowReach(SilluneStudioSettingsDefaults)-90.0f)<0.1f,
+        "the default shadow reaches 90 CSS px, got "+std::to_string(ShadowReach(SilluneStudioSettingsDefaults)));
+    auto settings=SilluneStudioSettingsDefaults;
     settings.shadowFactor=0.0f;
     Expect(ShadowReach(settings)==0.0f,"no shadow needs no room around the glass");
     auto image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
@@ -304,16 +304,16 @@ void Controls(Renderer& renderer){
     const auto centre=At(image,kMiddleX,kMiddleY);
     Expect(centre.alpha==255&&std::abs(centre.red-128)<=2,"the body is unchanged without a shadow, "+Text(centre));
 
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.shadowFactor=100.0f;settings.shadowExpand=100.0f;settings.shadowX=20.0f;
-    Expect(ShadowReach(settings)==lume_studio_shape::kMaxShadowReach,"the room for the shadow is capped");
+    Expect(ShadowReach(settings)==sillune_studio_shape::kMaxShadowReach,"the room for the shadow is capped");
     settings.shadowExpand=25.0f;settings.shadowX=0.0f;settings.shadowY=10.0f;
     image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
     Expect(At(image,kMiddleX,kTop-10).alpha>At(image,kMiddleX,kBottom+9).alpha+40,
         "shadow position y 10 moves the shadow above the glass, and strength 100 darkens it, "+
         Text(At(image,kMiddleX,kTop-10))+" "+Text(At(image,kMiddleX,kBottom+9)));
 
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.tintRed=255.0f;settings.tintGreen=0.0f;settings.tintBlue=0.0f;settings.tintAlpha=0.5f;
     image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
     const auto tinted=At(image,kMiddleX,kMiddleY);
@@ -321,14 +321,14 @@ void Controls(Renderer& renderer){
     Expect(tinted.alpha==255&&std::abs(tinted.red-179)<=2&&std::abs(tinted.green-77)<=2&&std::abs(tinted.blue-77)<=2,
         "a half red tint colours the body, "+Text(tinted));
 
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.glareFactor=0.0f;settings.fresnelFactor=0.0f;
     image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
     const auto top=At(image,kMiddleX,kTop+1);
     Expect(top.alpha==255&&top.red<170,"without glare and reflection the top edge stays grey, "+Text(top));
 
     // The light turned a quarter: the bright edges are the sides.
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.glareAngle=90.0f;
     image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
     const auto turnedTop=At(image,kMiddleX,kTop+1);
@@ -338,7 +338,7 @@ void Controls(Renderer& renderer){
         At(image,kRight-2,kMiddleY).red*255/(std::max)(1,static_cast<int>(At(image,kRight-2,kMiddleY).alpha)));
     Expect(side>200,"and puts it on a side edge, brightest side "+std::to_string(side));
 
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.darkEdgeFactor=0.0f;
     image=renderer.Render(Solid(128),Parameters(1.0f,{},settings));
     const auto right=At(image,kRight-1,kMiddleY);
@@ -350,7 +350,7 @@ void Controls(Renderer& renderer){
         const std::uint8_t value=(x/6+y/6)%2?230:30;grid[y*kSize+x]=Pixel{value,value,value,255};
     }
     const auto sharp=renderer.Render(grid,Parameters(1.0f));
-    settings=LumeStudioSettingsDefaults;
+    settings=SilluneStudioSettingsDefaults;
     settings.blurRadius=40.0f;
     image=renderer.Render(grid,Parameters(1.0f,{},settings));
     const auto contrast=[](const Image& picture){

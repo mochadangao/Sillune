@@ -4,7 +4,7 @@ if(-not $ReleaseRoot -or -not $OutputDirectory){throw 'Supply ReleaseRoot and a 
 $release=(Resolve-Path -LiteralPath $ReleaseRoot).Path
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-foreach($name in @('lume-webview-page-window-test.exe','WebView2Loader.dll')){Copy-Item -LiteralPath (Join-Path $release $name) -Destination (Join-Path $output $name)}
+foreach($name in @('sillune-webview-page-window-test.exe','WebView2Loader.dll')){Copy-Item -LiteralPath (Join-Path $release $name) -Destination (Join-Path $output $name)}
 foreach($relative in Get-Content -LiteralPath (Join-Path $release 'ui\payload-manifest.txt')){
     if(-not $relative -or $relative -match '(^/|(^|/)\.\.(/|$)|:|\\)'){throw 'Invalid verification UI path'}
     foreach($folder in @('ui','ui-recovery')){
@@ -17,7 +17,7 @@ foreach($relative in @('localization.js','music-collections.js','music-visualize
     $target=Join-Path $output ('ui/'+$relative)
     [IO.File]::WriteAllBytes($target,[byte[]]::new((Get-Item -LiteralPath $target).Length))
 }
-$exe=Join-Path $output 'lume-webview-page-window-test.exe'
+$exe=Join-Path $output 'sillune-webview-page-window-test.exe'
 $info=[Diagnostics.ProcessStartInfo]::new($exe,'--handshake-only')
 $info.UseShellExecute=$false;$info.CreateNoWindow=$true
 $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true

@@ -6,7 +6,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 class MinimizeAnimationSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;

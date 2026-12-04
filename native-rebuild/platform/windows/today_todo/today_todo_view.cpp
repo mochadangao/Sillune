@@ -1,7 +1,7 @@
 #include "platform/windows/today_todo/today_todo_view.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 void TodayTodoView::Update(todo::RepositorySnapshot snapshot,const todo::ILocalTimePort& time,todo::Millis now){
     const auto local=time.ToLocal(now);const auto date=local?local->date:calendar::Date{};
     if(date!=date_||snapshot.scope.accountKey!=Scope().accountKey||snapshot.scope.generation!=Scope().generation)scroll_=0;

@@ -9,8 +9,8 @@
 #include <filesystem>
 #include <iostream>
 #include <map>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
 struct Files final:settings::IFileStore {

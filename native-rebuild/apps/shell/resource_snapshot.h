@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::shell::resources {
+namespace sillune::shell::resources {
 
 enum class ResourceRole {
     Shell,
@@ -69,4 +69,4 @@ std::wstring EncodeResourceSnapshot(const ResourceSnapshot& snapshot);
 const wchar_t* ResourceRoleName(ResourceRole role) noexcept;
 const wchar_t* CoverageName(Coverage coverage) noexcept;
 
-}  // namespace lume::shell::resources
+}  // namespace sillune::shell::resources

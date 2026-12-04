@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 
 struct ScoreAudio {
     std::vector<float> mono;
@@ -16,4 +16,4 @@ struct ScoreAudio {
 // from playback; empty on failure, cancellation or sources over 15 minutes.
 ScoreAudio DecodeScoreAudio(const std::string& source, const std::function<bool()>& cancelled);
 
-}  // namespace lume::music
+}  // namespace sillune::music

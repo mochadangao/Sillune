@@ -4,7 +4,7 @@
 #include <array>
 #include <cwchar>
 #include <cstring>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr todo::Millis kDay=86400000,kEpochDays=719162;
 int DaysBefore(int year){const int y=year-1;return 365*y+y/4-y/100+y/400;}

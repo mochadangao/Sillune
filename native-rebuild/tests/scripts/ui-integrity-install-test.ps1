@@ -20,7 +20,7 @@ foreach($case in @('healthy','corrupt')){
     @"
 #define UiIntegrityChecksFile `"$($checks.Replace('\','/'))`"
 [Setup]
-AppName=Lume UI integrity verification
+AppName=Sillune UI integrity verification
 AppVersion=1
 DefaultDirName=$caseRoot\installed
 PrivilegesRequired=lowest

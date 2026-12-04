@@ -9,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 
 // Real Edge: :focus-visible is what tells a clicked button from a keyboard-focused one.
 nodeTest('the window bar tucks away in fullscreen and music immersive mode, even after a click',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
     if(pathname==='/__test')return res.writeHead(200,{'Content-Type':'text/html'}).end(
@@ -32,7 +32,7 @@ nodeTest('the window bar tucks away in fullscreen and music immersive mode, even
       window.titlebar=mountTitlebar(document.getElementById('titlebar'),{account:()=>true,
         window:action=>{if(action==='maximize')queueMicrotask(()=>window.titlebar.update(true));return true;}});
     });
-    const shown=()=>page.evaluate(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='true');
+    const shown=()=>page.evaluate(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='true');
     assert.equal(await shown(),true);
     await page.click('[data-window="maximize"]');
     await page.evaluate(()=>window.titlebar.update(true));

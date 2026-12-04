@@ -7,8 +7,8 @@ import path from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createRequire} from "node:module";
 
-const enabled=process.env.LUME_UI_BROWSER_TESTS==="1";
-const mediaFixture=process.env.LUME_UI_TEST_VIDEO;
+const enabled=process.env.SILLUNE_UI_BROWSER_TESTS==="1";
+const mediaFixture=process.env.SILLUNE_UI_TEST_VIDEO;
 // Test-only responses exercise decoding and error recovery without shipping
 // local wallpaper art or depending on the availability of a public CDN.
 const gallery=[
@@ -18,7 +18,7 @@ const gallery=[
 ];
 test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFixture?" with real MP4 decoding":""}`,{skip:!enabled},async()=>{
   const root=fileURLToPath(new URL("../",import.meta.url));
-  const playwrightDirectory=process.env.LUME_PLAYWRIGHT_DIR ||
+  const playwrightDirectory=process.env.SILLUNE_PLAYWRIGHT_DIR ||
     path.join(homedir(),".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
   const {chromium}=await import(pathToFileURL(path.join(playwrightDirectory,"index.mjs")).href);
   const server=createServer(async(request,response)=>{
@@ -35,9 +35,9 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
   let browser;
   try {
     browser=await chromium.launch({headless:true,
-      ...(process.env.LUME_BROWSER_EXECUTABLE?{executablePath:process.env.LUME_BROWSER_EXECUTABLE}:{})});
+      ...(process.env.SILLUNE_BROWSER_EXECUTABLE?{executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE}:{})});
     const page=await browser.newPage({viewport:{width:1536,height:864}});
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await mkdir(process.env.LUME_UI_SCREENSHOT_DIR,{recursive:true});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await mkdir(process.env.SILLUNE_UI_SCREENSHOT_DIR,{recursive:true});
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     const cover=await readFile(path.join(root,"assets/black-texture.webp"));
@@ -45,7 +45,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     const imageRequests=[];
     const assetRequests=[];
     let failPublicImages=false;
-    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|lume-wallpaper.localhost|lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com)\//,route=>{
+    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|sillune-wallpaper.localhost|lume-12345-1444884137\.cos\.ap-nanjing\.myqcloud\.com)\//,route=>{
       const url=new URL(route.request().url());
       assetRequests.push(url.href);
       const filename=path.basename(new URL(route.request().url()).pathname);
@@ -53,7 +53,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       if(!filename.endsWith(".mp4")) {
         imageRequests.push(url.href);
         if(failPublicImages && url.hostname==="static.lumedesktop.com" && url.pathname.includes('cdn-fallback') &&
-          !url.searchParams.has('lume_retry'))return route.abort("failed");
+          !url.searchParams.has('sillune_retry'))return route.abort("failed");
       }
       return route.fulfill({status:200,contentType:isVideo?"video/mp4":"image/webp",
         body:isVideo ? video : cover});
@@ -64,8 +64,8 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         url:"https://static.lumedesktop.com/forest.mp4",width:1920,height:1080,bytes:1024,libraryId:""};
       window.wallpaperFixture={version:1,type:"wallpaper-state",revision:0,status:"idle",error:"",loadStatus:"fresh",
         playerAvailable:true,catalogStatus:"idle",catalogError:"",catalog:[],
-        library:[{id:"local-1",title:"My video",kind:"video",thumbnail:"https://lume-wallpaper.localhost/forest.jpg",
-          url:"https://lume-wallpaper.localhost/forest.mp4",bytes:1024,missing:false}],
+        library:[{id:"local-1",title:"My video",kind:"video",thumbnail:"https://sillune-wallpaper.localhost/forest.jpg",
+          url:"https://sillune-wallpaper.localhost/forest.mp4",bytes:1024,missing:false}],
         displays:[{id:"1",name:"主显示器",width:1920,height:1080,primary:true,wallpaperId:"",
           state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""},
           {id:"18446744073709551615",name:"第二显示器",width:1920,height:1080,primary:false,wallpaperId:"",
@@ -89,7 +89,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         const command=window.pendingNativeApply;
         const official=window.wallpaperFixture.catalog.find(item=>item.id===command.id);
         const cached={id:"downloaded-1",title:official.title,kind:official.kind,bytes:official.bytes,
-          thumbnail:official.thumbnail,url:"https://lume-wallpaper.localhost/forest.mp4",missing:false};
+          thumbnail:official.thumbnail,url:"https://sillune-wallpaper.localhost/forest.mp4",missing:false};
         window.emitWallpaper({library:[...window.wallpaperFixture.library,cached],
           catalog:window.wallpaperFixture.catalog.map(item=>item.id===official.id?{...item,libraryId:cached.id}:item),
           displays:window.wallpaperFixture.displays.map(display=>command.action==="applyAll" || display.id===command.display ?
@@ -195,7 +195,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.waitForFunction(()=>{
       const image=document.querySelector(".preview.current img");
       return image && !image.hidden && image.naturalWidth>0 &&
-        image.src.startsWith("https://static.lumedesktop.com/") && image.src.includes('lume_retry=1');
+        image.src.startsWith("https://static.lumedesktop.com/") && image.src.includes('sillune_retry=1');
     });
     assert.ok(!imageRequests.some(url=>url.includes("cos.ap-nanjing.myqcloud.com")),
       "cover recovery uses the public CDN without direct COS requests");
@@ -262,8 +262,8 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
     assert.equal(await page.locator(".wallpaper-grid").evaluate(grid=>grid.scrollTop),beforeDetailScroll,
       "returning from a bottom-row wallpaper restores the original page-three scroll position");
-    if(process.env.LUME_UI_SCREENSHOT_DIR)
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-return-page-three.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-return-page-three.png")});
     assert.equal(await page.locator('[data-wallpaper-page][aria-current="page"]').textContent(),"3");
     assert.equal(await page.locator("#wallpaper-kind").inputValue(),"video");
     await page.getByRole("button",{name:"下一页",exact:true}).click();
@@ -288,7 +288,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.getByRole("button",{name:"喜欢",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('[data-wallpaper-action="like"]').getAttribute("aria-pressed")==="true");
     assert.equal(await page.locator('[data-wallpaper-action="like"]').evaluate(button=>getComputedStyle(button).color),"rgb(255, 59, 48)");
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-liked.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-liked.png")});
     await page.evaluate(()=>window.emitWallpaper({}));
     assert.equal(await page.locator('[data-wallpaper-action="like"]').getAttribute("aria-pressed"),"true");
     await page.getByRole("button",{name:"取消喜欢",exact:true}).click();
@@ -308,7 +308,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.locator(".wallpaper-apply").click();
     assert.ok(await page.locator(".wallpaper-info-sidebar").isHidden(),"application menu closes the settings sidebar");
     assert.ok(await page.locator("#wallpaper-target-menu").isVisible());
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-targets.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-targets.png")});
     await page.getByRole("menuitem",{name:"屏幕2",exact:true}).click();
     await page.waitForFunction(()=>window.wallpaperCommands.some(command=>command.action==="apply"));
     assert.deepEqual(await page.evaluate(()=>window.wallpaperCommands.find(command=>command.action==="apply")),
@@ -336,7 +336,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       ["取消屏幕1","屏幕2"]);
     assert.equal(await page.getByRole("menuitem",{name:"取消屏幕1",exact:true}).getAttribute("data-wallpaper-action"),"stop");
     assert.equal(await page.getByRole("menuitem",{name:"屏幕2",exact:true}).getAttribute("data-wallpaper-action"),"apply");
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-cancel-mixed.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-cancel-mixed.png")});
     await page.getByRole("menuitem",{name:"屏幕2",exact:true}).click();
     await page.waitForFunction(()=>window.wallpaperFixture.displays.every(d=>d.wallpaperId==="downloaded-1"));
     await page.locator(".wallpaper-apply").click();
@@ -345,7 +345,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       ["取消屏幕1","取消屏幕2"]);
     assert.equal(await page.locator(".wallpaper-apply").evaluate(button=>getComputedStyle(button).backdropFilter),
       "blur(18px) saturate(1.25)");
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-cancel-dual.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-cancel-dual.png")});
     await page.getByRole("menuitem",{name:"取消屏幕1",exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stop").at(-1)),
       {version:1,scope:"wallpaper",action:"stop",display:"1"});
@@ -362,14 +362,14 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     });
     assert.equal(await page.locator(".wallpaper-apply").getAttribute("data-wallpaper-action"),"stop");
     assert.equal(await page.locator("#wallpaper-target-menu").count(),0);
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-cancel-single.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-cancel-single.png")});
     await page.setViewportSize({width:390,height:844});
     const cancelBounds=await page.locator(".wallpaper-apply").boundingBox();
     const cancelBarBounds=await page.locator(".wallpaper-detail-bar").boundingBox();
     assert.ok(cancelBounds.x>=0 && cancelBounds.x+cancelBounds.width<=390);
     assert.ok(cancelBounds.y>=cancelBarBounds.y &&
       cancelBounds.y+cancelBounds.height<=cancelBarBounds.y+cancelBarBounds.height);
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-cancel-mobile.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-cancel-mobile.png")});
     await page.locator(".wallpaper-apply").click();
     await page.waitForFunction(()=>window.wallpaperFixture.displays[0].state==="stopped");
     assert.equal(await page.locator(".wallpaper-apply").textContent(),"应用");
@@ -392,7 +392,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.locator('[data-wallpaper-action="remove"]').click();
     await page.waitForSelector("[data-wallpaper-library]");
     assert.match(await page.locator("#notice").textContent(),/壁纸已从我的壁纸移除/);
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-delete-return.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-delete-return.png")});
     await page.getByRole("button",{name:"我的壁纸",exact:true}).click();
     const plusCenter=await page.locator(".wallpaper-import-plus").evaluate(plus=>{
       const card=plus.closest("button").getBoundingClientRect(),bounds=plus.getBoundingClientRect();
@@ -405,7 +405,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       for (const font of ["Segoe UI","Arial","Times New Roman"]) {
         await page.locator(".wallpaper-import-card").evaluate((card,font)=>{card.style.fontFamily=font;},font);
         const image=await page.locator(".wallpaper-import-plus").screenshot({
-          ...(process.env.LUME_UI_SCREENSHOT_DIR ? {path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,
+          ...(process.env.SILLUNE_UI_SCREENSHOT_DIR ? {path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,
             `wallpaper-import-glyph-${width}-${font.replaceAll(" ","-")}.png`)} : {}),
         });
         const ink=await page.evaluate(async png=>{
@@ -446,8 +446,8 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       {command:"v1|wallpaper|dropFiles",names:["wallpaper-0.png","wallpaper-1.png"]});
     assert.equal((await dropFiles(".wallpaper-grid",33)).batches,1);
     assert.match(await page.locator("#notice").textContent(),/32/);
-    if(process.env.LUME_UI_SCREENSHOT_DIR)
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-import-centered.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-import-centered.png")});
     await page.evaluate(()=>{
       window.localLibraryBeforeScrollTest=window.wallpaperFixture.library;
       const item=window.wallpaperFixture.library[0];
@@ -498,7 +498,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.equal(await page.locator('[data-wallpaper-action="pauseFullscreen"]').count(),0);
     await page.keyboard.press("Escape");
     await page.waitForFunction(()=>window.wallpaperCommands.some(command=>command.action==="preview"));
-    assert.equal(await page.locator("video").getAttribute("src"),"https://lume-wallpaper.localhost/forest.mp4");
+    assert.equal(await page.locator("video").getAttribute("src"),"https://sillune-wallpaper.localhost/forest.mp4");
     await page.evaluate(()=>{
       window.videoBeforeSnapshot=document.querySelector("video");
       window.controlsBeforeSnapshot=document.querySelector(".wallpaper-detail-bar");
@@ -548,12 +548,12 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:true,url:""}))}));
     assert.equal(await page.locator("video").getAttribute("src"),null,"missing media must release its decoder");
     assert.ok(await page.getByRole("button",{name:"播放预览",exact:true}).isDisabled());
-    await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:false,url:"https://lume-wallpaper.localhost/forest.mp4"}))}));
+    await page.evaluate(()=>window.emitWallpaper({library:window.wallpaperFixture.library.map(item=>({...item,missing:false,url:"https://sillune-wallpaper.localhost/forest.mp4"}))}));
     await page.waitForFunction(()=>document.querySelector("video").hasAttribute("src"));
     await page.evaluate(()=>window.emitWallpaper({library:[]}));
     assert.equal(await page.locator("video").getAttribute("src"),null,"removed media must release its decoder");
     assert.deepEqual(errors,[]);
-    const output=process.env.LUME_UI_SCREENSHOT_DIR;
+    const output=process.env.SILLUNE_UI_SCREENSHOT_DIR;
     await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
     await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
     await page.evaluate(()=>window.emitWallpaper({download:{id:"",status:"idle",received:0,total:0,error:""}}));
@@ -607,8 +607,8 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         background:style.backgroundColor,blur:style.backdropFilter,imageFit:getComputedStyle(sidebar.querySelector("img")).objectFit};
     });
     assert.deepEqual(settingsLayout,{x:1196,y:44,width:340,bottom:864,background:"rgba(0, 0, 0, 0.2)",blur:"blur(24px)",imageFit:"cover"});
-    if (process.env.LUME_UI_SCREENSHOT_DIR)
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-settings.png")});
+    if (process.env.SILLUNE_UI_SCREENSHOT_DIR)
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-settings.png")});
     await page.locator(".wallpaper-detail-media").click({position:{x:300,y:300}});
     assert.ok(await page.locator(".wallpaper-info-sidebar").isHidden());
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.wallpaperPanel),"settings");
@@ -624,7 +624,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.equal(longLayout.textOverflow,"ellipsis");
     assert.ok(longLayout.scrollWidth>longLayout.titleWidth);
     assert.equal(longLayout.overflowing,false);
-    if(process.env.LUME_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-detail-long-title.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-detail-long-title.png")});
     assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(command=>command.action==="refresh").length),1);
     await page.waitForFunction(()=>document.querySelector("video").hasAttribute("src"));
     await page.evaluate(()=>{
@@ -682,11 +682,11 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.ok(await page.evaluate(()=>window.wallpaperCommands.some(command=>command.action==="endPreview")));
     await page.evaluate(()=>window.emitHost({version:1,type:"visibility",visible:true}));
     await page.waitForFunction(()=>document.querySelector(".wallpaper-detail-poster")?.getAttribute("src")==="https://static.lumedesktop.com/static-full.jpg");
-    if (process.env.LUME_UI_SCREENSHOT_DIR)
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"wallpaper-static-full.png")});
+    if (process.env.SILLUNE_UI_SCREENSHOT_DIR)
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"wallpaper-static-full.png")});
     await page.evaluate(()=>window.emitWallpaper({playerAvailable:false,
       library:[...window.wallpaperFixture.library,{id:"native-image",title:"Native image",kind:"image",
-        thumbnail:"",url:"https://lume-wallpaper.localhost/native.jpg",bytes:1024,missing:false}],
+        thumbnail:"",url:"https://sillune-wallpaper.localhost/native.jpg",bytes:1024,missing:false}],
       catalog:window.wallpaperFixture.catalog.map(item=>item.id==="official-static"?
         {...item,libraryId:"native-image"}:item),
       displays:window.wallpaperFixture.displays.map(display=>({...display,state:"stopped",wallpaperId:"",error:""}))}));
@@ -740,7 +740,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
 for (const width of [1536,390]) {
   test(`wallpaper engagement sidebar and lifecycle at ${width}px`,{skip:!enabled},async()=>{
     const root=fileURLToPath(new URL("../",import.meta.url));
-    const playwrightDirectory=process.env.LUME_PLAYWRIGHT_DIR ||
+    const playwrightDirectory=process.env.SILLUNE_PLAYWRIGHT_DIR ||
       path.join(homedir(),".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
     const {chromium}=await import(pathToFileURL(path.join(playwrightDirectory,"index.mjs")).href);
     const {PNG}=createRequire(path.join(playwrightDirectory,"package.json"))("pngjs");
@@ -764,7 +764,7 @@ for (const width of [1536,390]) {
     let browser;
     try {
       browser=await chromium.launch({headless:true,
-        ...(process.env.LUME_BROWSER_EXECUTABLE?{executablePath:process.env.LUME_BROWSER_EXECUTABLE}:{})});
+        ...(process.env.SILLUNE_BROWSER_EXECUTABLE?{executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE}:{})});
       const page=await browser.newPage({viewport:{width,height:width===390?844:864}});
       const errors=[],remoteRequests=[];
       page.on("pageerror",error=>errors.push(error.message));
@@ -780,9 +780,9 @@ for (const width of [1536,390]) {
           playerAvailable:true,catalogStatus:"ready",catalogError:"",
           catalog:[official,{...official,id:"official-b",title:"Second wallpaper",libraryId:""}],
           library:[{id:"downloaded-a",title:official.title,kind:"image",thumbnail:url,
-            url:"https://lume-wallpaper.localhost/wide.png",bytes:2048,missing:false,official:true,width:3840,height:1620},
+            url:"https://sillune-wallpaper.localhost/wide.png",bytes:2048,missing:false,official:true,width:3840,height:1620},
             {id:"imported-a",title:"Imported image",kind:"image",thumbnail:url,
-              url:"https://lume-wallpaper.localhost/imported.png",bytes:2048,missing:false,official:false}],
+              url:"https://sillune-wallpaper.localhost/imported.png",bytes:2048,missing:false,official:false}],
           displays:[{id:"1",name:"Screen",width:1920,height:1080,primary:true,wallpaperId:"",
             state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""}],
           download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false,likedIds:["official-a"]};
@@ -837,9 +837,9 @@ for (const width of [1536,390]) {
       await page.locator('[data-wallpaper-panel="settings"]').click();
       const totals=()=>page.locator(".wallpaper-info-meta [data-wallpaper-count] strong").allTextContents();
       const screenshot=async name=>{
-        if(!process.env.LUME_UI_SCREENSHOT_DIR)return;
-        await mkdir(process.env.LUME_UI_SCREENSHOT_DIR,{recursive:true});
-        await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,`wallpaper-engagement-${width}-${name}.png`)});
+        if(!process.env.SILLUNE_UI_SCREENSHOT_DIR)return;
+        await mkdir(process.env.SILLUNE_UI_SCREENSHOT_DIR,{recursive:true});
+        await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,`wallpaper-engagement-${width}-${name}.png`)});
       };
       assert.deepEqual(await totals(),["--","--"]);
       assert.ok(await heart.isDisabled());
@@ -967,7 +967,7 @@ for (const width of [1536,390]) {
             window.recordingNotice={version:1,type:"wallpaper-engagement-notice",id:"official-a",error};
             window.emitHost(window.recordingNotice);
           },error);
-          const feedback=page.locator(index===0?"#notice":"[data-lume-modal-title]");
+          const feedback=page.locator(index===0?"#notice":"[data-sillune-modal-title]");
           assert.ok(await feedback.isVisible());
           assert.equal(await feedback.textContent(),texts[index]);
           assert.doesNotMatch(await feedback.textContent(),/喜欢操作失败|Like operation failed|WALLPAPER_|\d/);

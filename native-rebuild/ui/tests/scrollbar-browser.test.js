@@ -5,13 +5,13 @@ import {homedir} from "node:os";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
 
-const enabled=process.env.LUME_UI_BROWSER_TESTS==="1";
+const enabled=process.env.SILLUNE_UI_BROWSER_TESTS==="1";
 test("settings scrollbars match wallpaper dimensions without system arrow buttons", {skip:!enabled}, async()=>{
-  const playwrightDirectory=process.env.LUME_PLAYWRIGHT_DIR ||
+  const playwrightDirectory=process.env.SILLUNE_PLAYWRIGHT_DIR ||
     path.join(homedir(),".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
   const {chromium}=await import(pathToFileURL(path.join(playwrightDirectory,"index.mjs")).href);
   const browser=await chromium.launch({headless:true,ignoreDefaultArgs:["--hide-scrollbars"],
-    ...(process.env.LUME_BROWSER_EXECUTABLE?{executablePath:process.env.LUME_BROWSER_EXECUTABLE}:{})});
+    ...(process.env.SILLUNE_BROWSER_EXECUTABLE?{executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE}:{})});
   try {
     const page=await browser.newPage({viewport:{width:760,height:810}});
     const css=(await Promise.all(["app.css","application-settings.css"].map(name=>readFile(new URL(`../${name}`,import.meta.url),"utf8")))).join("\n");
@@ -36,9 +36,9 @@ test("settings scrollbars match wallpaper dimensions without system arrow button
         track:track.backgroundColor,thumb:thumb.backgroundColor,border:thumb.borderTopWidth,
         corner:corner.backgroundColor};
     }));
-    if(process.env.LUME_UI_SCREENSHOT_DIR) {
-      await mkdir(process.env.LUME_UI_SCREENSHOT_DIR,{recursive:true});
-      await page.screenshot({path:path.join(process.env.LUME_UI_SCREENSHOT_DIR,"scrollbar-surfaces.png")});
+    if(process.env.SILLUNE_UI_SCREENSHOT_DIR) {
+      await mkdir(process.env.SILLUNE_UI_SCREENSHOT_DIR,{recursive:true});
+      await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,"scrollbar-surfaces.png")});
     }
     for(const surface of rendered) {
       const wallpaper=surface.name==="wallpaper-grid"||surface.name==="settings"||surface.name==="settings-body"||surface.name.startsWith("application-settings__");

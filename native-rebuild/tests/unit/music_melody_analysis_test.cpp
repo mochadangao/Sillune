@@ -7,7 +7,7 @@
 #include <random>
 #include <vector>
 
-using lume::music::AnalyzeMelody;
+using sillune::music::AnalyzeMelody;
 namespace {
 bool passed = true;
 void Check(bool value, const char* message) {

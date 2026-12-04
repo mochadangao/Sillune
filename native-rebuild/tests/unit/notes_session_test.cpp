@@ -13,7 +13,7 @@ void Expect(bool ok, const char *message) {
         std::exit(1);
     }
 }
-class Files : public lume::settings::IFileStore {
+class Files : public sillune::settings::IFileStore {
   public:
     bool Read(const std::string &p, std::string &out) const override {
         auto i = values.find(p);
@@ -62,7 +62,7 @@ Json Parse(const std::wstring &reply) {
 } // namespace
 
 int main() {
-    using namespace lume;
+    using namespace sillune;
     Expect(notes::CharacterCount(u8"你好 world\n") == 7, "non-whitespace code points are counted");
     Expect(notes::Preview(u8"第一行\n\n  第二行", 80) == u8"第一行 第二行", "preview collapses whitespace");
     Expect(notes::Preview(u8"中文中文", 2) == u8"中文", "preview keeps whole code points");

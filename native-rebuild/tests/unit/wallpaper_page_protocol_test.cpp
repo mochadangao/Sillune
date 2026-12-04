@@ -3,7 +3,7 @@
 #include "core/wallpaper/wallpaper_id_policy.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::ui;
+using namespace sillune::ui;
 namespace {
 void Expect(bool value,const char* why) {
     if(!value){std::cerr<<"FAIL: "<<why<<'\n';std::exit(1);}
@@ -31,7 +31,7 @@ int main() {
     Expect(like&&like->id=="official-a"&&like->flag,"favorites declare an explicit desired value");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"applyAll","id":"official-a"})").has_value(),
         "all-display application accepts only an internal media ID");
-    Expect(lume::wallpaper::IsSafeWallpaperId("official.v2")&&ValidWallpaperId("official.v2"),
+    Expect(sillune::wallpaper::IsSafeWallpaperId("official.v2")&&ValidWallpaperId("official.v2"),
         "catalog and page protocol share the same safe ID policy");
     const auto dotted=ParseWallpaperPageJson(
         LR"({"version":1,"scope":"wallpaper","action":"download","id":"official.v2"})");

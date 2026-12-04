@@ -89,7 +89,7 @@ test('性能设置保留材质和错误恢复，主开关仅在卡片显示确�
 test('legacy resource snapshots do not restore the removed settings overview',()=>{
   const snapshot=resourceMessage({
     processes:[
-      {pid:10,parentPid:1,name:'LumeShell.exe',role:'Shell',workingSetBytes:1024,privateBytes:512,
+      {pid:10,parentPid:1,name:'SilluneShell.exe',role:'Shell',workingSetBytes:1024,privateBytes:512,
         gpuDedicatedBytes:null,gpuSharedBytes:null},
       {pid:11,parentPid:10,name:'msedgewebview2.exe',role:'WebViewBrowser',workingSetBytes:2048,privateBytes:1024,
         gpuDedicatedBytes:null,gpuSharedBytes:null},
@@ -102,8 +102,8 @@ test('legacy resource snapshots do not restore the removed settings overview',()
   assert.match(html,/data-select="performance-material"/);
   assert.doesNotMatch(html,/webview2/i);
   assert.doesNotMatch(html,/resource-overview/);
-  assert.doesNotMatch(html,/resource-lume-group|resource-lume-summary/);
-  assert.doesNotMatch(html,/<details class="resource-lume-group"[^>]*open/);
+  assert.doesNotMatch(html,/resource-sillune-group|resource-sillune-summary/);
+  assert.doesNotMatch(html,/<details class="resource-sillune-group"[^>]*open/);
   assert.doesNotMatch(html,/resource-processes/);
   assert.doesNotMatch(performancePage(state,'details'),/resource-overview/);
 });

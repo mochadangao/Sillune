@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace lume_glass {
+namespace sillune_glass {
 // A slow frame alone is not a lost swap chain. Only consecutive full waits on
 // an active surface retire it; a successful slot or a hidden owner resets this.
 class FrameLatencyRecovery final {

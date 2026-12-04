@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <string>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kMaxMusicArtworkBytes = 256 * 1024;
 inline constexpr unsigned kMusicArtworkEdge = 256;
@@ -23,4 +23,4 @@ struct MusicMetadata {
 // is between files, not a hard deadline for an individual installed handler.
 MusicMetadata ReadMusicMetadata(const std::wstring& path) noexcept;
 
-}  // namespace lume::music
+}  // namespace sillune::music

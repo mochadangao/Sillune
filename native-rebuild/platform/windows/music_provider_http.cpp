@@ -8,7 +8,7 @@
 #include <memory>
 #include <mutex>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 constexpr std::size_t MaxBody = 1024 * 1024;
 // Large catalog listings (a 10,000-song NetEase playlist is ~1.8 MB of track IDs).
@@ -297,7 +297,7 @@ HttpResponse SendHttp(const HttpRequest& request, const Cancelled& cancelled) {
     CheckTime(cancelled, deadline);
     if (!ValidHttpRequest(request)) Invalid();
     const auto& route = *Target(request);
-    Internet session{WinHttpOpen(L"LumeMusicAuth/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    Internet session{WinHttpOpen(L"SilluneMusicAuth/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
     if (!session.value) Fail();
     // Login is a one-shot user action: give slow mobile/ISP paths a little more
@@ -394,4 +394,4 @@ Reply ExecuteProvider(Provider provider, Operation operation, Json& secrets, con
     }
     Invalid();
 }
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

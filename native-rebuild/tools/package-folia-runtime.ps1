@@ -24,14 +24,14 @@ foreach ($file in $expected.Values) { $unpackedBytes += [long]$file['bytes'] }
 New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$temporary = Join-Path $outputRoot ('LumeMusicRuntime.pending.' + [guid]::NewGuid().ToString('N') + '.zip')
+$temporary = Join-Path $outputRoot ('SilluneMusicRuntime.pending.' + [guid]::NewGuid().ToString('N') + '.zip')
 try {
     $reusedArchive = $null
     $previousDescriptorPath = Join-Path $outputRoot 'music-runtime.json'
     if (Test-Path -LiteralPath $previousDescriptorPath) {
         $previous = Get-Content -LiteralPath $previousDescriptorPath -Raw | ConvertFrom-Json
         if ($previous.schemaVersion -eq 1 -and $previous.id -ceq $inventoryHash -and $previous.sha256 -cmatch '^[0-9a-f]{64}$') {
-            $candidate = Join-Path $outputRoot ('LumeMusicRuntime-' + $previous.sha256.Substring(0, 16) + '.zip')
+            $candidate = Join-Path $outputRoot ('SilluneMusicRuntime-' + $previous.sha256.Substring(0, 16) + '.zip')
             if (Test-Path -LiteralPath $candidate -PathType Leaf) {
                 if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash -ine $previous.sha256 -or
                     (Get-Item -LiteralPath $candidate).Length -ne $previous.size) { throw 'Prepared runtime archive differs from its descriptor.' }
@@ -88,7 +88,7 @@ try {
     }
     $zipHash = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
     $zipBytes = (Get-Item -LiteralPath $temporary).Length
-    $zipName = 'LumeMusicRuntime-' + $zipHash.Substring(0, 16) + '.zip'
+    $zipName = 'SilluneMusicRuntime-' + $zipHash.Substring(0, 16) + '.zip'
     $zipPath = Join-Path $outputRoot $zipName
     if (Test-Path -LiteralPath $zipPath) {
         if ((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash -ine $zipHash) { throw 'Existing immutable runtime archive has a different hash.' }
@@ -105,7 +105,7 @@ try {
         unpackedBytes = $unpackedBytes
     }
     $descriptorPath = Join-Path $outputRoot 'music-runtime.json'
-    $uploadManifestPath = Join-Path $outputRoot 'LumeMusicRuntime-upload.json'
+    $uploadManifestPath = Join-Path $outputRoot 'SilluneMusicRuntime-upload.json'
     $encoding = [Text.UTF8Encoding]::new($false)
     [IO.File]::WriteAllText($descriptorPath, ($descriptor | ConvertTo-Json) + "`n", $encoding)
     $uploadManifest = [ordered]@{

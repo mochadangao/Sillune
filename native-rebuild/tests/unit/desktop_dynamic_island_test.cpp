@@ -5,7 +5,7 @@
 #include <iostream>
 #include <fstream>
 namespace {
-using namespace lume;
+using namespace sillune;
 const unsigned ClockLayout=dynamic_island::EncodeExpandedLayout({dynamic_island::ExpandedWidget::Music,
     dynamic_island::ExpandedWidget::CalendarWeather,dynamic_island::ExpandedWidget::Todos,dynamic_island::ExpandedWidget::Clock});
 const unsigned PerformanceLayout=dynamic_island::EncodeExpandedLayout({dynamic_island::ExpandedWidget::Music,
@@ -14,10 +14,10 @@ const unsigned PerformanceLayout=dynamic_island::EncodeExpandedLayout({dynamic_i
 bool passed=true;
 void Check(bool ok,const char* why){if(!ok){passed=false;std::cerr<<"FAIL: "<<why<<'\n';}}
 HWND Island(){HWND found=nullptr;EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{
-    wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"LumeWindowsDynamicIsland")*reinterpret_cast<HWND*>(p)=h;return TRUE;
+    wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"SilluneWindowsDynamicIsland")*reinterpret_cast<HWND*>(p)=h;return TRUE;
 },reinterpret_cast<LPARAM>(&found));return found;}
 std::size_t IslandCount(){std::size_t count=0;EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
-    wchar_t name[80]{};GetClassNameW(hwnd,name,80);if(std::wstring(name)==L"LumeWindowsDynamicIsland")++*reinterpret_cast<std::size_t*>(data);return TRUE;
+    wchar_t name[80]{};GetClassNameW(hwnd,name,80);if(std::wstring(name)==L"SilluneWindowsDynamicIsland")++*reinterpret_cast<std::size_t*>(data);return TRUE;
 },reinterpret_cast<LPARAM>(&count));return count;}
 struct Probe {
     shell::DesktopApplication* app=nullptr;

@@ -2,8 +2,8 @@
 #include "platform/windows/minimize_animation/minimize_animation_ipc.h"
 #include <memory>
 
-namespace lume::platform::windows::dock_genie {
-// Lives in Lume's animation host. Closing the source process does not tear
+namespace sillune::platform::windows::dock_genie {
+// Lives in Sillune's animation host. Closing the source process does not tear
 // down the submitted frame, and all windows on a host share one D3D device.
 class Renderer {
 public:

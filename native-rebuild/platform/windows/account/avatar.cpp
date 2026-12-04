@@ -14,9 +14,9 @@ struct Apartment {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     ~Apartment() { if (SUCCEEDED(hr)) CoUninitialize(); }
 };
-void Check(HRESULT hr) { if (FAILED(hr)) throw lume::account::Failure(lume::account::Error::InvalidAvatar); }
+void Check(HRESULT hr) { if (FAILED(hr)) throw sillune::account::Failure(sillune::account::Error::InvalidAvatar); }
 }
-namespace lume::account {
+namespace sillune::account {
 Avatar ValidateAvatar(Bytes bytes) {
     if (bytes.size() > MaxAvatarBytes) throw Failure(Error::AvatarTooLarge);
     if (bytes.size() < 16) throw Failure(Error::InvalidAvatar);
@@ -56,8 +56,8 @@ std::string AvatarDataUrl(const Avatar& image) {
     return "data:" + checked.mime + ";base64," + Base64(checked.bytes, false);
 }
 }
-namespace lume::platform::windows::account {
-using namespace lume::account;
+namespace sillune::platform::windows::account {
+using namespace sillune::account;
 std::optional<std::wstring> ChooseAvatarFile(HWND owner) {
     Com<IFileOpenDialog> dialog;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dialog.put()))))

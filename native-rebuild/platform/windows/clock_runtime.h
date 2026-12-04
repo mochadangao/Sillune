@@ -3,7 +3,7 @@
 #include "core/widget/widget_service.h"
 #include "platform/windows/clock/native_clock_window.h"
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class NativeClockRuntime final : public clock::IClockRuntime {
 public:
     NativeClockRuntime(HINSTANCE instance, std::function<void(clock::Action)> handler);

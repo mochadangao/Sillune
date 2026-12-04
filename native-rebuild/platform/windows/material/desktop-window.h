@@ -1,9 +1,9 @@
 #pragma once
 #include <windows.h>
-#include "../lume_window_ids.h"
+#include "../sillune_window_ids.h"
 #include <commctrl.h>
 
-namespace lume {
+namespace sillune {
 
 inline bool IsDesktopHost(HWND window) {
     wchar_t name[64]{};
@@ -22,10 +22,10 @@ inline HWND DesktopInsertAfter(HWND widget) {
     for (HWND window = GetTopWindow(nullptr); window; window = GetWindow(window, GW_HWNDNEXT)) {
         if (window == widget || !IsWindowVisible(window)) continue;
         if (IsDesktopHost(window)) break;
-        if (GetPropW(window, lume::window_ids::DesktopWidgetProp) || GetPropW(window, lume::window_ids::GlassOwnerProp)) continue;
+        if (GetPropW(window, sillune::window_ids::DesktopWidgetProp) || GetPropW(window, sillune::window_ids::GlassOwnerProp)) continue;
         wchar_t name[64]{};
         GetClassNameW(window, name, ARRAYSIZE(name));
-        if (wcscmp(name, L"LumeNativeGlassSurfaceV3") == 0) continue;
+        if (wcscmp(name, L"SilluneNativeGlassSurfaceV3") == 0) continue;
         if (!(GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST)) lastApplication = window;
     }
     return lastApplication;
@@ -34,7 +34,7 @@ inline HWND DesktopInsertAfter(HWND widget) {
 inline LRESULT CALLBACK DesktopWindowProc(HWND window, UINT message, WPARAM wParam,
                                           LPARAM lParam, UINT_PTR id, DWORD_PTR) {
     if (message == WM_NCDESTROY) {
-        RemovePropW(window, lume::window_ids::DesktopWidgetProp);
+        RemovePropW(window, sillune::window_ids::DesktopWidgetProp);
         RemoveWindowSubclass(window, DesktopWindowProc, id);
         return DefSubclassProc(window, message, wParam, lParam);
     }
@@ -50,9 +50,9 @@ inline LRESULT CALLBACK DesktopWindowProc(HWND window, UINT message, WPARAM wPar
 }
 
 inline bool ConfigureDesktopWindow(HWND window) {
-    if (GetPropW(window, lume::window_ids::DesktopWidgetProp)) return true;
+    if (GetPropW(window, sillune::window_ids::DesktopWidgetProp)) return true;
     if (!SetWindowSubclass(window, DesktopWindowProc, 1, 0)) return false;
-    if (!SetPropW(window, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1))) {
+    if (!SetPropW(window, sillune::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1))) {
         RemoveWindowSubclass(window, DesktopWindowProc, 1);
         return false;
     }
@@ -63,4 +63,4 @@ inline bool ConfigureDesktopWindow(HWND window) {
     return true;
 }
 
-} // namespace lume
+} // namespace sillune

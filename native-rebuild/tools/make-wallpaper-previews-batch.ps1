@@ -50,6 +50,6 @@ $previewExit = $LASTEXITCODE
 if ($previewExit -ne 0) { throw 'Some previews failed. Run this tool again to resume; the live manifest was not changed.' }
 $report = Get-Content -LiteralPath (Join-Path $Output 'latest-report.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 Write-Host "Ready: $($report.verified) previews; $([math]::Round($report.previewBytes / 1MB, 1)) MiB."
-Write-Host ('Upload MP4s first: ' + (Join-Path $Output 'upload\lume\wallpapers\official\previews'))
-Write-Host ('After all MP4s are verified, upload manifest: ' + (Join-Path $Output 'upload\lume\wallpapers\official\manifest.json'))
+Write-Host ('Upload MP4s first: ' + (Join-Path $Output 'upload\sillune\wallpapers\official\previews'))
+Write-Host ('After all MP4s are verified, upload manifest: ' + (Join-Path $Output 'upload\sillune\wallpapers\official\manifest.json'))
 Write-Host 'Refresh only the official manifest if supported; do not refresh or prewarm the entire site.'

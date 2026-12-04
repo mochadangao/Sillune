@@ -5,9 +5,9 @@ import {localizeChinese} from './localization.js';
 
 export {validAccountState as isAccountSnapshot};
 
-// 原版 shared/lume-titlebar/assets/vip-badge.webp 的 48px 副本；不新增远程资源或 CSP。
+// 原版 shared/sillune-titlebar/assets/vip-badge.webp 的 48px 副本；不新增远程资源或 CSP。
 export const VIP_BADGE_URL='data:image/webp;base64,UklGRqYFAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSFMBAAABkEPbtqk9+7fNylZnu3Nsp3Iq27Zt27Ztm52Nd27wvXfPvVEbEROA/3insLTyhu279R8zbcHy9du2rF0yd9KwXp1aVecn+tkxeAy4+oVIEPebkx0cJfzOkPKtLpYcdpGG0y0NIC0bW8j/qseraBOf+6TpcSdbi0jbQTZqSV4IIXi+ZAAIfC4nTBnoiguwgKSFRQbqjwxDhWB4H7GKlAg5mvhUt5PnGUjNpk5CswrH0wykYg0Q84KB+G75Aaj8poBk36Ti1z4MxGTUhU27VQzEMwimHue5SHKdvRnCn8txnveE1ZyP6p6GwXoLQ9X7LMgOVWQ0hrT9KjUDwOh+QsVKew6EPuQ76Q7elBdc90PAXfKJ50UK+JsbHJ9KoLIPg9EMaqfLdYdih7UyE6Hcda+1xfbq4HXMynon6Oh7zGy1M/T0WGDjy3AHaJsz8+ihMYn4NwYAVlA4ICwEAADQFQCdASowADAAPjEYiUMiIaEVXVSsIAMEtgBOmWEhZkCVN+l/fzkTyrQmvE66UXmA86D0Z+gB/Veo59ADy0v2d+EX9yK6r9M3rH4XfHXtflEIzqzFqrpLdxf/qvTHvBjDebH6G9gX+Wf0//Sf2H90viq9fn7gex9+qK7QOtq1DK22h3Z95jKAIuvwPRFsPL/1oGGnonaIfpZjkUFs+LaE0nay81FeOe/t3/Dl9HF9yGITvpnymAAA7UJl/06VJD4r+72uQYafwMZewiS3+sQk5oLO6udPJLFt4HUwn/7u3WgxJf7hIRslSAYUIJtr6dNPhIPsG0SaMkG0QRFt56+1JXh/P/Vo65bqj7iRd7bE1F7pajVY0PxI4muH6jjDXBCOgqvGPLlR5l3UkHP/uB/8PdF4dLqJGvmU9qKGWCf8BNtfjtu00enHvM7PYYOW+UbqVPl+r6fCccisEGEJcnxIWe2tXE7Cvrs7XbHyve6fcqxycztP2DgP0mJ/Uqmev/5aBzKE9oHec2nfhCCFoBInduWbcQ8IvkYBiecR7Ob86Y+tISsT/rBN5MN3Su+9Svc6Jo7gyQEd9KBIU6Ip9usaGnrKb/N3fn9oPGI/zzUFQICjLCZWJIB8eqft9ynSU7qcISv+fFBizavVYVTRdseHP9QaaN/W27vCRKojSeHD8nbRLoy1VgkaPhbx/olW3XcvZ9Nwq7jeq2uWzE6pAcaSciYJxux2NI08KroFpiOo4RtYe31U0Te6MC6P3zDwWydnVCrSz49qSCv8dQ7cxwgqnSpza2442Xg31xuG7cIHCHdNJR+1bM+KfKvp7cgfZvvguklX6q2xQq3Mx0s7g7Gbwa/D7xrSU9X6eatpzNSvtkXCuaUd9ER/Q9FO4jzgR9bPTNaKnrfOj1V9hf/HJ33chqb0k4J0NN38BQfEB/QMC8IJlcgwbNoT6QKLzZCd4P/53sgHf39d+SobmWUM8zSm0PadvIhCDWbXn7iwG71YeD/7mJLlrpc9qzEUrsj4sn4Kne/c8gzXmMqo8jZgq0lO3hb8sDuJZ/0DlOWWk5CBbzRZ1m4Si+G67KgS9+MdEnHFTHj7sS5Mpj+EUeDdEkQ2ecAFsFMpMIE+GyVcpgybnYRIsHLPOjt//o2ab9DpKZPn/n8+W+cmLkjQBzOQN/dbNLraLq+IYtyXAYR/lqCuGoYcsc2jJ3mH/jsKLV4dQQF90Mad9ek5xClk7Q7N8rfLuZqvLnjdD/8o08u3+Pg54FWzJA0u80cyBODKiLPULMPPM+Z0lYS252RegtwMqbEfOheizLbfKz5J8pVijxAszBQCDXMnG8sNFN+JloeXFP5i4CNudZ/DXS5T+g5YgJzIfD7xTpdVF7aZ5c7D/0yO/T/9vO53Df09ULT/HlXX1JDuqwgyugh0CVMAAAA=';
-export const LUME_LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M100.5 166.545V346.545L143.338 371.259L143.339 284.45L234.561 337.078L234.56 423.887L256.5 436.545L278.439 423.887V261.16L234.561 235.776V286.45L143.339 233.822V190.776L100.5 166.545ZM256.5 76.5449L149.175 138.788L303.843 227.105V360.854L303.559 361.021L303.843 361.513L303.842 409.232L412.5 346.545V298.169L347.721 335.54V201.16L235.347 136.96L255.955 125.071L370.815 191.336V298.083L412.5 275.006V166.545L256.5 76.5449Z"/></svg>';
+export const SILLUNE_LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M100.5 166.545V346.545L143.338 371.259L143.339 284.45L234.561 337.078L234.56 423.887L256.5 436.545L278.439 423.887V261.16L234.561 235.776V286.45L143.339 233.822V190.776L100.5 166.545ZM256.5 76.5449L149.175 138.788L303.843 227.105V360.854L303.559 361.021L303.843 361.513L303.842 409.232L412.5 346.545V298.169L347.721 335.54V201.16L235.347 136.96L255.955 125.071L370.815 191.336V298.083L412.5 275.006V166.545L256.5 76.5449Z"/></svg>';
 
 // 沿用原 UserSettings 的 Font Awesome 路径，不增加运行时图标依赖。
 const actionPaths={
@@ -20,18 +20,18 @@ export const REFRESH_ICON=actionIcon(actionPaths.refresh);
 
 const text={
   'zh-CN':{
-    login:'登录 Lume',cancelLogin:'取消登录',logout:'退出登录',refresh:'刷新资料',updateName:'保存更改',chooseAvatar:'更换头像',snapshot:'重试',
-    signedOut:'登录后可管理 Lume 用户资料。',restoring:'正在恢复登录状态...',authorizing:'请在浏览器中完成登录...',
+    login:'登录 Sillune',cancelLogin:'取消登录',logout:'退出登录',refresh:'刷新资料',updateName:'保存更改',chooseAvatar:'更换头像',snapshot:'重试',
+    signedOut:'登录后可管理 Sillune 用户资料。',restoring:'正在恢复登录状态...',authorizing:'请在浏览器中完成登录...',
     signedIn:'已登录',profileTitle:'个人资料',name:'昵称',avatar:'用户头像',sessionTitle:'账户会话',
     sessionDescription:'退出登录会移除此设备上保存的登录状态。',vip:'VIP 会员',unknownExpiry:'VIP 有效期未知',
-    expires:'有效期至',remaining:'剩余',expired:'VIP 已过期',saving:'正在处理...',saved:'资料已保存',fallbackName:'Lume 用户',
+    expires:'有效期至',remaining:'剩余',expired:'VIP 已过期',saving:'正在处理...',saved:'资料已保存',fallbackName:'Sillune 用户',
   },
   en:{
-    login:'Sign in to Lume',cancelLogin:'Cancel sign-in',logout:'Sign out',refresh:'Refresh profile',updateName:'Save changes',chooseAvatar:'Change avatar',snapshot:'Retry',
-    signedOut:'Sign in to manage your Lume profile.',restoring:'Restoring your session...',authorizing:'Complete sign-in in your browser...',
+    login:'Sign in to Sillune',cancelLogin:'Cancel sign-in',logout:'Sign out',refresh:'Refresh profile',updateName:'Save changes',chooseAvatar:'Change avatar',snapshot:'Retry',
+    signedOut:'Sign in to manage your Sillune profile.',restoring:'Restoring your session...',authorizing:'Complete sign-in in your browser...',
     signedIn:'Signed in',profileTitle:'Profile',name:'Nickname',avatar:'User avatar',sessionTitle:'Account session',
     sessionDescription:'Signing out removes the saved session on this device.',vip:'VIP member',unknownExpiry:'VIP expiry is unknown',
-    expires:'Valid until',remaining:'Remaining',expired:'VIP expired',saving:'Working...',saved:'Profile saved',fallbackName:'Lume user',
+    expires:'Valid until',remaining:'Remaining',expired:'VIP expired',saving:'Working...',saved:'Profile saved',fallbackName:'Sillune user',
   },
 };
 text['zh-TW']=Object.fromEntries(Object.entries(text['zh-CN']).map(([key,value])=>[
@@ -108,7 +108,7 @@ export function mountAccount(host,{bridge,language='zh-CN',onBusyChange=()=>{}}=
     <div class="application-account__actions"><button type="button" data-account-action="login" class="primary"></button>
     <button type="button" data-account-action="cancelLogin"></button><button type="button" data-account-action="snapshot" hidden></button></div></div>
     <div data-account-profile hidden><div class="application-account__header">
-    <div class="application-account__avatar-frame"><span data-account-avatar-fallback>${LUME_LOGO}</span><img data-account-avatar hidden referrerpolicy="no-referrer" alt="">
+    <div class="application-account__avatar-frame"><span data-account-avatar-fallback>${SILLUNE_LOGO}</span><img data-account-avatar hidden referrerpolicy="no-referrer" alt="">
     <span class="application-account__avatar-badge" data-account-avatar-badge hidden><img src="${VIP_BADGE_URL}" alt=""></span></div>
     <div class="application-account__summary"><div class="application-account__name" data-account-profile-name></div>
     <div class="application-account__vip" data-account-vip hidden><span class="application-account__vip-label" data-account-text="vip"></span>

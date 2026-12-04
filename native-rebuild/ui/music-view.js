@@ -436,7 +436,7 @@ export function mountMusicView(root, {snapshot = initialMusicState(), viewState,
       if (stage) {
         visualizer=createVisualizer(stage,{ensureFont,onError:()=>notice('歌词字体或显示资源加载失败')});
         // A lyric style may ask to seek to a tapped line; playback stays owned here.
-        stage.addEventListener('lume-lyric-seek',event=>{
+        stage.addEventListener('sillune-lyric-seek',event=>{
           const time=event.detail?.time;
           if(canSeek()&&Number.isFinite(time)&&time>=0)command("seek",{position:Math.min(time,state.timeline.duration)});
         });

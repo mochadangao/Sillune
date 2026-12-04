@@ -2,7 +2,7 @@
 #include "core/settings/file_store.h"
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 struct IslandToolsSettings {
     bool clipboardEnabled = true;
     bool stashEnabled = true;

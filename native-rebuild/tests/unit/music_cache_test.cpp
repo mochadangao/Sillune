@@ -15,7 +15,7 @@ void Check(bool value, const char* message) {
 }
 
 int main() {
-    lume::music::MusicResourceCache cache(16, 256 * 1024, 2000);
+    sillune::music::MusicResourceCache cache(16, 256 * 1024, 2000);
     Check(!cache.PutArtwork("too-large", std::string(256 * 1024 + 1, 'x')),
         "artwork over the byte limit is rejected");
     for (int index = 0; index < 16; ++index)

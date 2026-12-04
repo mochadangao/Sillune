@@ -1,7 +1,7 @@
 #pragma once
 #include "platform/windows/music_provider_http.h"
 
-namespace lume::music::online {
+namespace sillune::music::online {
 using auth::Json;
 
 // Native-only: credentials and resolve/lyrics results must not cross the page bridge.
@@ -17,4 +17,4 @@ using auth::Json;
 Json Execute(auth::Provider provider, std::string_view action, const Json& arguments,
              const Json& credentials, const auth::Cancelled& cancelled,
              const auth::Exchange& exchange = auth::SendHttp);
-}  // namespace lume::music::online
+}  // namespace sillune::music::online

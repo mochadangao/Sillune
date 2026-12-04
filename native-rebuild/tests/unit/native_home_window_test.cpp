@@ -7,8 +7,8 @@ void Expect(bool value, const char* message) {
 }
 
 int main() {
-    lume::ui::HomeScreenModel model;
-    lume::platform::windows::NativeHomeWindow window;
+    sillune::ui::HomeScreenModel model;
+    sillune::platform::windows::NativeHomeWindow window;
     unsigned changes = 0;
     Expect(window.Create(GetModuleHandleW(nullptr), model, [&](const auto&) { ++changes; }), "creates test-owned window");
     for (int id : {100, 101, 102, 110, 120, 130, 131, 132, 140}) {
@@ -16,12 +16,12 @@ int main() {
     }
     // Exercise the application's Win32 command boundary inside this test process.
     SendMessageW(window.Handle(), WM_COMMAND, MAKEWPARAM(101, BN_CLICKED), 0);
-    Expect(model.Snapshot().page == lume::ui::HomePage::DesktopBeauty, "beauty navigation reaches model");
+    Expect(model.Snapshot().page == sillune::ui::HomePage::DesktopBeauty, "beauty navigation reaches model");
     SendMessageW(window.Handle(), WM_COMMAND, MAKEWPARAM(110, BN_CLICKED), 0);
-    Expect(model.Snapshot().page == lume::ui::HomePage::ClockSettings, "clock navigation reaches model");
+    Expect(model.Snapshot().page == sillune::ui::HomePage::ClockSettings, "clock navigation reaches model");
     SendMessageW(window.Handle(), WM_COMMAND, MAKEWPARAM(120, BN_CLICKED), 0);
     SendMessageW(window.Handle(), WM_COMMAND, MAKEWPARAM(132, BN_CLICKED), 0);
-    Expect(!model.Snapshot().clockEnabled && model.Snapshot().clockStyle == lume::ui::ClockStyle::InsideDream,
+    Expect(!model.Snapshot().clockEnabled && model.Snapshot().clockStyle == sillune::ui::ClockStyle::InsideDream,
            "clock commands change state");
     Expect(changes == 4, "commands reach composition callback");
     for (const auto size : {SIZE{900, 700}, SIZE{1280, 720}, SIZE{1600, 900}}) {

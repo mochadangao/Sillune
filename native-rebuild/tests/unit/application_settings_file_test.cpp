@@ -22,7 +22,7 @@ public:
     IsolatedCurrentUser() {
         FILETIME time{};
         GetSystemTimeAsFileTime(&time);
-        path_ = L"Software\\LumeAutostartTest-" + std::to_wstring(GetCurrentProcessId()) +
+        path_ = L"Software\\SilluneAutostartTest-" + std::to_wstring(GetCurrentProcessId()) +
             L"-" + std::to_wstring(time.dwHighDateTime) + L"-" + std::to_wstring(time.dwLowDateTime);
         Require(RegOpenCurrentUser(KEY_ALL_ACCESS, &user_.value) == ERROR_SUCCESS, "打开隔离夹具父键");
         DWORD disposition = 0;
@@ -39,8 +39,8 @@ public:
         RegDeleteTreeW(user_.value, path_.c_str());
     }
     void VerifyRegistration() {
-        using namespace lume::application_settings;
-        using namespace lume::platform::windows;
+        using namespace sillune::application_settings;
+        using namespace sillune::platform::windows;
         constexpr auto runPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
         RegistryKey run;
         Require(RegCreateKeyExW(isolated_.value, runPath, 0, nullptr, REG_OPTION_VOLATILE,
@@ -74,7 +74,7 @@ public:
         Require(removed >= 1, "关闭开机启动时移除登录计划任务");
         const auto legacy = EnabledStartupEntry(L"\"" + executable.substr(0, executable.find_last_of(L"\\/") + 1) +
                                                  L"lume.exe\" -tray-only");
-        seed(L"Lume", legacy);
+        seed(L"Sillune", legacy);
         Require(port->Write(enabled) && port->Read(actual) && SameStartupEntry(actual, enabled),
                 "同目录旧入口可迁移为原生命令");
         Require(port->Write(legacy) && port->Read(actual) && SameStartupEntry(actual, legacy),
@@ -82,7 +82,7 @@ public:
         Require(port->Write({}) && port->Read(actual) && !actual.exists, "明确关闭删除同目录旧入口");
         for (const auto& unknown : {foreign, StartupEntry{true, REG_BINARY, {0, 1, 2, 255}},
                                    EnabledStartupEntry(L"\"C:\\Other\\lume.exe\" -tray-only")}) {
-            seed(L"Lume", unknown);
+            seed(L"Sillune", unknown);
             Require(!port->Write(enabled) && port->Read(actual) && SameStartupEntry(actual, unknown),
                     "生产适配器不能覆盖同名无关程序");
             Require(!port->Write({}) && port->Read(actual) && SameStartupEntry(actual, unknown),
@@ -104,8 +104,8 @@ private:
 };
 }
 int main(int argc, char** argv) {
-    using namespace lume::application_settings;
-    using namespace lume::platform::windows;
+    using namespace sillune::application_settings;
+    using namespace sillune::platform::windows;
     namespace fs = std::filesystem;
     Check(argc == 2, "explicit project build-artifacts directory required");
     const auto base = fs::weakly_canonical(fs::u8path(argv[1]));
@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
     const auto verification = CreateApplicationStartupRegistration(true);
     StartupEntry startup;
     Check(verification->Read(startup) && !startup.exists &&
-          !verification->Write(EnabledStartupEntry(L"\"X:\\LumeShell.exe\" --tray-only")),
+          !verification->Write(EnabledStartupEntry(L"\"X:\\SilluneShell.exe\" --tray-only")),
           "verification startup adapter never accesses or mutates real Run");
     Cancellation cancelled;
     cancelled.cancelled = true;

@@ -6,7 +6,7 @@
 #include <mutex>
 #include <vector>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 constexpr std::size_t Limit = 64 * 1024;
 std::mutex StoreMutex;
@@ -90,7 +90,7 @@ void CheckDestination(const std::filesystem::path& path) {
 std::string Entropy(const std::filesystem::path& path, Provider provider) {
     auto lower = path.wstring();
     CharLowerBuffW(lower.data(), static_cast<DWORD>(lower.size()));
-    std::string value = std::string("Lume.Music.Auth.v1|") + Name(provider) + "|";
+    std::string value = std::string("Sillune.Music.Auth.v1|") + Name(provider) + "|";
     value.append(reinterpret_cast<const char*>(lower.data()), lower.size() * sizeof(wchar_t));
     return HashHex(value, "SHA256");
 }
@@ -101,7 +101,7 @@ std::string Protect(std::string_view input, const std::string& entropy, bool dec
     Blob output;
     Require(decrypt
         ? CryptUnprotectData(&source, nullptr, &extra, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output.value)
-        : CryptProtectData(&source, L"Lume music credentials", &extra, nullptr, nullptr,
+        : CryptProtectData(&source, L"Sillune music credentials", &extra, nullptr, nullptr,
             CRYPTPROTECT_UI_FORBIDDEN, &output.value));
     Require(output.value.cbData && output.value.cbData <= Limit);
     return {reinterpret_cast<const char*>(output.value.pbData), output.value.cbData};
@@ -190,4 +190,4 @@ void ClearCredentials(const std::filesystem::path& root, Provider provider) {
         Require(SetFileInformationByHandle(file.value, FileDispositionInfo, &disposition, sizeof(disposition)));
     } catch (...) { Fail(); }
 }
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

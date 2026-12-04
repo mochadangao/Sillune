@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 LRESULT CALLBACK Background(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     if (message == WM_PAINT) {
@@ -90,7 +90,7 @@ int main() {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = Background;
-    wc.lpszClassName = L"LumeStackingProbeHost";
+    wc.lpszClassName = L"SilluneStackingProbeHost";
     RegisterClassW(&wc);
     WNDCLASSW view{};
     view.hInstance = wc.hInstance;
@@ -103,24 +103,24 @@ int main() {
     ShowWindow(host, SW_SHOWNOACTIVATE);
     Pump(150);
     // A desktop widget with white foreground strokes.
-    const lume::widget::Limits limits{340, 216, 320, 204, 720, 720};
+    const sillune::widget::Limits limits{340, 216, 320, 204, 720, 720};
     WidgetWindowPorts ports;
     ports.draw = [](WidgetCanvas& canvas, float w, float h) {
         for (int i = 0; i < 6; ++i) canvas.Rounded({20.f, 20.f + i * 28.f, w - 40, 14}, 4, 0xffffff, 1);
         (void)h;
     };
     NativeWidgetWindow widget(wc.hInstance, L"probe widget", limits, ports);
-    auto prefs = lume::widget::Defaults(limits);
+    auto prefs = sillune::widget::Defaults(limits);
     prefs.placed = true;
     prefs.x = work.left + 60;
     prefs.y = work.top + 60;
     widget.Configure(prefs);
     widget.Start();
-    std::vector<lume::dock::Item> items{{lume::dock::Kind::Launchpad, {}, "L", false}, {lume::dock::Kind::Lume, {}, "Lume", false},
-                                        {lume::dock::Kind::Pinned, "C:\\A\\a.exe", "A", false}};
+    std::vector<sillune::dock::Item> items{{sillune::dock::Kind::Launchpad, {}, "L", false}, {sillune::dock::Kind::Sillune, {}, "Sillune", false},
+                                        {sillune::dock::Kind::Pinned, "C:\\A\\a.exe", "A", false}};
     DockWindow dock(wc.hInstance, {});
     dock.Show(items, true);
-    std::vector<lume::dock::Entry> entries;
+    std::vector<sillune::dock::Entry> entries;
     for (int i = 0; i < 25; ++i) entries.push_back({"C:\\I\\" + std::to_string(i), "item " + std::to_string(i), false});
     LaunchpadWindow launchpad(wc.hInstance, {[&] { return entries; }, [](const auto& all, const std::string&) { return all; },
                                              {}, {}, {}, {}, {}, {}, {}, {}, {}});

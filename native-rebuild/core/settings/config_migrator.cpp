@@ -1,6 +1,6 @@
 #include "core/settings/config_migrator.h"
 
-namespace lume::settings {
+namespace sillune::settings {
 
 SettingsSnapshot ConfigMigrator::Migrate(SettingsSnapshot value) {
     if (value.schemaVersion == 0) value.schemaVersion = 1;
@@ -21,4 +21,4 @@ SettingsSnapshot ConfigMigrator::Migrate(SettingsSnapshot value) {
     return value;
 }
 
-}  // namespace lume::settings
+}  // namespace sillune::settings

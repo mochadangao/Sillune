@@ -1,6 +1,6 @@
 #include "core/ui/account_page_protocol.h"
 #include "core/account/security.h"
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<AccountPageCommand> ParseAccountPageJson(std::wstring_view text) noexcept {
     try {
         if (text.empty() || text.size() > 4096) return {};

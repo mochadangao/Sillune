@@ -1,4 +1,4 @@
-/* LumeWallpaperGallery.tsx: 768px panel, 80dvh/720px cap, 16px grid gaps. */
+/* SilluneWallpaperGallery.tsx: 768px panel, 80dvh/720px cap, 16px grid gaps. */
 .MusicWallpaperGallery {
   box-sizing:border-box;width:min(768px,calc(100% - 40px));max-width:none;
   max-height:min(80dvh,720px);padding:0;margin:auto;overflow:hidden;

@@ -3,7 +3,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <atomic>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 constexpr UINT ChangedMessage = WM_APP + 137;
@@ -25,7 +25,7 @@ struct DesktopIconsSession::Impl {
         : path(std::move(path)), notify(std::move(notify)), store(files ? *files : localFiles),
           loaded(store.Load(this->path)), preferences(loaded.value), runtime(std::move(discover)) {
         WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-        wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"LumeDesktopIconsSession";
+        wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"SilluneIconsSession";
         if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
             error = "runtime"; return;
         }

@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Foreground of the desktop note: the shown note's title, date and wrapped body.
 class NotesWidgetView {
   public:
@@ -19,4 +19,4 @@ class NotesWidgetView {
     std::wstring title_, body_, date_;
     bool any_ = false;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

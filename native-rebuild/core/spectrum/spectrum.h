@@ -9,7 +9,7 @@
 
 // Audio spectrum widget: a row of rainbow bars drawn from what the computer
 // is playing (system loopback). Pure model, settings and analysis only.
-namespace lume::spectrum {
+namespace sillune::spectrum {
 inline constexpr widget::Limits WindowLimits{880,300,200,60,2640,600};
 inline constexpr int MinBarWidth=2,MaxBarWidth=24;
 inline constexpr int MinBarGap=0,MaxBarGap=12;

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 enum class IslandReminderKind { Water, Stand, Sleep, SevereWeather, Rain, TemperatureDrop, OffWork };
 struct IslandReminderNotice {
     std::string id;
@@ -60,4 +60,4 @@ private:
     std::uint64_t previousWeatherAt_ = 0;
     std::array<WeatherAlert, 3> weatherAlerts_{};
 };
-} // namespace lume::shell
+} // namespace sillune::shell

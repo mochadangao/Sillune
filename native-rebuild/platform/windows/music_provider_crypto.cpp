@@ -6,7 +6,7 @@
 #include <cstring>
 #include <vector>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 constexpr std::size_t MaxInput = 1024 * 1024;
 void Require(bool ok) { if (!ok) throw std::runtime_error("music crypto error"); }
@@ -222,4 +222,4 @@ std::string RsaEncrypt(std::string_view input, std::string_view publicPem, bool 
     output.resize(count);
     return output;
 }
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

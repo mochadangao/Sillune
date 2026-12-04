@@ -16,7 +16,7 @@
 namespace {
 using Json = nlohmann::json;
 struct Probe {
-    lume::shell::DesktopApplication* app = nullptr;
+    sillune::shell::DesktopApplication* app = nullptr;
     ULONGLONG deadline = 0;
     bool failed = false, initial = false, complete = false;
     unsigned saves = 0;
@@ -91,7 +91,7 @@ void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
 }
 
 int main() try {
-    using namespace lume;
+    using namespace sillune;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     wchar_t executable[32768]{};
     GetModuleFileNameW(nullptr, executable, 32768);

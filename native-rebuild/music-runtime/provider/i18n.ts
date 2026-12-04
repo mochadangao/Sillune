@@ -7,7 +7,7 @@ const i18n = {
     language: 'zh-CN',
     resolvedLanguage: 'zh-CN',
     t(key, options = {}) {
-        const hooks = globalThis.__lumeMusicProviderEnvironment;
+        const hooks = globalThis.__silluneMusicProviderEnvironment;
         if (typeof hooks?.translate === 'function') return hooks.translate(key, options);
         const language = hooks?.language || this.resolvedLanguage;
         const defaults = String(language).toLowerCase().startsWith('en') ? en : zhCN;

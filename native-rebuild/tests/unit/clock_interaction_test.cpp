@@ -6,7 +6,7 @@
 #include "core/ui/clock_page_state.h"
 #include "platform/windows/clock_runtime.h"
 #include "platform/windows/local_settings_file_store.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/resource.h"
 #include <windows.h>
 #include <algorithm>
@@ -21,8 +21,8 @@
 #include <vector>
 
 namespace {
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 void Check(bool ok,const char* message) { if(!ok) throw std::runtime_error(message); }
 HWND OwnWindow(const wchar_t* name,HWND owner=nullptr) {
     struct Search { const wchar_t* name; HWND owner; HWND result; } search{name,owner,nullptr};
@@ -36,7 +36,7 @@ HWND OwnWindow(const wchar_t* name,HWND owner=nullptr) {
     },reinterpret_cast<LPARAM>(&search));
     return search.result;
 }
-HWND Clock() { return OwnWindow(L"LumeNativeDesktopClock"); }
+HWND Clock() { return OwnWindow(L"SilluneNativeDesktopClock"); }
 std::string Encoded(const settings::SettingsSnapshot& state,const settings::ClockSettings& clock) {
     settings::JsonSettingsCodec codec; std::string text;
     auto snapshot=state;
@@ -68,7 +68,7 @@ void PostMenuKey(HWND owner,UINT key) {
     PostMessageW(owner,WM_KEYDOWN,key,scan|1);PostMessageW(owner,WM_KEYUP,key,scan|0xc0000001u);
 }
 void CloseMenus(HWND owner){
-    // These are Lume popup windows with their own modal loop, not HMENUs.
+    // These are Sillune popup windows with their own modal loop, not HMENUs.
     for(const auto window:NativeMenus(owner))PostMessageW(window,WM_CLOSE,0,0);
 }
 struct PopupDriver {
@@ -96,12 +96,12 @@ struct PopupDriver {
 PopupDriver* activePopup=nullptr;
 UINT PopupCommand(const PopupDriver& popup) {
     if(popup.rootRow==0)return 15u+static_cast<UINT>(popup.childRow);
-    if(popup.rootRow==1)return popup.scrollSizeToEnd?IDM_LUME_WIDGET_SIZE_FIRST+25:IDM_LUME_WIDGET_SIZE_FIRST+static_cast<UINT>(popup.childRow);
-    if(popup.rootRow==2)return popup.childRow==3?IDM_LUME_WIDGET_CENTER:
-        popup.childRow==4?IDM_LUME_WIDGET_CENTER_HORIZONTAL:IDM_LUME_WIDGET_POSITION;
-    if(popup.rootRow==4)return IDM_LUME_WIDGET_COLOR;
+    if(popup.rootRow==1)return popup.scrollSizeToEnd?IDM_SILLUNE_WIDGET_SIZE_FIRST+25:IDM_SILLUNE_WIDGET_SIZE_FIRST+static_cast<UINT>(popup.childRow);
+    if(popup.rootRow==2)return popup.childRow==3?IDM_SILLUNE_WIDGET_CENTER:
+        popup.childRow==4?IDM_SILLUNE_WIDGET_CENTER_HORIZONTAL:IDM_SILLUNE_WIDGET_POSITION;
+    if(popup.rootRow==4)return IDM_SILLUNE_WIDGET_COLOR;
     if(popup.rootRow==5)return 11;
-    if(popup.rootRow==6)return IDM_LUME_WIDGET_LOCK;
+    if(popup.rootRow==6)return IDM_SILLUNE_WIDGET_LOCK;
     if(popup.rootRow==8)return IDM_CLOSESKIN;
     return 0;
 }
@@ -118,7 +118,7 @@ void CALLBACK DrivePopup(HWND,UINT,UINT_PTR timer,DWORD) {
     auto& p=*activePopup;
     if(GetTickCount64()>p.deadline) {
         p.timedOut=true;KillTimer(nullptr,timer);CloseMenus(Clock());
-        for(const auto* name:{L"LumeWidgetColorPickerWindow",L"LumeWidgetPositionEditorWindow"}) {
+        for(const auto* name:{L"SilluneWidgetColorPickerWindow",L"SilluneWidgetPositionEditorWindow"}) {
             if(HWND window=OwnWindow(name)) PostMessageW(window,WM_CLOSE,0,0);
         }
         return;
@@ -141,7 +141,7 @@ void CALLBACK DrivePopup(HWND,UINT,UINT_PTR timer,DWORD) {
         if(p.childMovesRemaining){PostMenuKey(p.child,VK_DOWN);--p.childMovesRemaining;return;}
         PostMenuKey(p.child,VK_RETURN);p.submenuPending=false;p.stage=(p.color||p.position)?3:4;return;
     } else if(p.stage==3 && (p.color || p.position)) {
-        HWND editor=OwnWindow(p.color?L"LumeWidgetColorPickerWindow":L"LumeWidgetPositionEditorWindow",Clock());
+        HWND editor=OwnWindow(p.color?L"SilluneWidgetColorPickerWindow":L"SilluneWidgetPositionEditorWindow",Clock());
         if(!editor)return;
         if(p.editorActionPosted)return;
         if(p.color) {
@@ -173,7 +173,7 @@ void CALLBACK DrivePopup(HWND,UINT,UINT_PTR timer,DWORD) {
         }
         p.editorActionPosted=true;p.stage=4;
     } else if((p.color || p.position) && p.editorActionPosted) {
-        const auto editor=OwnWindow(p.color?L"LumeWidgetColorPickerWindow":L"LumeWidgetPositionEditorWindow",Clock());
+        const auto editor=OwnWindow(p.color?L"SilluneWidgetColorPickerWindow":L"SilluneWidgetPositionEditorWindow",Clock());
         if(!editor&&NativeMenus(Clock()).empty()){p.completed=true;KillTimer(nullptr,timer);}
     } else if(p.selectionPosted && NativeMenus(Clock()).empty()) {
         p.completed=true;KillTimer(nullptr,timer);
@@ -197,8 +197,8 @@ void Menu(PopupDriver action) {
                  <<" color="<<action.color<<" position="<<action.position<<" stage="<<action.stage
                  <<" remaining="<<action.childMovesRemaining<<" command="<<action.command<<'\n';
     Check(!action.timedOut && action.completed,"real menu/editor sequence completed before deadline");
-    Check(NativeMenus(Clock()).empty()&&!OwnWindow(L"LumeWidgetColorPickerWindow")&&
-          !OwnWindow(L"LumeWidgetPositionEditorWindow"),"menu and editors release their windows");
+    Check(NativeMenus(Clock()).empty()&&!OwnWindow(L"SilluneWidgetColorPickerWindow")&&
+          !OwnWindow(L"SilluneWidgetPositionEditorWindow"),"menu and editors release their windows");
     Check(GetCapture()==nullptr,"menu releases mouse capture");
 }
 std::filesystem::path Executable() {
@@ -253,7 +253,7 @@ void VerifyReset(clock::ClockController& controller) {
           "reset acknowledgement reports the default appearance to settings");
 }
 void Run(bool resetOnly) {
-    const auto output=std::getenv("LUME_CLOCK_PROBE_OUTPUT");
+    const auto output=std::getenv("SILLUNE_CLOCK_PROBE_OUTPUT");
     const auto directory=(output?std::filesystem::path(output):Executable().parent_path()/"clock-interaction-artifacts")/std::to_string(GetCurrentProcessId());
     std::filesystem::create_directories(directory);
     const auto path=directory/"preferences.json";

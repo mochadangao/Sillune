@@ -8,7 +8,7 @@
 #include <vector>
 #include <unordered_set>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kMaxMusicTracks = 512;
 
@@ -65,4 +65,4 @@ private:
     std::mt19937 random_{std::random_device{}()};
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

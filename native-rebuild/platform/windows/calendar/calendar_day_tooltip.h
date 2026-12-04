@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // The original grid keeps the complete day description in cell.title. This
 // owner-local tooltip restores it without timers, polling, or another renderer.
 class CalendarDayTooltip final {

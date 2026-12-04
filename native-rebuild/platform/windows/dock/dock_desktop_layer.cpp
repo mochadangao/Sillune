@@ -1,16 +1,16 @@
 #include "platform/windows/dock/dock_desktop_layer.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include <dwmapi.h>
 #include <algorithm>
 #include <cwchar>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 thread_local std::vector<DockDesktopLayer*> watchers;
 bool OwnOverlay(HWND window) {
-    // Do not exempt the whole process: Lume's management/music window must
+    // Do not exempt the whole process: Sillune's management/music window must
     // cover the Dock just like a browser or game. Only desktop surfaces and
     // the launchpad's own window family are part of the Dock interaction.
     for (unsigned depth = 0; window && depth < 16; ++depth) {
@@ -19,8 +19,8 @@ bool OwnOverlay(HWND window) {
         if (pid != GetCurrentProcessId()) return false;
         if (desktop_level::IsDesktopWidget(window)) return true;
         wchar_t name[64]{};
-        if (GetClassNameW(window, name, 64) && (wcscmp(name, lume::window_ids::LaunchpadClass) == 0 ||
-            wcscmp(name, lume::window_ids::CollectionPopupClass) == 0)) return true;
+        if (GetClassNameW(window, name, 64) && (wcscmp(name, sillune::window_ids::LaunchpadClass) == 0 ||
+            wcscmp(name, sillune::window_ids::CollectionPopupClass) == 0)) return true;
         if (const HWND owner = desktop_level::SurfaceOwner(window)) window = owner;
         else window = GetWindow(window, GW_OWNER);
     }
@@ -262,4 +262,4 @@ void DockDesktopLayer::Restore() {
     if (icons_) window_layer::SetFullscreenBypass(icons_, false);
     Place();
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

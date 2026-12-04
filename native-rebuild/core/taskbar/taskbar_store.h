@@ -3,7 +3,7 @@
 #include "core/taskbar/taskbar_state.h"
 #include <string_view>
 
-namespace lume::taskbar {
+namespace sillune::taskbar {
 constexpr std::size_t MaxRecordBytes = 16384;
 constexpr std::size_t MaxTaskbars = 32;
 bool Encode(const Record&, std::string&);
@@ -18,4 +18,4 @@ public:
 private:
     settings::IFileStore& files_;
 };
-}  // namespace lume::taskbar
+}  // namespace sillune::taskbar

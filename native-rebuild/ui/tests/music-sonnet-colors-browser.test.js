@@ -9,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 test('Sonnet colors preview, commit, reset and survive wallpaper navigation without recreating Pixi',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-sonnet-colors-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const require=createRequire(import.meta.url),{chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const require=createRequire(import.meta.url),{chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const difference=(a,b)=>{
     const x=PNG.sync.read(a),y=PNG.sync.read(b);
@@ -63,7 +63,7 @@ test('Sonnet colors preview, commit, reset and survive wallpaper navigation with
       await page.evaluate(async()=>{
         const {initialMusicState}=await import('./music.js');
         const {query,nav,lyrics,score,...native}=initialMusicState();
-        const track={id:'sonnet-colors',title:'Color fixture',artist:'Lume',album:'',source:'C:/fixture.wav',artwork:'',duration:72};
+        const track={id:'sonnet-colors',title:'Color fixture',artist:'Sillune',album:'',source:'C:/fixture.wav',artwork:'',duration:72};
         harness.receive({...native,version:1,type:'music-state',session:9,revision:1,pageOpen:true,pageVisible:true,
           status:'paused',playing:false,current:track,queue:[track],timeline:{position:25,duration:72},
           capabilities:{canToggle:true,canPrevious:true,canNext:true,canSeek:true}});

@@ -17,7 +17,7 @@
 #include <map>
 #include <set>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 namespace {
 using Json = nlohmann::json;
 std::string Lower(std::string value) {
@@ -341,4 +341,4 @@ CatalogCacheStatus CatalogCache::Save(const CatalogResult& refreshed) noexcept {
         return {true, true, {}};
     } catch (...) { cleanup(); return CacheError("WALLPAPER_CATALOG_CACHE_SAVE"); }
 }
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

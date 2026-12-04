@@ -21,8 +21,8 @@ test('upstream normalization and the facade retain membership markers and normal
     ]) {
         const song=providers[id].normalizeSong(raw);
         const again=providers[id].normalizeSong(song);
-        assert.equal(again.sourceRef.providerData.lumeVipRequired,required);
-        assert.equal(again.sourceRef.providerData.lumeMembershipBadge,badge);
+        assert.equal(again.sourceRef.providerData.silluneVipRequired,required);
+        assert.equal(again.sourceRef.providerData.silluneMembershipBadge,badge);
         song.durationMs=123000;song.album={id:3,name:'Keep album',coverUrl:'https://y.gtimg.cn/fixture.jpg'};
         const facade=createFacade({providers:{[id]:{...providers[id],search:{searchSongs:async()=>({items:[song]})}}}});
         const result=(await facade.online(id,{action:'search',args:{query:'fixture'}})).tracks[0];

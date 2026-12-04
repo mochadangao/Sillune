@@ -3,7 +3,7 @@
 #include "platform/windows/widget_ui/ui_font.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/direct_write_edit.h"
-#include "LumeWidgetColorPicker.h"
+#include "SilluneWidgetColorPicker.h"
 #include "platform/windows/rounded_window_surface.h"
 
 #include <array>
@@ -11,7 +11,7 @@
 
 namespace
 {
-constexpr WCHAR kWindowClass[] = L"LumeWidgetColorPickerWindow";
+constexpr WCHAR kWindowClass[] = L"SilluneWidgetColorPickerWindow";
 constexpr int kLogicalWidth = 320;
 constexpr int kLogicalHeight = 620;
 constexpr int kEditHex = 5101;
@@ -39,7 +39,7 @@ struct PickerState
 	HWND owner = nullptr;
 	std::array<HWND, 5> edits = {};
 	HFONT editFont = nullptr;
-	LumeWidgetColor color = {};
+	SilluneWidgetColor color = {};
 	double hue = 0.0;
 	double tone = 0.5;
 	double scale = 1.0;
@@ -62,12 +62,12 @@ BYTE ClampByte(int value)
 	return (BYTE)min(255, max(0, value));
 }
 
-Gdiplus::Color ToGdiColor(const LumeWidgetColor& color, BYTE alpha = 255)
+Gdiplus::Color ToGdiColor(const SilluneWidgetColor& color, BYTE alpha = 255)
 {
 	return Gdiplus::Color(alpha, color.red, color.green, color.blue);
 }
 
-LumeWidgetColor HsvToRgb(double hue, double saturation, double value, BYTE alpha)
+SilluneWidgetColor HsvToRgb(double hue, double saturation, double value, BYTE alpha)
 {
 	hue -= floor(hue);
 	const double chroma = value * saturation;
@@ -172,7 +172,7 @@ void UpdateEdits(PickerState* state)
 	state->updatingEdits = false;
 }
 
-bool ParseHex(const WCHAR* text, LumeWidgetColor& color)
+bool ParseHex(const WCHAR* text, SilluneWidgetColor& color)
 {
 	if (*text == L'#') ++text;
 	if (wcslen(text) != 6) return false;
@@ -222,11 +222,11 @@ void DrawText(
 	Gdiplus::Color color,
 	Gdiplus::StringAlignment alignment = Gdiplus::StringAlignmentCenter)
 {
-	lume::platform::windows::direct_write::Style style;
+	sillune::platform::windows::direct_write::Style style;
 	style.size = size;
 	style.flags |= alignment == Gdiplus::StringAlignmentCenter ? DT_CENTER :
 		alignment == Gdiplus::StringAlignmentFar ? DT_RIGHT : DT_LEFT;
-	lume::platform::windows::direct_write::Draw(graphics, text, rect, color, style);
+	sillune::platform::windows::direct_write::Draw(graphics, text, rect, color, style);
 }
 
 void AddRoundedRectanglePath(
@@ -275,7 +275,7 @@ void DrawHueRing(Gdiplus::Graphics& graphics, const PickerState* state)
 	for (int degree = 0; degree < 360; ++degree)
 	{
 		const double angle = (degree - 90) * 3.14159265358979323846 / 180.0;
-		const LumeWidgetColor hueColor = HsvToRgb(degree / 360.0, 1.0, 1.0, 255);
+		const SilluneWidgetColor hueColor = HsvToRgb(degree / 360.0, 1.0, 1.0, 255);
 		Gdiplus::Pen pen(ToGdiColor(hueColor), 2.2f);
 		graphics.DrawLine(&pen,
 			centerX + (float)cos(angle) * innerRadius,
@@ -383,7 +383,7 @@ void DrawPresets(Gdiplus::Graphics& graphics, const PickerState*)
 		const int column = i % 7;
 		const float centerX = 45.0f + column * 38.5f;
 		const float centerY = 482.0f + row * 40.0f;
-		const LumeWidgetColor color =
+		const SilluneWidgetColor color =
 		{
 			GetRValue(Preset(i)), GetGValue(Preset(i)),
 			GetBValue(Preset(i)), 255
@@ -446,7 +446,7 @@ void DrawPicker(PickerState* state, HDC hdc)
 	DrawText(graphics, L"\u786e\u5b9a", 14.0f,
 		Gdiplus::RectF(228.0f, 572.0f, 64.0f, 34.0f), Gdiplus::Color(255, 255, 255, 255));
 
-	lume::platform::windows::RoundedWindowPaint output(hdc,client.right,client.bottom);
+	sillune::platform::windows::RoundedWindowPaint output(hdc,client.right,client.bottom);
 	{ Gdiplus::Graphics target(output.Dc()); target.DrawImage(&buffer, 0, 0); }
 	output.Present(static_cast<float>(7.0*state->scale));
 }
@@ -512,7 +512,7 @@ bool CreateEditControls(PickerState* state)
 	state->editFont = CreateFont(
 		-Scale(state, 14), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-		ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, lume::platform::windows::ui_font::Family());
+		ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, sillune::platform::windows::ui_font::Family());
 
 	for (int i = 0; i < 5; ++i)
 	{
@@ -523,7 +523,7 @@ bool CreateEditControls(PickerState* state)
 			Scale(state, logicalW[i]), Scale(state, 34),
 			state->window, (HMENU)(INT_PTR)ids[i], GetModuleHandle(nullptr), nullptr);
 		SendMessage(state->edits[i], WM_SETFONT, (WPARAM)state->editFont, TRUE);
-		if (!lume::platform::windows::direct_write_edit::Attach(state->edits[i])) return false;
+		if (!sillune::platform::windows::direct_write_edit::Attach(state->edits[i])) return false;
 		SendMessage(state->edits[i], EM_SETLIMITTEXT, i == 0 ? 7 : 3, 0);
 		SetWindowSubclass(
 			state->edits[i], EditSubclassProc, 1, (DWORD_PTR)state->window);
@@ -710,7 +710,7 @@ return window ? GetDpiForWindow(window) : 96;
 }
 }
 
-bool LumeWidgetColorPicker::Show(HWND owner, LumeWidgetColor& color, COLORREF defaultColor)
+bool SilluneWidgetColorPicker::Show(HWND owner, SilluneWidgetColor& color, COLORREF defaultColor)
 {
 	firstPreset = defaultColor;
 	if (!RegisterPickerClass()) return false;
@@ -748,14 +748,14 @@ bool LumeWidgetColorPicker::Show(HWND owner, LumeWidgetColor& color, COLORREF de
 		x, y, width, height,
 		owner, nullptr, GetModuleHandle(nullptr), &state);
 	if (!state.window) return false;
-    lume::platform::windows::window_layer::Register(state.window,lume::platform::windows::window_layer::Kind::Editor,owner);
+    sillune::platform::windows::window_layer::Register(state.window,sillune::platform::windows::window_layer::Kind::Editor,owner);
 	const bool restoreOwner = owner && IsWindow(owner) && IsWindowEnabled(owner);
 	if (restoreOwner)
 	{
 		EnableWindow(owner, FALSE);
 	}
 
-	lume::platform::windows::ConfigureRoundedWindow(state.window,static_cast<float>(7.0*state.scale));
+	sillune::platform::windows::ConfigureRoundedWindow(state.window,static_cast<float>(7.0*state.scale));
 	ShowWindow(state.window, SW_SHOWNORMAL);
 	SetForegroundWindow(state.window);
 

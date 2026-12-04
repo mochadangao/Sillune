@@ -14,7 +14,7 @@
 #include <mutex>
 #include <optional>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 std::wstring LyricLineAt(const std::vector<music::LyricLine>& lines, double position) {
     const music::LyricLine* current = nullptr;
@@ -234,4 +234,4 @@ void ExternalLyrics::Apply(dynamic_island::Media& media) {
     media.lyrics = std::move(cues);
 }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

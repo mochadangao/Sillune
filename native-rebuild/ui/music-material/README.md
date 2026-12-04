@@ -116,9 +116,9 @@ material never keeps a RAF running.
 Run from native-rebuild/ui with the existing historical esbuild/Babel packages:
 
 ```powershell
-node tools/extract-music-material.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream
-node tools/extract-music-material.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream --check
-$env:LUME_UI_BROWSER_TESTS='1'
+node tools/extract-music-material.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream
+node tools/extract-music-material.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream --check
+$env:SILLUNE_UI_BROWSER_TESTS='1'
 node --test tests/music-material.test.js tests/music-material-browser.test.js
 ```
 

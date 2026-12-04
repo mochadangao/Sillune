@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 struct LoadedFavorites {
     std::vector<std::string> ids;
@@ -25,4 +25,4 @@ private:
     settings::IFileStore& files_;
 };
 
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

@@ -1,4 +1,4 @@
-# Signing a local Lume acceptance installer
+# Signing a local Sillune acceptance installer
 
 The optional signing path uses an existing code-signing certificate in the
 Windows `My` certificate store. Its private key stays with its registered
@@ -25,12 +25,12 @@ The signing path:
 2. Writes the certificate's exact Subject into a CMake initial cache and
    rebuilds. Shell metadata, the MSIX manifest and identity config share that
    Publisher.
-3. Signs and verifies the explicit eleven-file Lume ownership allowlist before
+3. Signs and verifies the explicit eleven-file Sillune ownership allowlist before
    staging. Valid timestamped signatures from the same certificate are verified
    and reused. Microsoft, pinned taskbar and mpv dependencies keep their bytes.
 4. Builds and signs the notification MSIX, then uses the normal identity
    validation and installer registration path.
-5. Supplies Inno Setup with `SignTool=LumeSign` and `SignedUninstaller=yes`.
+5. Supplies Inno Setup with `SignTool=SilluneSign` and `SignedUninstaller=yes`.
    Compilation signs the installer and generated uninstaller. Its public JSON
    configuration is inherited through a temporary process environment variable,
    which is restored after compilation.

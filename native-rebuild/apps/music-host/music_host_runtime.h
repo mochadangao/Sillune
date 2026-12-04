@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::music {
+namespace sillune::music {
 
 class MusicHostRuntime {
 public:
@@ -30,4 +30,4 @@ private:
     bool muted_ = false;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

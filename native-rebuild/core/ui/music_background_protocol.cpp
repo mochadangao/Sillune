@@ -3,7 +3,7 @@
 
 #include <stdexcept>
 
-namespace lume::ui {
+namespace sillune::ui {
 using Json = nlohmann::json;
 
 std::optional<MusicBackgroundCommand> DecodeMusicBackgroundCommand(const Json& json) {
@@ -115,4 +115,4 @@ std::wstring EncodeMusicBackgroundCatalog(const MusicBackgroundCatalogMessage& m
         {"total", message.total}, {"items", std::move(items)}, {"selectedId", message.selectedId}}.dump(-1, ' ', true);
     return {text.begin(), text.end()};
 }
-}  // namespace lume::ui
+}  // namespace sillune::ui

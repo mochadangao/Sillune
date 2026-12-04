@@ -1,6 +1,6 @@
 #include "platform/windows/calendar_runtime.h"
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 NativeCalendarRuntime::NativeCalendarRuntime(HINSTANCE instance,std::function<void(calendar::Action)> handler,std::function<void()> settings):window_(instance,std::move(handler),std::move(settings)){}
 NativeCalendarRuntime::~NativeCalendarRuntime(){Shutdown();}
 bool NativeCalendarRuntime::Apply(const calendar::Preferences& prefs) {

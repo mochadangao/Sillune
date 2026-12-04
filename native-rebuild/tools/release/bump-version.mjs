@@ -16,7 +16,7 @@ if (!/^\d+\.\d+\.\d+$/.test(next ?? '')) {
 }
 const root = process.cwd();
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
-const current = read('CMakeLists.txt').match(/project\(LumeNativeRebuild VERSION ([\d.]+)/)?.[1];
+const current = read('CMakeLists.txt').match(/project\(SilluneNativeRebuild VERSION ([\d.]+)/)?.[1];
 if (!current) { console.error('CMakeLists.txt has no project VERSION; run from native-rebuild/'); process.exit(2); }
 if (current === next) { console.error(`already ${next}`); process.exit(2); }
 const compare = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
@@ -31,8 +31,8 @@ const comma = v => `${v.split('.').join(',')},0`;
 const files = [
   'CMakeLists.txt',
   'core/application_settings/application_settings.h',
-  'platform/windows/lume_app.rc',
-  'packaging/LumeSetup.iss',
+  'platform/windows/sillune_app.rc',
+  'packaging/SilluneSetup.iss',
   'packaging/AcceptanceNotes-seven-features.txt',
   'tests/scripts/package-original-pages.ps1',
   'platform/windows/application_settings/update_transport.cpp',

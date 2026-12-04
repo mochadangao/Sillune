@@ -10,7 +10,7 @@
 // The loop times each dispatch and keeps the recent slow ones; an animation
 // that dropped frames appends them, with its own frame gaps, to a local log.
 // UI-thread only; costs two clock reads per message.
-namespace lume::platform::windows::ui_stall {
+namespace sillune::platform::windows::ui_stall {
 inline double Now() {
     static const double frequency = [] { LARGE_INTEGER f{}; QueryPerformanceFrequency(&f); return static_cast<double>(f.QuadPart); }();
     LARGE_INTEGER counter{};
@@ -76,4 +76,4 @@ inline void Report(const char* what, double start, double refreshMs, const std::
     std::fputc('\n', file);
     std::fclose(file);
 }
-}  // namespace lume::platform::windows::ui_stall
+}  // namespace sillune::platform::windows::ui_stall

@@ -6,7 +6,7 @@
 // says, and every row stands for exactly the page command the settings page
 // sends for the same control.
 namespace {
-using namespace lume;
+using namespace sillune;
 using shell::OrganizerSettingsCommand;
 using shell::OrganizerSettingsContent;
 bool passed = true;

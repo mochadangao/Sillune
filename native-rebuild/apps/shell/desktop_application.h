@@ -23,7 +23,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 enum class ManagerPage { Home,Clock,Calendar,Performance,Almanac,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments };
 struct DesktopApplicationOptions {
     // Explicit paths are required. Production resolves them in RunDesktopApplication;

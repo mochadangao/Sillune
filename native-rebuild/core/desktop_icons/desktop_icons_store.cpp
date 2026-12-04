@@ -1,7 +1,7 @@
 #include "core/desktop_icons/desktop_icons_store.h"
 #include "core/settings/fixed_json_reader.h"
 
-namespace lume::desktop_icons {
+namespace sillune::desktop_icons {
 bool Encode(const Preferences& p, std::string& output) {
     if (!Valid(p)) return false;
     const auto boolean = [](bool value) { return value ? "true" : "false"; };
@@ -90,4 +90,4 @@ bool PreferencesStore::Save(const std::string& path, const Preferences& value) {
     }
     return true;
 }
-}  // namespace lume::desktop_icons
+}  // namespace sillune::desktop_icons

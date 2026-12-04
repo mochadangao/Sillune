@@ -1,7 +1,7 @@
 #pragma once
 #include "core/calendar/calendar_types.h"
 #include <array>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // All geometry is DIP. No HWND, drawing objects or persisted state belongs here.
 struct CalendarRect {
     float x=0,y=0,width=0,height=0;
@@ -39,4 +39,4 @@ CalendarLayout CalculateCalendarLayout(calendar::Theme theme,float width,float h
     calendar::BoardView view=calendar::BoardView::All,int rows=6) noexcept;
 inline constexpr int CalendarIslandTodayFocus=47;
 enum CalendarEdge : unsigned { CalendarEdgeNone=0,CalendarEdgeLeft=1,CalendarEdgeRight=2,CalendarEdgeTop=4,CalendarEdgeBottom=8 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

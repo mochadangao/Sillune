@@ -24,11 +24,11 @@
 #include <set>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
-using lume::text::Utf8;
+using sillune::text::Utf8;
 using Microsoft::WRL::ComPtr;
 
 // The whole report stays small enough to send in a chat app and is built in
@@ -47,13 +47,13 @@ constexpr std::size_t MaxWerReports = 10;
 constexpr std::size_t MaxEventRecords = 60;
 constexpr std::size_t MaxSavedReports = 5;
 constexpr std::uintmax_t MaxSavedReportBytes = 160ull << 20;
-constexpr wchar_t ReportPrefix[] = L"Lume诊断报告-";
-constexpr wchar_t PartialName[] = L"Lume诊断报告-export.partial";
+constexpr wchar_t ReportPrefix[] = L"Sillune诊断报告-";
+constexpr wchar_t PartialName[] = L"Sillune诊断报告-export.partial";
 
 class ExportLock {
 public:
     ExportLock() {
-        mutex_ = CreateMutexW(nullptr, FALSE, L"Global\\Lume.DiagnosticReport.Export.v1");
+        mutex_ = CreateMutexW(nullptr, FALSE, L"Global\\Sillune.DiagnosticReport.Export.v1");
         if (mutex_) { const auto wait = WaitForSingleObject(mutex_, 0); held_ = wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED; }
     }
     ~ExportLock() { if (held_) ReleaseMutex(mutex_); if (mutex_) CloseHandle(mutex_); }
@@ -114,7 +114,7 @@ struct SavedReport { fs::path path;std::uintmax_t bytes;FILETIME written; };
 std::vector<SavedReport> SavedReports(const fs::path& folder, bool partial = false) {
     std::vector<SavedReport> reports;
     WIN32_FIND_DATAW item{};
-    const auto find = FindFirstFileW((folder / L"Lume诊断报告-*").c_str(), &item);
+    const auto find = FindFirstFileW((folder / L"Sillune诊断报告-*").c_str(), &item);
     if (find == INVALID_HANDLE_VALUE) return reports;
     do {
         if (!(item.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
@@ -350,7 +350,7 @@ Json ProcessSecurity(DWORD pid) {
 }
 
 // Explorer's non-Windows modules show the taskbar and desktop mods sharing
-// Explorer with Lume (StartAllBack, ExplorerPatcher, Windhawk...).
+// Explorer with Sillune (StartAllBack, ExplorerPatcher, Windhawk...).
 Json ShellEnvironment() {
     Json result = Json::object();
     const auto tray = FindWindowW(L"Shell_TrayWnd", nullptr);
@@ -363,7 +363,7 @@ Json ShellEnvironment() {
     DWORD explorer = 0;
     if (tray) GetWindowThreadProcessId(tray, &explorer);
     result["explorerPid"] = explorer;
-    result["processSecurity"] = {{"lume", ProcessSecurity(GetCurrentProcessId())},
+    result["processSecurity"] = {{"sillune", ProcessSecurity(GetCurrentProcessId())},
                                   {"explorer", ProcessSecurity(explorer)}};
     Json modules = Json::array();
     if (explorer) {
@@ -393,7 +393,7 @@ Json ShellEnvironment() {
     return result;
 }
 
-// Software that changes the same desktop, wallpaper or taskbar as Lume.
+// Software that changes the same desktop, wallpaper or taskbar as Sillune.
 Json RelatedSoftware() {
     static constexpr std::array<const wchar_t*, 22> names{
         L"translucenttb.exe", L"roundedtb.exe", L"taskbarx.exe", L"startallbackcfg.exe", L"explorerpatcher",
@@ -417,7 +417,7 @@ Json RelatedSoftware() {
 
 Json Installation(const fs::path& install) {
     Json result{{"directory", install.u8string()}};
-    for (const auto* name : {L"LumeShell.exe",L"LumeGlass.dll", L"wallpaper-runtime\\mpv.exe", L"LumeMusicHost.exe", L"WebView2Loader.dll"}) {
+    for (const auto* name : {L"SilluneShell.exe",L"SilluneGlass.dll", L"wallpaper-runtime\\mpv.exe", L"SilluneMusicHost.exe", L"WebView2Loader.dll"}) {
         const auto file = install / name;
         std::error_code error;
         if (!fs::is_regular_file(file, error)) { result["files"][Utf8(name)] = "missing"; continue; }
@@ -425,7 +425,8 @@ Json Installation(const fs::path& install) {
     }
     std::error_code error;
     for (const auto& entry : fs::recursive_directory_iterator(install / L"taskbar-runtime", error)) {
-        if (Lower(entry.path().filename().wstring()) == L"lumetaskbarcore.exe")
+        const auto filename = Lower(entry.path().filename().wstring());
+        if (filename == L"sillunetaskbarcore.exe" || filename == L"lumetaskbarcore.exe")
             result["files"][fs::relative(entry.path(), install, error).u8string()] = {
                 {"bytes", entry.file_size(error)}, {"version", FileVersion(entry.path())}};
     }
@@ -437,7 +438,7 @@ Json Installation(const fs::path& install) {
     return result;
 }
 
-// Windows' own records of Lume, mpv or WebView processes crashing or hanging.
+// Windows' own records of Sillune, mpv or WebView processes crashing or hanging.
 struct CrashRecords {
     std::string text;
     std::vector<std::string> rows;  // Newest first, one readable line each.
@@ -509,7 +510,8 @@ CrashRecords CrashEvents() {
                 xml.resize(wcslen(xml.c_str()));
                 const auto lower = Lower(xml);
                 if (records.rows.size() < MaxEventRecords &&
-                    (Contains(lower, L"lume") || Contains(lower, L"mpv.exe") || Contains(lower, L"msedgewebview2"))) {
+                    (Contains(lower, L"sillune") || Contains(lower, L"lume") ||
+                     Contains(lower, L"mpv.exe") || Contains(lower, L"msedgewebview2"))) {
                     const auto text = Utf8(xml);
                     records.rows.push_back(EventRow(text));
                     raw += text + "\r\n\r\n";
@@ -522,7 +524,7 @@ CrashRecords CrashEvents() {
     records.truncated=records.truncated||scanned>=MaxScanned||GetTickCount64()-started>=3000;
     const std::string truncated=records.truncated?"Event scan stopped at its time, record or byte budget; absence of a match does not rule out older errors.\r\n":"";
     if (records.rows.empty()) {
-        records.text = records.truncated?truncated:"No Lume, mpv or WebView2 crash or hang records in the last 30 days.\r\n";
+        records.text = records.truncated?truncated:"No Sillune, mpv or WebView2 crash or hang records in the last 30 days.\r\n";
         return records;
     }
     for (const auto& row : records.rows) records.text += row + "\r\n";
@@ -692,7 +694,7 @@ std::string Summary(const DiagnosticReportInput& input, const Json& system, cons
                     const std::vector<std::string>& crashes, const std::vector<std::string>& skipped,
                     const std::vector<SelfCheck>& checks, bool report, std::size_t skippedOmitted = 0) {
     std::string text;
-    text += std::string(report ? "Lume 诊断报告" : "Lume 诊断信息") + "\r\n生成时间: " + Now() + "\r\nLume 版本: " + input.version + "\r\n";
+    text += std::string(report ? "Sillune 诊断报告" : "Sillune 诊断信息") + "\r\n生成时间: " + Now() + "\r\nSillune 版本: " + input.version + "\r\n";
     const auto& os = system["windows"];
     // Windows 11 keeps "Windows 10" in ProductName; the build tells them apart.
     auto product = os.value("productName", std::string{});
@@ -730,7 +732,7 @@ std::string Summary(const DiagnosticReportInput& input, const Json& system, cons
     if (!report) {
         text += "\r\n日志位置: " + input.logDirectory.u8string() + "\r\n";
         if (!input.note.empty()) text += "\r\n用户描述: " + input.note + "\r\n";
-        text += "\r\n需要更多信息时，请在 Lume 设置 > 问题反馈 中生成诊断报告并发送 zip 文件。\r\n";
+        text += "\r\n需要更多信息时，请在 Sillune 设置 > 问题反馈 中生成诊断报告并发送 zip 文件。\r\n";
         return text;
     }
     if (!skipped.empty()) {
@@ -751,22 +753,22 @@ std::string Summary(const DiagnosticReportInput& input, const Json& system, cons
             "  每手势仅写一条汇总，无图标路径、名称或原始坐标；日志约 1 MiB 轮转，保留当前与上一份。\r\n"
             "  processes.json 是导出时单点快照；显存 coverage=unavailable 表示未采集到，不代表占用为零。\r\n";
     text += "\r\n动态壁纸长时间占用的采集方法:\r\n"
-            "  本版本运行时每分钟记录一次 Lume 拥有的壁纸进程 CPU、内存、显存及播放状态，无需额外开启采集。\r\n"
+            "  本版本运行时每分钟记录一次 Sillune 拥有的壁纸进程 CPU、内存、显存及播放状态，无需额外开启采集。\r\n"
             "  持续记录最近 72 小时，轮转文件总量上限 8 MiB；数据多时实际保留时段可能更短。\r\n"
             "  出现整夜占用升高、游戏退出或息屏恢复后停住时，请在问题反馈中生成报告，并注明异常的大致时间。\r\n"
             "  wallpaper-resource-summary.txt / .json 汇总记录时段、异常时间、峰值与变化、进程更换和播放器重建线索；CSV 可按时间核对。\r\n"
             "  显存计数仅作辅助分析，缺测不是零；占用升高或一次计数不能单独判定泄漏。\r\n"
-            "  历史用于归因 Lume 壁纸进程占用，不能单独证明动态壁纸导致全机异常。旧版本未记录的时段不会凭空补出历史。\r\n"
+            "  历史用于归因 Sillune 壁纸进程占用，不能单独证明动态壁纸导致全机异常。旧版本未记录的时段不会凭空补出历史。\r\n"
             "  诊断 ZIP 自动保留最多 5 份、总量不超过 160 MiB，成功生成新包后清理最旧的自有报告；解压目录和其他文件不会清理。\r\n";
     text += "\r\n文件说明:\r\n"
             "  system.json      系统、显卡、显示器、外观与任务栏环境\r\n"
-            "  processes.json   Lume 进程树（内存、显存、命令行）\r\n"
+            "  processes.json   Sillune 进程树（内存、显存、命令行）\r\n"
             "  modules.json     各组件当前状态\r\n"
             "  wallpaper-resources.jsonl / .csv  脱敏的壁纸资源历史与表格\r\n"
             "  wallpaper-resource-summary.txt / .json  壁纸资源历史摘要与采集覆盖情况\r\n"
-            "  logs/            Lume 运行日志（错误时间线、退出码、内存心跳）\r\n"
+            "  logs/            Sillune 运行日志（错误时间线、退出码、内存心跳）\r\n"
             "  logs/launchpad-frames*.log  启动台打开与图标拖动汇总（新版才有拖动数据）\r\n"
-            "  crashes/         Lume 崩溃转储\r\n"
+            "  crashes/         Sillune 崩溃转储\r\n"
             "  windows-events.txt / wer/  Windows 记录的崩溃与无响应\r\n"
             "  settings/        组件偏好设置（不含账号与位置）\r\n";
     return text;
@@ -796,7 +798,7 @@ std::string DiagnosticText(const DiagnosticReportInput& input) {
         for (const auto& problem : Problems(input.modules)) problems.push_back(problem);
         return Summary(input, system, problems, 0, CrashEvents().rows, {}, RunSelfChecks(input.installDirectory, input.modules), false);
     } catch (const std::exception& error) {
-        return std::string("Lume ") + input.version + " 诊断信息生成失败: " + error.what();
+        return std::string("Sillune ") + input.version + " 诊断信息生成失败: " + error.what();
     }
 }
 
@@ -868,7 +870,7 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
             });
         };
         if (!input.logDirectory.empty())
-            for (const auto* name : {L"lume.log", L"lume.1.log",L"material.log",L"material.1.log", L"launchpad-frames.log", L"launchpad-frames.1.log"})
+            for (const auto* name : {L"sillune.log", L"sillune.1.log",L"material.log",L"material.1.log", L"launchpad-frames.log", L"launchpad-frames.1.log"})
                 AddFile(entries, budget, input.logDirectory / name, "logs/" + Utf8(name), MaxLogBytes, true);
         if (!input.dataDirectory.empty()) {
             for (const auto& entry : fs::directory_iterator(input.dataDirectory, error)) {
@@ -888,14 +890,15 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
             }
         }
         // Windows Error Reporting keeps a text report per crash; the newest
-        // ones for Lume processes name the faulting module and offset.
+        // ones for Sillune processes name the faulting module and offset.
         wchar_t local[MAX_PATH]{};
         if (GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH)) {
             std::vector<fs::directory_entry> reports;
             for (const auto* werFolder : {L"Microsoft\\Windows\\WER\\ReportArchive", L"Microsoft\\Windows\\WER\\ReportQueue"})
                 for (const auto& entry : fs::directory_iterator(fs::path(local) / werFolder, error)) {
                     const auto name = Lower(entry.path().filename().wstring());
-                    if (Contains(name, L"lume") || Contains(name, L"mpv.exe") || Contains(name, L"msedgewebview2")) reports.push_back(entry);
+                    if (Contains(name, L"sillune") || Contains(name, L"lume") ||
+                        Contains(name, L"mpv.exe") || Contains(name, L"msedgewebview2")) reports.push_back(entry);
                 }
             newest(reports);
             for (std::size_t i = 0; i < reports.size() && i < MaxWerReports; ++i)
@@ -921,7 +924,7 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
         SYSTEMTIME time{};
         GetLocalTime(&time);
         wchar_t name[96]{};
-        swprintf_s(name, L"Lume诊断报告-%04u%02u%02u-%02u%02u%02u.zip", time.wYear, time.wMonth, time.wDay, time.wHour,
+        swprintf_s(name, L"Sillune诊断报告-%04u%02u%02u-%02u%02u%02u.zip", time.wYear, time.wMonth, time.wDay, time.wHour,
                    time.wMinute, time.wSecond);
         const auto target = folder / name;
         const auto partial = folder / PartialName;
@@ -947,4 +950,4 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
     }
     return result;
 }
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 const ui = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const require = createRequire(import.meta.url);
 const runtime = path.join(homedir(), ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules");
-const enabled = process.env.LUME_UI_BROWSER_TESTS === "1";
+const enabled = process.env.SILLUNE_UI_BROWSER_TESTS === "1";
 const contentTypes = { ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 const makeNote = (body, id = "n-1") => ({ id, title: id === "n-1" ? "格式工具验收" : "第二篇笔记", body,
   createdAt: 1000, updatedAt: 2000 });
 
 test("便签格式工具、可见预览及真实编辑保存回归", { skip: !enabled, timeout: 180000 }, async (t) => {
-  const { chromium } = require(process.env.LUME_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
+  const { chromium } = require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
   const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
     if (pathname === "/favicon.ico") { response.writeHead(204).end(); return; }
@@ -83,7 +83,7 @@ test("便签格式工具、可见预览及真实编辑保存回归", { skip: !en
         return commit();
       });
       await page.addInitScript(({ mode }) => {
-        if (mode !== undefined && !localStorage.getItem("lume.notes.mode")) localStorage.setItem("lume.notes.mode", mode);
+        if (mode !== undefined && !localStorage.getItem("sillune.notes.mode")) localStorage.setItem("sillune.notes.mode", mode);
         const listeners = new Set();
         window.fixtureHostErrors = [];
         window.chrome = { webview: {
@@ -276,11 +276,11 @@ test("便签格式工具、可见预览及真实编辑保存回归", { skip: !en
       assert.equal(await f.preview.locator("strong").first().textContent(), "格式正文");
     });
 
-    if (process.env.LUME_NOTES_VISUAL_OUTPUT) await t.test("保存格式工具可见效果截图", async (subtest) => {
+    if (process.env.SILLUNE_NOTES_VISUAL_OUTPUT) await t.test("保存格式工具可见效果截图", async (subtest) => {
       const f = await fixture(subtest, "## 格式效果\n\n**加粗正文** 与 *斜体正文*\n\n- 无序列表\n- 第二项\n\n1. 有序列表\n2. 第二项\n\n> 引用内容\n\n`const answer = 42;`\n\n---\n\n行内公式：$\\frac{1}{2}+x^2$\n\n$$\n\\sum_{i=1}^{n} i\n$$");
       await f.split(); await f.preview.locator(".katex-display").waitFor();
       await f.page.evaluate(() => document.fonts.ready);
-      const output = path.resolve(process.env.LUME_NOTES_VISUAL_OUTPUT);
+      const output = path.resolve(process.env.SILLUNE_NOTES_VISUAL_OUTPUT);
       await mkdir(output, { recursive: true });
       await f.page.screenshot({ path: path.join(output, "notes-format-split.png") });
       await f.page.locator('[data-notes-mode="preview"]').click();

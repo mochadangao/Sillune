@@ -39,13 +39,13 @@ cmake --build --preset windows-release
 
 产物在 `build-artifacts/native-rebuild/release/`（与 `native-rebuild/` 同级）。主要文件：
 
-- `LumeShell.exe`：主程序；`LumeLauncher.exe`：启动器
-- `LumeMusicHost.exe`、`LumeIconHost.exe`、`LumeMinimizeHost*.exe`：辅助进程
-- `LumeGlass.dll`：材质；`lume-mpv-stream.dll`：mpv 插件
+- `SilluneShell.exe`：主程序；`SilluneLauncher.exe`：启动器
+- `SilluneMusicHost.exe`、`SilluneIconHost.exe`、`SilluneMinimizeHost*.exe`：辅助进程
+- `SilluneGlass.dll`：材质；`sillune-mpv-stream.dll`：mpv 插件
 - `ui/`：界面网页资源；`taskbar-runtime/`：任务栏核心
 
-直接运行 `LumeShell.exe` 即可启动。壁纸播放还需要 mpv：把 `mpv.exe`（及其 `d3dcompiler_43.dll`）
-放到 `build-artifacts/native-rebuild/wallpaper-runtime/`，或从已安装的 Lume 目录的 `wallpaper-runtime/` 复制。
+直接运行 `SilluneShell.exe` 即可启动。壁纸播放还需要 mpv：把 `mpv.exe`（及其 `d3dcompiler_43.dll`）
+放到 `build-artifacts/native-rebuild/wallpaper-runtime/`，或从已安装的 Sillune 目录的 `wallpaper-runtime/` 复制。
 
 ## 3. 测试
 
@@ -72,7 +72,7 @@ node --test tests/
 目标目录须为空。构建脚本使用锁文件安装依赖，生成运行库清单并核对哈希。打包时可以通过 `-MusicRuntimeRoot <运行库目录>` 复用已验证的运行库。
 
 需要 Inno Setup 6 和 innounp。默认在 `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe` 和 WinGet 的 innounp 位置查找，
-也可以用环境变量 `LUME_ISCC`、`LUME_INNOUNP` 指定。还需要上一节提到的 `wallpaper-runtime/mpv.exe`。
+也可以用环境变量 `SILLUNE_ISCC`、`SILLUNE_INNOUNP`（旧名 `LUME_ISCC`、`LUME_INNOUNP` 仍兼容） 指定。还需要上一节提到的 `wallpaper-runtime/mpv.exe`。
 
 打包脚本要求源码在一个干净的 git 工作区里（它记录源码提交号）。在仓库根目录先 `git init` 并提交一次，然后：
 
@@ -89,7 +89,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\scripts\package-orig
 直接使用已生成的文件即可构建；要修改特效时：
 
 ```bat
-set LUME_ESBUILD_PATH=<esbuild 0.25.12 的 node_modules/esbuild 目录>
+set SILLUNE_ESBUILD_PATH=<esbuild 0.25.12 的 node_modules/esbuild 目录>
 node tools/extract-music-3d.mjs
 node tools/extract-music-3d.mjs --check
 ```

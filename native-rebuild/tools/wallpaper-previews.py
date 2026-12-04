@@ -24,8 +24,8 @@ import urllib.request
 BUCKET = "lume-12345-1444884137"
 REGION = "ap-nanjing"
 ORIGIN = BUCKET + ".cos." + REGION + ".myqcloud.com"
-MANIFEST_KEY = "lume/wallpapers/official/manifest.json"
-PREFIX = "lume/wallpapers/official/previews/"
+MANIFEST_KEY = "sillune/wallpapers/official/manifest.json"
+PREFIX = "sillune/wallpapers/official/previews/"
 PUBLIC = "https://static.lumedesktop.com/"
 PROFILE = {"version": 1, "seconds": 8, "width": 1280, "height": 720,
            "fps": 24, "crf": 28, "maxrate": "800k", "preset": "veryfast"}
@@ -64,7 +64,7 @@ def source_key(item):
     if url.scheme not in ("https", "http") or url.username or url.password:
         raise ValueError("Invalid source URL")
     key = unquote(url.path).lstrip("/")
-    if not key.startswith("lume/wallpapers/official/videos/"):
+    if not key.startswith("sillune/wallpapers/official/videos/"):
         raise ValueError("Source must be inside official/videos/")
     if any(part in ("", ".", "..") for part in key.split("/")) or "\\" in key:
         raise ValueError("Invalid source key")

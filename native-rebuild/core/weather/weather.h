@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::weather {
+namespace sillune::weather {
 using Millis = std::int64_t;
 constexpr Millis Hour = 3600000;
 constexpr Millis Day = 24 * Hour;
@@ -74,4 +74,4 @@ std::optional<Snapshot> ParseQweather(std::string_view html, const Location&,
 // One validated display snapshot, matched to city and bounded to 24 hours.
 std::optional<std::string> EncodeCache(const Snapshot&);
 std::optional<Snapshot> DecodeCache(std::string_view text, std::string_view cityId, Millis now);
-} // namespace lume::weather
+} // namespace sillune::weather

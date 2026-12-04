@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::window {
+namespace sillune::window {
 namespace {
 bool Overlaps(const PhysicalRect& a, const PhysicalRect& b, int gap) noexcept {
     return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap &&
@@ -56,4 +56,4 @@ PhysicalRect FreeSlot(const PhysicalRect& work, int width, int height, int margi
     return FitInside({right - width - step * count, top + step * count, width, height}, work, width, height);
 }
 
-}  // namespace lume::window
+}  // namespace sillune::window

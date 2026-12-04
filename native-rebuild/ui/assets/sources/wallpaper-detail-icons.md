@@ -1,8 +1,8 @@
 # Wallpaper detail icons
 
 The wallpaper detail controls in `pages.js` reuse the icon paths from the
-historical Lume UI dependency packages. The paths and view boxes are unchanged;
-CSS size, color and fill presentation are adapted to the original Lume controls.
+historical Sillune UI dependency packages. The paths and view boxes are unchanged;
+CSS size, color and fill presentation are adapted to the original Sillune controls.
 This file is included in the staged UI assets.
 
 ## Font Awesome Free 7.1.0

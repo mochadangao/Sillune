@@ -5,7 +5,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kMaxLibraryTracks = 4096;
 inline constexpr std::size_t kMaxLibraryIndexBytes = 32 * 1024 * 1024;
@@ -43,4 +43,4 @@ private:
     std::vector<LibraryEntry> entries_;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

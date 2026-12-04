@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 namespace {
 bool SameMonth(Date left, Date right) noexcept {
     return left.year == right.year && left.month == right.month;
@@ -94,4 +94,4 @@ void CalendarModel::ReturnToToday() noexcept {
     SetMonth(today_.year, today_.month);
     if (theme_ == Theme::Island) selected_ = today_;
 }
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

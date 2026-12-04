@@ -22,7 +22,7 @@
 #include <stdexcept>
 #include <thread>
 
-namespace lume::shell::background_preview {
+namespace sillune::shell::background_preview {
 std::shared_ptr<std::vector<unsigned char>> VideoFrameThumbnail(
     UINT width, UINT height, UINT displayWidth, UINT displayHeight,
     LONG signedStride, BYTE* pixels, DWORD bytes);
@@ -32,10 +32,10 @@ namespace {
 
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using lume::shell::MusicBackgroundSession;
-using lume::shell::MusicBackgroundSessionOptions;
-using lume::ui::MusicBackgroundAction;
-using lume::ui::MusicBackgroundCommand;
+using sillune::shell::MusicBackgroundSession;
+using sillune::shell::MusicBackgroundSessionOptions;
+using sillune::ui::MusicBackgroundAction;
+using sillune::ui::MusicBackgroundCommand;
 
 void Check(bool value, const char* reason) {
     if (!value) throw std::runtime_error(reason);
@@ -66,12 +66,12 @@ MusicBackgroundCommand Command(MusicBackgroundAction action, std::uint64_t reque
 
 struct Fixture {
     fs::path root = fs::temp_directory_path() /
-        ("lume-music-background-session-" + std::to_string(GetCurrentProcessId()));
+        ("sillune-music-background-session-" + std::to_string(GetCurrentProcessId()));
     fs::path source = root / "source.png";
     fs::path second = root / "second.webm";
     std::wstring selected;
     std::atomic<unsigned> wakes{0};
-    lume::platform::windows::LocalSettingsFileStore files;
+    sillune::platform::windows::LocalSettingsFileStore files;
     MusicBackgroundSessionOptions options;
 
     Fixture() {
@@ -186,7 +186,7 @@ void CancelAndShutdown() {
 }
 
 void EmptyRootDoesNotExposeRelativeMediaDirectory() {
-    lume::platform::windows::LocalSettingsFileStore files;
+    sillune::platform::windows::LocalSettingsFileStore files;
     MusicBackgroundSessionOptions options;
     auto session = MusicBackgroundSession(options, files);
     Check(session.MediaDirectory().empty(),
@@ -205,14 +205,14 @@ void Write(const fs::path& path, const std::string& bytes) {
     Check(bool(output), "fixture write");
 }
 
-using Storage = lume::music::MusicBackgroundStorage;
-using Media = lume::music::MusicBackgroundMedia;
-using Store = lume::music::MusicBackgroundStore;
-using Result = lume::music::MusicBackgroundResult;
-using Reader = lume::platform::windows::wallpaper::EncryptedMediaReader;
+using Storage = sillune::music::MusicBackgroundStorage;
+using Media = sillune::music::MusicBackgroundMedia;
+using Store = sillune::music::MusicBackgroundStore;
+using Result = sillune::music::MusicBackgroundResult;
+using Reader = sillune::platform::windows::wallpaper::EncryptedMediaReader;
 
-struct FailingStore final : lume::settings::IFileStore {
-    lume::platform::windows::LocalSettingsFileStore files;
+struct FailingStore final : sillune::settings::IFileStore {
+    sillune::platform::windows::LocalSettingsFileStore files;
     std::string failRenameTo;
     bool Read(const std::string& path, std::string& bytes) const override { return files.Read(path, bytes); }
     bool ReadBounded(const std::string& path, std::size_t size, std::string& bytes) const override {
@@ -244,16 +244,16 @@ std::string ProtectedFixture(Fixture& fixture, const std::string& id, const std:
     fs::create_directories(root / "media");
     const auto path = root / "media" / (id + ".apk");
     std::string error;
-    auto writer = lume::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string())(path.u8string(), error);
+    auto writer = sillune::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string())(path.u8string(), error);
     Check(bool(writer), "isolated encrypted fixture writer");
     Check(writer->Append(reinterpret_cast<const std::uint8_t*>(plain.data()), plain.size(), error) &&
         writer->Finish(error), "isolated encrypted fixture sealed");
     writer.reset();
-    lume::wallpaper::Library library(root.u8string());
+    sillune::wallpaper::Library library(root.u8string());
     Check(library.Load().ok, "load fixture library");
-    lume::wallpaper::CatalogItem item;
+    sillune::wallpaper::CatalogItem item;
     item.id = id; item.title = "Protected Fixture";
-    item.kind = image ? lume::wallpaper::MediaKind::Image : lume::wallpaper::MediaKind::Video;
+    item.kind = image ? sillune::wallpaper::MediaKind::Image : sillune::wallpaper::MediaKind::Video;
     item.mediaUrl = image ? "https://static.lumedesktop.com/lume/wallpapers/official/fixture.png" :
         "https://static.lumedesktop.com/lume/wallpapers/official/fixture.mp4";
     if (remoteThumbnail)
@@ -307,7 +307,7 @@ Response Get(const std::string& url, const std::string& range = {}, const wchar_
         HINTERNET handle = nullptr;
         ~Internet() { if (handle) WinHttpCloseHandle(handle); }
     };
-    Internet http{WinHttpOpen(L"LumeBackgroundFixture", WINHTTP_ACCESS_TYPE_NO_PROXY,
+    Internet http{WinHttpOpen(L"SilluneBackgroundFixture", WINHTTP_ACCESS_TYPE_NO_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)};
     Check(http.handle != nullptr, "open test HTTP");
     WinHttpSetTimeouts(http.handle, 500, 500, 500, 500);
@@ -316,7 +316,7 @@ Response Get(const std::string& url, const std::string& range = {}, const wchar_
     Internet request{WinHttpOpenRequest(connection.handle, method, path.c_str(), nullptr,
         WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, 0)};
     if (!request.handle) return {};
-    const auto headers = std::wstring(L"Origin: https://lume.localhost\r\n") +
+    const auto headers = std::wstring(L"Origin: https://sillune.localhost\r\n") +
         (range.empty() ? std::wstring{} : L"Range: " + std::wstring(range.begin(), range.end()) + L"\r\n");
     if (!WinHttpSendRequest(request.handle, headers.c_str(), static_cast<DWORD>(headers.size()),
         WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(request.handle, nullptr)) return {};
@@ -348,7 +348,7 @@ void LocalThumbnails() {
         8,4,0,0,0,181,28,12,2,0,0,0,11,73,68,65,84,120,218,99,100,248,15,
         0,1,5,1,1,39,24,227,102,0,0,0,0,73,69,78,68,174,66,96,130};
     Write(fixture.source, {reinterpret_cast<const char*>(png), sizeof(png)});
-    lume::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
+    sillune::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
     Check(library.Load().ok && library.ImportLocal(fixture.source.u8string()).ok, "import actual PNG fixture");
     const auto path = fs::u8path(library.Items().front().localPath);
     const auto manifestPath = fs::u8path(fixture.options.wallpaperLibraryRoot) / "library.json";
@@ -360,7 +360,7 @@ void LocalThumbnails() {
     Check(url.rfind("http://127.0.0.1:", 0) == 0 && url.find(path.filename().u8string()) == std::string::npos,
         "local thumbnail uses path-free capability");
     const auto reply = Get(url);
-    Check(reply.status == 200 && reply.cors == "https://lume.localhost" && reply.body.size() <= 256 * 1024 &&
+    Check(reply.status == 200 && reply.cors == "https://sillune.localhost" && reply.body.size() <= 256 * 1024 &&
         reply.body.substr(0, 8) == std::string(reinterpret_cast<const char*>(png), 8),
         "native image decoder emits bounded real PNG thumbnail");
     const auto be = [&](std::size_t offset) {
@@ -444,7 +444,7 @@ void ResizedThumbnail() {
     // Valid PNG with a large trailing region: WIC must seek/read the picture,
     // not reject the source at the old 32 MiB threshold or load the whole file.
     fs::resize_file(fixture.source, 40ull * 1024 * 1024);
-    lume::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
+    sillune::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
     Check(library.Load().ok && library.ImportLocal(fixture.source.u8string()).ok, "import resizable PNG");
     auto session = fixture.Open();
     Check(session.Restore(), "resize thumbnail restore");
@@ -497,7 +497,7 @@ std::vector<unsigned char> DecodePreview(const std::string& png, UINT width, UIN
 void VideoFrameOrientation() {
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)), "frame conversion COM");
     struct Apartment { ~Apartment() { CoUninitialize(); } } apartment;
-    using lume::shell::background_preview::VideoFrameThumbnail;
+    using sillune::shell::background_preview::VideoFrameThumbnail;
     // Two visible rows plus one alignment row, with four padding bytes per row.
     const std::vector<unsigned char> topDown{
         0,0,255,0, 0,0,255,0, 9,9,9,9,
@@ -568,7 +568,7 @@ void ProtectedAndVideoThumbnails() {
     Write(fixture.source, png);
     const auto importedVideo = fixture.root / "preview.mp4";
     Write(importedVideo, mp4);
-    lume::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
+    sillune::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
     Check(library.Load().ok, "preview library");
     const auto imported = library.ImportLocal(importedVideo.u8string());
     Check(imported.ok, "import real MP4");
@@ -722,7 +722,7 @@ void LegacyMigration(const fs::path& inputRoot) {
 void ProtocolAndMigration() {
     const auto parse = [](const Json& json) {
         const auto text = json.dump();
-        return lume::ui::ParseMusicBackgroundPageJson(std::wstring(text.begin(), text.end()));
+        return sillune::ui::ParseMusicBackgroundPageJson(std::wstring(text.begin(), text.end()));
     };
     Json catalog{{"version", 1}, {"scope", "music-background"}, {"action", "catalog"},
         {"request", 1}, {"offset", 0}, {"limit", 120}};
@@ -742,14 +742,14 @@ void ProtocolAndMigration() {
         bad = select; bad["id"] = id;
         Check(!parse(bad), "select rejects unsafe identity");
     }
-    Check(!lume::ui::ParseMusicBackgroundPageJson(
+    Check(!sillune::ui::ParseMusicBackgroundPageJson(
         L"{\"version\":1,\"scope\":\"music-background\",\"action\":\"snapshot\",\"action\":\"snapshot\"}"),
         "duplicate JSON keys rejected");
 
     Fixture fixture;
     fs::create_directories(fs::u8path(fixture.options.root));
-    Media media{"background-0123456789abcdef", "Original", "png", lume::music::MusicBackgroundKind::Image, "image/png"};
-    const Json legacy{{"version", 1}, {"revision", 7}, {"media", lume::music::EncodeMusicBackgroundMedia(media)}};
+    Media media{"background-0123456789abcdef", "Original", "png", sillune::music::MusicBackgroundKind::Image, "image/png"};
+    const Json legacy{{"version", 1}, {"revision", 7}, {"media", sillune::music::EncodeMusicBackgroundMedia(media)}};
     Write(fs::u8path(fixture.options.statePath), legacy.dump());
     Store store(fs::u8path(fixture.options.statePath), fixture.files);
     Check(store.Load() == Result::Ready && store.storage() == Storage::Plain &&
@@ -773,7 +773,7 @@ void ProtocolAndMigration() {
 
 void GalleryPlainAndPagination() {
     Fixture fixture;
-    lume::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
+    sillune::wallpaper::Library library(fixture.options.wallpaperLibraryRoot);
     Check(library.Load().ok, "empty native library");
     const auto item = library.ImportLocal(fixture.source.u8string());
     Check(item.ok, "plain catalog fixture");
@@ -849,7 +849,7 @@ void ProtectedIsolationAndLifetime() {
     Check(persisted.find("127.0.0.1") == std::string::npos && persisted.find(url) == std::string::npos,
         "server capabilities never persisted");
     const auto response = Get(url);
-    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.localhost",
+    Check(response.status == 200 && response.body == plain && response.cors == "https://sillune.localhost",
         "music server reads encrypted asset with exact CORS");
     const auto ranged = Get(url, "bytes=65530-65550");
     Check(ranged.status == 206 && ranged.body == plain.substr(65530, 21), "protected range crosses authenticated chunks");
@@ -1044,11 +1044,11 @@ void InitiallyHiddenRestore() {
     const auto musicRoot = fs::u8path(fixture.options.root);
     const auto protectedRoot = musicRoot / "protected";
     const Media media{"background-0123456789abcdef", "Hidden fixture", "mp4",
-        lume::music::MusicBackgroundKind::Video, "video/mp4"};
+        sillune::music::MusicBackgroundKind::Video, "video/mp4"};
     const auto path = protectedRoot / "media" / (media.id + ".apk");
     fs::create_directories(path.parent_path());
     std::string error;
-    auto writer = lume::platform::windows::wallpaper::MakeProtectedWriterFactory(protectedRoot.u8string())(
+    auto writer = sillune::platform::windows::wallpaper::MakeProtectedWriterFactory(protectedRoot.u8string())(
         path.u8string(), error);
     const std::string plain = "isolated-hidden-media";
     Check(writer && writer->Append(reinterpret_cast<const std::uint8_t*>(plain.data()), plain.size(), error) &&
@@ -1126,10 +1126,10 @@ void PlainCapabilityBoundary() {
         "plain media uses opaque runtime capability, not directory URL");
     const auto path = fs::path(session.MediaDirectory()) / (selected["media"]["id"].get<std::string>() + ".png");
     const auto response = Get(url);
-    Check(response.status == 200 && response.body == plain && response.cors == "https://lume.localhost",
+    Check(response.status == 200 && response.body == plain && response.cors == "https://sillune.localhost",
         "plain pinned reader serves bounded bytes and exact origin");
     const auto head = Get(url, {}, L"HEAD");
-    Check(head.status == 200 && head.body.empty() && head.cors == "https://lume.localhost",
+    Check(head.status == 200 && head.body.empty() && head.cors == "https://sillune.localhost",
         "plain HEAD returns metadata without reading the entire file");
     const auto origin = url.substr(0, url.find('/', 17));
     Write(path.parent_path() / "unregistered.png", "unregistered");
@@ -1185,7 +1185,7 @@ void LargePlainRange() {
     Fixture fixture;
     fixture.options.initiallyVisible = false;
     const Media media{"background-0123456789abcdef", "Sparse test", "mp4",
-        lume::music::MusicBackgroundKind::Video, "video/mp4"};
+        sillune::music::MusicBackgroundKind::Video, "video/mp4"};
     const auto path = fs::u8path(fixture.options.root) / "media" / (media.id + ".mp4");
     fs::create_directories(path.parent_path());
     const auto file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,

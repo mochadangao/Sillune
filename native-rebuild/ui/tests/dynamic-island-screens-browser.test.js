@@ -59,10 +59,10 @@ function installFixture({island,settings,language}) {
 }
 
 test('real settings entry: display, expansion and animation settings follow native acknowledgements and layout',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
   assert.ok(validHostMessage(island));assert.ok(validHostMessage(settings));
-  const harness=await createBrowserHarness(process.env.LUME_ISLAND_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-styles-20261109/screens-browser',import.meta.url)));
+  const harness=await createBrowserHarness(process.env.SILLUNE_ISLAND_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-styles-20261109/screens-browser',import.meta.url)));
   try {
     for(const width of [1536])for(const language of ['zh-CN','en']) {
       await t.test(`${width}px ${language}`,async()=>{
@@ -327,7 +327,7 @@ test('real settings entry: display, expansion and animation settings follow nati
 });
 
 test('real settings entry: playback popup waits for native confirmation and preserves focus',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async t=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/island-auto-popup/browser',import.meta.url));
   const harness=await createBrowserHarness(output);

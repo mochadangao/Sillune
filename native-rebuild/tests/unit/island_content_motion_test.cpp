@@ -13,8 +13,8 @@
 #include <thread>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 constexpr UINT FrameMessage=WM_APP+0x6e4;
 void Check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
@@ -31,7 +31,7 @@ struct Pixels {unsigned tested=0,different=0;};
 struct RecordedFrame {ULONGLONG milliseconds=0;RECT bounds{};WidgetBitmap pixels;};
 void SaveFrames(const std::vector<RecordedFrame>& frames,IslandShape shape,const wchar_t* scene=L""){
     wchar_t output[32768]{};
-    if(!GetEnvironmentVariableW(L"LUME_ISLAND_CONTENT_FRAMES",output,32768))return;
+    if(!GetEnvironmentVariableW(L"SILLUNE_ISLAND_CONTENT_FRAMES",output,32768))return;
     const auto folder=std::filesystem::path(output)/scene/(shape==IslandShape::Capsule?L"capsule":L"attached");
     std::filesystem::create_directories(folder);
     const CLSID png{0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0x00,0x00,0xf8,0x1e,0xf3,0x2e}};
@@ -92,7 +92,7 @@ void Scenario(IslandShape shape){
     const auto reference=window.Frame();RECT settled{};GetWindowRect(window.Handle(),&settled);
     Check(!reference.pixels.empty(),"settled native content is available");
     window.Expand(false);window.Settle();
-    const bool record=GetEnvironmentVariableW(L"LUME_ISLAND_CONTENT_FRAMES",nullptr,0)!=0;
+    const bool record=GetEnvironmentVariableW(L"SILLUNE_ISLAND_CONTENT_FRAMES",nullptr,0)!=0;
     std::vector<RecordedFrame> recorded;
     ULONGLONG recordedAt=0;
     const auto animationStarted=GetTickCount64();
@@ -159,7 +159,7 @@ bool AlmanacOpenScenario(IslandBounce bounce){
                     settled.left+pixel(686),settled.top+pixel(196)};
     window.Expand(false);window.Settle();
     std::vector<RecordedFrame> recorded;
-    const bool record=GetEnvironmentVariableW(L"LUME_ISLAND_CONTENT_FRAMES",nullptr,0)!=0;
+    const bool record=GetEnvironmentVariableW(L"SILLUNE_ISLAND_CONTENT_FRAMES",nullptr,0)!=0;
     unsigned compared=0,undershoot=0,worstDifferent=0;
     bool opaque=false;
     ULONGLONG recordedAt=0;
@@ -215,7 +215,7 @@ void Run(bool almanacOnly){
 }
 int main(int argc,char** argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name=L"LumeIslandContentMotion-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"SilluneIslandContentMotion-"+std::to_wstring(GetCurrentProcessId());
     const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop){std::cerr<<"FAIL create isolated desktop\n";return 1;}
     std::string failure;

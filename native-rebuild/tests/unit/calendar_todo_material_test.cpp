@@ -9,7 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <vector>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 using namespace todo_test;
 namespace {
 bool alternate=false;
@@ -22,9 +22,9 @@ LRESULT CALLBACK ObserveFirstShow(int code,WPARAM wp,LPARAM lp) {
         const auto& message=*reinterpret_cast<CWPSTRUCT*>(lp);
         if(message.message==WM_SHOWWINDOW&&message.wParam) {
             wchar_t name[64]{};GetClassNameW(message.hwnd,name,64);
-            if(lstrcmpW(name,L"LumeCalendarTodoEditor")==0||lstrcmpW(name,L"LumeCalendarTodoPicker")==0) {
+            if(lstrcmpW(name,L"SilluneCalendarTodoEditor")==0||lstrcmpW(name,L"SilluneCalendarTodoPicker")==0) {
                 ++firstShows;
-                Expect(allowFallback||GetPropW(message.hwnd,L"LumeTodoGlassActive"),
+                Expect(allowFallback||GetPropW(message.hwnd,L"SilluneTodoGlassActive"),
                     "first show already carries composed glass, including fast initialization");
                 if(closeOnShow){closeOnShow=false;SendMessageW(message.hwnd,WM_CLOSE,0,0);}
             }
@@ -66,23 +66,23 @@ HWND Field(HWND parent,int id) {
 void Click(HWND window,int id){Expect(Field(window,id)!=nullptr,"native field exists");SendMessageW(Field(window,id),BM_CLICK,0,0);Pump(100);}
 HWND Picker(HWND owner) {
     HWND found=nullptr;
-    while((found=FindWindowExW(nullptr,found,L"LumeCalendarTodoPicker",nullptr)))
+    while((found=FindWindowExW(nullptr,found,L"SilluneCalendarTodoPicker",nullptr)))
         if(GetWindow(found,GW_OWNER)==owner)return found;
     return nullptr;
 }
 HWND Shadow(HWND owner) {
     HWND found=nullptr;
-    while((found=FindWindowExW(nullptr,found,L"LumeTodoCssShadow",nullptr)))
+    while((found=FindWindowExW(nullptr,found,L"SilluneTodoCssShadow",nullptr)))
         if(GetWindow(found,GW_OWNER)==owner)return found;
     return nullptr;
 }
 void Ready(HWND window,bool fallback) {
     const auto start=GetTickCount64();
-    for(int i=0;i<1600&&!GetPropW(window,L"LumeTodoGlassActive")&&!fallback;++i) {
+    for(int i=0;i<1600&&!GetPropW(window,L"SilluneTodoGlassActive")&&!fallback;++i) {
         Expect(!IsWindowVisible(window),"pending first frame never exposes the opaque legacy panel");
         Pump(5);
     }
-    Expect((GetPropW(window,L"LumeTodoGlassActive")!=nullptr)==!fallback,"glass is presented or opaque fallback is used");
+    Expect((GetPropW(window,L"SilluneTodoGlassActive")!=nullptr)==!fallback,"glass is presented or opaque fallback is used");
     Expect(IsWindowVisible(window)!=FALSE,"ready or failed material presents a usable popup");
     Expect(((GetWindowLongPtrW(window,GWL_EXSTYLE)&WS_EX_LAYERED)!=0)==!fallback,"native fallback does not retain layered composition");
     const auto elapsed=GetTickCount64()-start;
@@ -120,19 +120,19 @@ int main(int argc,char**argv) {
     Expect(showHook!=nullptr,"observe synchronous first show");
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     auto instance=GetModuleHandleW(nullptr);WNDCLASSW wc{};wc.hInstance=instance;wc.lpfnWndProc=Background;
-    wc.lpszClassName=L"LumeTodoMaterialIsolatedBackdrop";RegisterClassW(&wc);
+    wc.lpszClassName=L"SilluneTodoMaterialIsolatedBackdrop";RegisterClassW(&wc);
     auto owner=CreateWindowExW(WS_EX_TOOLWINDOW,wc.lpszClassName,L"Isolated todo material verification",
         WS_POPUP|WS_VISIBLE,80,80,820,500,nullptr,nullptr,instance,nullptr);
     Expect(owner!=nullptr,"isolated backdrop");SetForegroundWindow(owner);Pump(150);
-    RECT bounds{};GetWindowRect(owner,&bounds);Utc time;lume::calendar::Preferences prefs;
+    RECT bounds{};GetWindowRect(owner,&bounds);Utc time;sillune::calendar::Preferences prefs;
     CalendarTodoEditor editor;auto seed=Add({"isolated-material-no-storage",1});seed.patch.title=u8"原生输入 · 玻璃日程";
-    auto save=[](const lume::todo::Command&){lume::todo::CommandResult result;result.ok=true;return result;};
-    HMODULE module=fallback?nullptr:LoadLibraryW(L"LumeGlass.dll");
-    const auto stats=module?Resolve<LumeMaterialStatisticsFn>(module,"LumeMaterialStatistics"):nullptr;
+    auto save=[](const sillune::todo::Command&){sillune::todo::CommandResult result;result.ok=true;return result;};
+    HMODULE module=fallback?nullptr:LoadLibraryW(L"SilluneGlass.dll");
+    const auto stats=module?Resolve<SilluneMaterialStatisticsFn>(module,"SilluneMaterialStatistics"):nullptr;
     Expect(fallback||stats,"material statistics available");
-    LumeMaterialStatisticsData status{};status.size=sizeof(status);
-    for(auto material:{lume::calendar::Material::LiquidGlass,lume::calendar::Material::FrostedGlass}) {
-        prefs.ActiveAppearance().material=material;const std::string prefix=material==lume::calendar::Material::LiquidGlass?"liquid":"frosted";
+    SilluneMaterialStatisticsData status{};status.size=sizeof(status);
+    for(auto material:{sillune::calendar::Material::LiquidGlass,sillune::calendar::Material::FrostedGlass}) {
+        prefs.ActiveAppearance().material=material;const std::string prefix=material==sillune::calendar::Material::LiquidGlass?"liquid":"frosted";
         Expect(editor.Open(instance,owner,bounds,96,prefs,time,seed,At(2026,9,25,12),{},save),"isolated editor opens");
         Ready(editor.Handle(),fallback);
         Expect(!Shadow(editor.Handle()),"original ready editor has no CSS box shadow");
@@ -197,19 +197,19 @@ int main(int argc,char**argv) {
         Expect(!Picker(editor.Handle())&&todo_ui::Text(Field(editor.Handle(),104))==L"37 分钟前","native reminder commits to draft");
         Click(editor.Handle(),108);Pump(100);
         Expect(!editor.IsOpen()&&IsWindowEnabled(owner)&&GetFocus()==owner,"close button restores owner and focus");
-        Expect(!FindWindowW(L"LumeTodoCssShadow",nullptr),"closing popup destroys cached shadow");
+        Expect(!FindWindowW(L"SilluneTodoCssShadow",nullptr),"closing popup destroys cached shadow");
         if(stats)Expect(material_test::Released(stats,status,Pump),"last editor lease releases device and captures");
     }
     int writes=0,closes=0;
-    auto noSave=[&](const lume::todo::Command&){++writes;return lume::todo::CommandResult{};};
+    auto noSave=[&](const sillune::todo::Command&){++writes;return sillune::todo::CommandResult{};};
     for(int action=0;action<5;++action) {
         auto command=seed;
-        lume::todo::TaskView existing;existing.title="Existing";existing.schedule=seed.patch.schedule;
+        sillune::todo::TaskView existing;existing.title="Existing";existing.schedule=seed.patch.schedule;
         const bool editing=action==2;
-        if(editing){command.type=lume::todo::CommandType::Update;command.id="existing";command.patch={};}
+        if(editing){command.type=sillune::todo::CommandType::Update;command.id="existing";command.patch={};}
         closeOnShow=action==4;
         Expect(editor.Open(instance,owner,bounds,96,prefs,time,command,At(2026,9,25,12),
-            editing?std::optional<lume::todo::TaskView>{existing}:std::nullopt,noSave,[&]{++closes;}),"close regression editor opens");
+            editing?std::optional<sillune::todo::TaskView>{existing}:std::nullopt,noSave,[&]{++closes;}),"close regression editor opens");
         const auto old=editor.Handle();
         if(action==0) {
             // Close before any queued material-ready notification is dispatched.
@@ -234,20 +234,20 @@ int main(int argc,char**argv) {
         Pump(200);editor.Close();
         Expect(!IsWindow(old)&&!editor.IsOpen()&&IsWindowEnabled(owner),"close leaves no window and re-enables owner");
         Expect(writes==0&&closes==action+1,"closing cancels without writing and notifies exactly once");
-        Expect(!FindWindowW(L"LumeTodoCssShadow",nullptr),"close leaves no shadow");
+        Expect(!FindWindowW(L"SilluneTodoCssShadow",nullptr),"close leaves no shadow");
         if(stats)Expect(material_test::Released(stats,status,Pump),
             "pending and ready close release all material resources");
     }
     if(!fallback) {
-        wc.lpfnWndProc=AnchorForeground;wc.lpszClassName=L"LumeTodoMaterialAnchorForeground";RegisterClassW(&wc);
+        wc.lpfnWndProc=AnchorForeground;wc.lpszClassName=L"SilluneTodoMaterialAnchorForeground";RegisterClassW(&wc);
         auto anchor=CreateWindowExW(WS_EX_TOOLWINDOW,wc.lpszClassName,L"Calendar foreground scene anchor",
             WS_POPUP|WS_VISIBLE,bounds.left,bounds.top,820,500,owner,nullptr,instance,nullptr);
         WidgetMaterialRuntime calendarMaterial;
-        LumeMaterialParameters parameters{};parameters.size=sizeof(parameters);parameters.owner=anchor;
+        SilluneMaterialParameters parameters{};parameters.size=sizeof(parameters);parameters.owner=anchor;
         parameters.frosted=1;parameters.opticalProfile=1;parameters.lightForeground=1;
         Expect(calendarMaterial.Attach(parameters),"calendar-like ancestor material attaches");
         for(int i=0;i<160&&calendarMaterial.State()!=WidgetMaterialState::Ready;++i)Pump(50);
-        Expect(calendarMaterial.State()==WidgetMaterialState::Ready&&GetPropW(anchor,L"LumeGlassOwner"),
+        Expect(calendarMaterial.State()==WidgetMaterialState::Ready&&GetPropW(anchor,L"SilluneGlassOwner"),
             "calendar-like scene anchor ready");
         Expect(editor.Open(instance,anchor,bounds,96,prefs,time,seed,At(2026,9,25,12),{},save),"anchored editor opens");
         Ready(editor.Handle(),false);Click(editor.Handle(),102);

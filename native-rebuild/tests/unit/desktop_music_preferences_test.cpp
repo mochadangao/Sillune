@@ -27,7 +27,7 @@ Json AppliedPreferences() {
 }
 
 struct Probe {
-    lume::shell::DesktopApplication* app = nullptr;
+    sillune::shell::DesktopApplication* app = nullptr;
     ULONGLONG started = 0;
     bool failed = false, opened = false, migrated = false, migratedV2 = false;
     bool applied = false, changed = false, effectChanged = false, reset = false, saved = false;
@@ -99,7 +99,7 @@ struct Probe {
                       << " effect=" << effectChanged << " reset=" << reset << " saved=" << saved << '\n';
             Check(false, "music preferences integration deadline"); app->Exit(); return;
         }
-        if (!opened) { opened = true; app->Open(lume::shell::ManagerPage::Music); }
+        if (!opened) { opened = true; app->Open(sillune::shell::ManagerPage::Music); }
     }
 };
 Probe* active = nullptr;
@@ -110,11 +110,11 @@ int main() {
     const auto root = std::filesystem::current_path() /
         ("desktop-music-preferences-fixture-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
     if (!std::filesystem::create_directory(root)) return 1;
-    lume::platform::windows::LocalSettingsFileStore files;
+    sillune::platform::windows::LocalSettingsFileStore files;
     const auto path = root / "music.json";
     const auto legacy = Json{{"version", 1}, {"revision", 4}, {"preferences", LegacyPreferences()}}.dump();
     if (!files.Write(path.u8string(), legacy)) return 1;
-    lume::shell::DesktopApplicationOptions options;
+    sillune::shell::DesktopApplicationOptions options;
     options.verification = true;
     options.startHidden = true;
     options.clockPreferencesPath = (root / "clock.json").u8string();
@@ -183,7 +183,7 @@ int main() {
     Probe probe;
     options.onMessage = [&](const auto& value) { probe.Message(value); };
     {
-        lume::shell::DesktopApplication app(GetModuleHandleW(nullptr), std::move(options));
+        sillune::shell::DesktopApplication app(GetModuleHandleW(nullptr), std::move(options));
         probe.app = &app; probe.started = GetTickCount64(); active = &probe;
         const auto timer = SetTimer(nullptr, 0, 250, Tick);
         probe.Check(timer != 0, "integration timer created");
@@ -192,26 +192,26 @@ int main() {
     }
     probe.Check(probe.barriers == 9 && probe.migrated && probe.migratedV2 && probe.applied && probe.changed && probe.effectChanged &&
                 probe.reset && probe.saved, "WebView v1/v2 migration, apply, independent changes and reset reached native session");
-    lume::shell::MusicPreferencesSession reopened(path, files);
+    sillune::shell::MusicPreferencesSession reopened(path, files);
     const auto restored = Json::parse(reopened.State());
     probe.Check(restored.value("revision", 0) == 10 && restored.at("preferences") == AppliedPreferences(),
                 "fresh session restores v3 effect and all colors from isolated disk");
     std::string bytes;
-    const auto persisted = files.ReadBounded(path.u8string(), lume::music::kMusicPreferencesMaxBytes, bytes);
+    const auto persisted = files.ReadBounded(path.u8string(), sillune::music::kMusicPreferencesMaxBytes, bytes);
     probe.Check(persisted && Json::parse(bytes) == Json({{"version", 1}, {"revision", 10},
                 {"preferences", AppliedPreferences()}}), "persisted envelope stays v1 with canonical v3 preferences");
     const auto savedBytes = bytes;
-    const auto resetCommand = lume::ui::DecodeMusicPreferencesCommand(Json{{"version", 1},
+    const auto resetCommand = sillune::ui::DecodeMusicPreferencesCommand(Json{{"version", 1},
         {"scope", "music-preferences"}, {"action", "reset"}, {"request", 46}, {"revision", 10}});
     probe.Check(resetCommand.has_value(), "isolated reset command decodes");
     if (resetCommand && probe.saved) {
         const auto resetState = Json::parse(reopened.HandlePage(*resetCommand));
         probe.Check(resetState["revision"] == 11 && resetState["preferences"] ==
-                    lume::music::EncodeMusicPreferences({}), "isolated reset restores exact v3 defaults");
-        probe.Check(files.ReadBounded(path.u8string() + ".bak", lume::music::kMusicPreferencesMaxBytes, bytes) &&
+                    sillune::music::EncodeMusicPreferences({}), "isolated reset restores exact v3 defaults");
+        probe.Check(files.ReadBounded(path.u8string() + ".bak", sillune::music::kMusicPreferencesMaxBytes, bytes) &&
                     bytes == savedBytes, "backup retains exact native bridge effect and colors");
         probe.Check(files.Write(path.u8string(), "damaged"), "damage only isolated main for backup recovery");
-        lume::shell::MusicPreferencesSession recovered(path, files);
+        sillune::shell::MusicPreferencesSession recovered(path, files);
         const auto state = Json::parse(recovered.State());
         probe.Check(state["revision"] == 10 && state["preferences"] == AppliedPreferences(),
                     "isolated backup recovers native bridge effect and all colors");

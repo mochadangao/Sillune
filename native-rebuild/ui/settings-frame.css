@@ -11,7 +11,7 @@
   --choice-surface: var(--beauty-control);
 }
 .settings--sidebar .switch[role="switch"] { flex: 0 0 34px; width: 34px; min-width: 34px; height: 20px; min-height: 20px; padding: 3px; background: #383c45; }
-.settings--sidebar .switch[role="switch"] > span { display: block; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: #b1b7c2; transform: none; transition: left var(--lume-switch-duration,360ms) var(--lume-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color .18s ease; }
+.settings--sidebar .switch[role="switch"] > span { display: block; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: #b1b7c2; transform: none; transition: left var(--sillune-switch-duration,360ms) var(--sillune-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color .18s ease; }
 .settings--sidebar .switch[role="switch"][aria-checked="true"] > span { left: calc(100% - 17px); background: #fff; transform: none; }
 :is(.DesktopBeautyLayout, .settings--sidebar) .switch[aria-checked="true"],
 :is(.DesktopBeautyLayout, .settings--sidebar) .Toggle .switch.checked { background: var(--beauty-accent); }
@@ -19,10 +19,10 @@
 .DesktopBeautyLayout .Card:focus-within { border-color: var(--beauty-accent); }
 .DesktopBeautyLayout .OpenButton:focus-visible { outline-color: var(--beauty-accent); }
 .settings--sidebar, .application-settings {
-  --component-outer: var(--lume-page-background);
-  --component-nav: var(--lume-page-background);
-  --component-card: var(--lume-page-background);
-  --component-panel: var(--lume-page-background);
+  --component-outer: var(--sillune-page-background);
+  --component-nav: var(--sillune-page-background);
+  --component-card: var(--sillune-page-background);
+  --component-panel: var(--sillune-page-background);
   --component-control: #1b1922;
   display: grid;
   grid-template-columns: minmax(168px,16fr) minmax(0,84fr);

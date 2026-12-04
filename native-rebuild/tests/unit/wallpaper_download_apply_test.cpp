@@ -26,10 +26,10 @@
 
 namespace {
 using Json=nlohmann::json;
-using Session=lume::shell::WallpaperSession;
-using Action=lume::ui::WallpaperAction;
+using Session=sillune::shell::WallpaperSession;
+using Action=sillune::ui::WallpaperAction;
 namespace fs=std::filesystem;
-namespace net=lume::platform::windows::wallpaper;
+namespace net=sillune::platform::windows::wallpaper;
 int failures=0;
 Json evidence={{"verification_only",true},{"checks",Json::array()}};
 
@@ -73,7 +73,7 @@ bool ScreenIs(const Json& state,std::uint64_t display,const char* expected,const
         (id.empty()||screen.value("wallpaperId",std::string{})==id);
 }
 void Send(Session& session,Action action,std::uint64_t display=0,const std::string& id={}) {
-    lume::ui::WallpaperPageCommand command;
+    sillune::ui::WallpaperPageCommand command;
     command.action=action;command.display=display;command.id=id;session.HandlePage(command);
 }
 std::vector<DWORD> EmbeddedPlayers(HWND parent) {
@@ -130,7 +130,7 @@ struct Probe {
     ~Probe(){if(pipe!=INVALID_HANDLE_VALUE)CloseHandle(pipe);}
     bool Open(DWORD pid) {
         WIN32_FIND_DATAW entry{};
-        const auto pattern=L"\\\\.\\pipe\\lume-native-mpv-"+std::to_wstring(GetCurrentProcessId())+L"-*";
+        const auto pattern=L"\\\\.\\pipe\\sillune-native-mpv-"+std::to_wstring(GetCurrentProcessId())+L"-*";
         const auto finder=FindFirstFileW(pattern.c_str(),&entry);
         if(finder==INVALID_HANDLE_VALUE)return false;
         do {
@@ -218,7 +218,7 @@ int Run(const fs::path& executable,const fs::path& output,const std::string& id)
     finished.notify_one();deadline.join();
     evidence["catalog-error"]=catalog.error;evidence["catalog-fetch-cancelled"]=cancel.load();
     const auto found=std::find_if(catalog.items.begin(),catalog.items.end(),
-        [&](const auto& item){return item.id==id&&item.kind==lume::wallpaper::MediaKind::Video;});
+        [&](const auto& item){return item.id==id&&item.kind==sillune::wallpaper::MediaKind::Video;});
     Check(catalog.error.empty()&&catalog.videoCatalogLoaded&&found!=catalog.items.end(),
         "live official catalog supplies the requested video without a network error");
     if(!catalog.error.empty()||!catalog.videoCatalogLoaded||found==catalog.items.end()) {
@@ -229,14 +229,14 @@ int Run(const fs::path& executable,const fs::path& output,const std::string& id)
     const auto item=*found;
     evidence["official-source"]={{"id",item.id},{"url",item.mediaUrl},{"width",item.width},
         {"height",item.height},{"bytes",item.sizeBytes},{"sha256",item.sha256}};
-    lume::wallpaper::CatalogCache cache(root.u8string());
-    lume::wallpaper::CatalogResult seed;seed.videoCatalogLoaded=true;seed.items.push_back(item);
+    sillune::wallpaper::CatalogCache cache(root.u8string());
+    sillune::wallpaper::CatalogResult seed;seed.videoCatalogLoaded=true;seed.items.push_back(item);
     Check(cache.Save(seed).ok,"seed only real official metadata into the fresh catalog cache");
-    lume::wallpaper::Library before(root.u8string());
+    sillune::wallpaper::Library before(root.u8string());
     Check(before.Load().ok&&before.Items().empty()&&!fs::exists(root/"library.json"),
         "library and downloaded media are not prepopulated");
     if(failures)return Finish(output,1);
-    const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
     Check(!displays.empty(),"enumerate actual displays without changing the desktop");
     if(displays.empty())return Finish(output,1);
     Parent parent;
@@ -245,7 +245,7 @@ int Run(const fs::path& executable,const fs::path& output,const std::string& id)
     Check(parent.window!=nullptr,"create a test-owned off-screen parent");
     if(!parent.window)return Finish(output,1);
     ShowWindow(parent.window,SW_SHOWNOACTIVATE);
-    lume::shell::WallpaperSessionOptions options{root.u8string(),executable.wstring(),true,parent.window};
+    sillune::shell::WallpaperSessionOptions options{root.u8string(),executable.wstring(),true,parent.window};
     Children children;
     // Intentionally no notification callback or manager window. Download/apply
     // intent must complete while the UI is absent; state is queried explicitly.
@@ -292,7 +292,7 @@ int Run(const fs::path& executable,const fs::path& output,const std::string& id)
         Check(EncryptedOnly(root),"failed live fixture leaves no cleartext video or staging files");
         return Finish(output,1);
     }
-    lume::wallpaper::Library persisted(root.u8string());
+    sillune::wallpaper::Library persisted(root.u8string());
     Check(persisted.Load().ok,"reload the actual registered library from disk");
     const auto entry=persisted.Find(id);
     Check(entry&&entry->protectedMedia&&!entry->imported&&fs::u8path(entry->localPath).extension()==".apk"&&

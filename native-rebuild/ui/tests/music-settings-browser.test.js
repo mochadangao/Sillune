@@ -9,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 test('music settings preview real lyrics without rebuilding the stage and restore after navigation',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-settings-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   const dependencies=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const require=createRequire(import.meta.url),{chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
+  const require=createRequire(import.meta.url),{chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
   const {PNG}=require(path.join(dependencies,'pngjs'));
   await mkdir(evidence,{recursive:true});
   const server=createServer(async(req,res)=>{
@@ -44,7 +44,7 @@ test('music settings preview real lyrics without rebuilding the stage and restor
       await page.evaluate(async()=>{
         const {initialMusicState}=await import('./music.js');
         const {query,nav,lyrics,score,...native}=initialMusicState();
-        const track={id:'settings-fixture',title:'Settings fixture',artist:'Lume',album:'',source:'C:/fixture.wav',artwork:'',duration:60};
+        const track={id:'settings-fixture',title:'Settings fixture',artist:'Sillune',album:'',source:'C:/fixture.wav',artwork:'',duration:60};
         harness.receive({...native,version:1,type:'music-state',session:1,revision:1,pageOpen:true,pageVisible:true,
           status:'paused',current:track,queue:[track],timeline:{position:3,duration:60},capabilities:{canToggle:true,canPrevious:true,canNext:true,canSeek:true}});
         harness.receive({version:1,type:'navigate',page:'music'});

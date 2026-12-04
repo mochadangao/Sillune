@@ -1,7 +1,7 @@
 #include "core/taskbar/taskbar_controller.h"
 #include <utility>
 
-namespace lume::taskbar {
+namespace sillune::taskbar {
 Controller::Controller(RecordStore& store, std::string path, ITaskbarPort& port)
     : store_(store), path_(std::move(path)), port_(port) {
     const auto loaded = store_.Load(path_);
@@ -189,7 +189,7 @@ bool Controller::ApplyVisibility(bool fullyHidden) {
             next.hiddenTaskbars.erase(next.hiddenTaskbars.begin() + static_cast<std::ptrdiff_t>(i));
             if (!Save(std::move(next))) return false;
         }
-        // Repair orphans once whenever full hiding ends (or Lume starts), not on
+        // Repair orphans once whenever full hiding ends (or Sillune starts), not on
         // every maintenance tick, so another tool's own hiding is left alone.
         if (ok && !orphansRepaired_) { port_.RepairHidden(); orphansRepaired_ = true; }
         return ok ? true : Fail(Error::Recovery);
@@ -336,4 +336,4 @@ Status Controller::Snapshot() const {
     status.autoHideDemand = autoHideDemand_;
     return status;
 }
-}  // namespace lume::taskbar
+}  // namespace sillune::taskbar

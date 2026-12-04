@@ -1,6 +1,6 @@
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/dock/dock_animation_targets.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/shell_location.h"
 #include "platform/windows/windows_settings.h"
@@ -18,7 +18,7 @@
 #include <map>
 #include <set>
 
-namespace lume::platform::windows::dock_sources {
+namespace sillune::platform::windows::dock_sources {
 namespace {
 std::wstring KnownFolder(REFKNOWNFOLDERID id) {
     PWSTR raw = nullptr;
@@ -476,4 +476,4 @@ ULONG WatchDesktop(HWND window, UINT message) {
 void StopWatching(ULONG registration) {
     if (registration) SHChangeNotifyDeregister(registration);
 }
-}  // namespace lume::platform::windows::dock_sources
+}  // namespace sillune::platform::windows::dock_sources

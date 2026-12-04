@@ -9,14 +9,14 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('production entry runs all available stages under CSP without panel reloads or native coupling',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
   const source=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
-  const ui=path.resolve(process.env.LUME_UI_ROOT||source);
-  const evidence=path.resolve(source,`../../build-artifacts/native-rebuild/music-entry-${process.env.LUME_UI_ROOT?'staged-':''}${new Date().toISOString().replace(/[:.]/g,'-')}`);
+  const ui=path.resolve(process.env.SILLUNE_UI_ROOT||source);
+  const evidence=path.resolve(source,`../../build-artifacts/native-rebuild/music-entry-${process.env.SILLUNE_UI_ROOT?'staged-':''}${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require=createRequire(import.meta.url);
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const difference=(a,b)=>{
     const left=PNG.sync.read(a),right=PNG.sync.read(b);let count=0;
@@ -41,7 +41,7 @@ test('production entry runs all available stages under CSP without panel reloads
       const page=await browser.newPage({viewport:{width,height}}),errors=[],csp=[],requests=[];
       page.setDefaultTimeout(15000);
       page.on('pageerror',error=>errors.push(error.message));
-      page.on('console',message=>{if(message.type()==='error'&&/Content Security Policy|Refused to|lume reference/i.test(message.text()))csp.push(message.text());});
+      page.on('console',message=>{if(message.type()==='error'&&/Content Security Policy|Refused to|sillune reference/i.test(message.text()))csp.push(message.text());});
       page.on('request',request=>requests.push(request.url()));
       await page.addInitScript(()=>{
         const listeners=new Set();
@@ -56,7 +56,7 @@ test('production entry runs all available stages under CSP without panel reloads
         const {initialMusicState}=await import('./music.js');
         const {query,nav,lyrics,score,...native}=initialMusicState();
         const {validHostMessage}=await import('./bridge.js');
-        const track={id:'fixture',title:'\u5c71\u95f4\u6765\u4fe1',artist:'Lume',album:'Reference',source:'C:/Music/fixture.mp3',artwork:'',duration:240};
+        const track={id:'fixture',title:'\u5c71\u95f4\u6765\u4fe1',artist:'Sillune',album:'Reference',source:'C:/Music/fixture.mp3',artwork:'',duration:240};
         window.snapshot={...native,version:1,type:'music-state',session:9,revision:1,pageOpen:true,pageVisible:true,
           status:'paused',current:track,queue:[track],timeline:{position:25,duration:240},
           capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true}};

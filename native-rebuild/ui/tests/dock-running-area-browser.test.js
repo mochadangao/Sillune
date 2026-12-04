@@ -5,10 +5,10 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness} from './component-settings-browser.mjs';
 
 test('Dock running-area switch uses the real page, acknowledgement and saved state in both languages',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
-  const resetOnly=process.env.LUME_DOCK_RESET_ONLY==='1';
-  const output=process.env.LUME_DOCK_BROWSER_OUTPUT||
+  const resetOnly=process.env.SILLUNE_DOCK_RESET_ONLY==='1';
+  const output=process.env.SILLUNE_DOCK_BROWSER_OUTPUT||
     fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/dock-running-area/',import.meta.url));
   const harness=await createBrowserHarness(output);
   try {

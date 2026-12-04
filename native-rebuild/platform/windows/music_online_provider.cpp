@@ -18,7 +18,7 @@
 #include <mutex>
 #include <set>
 
-namespace lume::music::online {
+namespace sillune::music::online {
 namespace {
 using auth::Provider;
 using Params = std::map<std::string, std::string>;
@@ -1751,4 +1751,4 @@ Json Execute(Provider provider, std::string_view action, const Json& arguments,
         Fail();
     }
 }
-}  // namespace lume::music::online
+}  // namespace sillune::music::online

@@ -6,8 +6,8 @@
 #include <iostream>
 #include <mutex>
 #include <thread>
-using namespace lume::weather;
-using namespace lume::platform::windows;
+using namespace sillune::weather;
+using namespace sillune::platform::windows;
 using namespace weather_fixture;
 using namespace std::chrono_literals;
 namespace {

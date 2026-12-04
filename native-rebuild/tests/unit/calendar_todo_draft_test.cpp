@@ -1,14 +1,14 @@
 #include "platform/windows/calendar/calendar_todo_draft.h"
 #include "todo_test_support.h"
-using namespace lume::platform::windows;
-using namespace lume::todo;
+using namespace sillune::platform::windows;
+using namespace sillune::todo;
 using namespace todo_test;
 class Gap final : public ILocalTimePort {
  public:
     Utc utc;
     std::optional<LocalDateTime> ToLocal(Millis x) const override { return utc.ToLocal(x); }
     std::optional<Millis> FromLocal(const LocalDateTime &x) const override {
-      if(x.date==lume::calendar::Date{2026,3,8} && x.hour==2) return {};
+      if(x.date==sillune::calendar::Date{2026,3,8} && x.hour==2) return {};
       return utc.FromLocal(x);
     }
 };
@@ -20,7 +20,7 @@ class Fold final : public ILocalTimePort {
     }
     std::optional<Millis> FromLocal(const LocalDateTime &x) const override {
       const auto value=utc.FromLocal(x);
-      return value&&x.date==lume::calendar::Date{2026,11,1}&&x.hour>=2?
+      return value&&x.date==sillune::calendar::Date{2026,11,1}&&x.hour>=2?
         std::optional<Millis>(*value+3600000):value;
     }
 };

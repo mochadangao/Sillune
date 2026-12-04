@@ -1,6 +1,6 @@
 # Island component style cards
 
-Bundled static cards rendered from Lume's native component drawing code on 2026-11-09.
+Bundled static cards rendered from Sillune's native component drawing code on 2026-11-09.
 These images are examples for choosing an appearance; the settings page does not
 start a live island preview, performance sampler, or preview refresh loop.
 
@@ -21,6 +21,6 @@ PNG examples remain static and do not start timers in the settings page.
   memory 57%, no battery, 276 x 144 DIP at 192 DPI.
 
 The optional `-en` suffix selects the English rendering. Other files use Chinese.
-Generate with `lume-dynamic-island-test`; output is under
+Generate with `sillune-dynamic-island-test`; output is under
 `verification/dynamic-island/style-*.png` beside the test executable.
 Copy those PNGs here after removing the `style-` prefix.

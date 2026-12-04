@@ -29,7 +29,7 @@ public:
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     WinDevice winDevice{nullptr};
-    lume::material::ContextMutex contextMutex;
+    sillune::material::ContextMutex contextMutex;
     // Programs are identical for every glass on this device. One compiled copy
     // each: the display driver keeps several megabytes per shader object.
     enum Program { Liquid, Frosted, Studio, Content, SceneBlit, SceneClear, ProgramCount };
@@ -75,7 +75,7 @@ public:
     // WGC is serialized per HWND. Other consumers keep its last published
     // texture instead of waiting for an OS call on another glass worker.
     std::mutex operationMutex;
-    std::shared_ptr<lume_glass::FrameNotifications> notifications = std::make_shared<lume_glass::FrameNotifications>();
+    std::shared_ptr<sillune_glass::FrameNotifications> notifications = std::make_shared<sillune_glass::FrameNotifications>();
     winrt::event_token frameArrived{};
 
     HRESULT Close() noexcept {
@@ -104,7 +104,7 @@ public:
     // place, so this is the only sign that the picture changed; a glass above
     // remembers the value it composed and is woken through `notifications`.
     std::atomic<ULONGLONG> revision{0};
-    std::shared_ptr<lume_glass::FrameNotifications> notifications = std::make_shared<lume_glass::FrameNotifications>();
+    std::shared_ptr<sillune_glass::FrameNotifications> notifications = std::make_shared<sillune_glass::FrameNotifications>();
   };
 
 private:
@@ -122,17 +122,17 @@ private:
     return GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,
         reinterpret_cast<LPCWSTR>(&PinModule),&module)!=FALSE;
   }
-  static lume_glass::CaptureRetirementQueue& Retirement() {
+  static sillune_glass::CaptureRetirementQueue& Retirement() {
     // Neither this queue nor the registry is destroyed from DLL_PROCESS_DETACH:
     // Windows may already have terminated a worker while it held a lock.
-    static auto* queue=new lume_glass::CaptureRetirementQueue(&PinModule,&InitializeCaptureCleanupApartment);
+    static auto* queue=new sillune_glass::CaptureRetirementQueue(&PinModule,&InitializeCaptureCleanupApartment);
     return *queue;
   }
   static void DestroyCapture(void* value) noexcept {
     auto* capture=static_cast<Capture*>(value);
     char detail[256]{};
     std::snprintf(detail,sizeof(detail),"target=%p class=%s",static_cast<void*>(capture->hwnd),capture->targetClass);
-    lume::platform::windows::material_diagnostics::Write("CaptureCloseBegin",S_OK,detail);
+    sillune::platform::windows::material_diagnostics::Write("CaptureCloseBegin",S_OK,detail);
     const auto started=GetTickCount64();
     auto graphics=capture->graphics;
     const auto result=capture->Close();
@@ -152,7 +152,7 @@ private:
     char finished[320]{};
     std::snprintf(finished,sizeof(finished),"%s elapsedMs=%llu",detail,
         static_cast<unsigned long long>(GetTickCount64()-started));
-    lume::platform::windows::material_diagnostics::Write("CaptureCloseEnd",result,finished);
+    sillune::platform::windows::material_diagnostics::Write("CaptureCloseEnd",result,finished);
   }
   mutable std::mutex mutex_;
   std::shared_ptr<Graphics> graphics_;
@@ -237,7 +237,7 @@ public:
   std::shared_ptr<Capture> AcquireCapture(HWND hwnd, const std::shared_ptr<Graphics>& graphics) {
     // Cached sessions also need permission: Windows can revoke access while
     // their frames are retained for reuse by another material scene.
-    lume_glass::RequireMaterialCaptureAccess();
+    sillune_glass::RequireMaterialCaptureAccess();
     std::unique_lock<std::mutex> lock(mutex_);
     auto found = captures_.find(hwnd);
     if (found != captures_.end()) {
@@ -247,11 +247,11 @@ public:
     }
     auto& retirement=Retirement();
     const auto slot=retirement.Reserve(graphics.get());
-    if(slot==lume_glass::CaptureRetirementQueue::Invalid){
+    if(slot==sillune_glass::CaptureRetirementQueue::Invalid){
       const auto stats=retirement.Inspect();char detail[192]{};
       std::snprintf(detail,sizeof(detail),"total=%u active=%u pending=%u cleaning=%u limit=%u",
-          stats.total,stats.active,stats.pending,stats.cleaning,lume_glass::CaptureRetirementQueue::Capacity);
-      lume::platform::windows::material_diagnostics::Write(stats.ready?"CaptureRetirementLimit":"CaptureCleanupUnavailable",
+          stats.total,stats.active,stats.pending,stats.cleaning,sillune_glass::CaptureRetirementQueue::Capacity);
+      sillune::platform::windows::material_diagnostics::Write(stats.ready?"CaptureRetirementLimit":"CaptureCleanupUnavailable",
           HRESULT_FROM_WIN32(ERROR_BUSY),detail);
       return nullptr;
     }
@@ -283,11 +283,11 @@ public:
         notifications->Notify();
       });
       capture->session.IsCursorCaptureEnabled(false);
-      lume_glass::StartMaterialCapture(capture->session,
-          [] { return lume_glass::MaterialCaptureAccessStatus(true); },
+      sillune_glass::StartMaterialCapture(capture->session,
+          [] { return sillune_glass::MaterialCaptureAccessStatus(true); },
           [] { return static_cast<HRESULT>(winrt::to_hresult()); });
       return capture;
-    } catch (const lume_glass::CaptureCompatibilityFailure& error) {
+    } catch (const sillune_glass::CaptureCompatibilityFailure& error) {
       capture->retryAfter=GetTickCount64()+1000;capture->failed=true;
       LogNative("CaptureBorderConfiguration", error.error);
       throw;

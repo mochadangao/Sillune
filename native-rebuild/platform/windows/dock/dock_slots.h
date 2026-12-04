@@ -3,12 +3,12 @@
 #include <cstdint>
 #include <string>
 
-// Where things sit in Lume's Dock, published for the minimize animation hook
+// Where things sit in Sillune's Dock, published for the minimize animation hook
 // running inside other (32- or 64-bit) processes: each window thumbnail by
 // its HWND, and each program icon by a hash of its executable path. Fixed-size
 // POD only; readers retry while the writer's sequence is odd.
-namespace lume::platform::windows::dock_slots {
-constexpr wchar_t MappingName[] = L"Local\\Lume.Dock.Slots.v1";
+namespace sillune::platform::windows::dock_slots {
+constexpr wchar_t MappingName[] = L"Local\\Sillune.Dock.Slots.v1";
 constexpr LONG Capacity = 96;
 enum : LONG { WindowSlot = 1, ProgramSlot = 2 };
 struct Slot { LONG kind; LONG reserved; ULONGLONG key; LONG left, top, right, bottom; };
@@ -31,7 +31,7 @@ constexpr LONG SnapshotSide = 256;
 struct SnapshotHeader { LONG width, height; volatile LONG serial; LONG reserved; };
 inline std::wstring SnapshotName(ULONGLONG window) {
     wchar_t name[64]{};
-    swprintf_s(name, L"Local\\Lume.Dock.Snapshot.v1.%llx", window);
+    swprintf_s(name, L"Local\\Sillune.Dock.Snapshot.v1.%llx", window);
     return name;
 }
 constexpr DWORD SnapshotBytes = sizeof(SnapshotHeader) + SnapshotSide * SnapshotSide * 4;
@@ -68,4 +68,4 @@ inline bool Find(HWND window, ULONGLONG program, RECT& out, const wchar_t* name 
     CloseHandle(mapping);
     return found;
 }
-}  // namespace lume::platform::windows::dock_slots
+}  // namespace sillune::platform::windows::dock_slots

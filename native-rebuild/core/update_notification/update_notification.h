@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-namespace lume::update_notification {
+namespace sillune::update_notification {
 struct ClockSample {
     std::int64_t utcMillis = 0;
     int localDay = 0;

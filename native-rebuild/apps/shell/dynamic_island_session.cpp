@@ -21,7 +21,7 @@
 #include <limits>
 #include <shellapi.h>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 struct ReminderVoice {
@@ -455,7 +455,7 @@ struct DynamicIslandSession::Impl {
     bool EnsureToolsWake(){
         if(toolsWakeWindow)return true;
         WNDCLASSW type{};type.hInstance=instance;type.lpfnWndProc=ToolsWakeProcedure;
-        type.lpszClassName=L"LumeIslandToolsDispatch";
+        type.lpszClassName=L"SilluneIslandToolsDispatch";
         if(!RegisterClassW(&type)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
         toolsWakeWindow=CreateWindowExW(0,type.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
         return toolsWakeWindow!=nullptr;
@@ -568,7 +568,7 @@ struct DynamicIslandSession::Impl {
         }
         if(notificationWakeWindow)return;
         WNDCLASSW type{};type.hInstance=instance;type.lpfnWndProc=NotificationWakeProcedure;
-        type.lpszClassName=L"LumeIslandNotificationDispatch";
+        type.lpszClassName=L"SilluneIslandNotificationDispatch";
         if(!RegisterClassW(&type)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return;
         static std::atomic<WPARAM> nextCookie{1};
         notificationWakeCookie=nextCookie.fetch_add(1,std::memory_order_relaxed);
@@ -671,7 +671,7 @@ struct DynamicIslandSession::Impl {
         else if(display.countdownReminder&&display.countdownDate>0&&tick.localDay==display.countdownDate&&
                 lastCountdownNoticeDay!=display.countdownDate&&dynamic_island::HasExpandedWidget(display.expandedWidgets,dynamic_island::ExpandedWidget::Countdown)){
             IslandNotification notice{"countdown-"+std::to_string(display.countdownDate),
-                display.countdownTitle.empty()?(english?L"Countdown":L"倒数日"):lume::text::Wide(display.countdownTitle),
+                display.countdownTitle.empty()?(english?L"Countdown":L"倒数日"):sillune::text::Wide(display.countdownTitle),
                 english?L"Today is the target date.":L"今天是目标日。"};
             bool shown=false;
             EachWindow([&](auto& target){shown=target.ShowNotification(notice)||shown;});
@@ -726,7 +726,7 @@ struct DynamicIslandSession::Impl {
             {"expandedLayout",dynamic_island::EncodeExpandedLayout(ReleasedDisplay(display).expandedWidgets)},
             {"loadStatus",LoadStatus()},{"error",error},
             {"result",applied?"applied":"snapshot"},{"saved",saved}}.dump();
-        return lume::text::Wide(json);
+        return sillune::text::Wide(json);
     }
     void Notify() {if(!stopped&&options.notify)options.notify(State());}
     void Paint() {
@@ -775,7 +775,7 @@ struct DynamicIslandSession::Impl {
             RefreshScreens();
             if(focusChanged)Paint();
             if(!analysisVisible.load(std::memory_order_relaxed))return;
-            // Lume Music has priority; otherwise follow the current Windows media
+            // Sillune Music has priority; otherwise follow the current Windows media
             // session every second so position, track and state stay current.
             if((model.Playback().available&&!external)||!options.externalMedia)return;
             if(auto media=options.externalMedia()) { external=true;Expect(*media);model.Update(std::move(*media)); Paint(); }
@@ -1021,7 +1021,7 @@ void DynamicIslandSession::PollNotifications(){impl_->PollNotifications();}
 std::wstring DynamicIslandSession::State()const{return impl_->State();}
 void DynamicIslandSession::Update(dynamic_island::Media media){
     if(impl_->stopped)return;
-    // Keep a Windows media session on screen while Lume has nothing to play.
+    // Keep a Windows media session on screen while Sillune has nothing to play.
     if(!media.available&&impl_->external)return;
     if(media.available)impl_->external=false;
     impl_->Expect(media);

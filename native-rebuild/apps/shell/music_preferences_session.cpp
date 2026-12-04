@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 MusicPreferencesSession::MusicPreferencesSession(std::filesystem::path path, settings::IFileStore& files)
     : store_(std::move(path), files), result_(store_.Load()) {}
@@ -33,4 +33,4 @@ std::wstring MusicPreferencesSession::HandlePage(const ui::MusicPreferencesComma
         store_.Save(*command.preferences, command.revision);
     return Message(request);
 }
-}  // namespace lume::shell
+}  // namespace sillune::shell

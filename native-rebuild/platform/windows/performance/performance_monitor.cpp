@@ -6,7 +6,7 @@
 #include <thread>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 // Mirrored widgets share the expensive system/PDH query while keeping their
 // own UI subscriptions. The final hidden/stopped consumer releases the query.

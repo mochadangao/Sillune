@@ -13,7 +13,7 @@
 #include <vector>
 #include <cmath>
 
-namespace lume::platform::windows::dock_genie {
+namespace sillune::platform::windows::dock_genie {
 using Microsoft::WRL::ComPtr;
 using Clock = std::chrono::steady_clock;
 using namespace minimize_detail;
@@ -206,7 +206,7 @@ struct Renderer::Impl {
         auto a=std::make_unique<Playback>();
         a->source=source; a->motion=packet.motion; a->duration=Read(state->durationMs);
         a->ghost=CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|
-            WS_EX_TOPMOST|WS_EX_LAYERED|WS_EX_TRANSPARENT,OverlayClass,L"LumeDockGenie",WS_POPUP,canvas.left,canvas.top,
+            WS_EX_TOPMOST|WS_EX_LAYERED|WS_EX_TRANSPARENT,OverlayClass,L"SilluneDockGenie",WS_POPUP,canvas.left,canvas.top,
             width,height,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
         if (!a->ghost || !SetLayeredWindowAttributes(a->ghost,0,255,LWA_ALPHA)) return nullptr;
         auto relative=[&](RECT rect,float (&values)[4]) {
@@ -272,7 +272,7 @@ bool Renderer::Start(SharedControl& state) {
     wc.lpszClassName=OverlayClass;
     if (!RegisterClassW(&wc)) return false;
     wc.lpfnWndProc=Impl::Receive;
-    wc.lpszClassName=L"LumeDockGenieReceiver";
+    wc.lpszClassName=L"SilluneDockGenieReceiver";
     if (!impl_->Device() || !RegisterClassW(&wc)) return false;
     impl_->receiver=CreateWindowW(wc.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,wc.hInstance,impl_.get());
     InterlockedExchange(&state.rendererWindow,HandleToLong(impl_->receiver));

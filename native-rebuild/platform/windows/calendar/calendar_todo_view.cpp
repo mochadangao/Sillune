@@ -5,7 +5,7 @@
 #include <cwchar>
 #include <limits>
 #include <queue>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {int Key(calendar::Date d){return (d.year*12+d.month)*32+d.day;}}
 void CalendarTodoView::Update(todo::RepositorySnapshot snapshot,const todo::ILocalTimePort* time){
     snapshot_=std::move(snapshot);time_=time;storedCount_=snapshot_.tasks.size();days_.clear();storedRows_.clear();Group();

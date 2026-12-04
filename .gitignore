@@ -6,6 +6,7 @@ native-rebuild/.cache/
 native-rebuild/music-runtime/node_modules/
 native-rebuild/music-runtime/dist/
 native-rebuild/music-runtime/runtime/
+SilluneSetup-*.exe
 LumeSetup-*.exe
 *.user
 *.suo

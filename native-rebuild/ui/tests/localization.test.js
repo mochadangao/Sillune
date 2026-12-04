@@ -39,7 +39,7 @@ const componentTitles = {
   minimize: ["macOS 最小化动画", "macOS minimize animation"],
 };
 // Optional DOM coverage uses the same existing development dependency as other UI tests.
-const jsdomPath = process.env.LUME_JSDOM_PATH || process.env.LUME_JSDOM;
+const jsdomPath = process.env.SILLUNE_JSDOM_PATH || process.env.SILLUNE_JSDOM;
 
 function renderCases(state = initialState()) {
   const cases = {
@@ -63,28 +63,28 @@ const chineseBaseline = {
   "home": "6cc6fe7f974db49b809b2d7fc26197a2c80e7900c7dee8ff1b729b49b2686488",
   "toolbar": "2ae4730a5623e7f3d7db37e22545c304a05fac90a86f0b0be652388a38f8f496",
   "catalog": "a1417cf25766cd2c5608f9a326fcd70b3abcbf80f0da24f7da83e13b015f42f5",
-  "widgets": "6933c28ece7cab56a009ffcb3dc61200336c806036866c509d780f53a347c7aa",
+  "widgets": "cded5cb172389ded68797bcb9485bab24fd14ae7964423b43b820d113ba12082",
   "library": "370bde7cdf8853465370f4ab5d78059f7ecad158d78153d1fb28de9b7a2f2e42",
   "search": "0f499759efb157a665eb1b4da3e9b3c406dc713c017cd49411e53f85c19a74d6",
   "detail": "e7aa3f2e4af81c04d10a86c0f6465160b9ca2aca8ff37ed277f71aa4da91878b",
-  "clock-settings": "e3da53612371f54b70c418a1c1aad2b2ac953b99067e4bfd92fdd361ffb6fff9",
-  "clock-details": "28421cb54386be94044fa6ffcfb3b493a11182805eaca0f43ec4a7efe2022e4e",
-  "calendar-settings": "f002a9f327556944b84f212a4e4fc85356b02ac8a5428699856d2e609879a237",
-  "calendar-details": "72b4597a984e2d5245fd9b9ed716bf54e7df7307b2d37f82824642ab94f48d8a",
-  "performance-settings": "cfce3040eda3b2a3f2710f59b55843a64d09308fc48e06e7aac1bc8c485a1d2a",
-  "performance-details": "69bdf00a089e90cc9227808add0435e383a9e90a141269147c33b1c9b5ba3d89",
-  "almanac-settings": "b3746ab5b6dd8186c1cd1882aac421fbf0a61eaac44226cad1a6598399ce94d9",
-  "almanac-details": "ec370937ceb9ebb55af2ee3eb559cbd448d82a2cd92e62a826c0fdfaad73ed2f",
-  "weather-settings": "f4302d98f43efcc4f4785f79934d764900178174940eeb30482deab853d17f68",
-  "weather-details": "25b48fecab168daf096f69739b280b9fb1dccb4b0d30734955f6393a09aa5626",
-  "organizer-settings": "19dc8d75c28221be99f38b7a3341d96a7d1ec0bb225edf00a5d09ac49ea0516a",
-  "organizer-details": "107fc63e446957b16a65abbdc006b112b5bd09cc2f479b5588f3b8386629c6a0",
-  "icons-settings": "9543a2147c654c98eaccc80820873602b8d130acb2fc3100c66912cc2fdc8341",
-  "icons-details": "68592b1869d5e61a94e83fe0f7663ec72c1b698348aad6a5dad55722d30952db",
-  "taskbar-settings": "6ee691626f52b6b9dbeb8ae517d71ceb58d376953414f0e4a453a5a7c5e43ede",
-  "taskbar-details": "5774927f7d0199bb809fcdc444b0a451ad73e577e19ad6218c169169e25afa55",
-  "minimize-settings": "0d95992f516ee141a7e4c971053331bcdb6f69acc5c6749a5344148844376586",
-  "minimize-details": "1fadc9bc301427a8eea370e64ff4bb579a57196d785fa121977e4c3f4f901eaf",
+  "clock-settings": "8b5eb654096f519dd33c35bb1a5f64763f1467df388d44ee212923f4430527da",
+  "clock-details": "d3d7bc811b046679191b4f4feba8fb986a997e68be66cbad204790cd37472114",
+  "calendar-settings": "d68b299e4ae9402ddd3c80866bd580739260784c82985625bd2f8bd58f36b602",
+  "calendar-details": "3d408a0edb962dd8195989127a17c4eb8d62d0b0288da83e601a71df2809b803",
+  "performance-settings": "5c9f63344659372733b272b659a9e66567e1d42705c55177ccde2bb7f15c78f6",
+  "performance-details": "890cfbab5c00d8df2a265f0f0553ce8dd09e143b5546448e80df65e7060a9b5a",
+  "almanac-settings": "6abe8b24db6514270be0d34c3c15faf17ac2f110b1b12001044269bbf26f07b6",
+  "almanac-details": "904e78785d176627eddfbcc7d43c5450a307c7ecea9474651ccdbc68a6613247",
+  "weather-settings": "253368cfa5e45ad73f8f42f82085145729535f7170bd8f451505fbd2f44131a8",
+  "weather-details": "2f4091d9d1d7a06e472b7dfd88d6566e0287cbe6e31905d92c35e6700e93454a",
+  "organizer-settings": "6c8d1bc9207353453267e5c4b88db527de3bc3418d5e03697bdce6e049825fd2",
+  "organizer-details": "92b52f97d96a49056b541830d269138f60d3034648f3620b5c362adbf284ffb0",
+  "icons-settings": "2fbb049bb98698de835e13173e916de4245cceed5015defce31ad25daa108ef5",
+  "icons-details": "1c819c6d9dda1a60faa7f0bcd674454b32da5480b478bf5098fe831a4c9e89f9",
+  "taskbar-settings": "2ed19048302ddc00faf6f2d413254dd5a2cd88a78d9643ae92240e936fe15ec2",
+  "taskbar-details": "ae688f0003c6ad4160dffbeb83757029be0833b5bb38ab100c92924bc8d89139",
+  "minimize-settings": "79764679e904ef2c6781ec6649d7b9f32cac1339e26031bb48a3138cd886694b",
+  "minimize-details": "4d734a33d1d4b6a97311d10f1fd49daef4790c40460d3edccbb010b5a65596ed",
 };
 
 function wallpaperState() {
@@ -432,7 +432,7 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["WALLPAPER_CATALOG_OFFLINE"], "暂时无法更新官方目录，正在显示已缓存的壁纸", "Cannot update the official catalog. Showing cached wallpapers."],
     [["WALLPAPER_CATALOG_CACHE_SAVE"], "官方目录已更新，但本地缓存保存失败", "The official catalog was updated, but its local cache could not be saved."],
     [["WALLPAPER_PLAYER_EXITED"], "壁纸播放器意外退出，请点击“应用”重试", 'The wallpaper player exited unexpectedly. Click "Apply" to try again.'],
-    [["WALLPAPER_RUNTIME_FAILED"], "壁纸服务异常，请重新启动 Lume", "The wallpaper service failed. Restart Lume."],
+    [["WALLPAPER_RUNTIME_FAILED"], "壁纸服务异常，请重新启动 Sillune", "The wallpaper service failed. Restart Sillune."],
     [["WALLPAPER_BUSY", "busy"], "正在处理壁纸，请稍候", "Processing wallpaper. Please wait."],
     [["WALLPAPER_SAVE_FAILED", "save"], "壁纸设置保存失败，请重试", "Could not save wallpaper settings. Please try again."],
     [["WALLPAPER_FAVORITES_LOAD"], "本地喜欢记录读取失败，请重试", "Could not load local likes. Please try again."],
@@ -521,7 +521,7 @@ test("pending preview failures use the current language without changing error s
   const controller = createWallpaperPreviewController({
     getVideo: () => video, onError: text => messages.push(text), onChange: playing => changes.push(playing),
   });
-  const item = { id: "local-1", kind: "video", title: "时间", url: "https://lume-wallpaper.localhost/feedback.mp4" };
+  const item = { id: "local-1", kind: "video", title: "时间", url: "https://sillune-wallpaper.localhost/feedback.mp4" };
   const surface = { view: "wallpaperDetail", nativeVisible: true, documentVisible: true, id: item.id };
   try {
     for (const language of ["en", "zh-CN", "en"]) {
@@ -556,7 +556,7 @@ test("running component DOM retains language through pending, error and confirme
   skip: !jsdomPath,
 }, () => {
   const { JSDOM } = createRequire(import.meta.url)(jsdomPath);
-  const dom = new JSDOM("<main></main>", { url: "https://lume.localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM("<main></main>", { url: "https://sillune.localhost/", pretendToBeVisual: true });
   const root = dom.window.document.querySelector("main");
   try {
     for (const [scope, page] of Object.entries(componentPages)) {
@@ -639,7 +639,7 @@ test("real app language callbacks rerender every component and roll back failed 
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.localhost/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://sillune.localhost/", pretendToBeVisual: true, virtualConsole });
   const originalGlobals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -734,7 +734,7 @@ async function withFeedbackApp(exercise, { startupFailure = false } = {}) {
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.localhost/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://sillune.localhost/", pretendToBeVisual: true, virtualConsole });
   const originals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -810,7 +810,7 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       version: 1, type: "wallpaper-state", ...initialState().wallpaper,
       revision: wallpaperRevision++, playerAvailable: true, catalogStatus: "ready",
       library: [{ id: "local-1", title: "时间", kind: "video", thumbnail: "",
-        url: "https://lume-wallpaper.localhost/feedback.mp4", bytes: 2048, missing: false }],
+        url: "https://sillune-wallpaper.localhost/feedback.mp4", bytes: 2048, missing: false }],
       ...fields,
     });
     find('[data-view="desktopBeauty"]').click();

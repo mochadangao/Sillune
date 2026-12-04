@@ -54,13 +54,13 @@ function installClockProbe() {
 }
 
 test('production Edge music clock retains display-only anchors and accepts native backward seeks',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const artifacts=path.resolve(ui,'../../build-artifacts/native-rebuild');
   await mkdir(artifacts,{recursive:true});
   const evidence=await mkdtemp(path.join(artifacts,`music-clock-${new Date().toISOString().replace(/[:.]/g,'-')}-`));
   const dependencies=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
     if(pathname==='/favicon.ico')return res.writeHead(204).end();
@@ -169,7 +169,7 @@ test('production Edge music clock retains display-only anchors and accepts nativ
           const {initialMusicState}=await import('./music.js');
           const {query,nav,lyrics,score,...native}=initialMusicState();
           const {validHostMessage}=await import('./bridge.js');
-          const track={id:'clock-fixture',title:'Clock regression',artist:'Lume',album:'Test',
+          const track={id:'clock-fixture',title:'Clock regression',artist:'Sillune',album:'Test',
             source:'C:/fixture/music-clock.wav',artwork:'',duration:60};
           window.clockSnapshot={...native,version:1,type:'music-state',session:27,revision:1,
             pageOpen:true,pageVisible:true,status:'paused',playing:false,current:track,queue:[track],
@@ -250,7 +250,7 @@ test('production Edge music clock retains display-only anchors and accepts nativ
         await page.evaluate(()=>harness.receive({version:1,type:'account-state',revision:1,
           status:'signed-in',busy:false,error:'',profile:{id:'clock-account',displayName:'Clock Account',
             avatarUrl:'',vip:false,vipExpiresAt:''}}));
-        await page.waitForFunction(()=>document.querySelector('[data-lume-account-label]')?.textContent==='Clock Account');
+        await page.waitForFunction(()=>document.querySelector('[data-sillune-account-label]')?.textContent==='Clock Account');
         await check('account-state',after,5.3,2,'classic',{lightweight:true});
         after=await mark('late-lyrics');
         await page.evaluate(()=>{

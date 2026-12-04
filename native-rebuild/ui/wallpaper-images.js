@@ -28,7 +28,7 @@ export function mountWallpaperImages(root,{timeoutMs=6000}={}) {
     }
     if(!record.retried&&current?.startsWith('https://static.lumedesktop.com/')){
       record.retried=true;
-      const url=new URL(current);url.searchParams.set('lume_retry','1');
+      const url=new URL(current);url.searchParams.set('sillune_retry','1');
       image.src=url.href;record.src=image.getAttribute('src');arm(image,record);return;
     }
     record.done=true;image.hidden=true;

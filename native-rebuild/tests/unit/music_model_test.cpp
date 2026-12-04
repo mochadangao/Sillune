@@ -5,9 +5,9 @@
 #include <limits>
 #include <set>
 
-using lume::music::MusicModel;
-using lume::music::RepeatMode;
-using lume::music::Track;
+using sillune::music::MusicModel;
+using sillune::music::RepeatMode;
+using sillune::music::Track;
 
 namespace {
 void Expect(bool condition, const char* message) {
@@ -21,7 +21,7 @@ Track Song(const char* id, double duration) {
     Track track;
     track.id = id;
     track.title = id;
-    track.artist = "Lume test artist";
+    track.artist = "Sillune test artist";
     track.duration = duration;
     return track;
 }
@@ -35,7 +35,7 @@ int main() {
     model.ReplaceQueue({Song("one", 180)});
     model.Play();
     model.ReplaceQueue({Song("two", 200)});
-    Expect(model.Snapshot().status == lume::music::PlaybackStatus::Ready,
+    Expect(model.Snapshot().status == sillune::music::PlaybackStatus::Ready,
         "replacement resets playing status as well as the playing flag");
 
     model.ReplaceQueue({Song("one", 180), Song("two", 200)});
@@ -94,25 +94,25 @@ int main() {
         !model.Enqueue(Song("", 1)) && !model.Enqueue(Song("nan", std::numeric_limits<double>::quiet_NaN())) &&
         model.Snapshot().revision == revision, "invalid and current-id mutations are inert");
     Expect(model.RemoveFromQueue("b") && model.Snapshot().current->id == "a" &&
-        model.Snapshot().status == lume::music::PlaybackStatus::Paused && model.Snapshot().position == 0,
+        model.Snapshot().status == sillune::music::PlaybackStatus::Paused && model.Snapshot().position == 0,
         "removing paused current selects its successor without starting it");
     model.PlayNow(1);
     Expect(model.RemoveFromQueue("c") && model.Snapshot().current->id == "a" && model.Snapshot().playing,
         "removing last current selects the remaining predecessor");
     Expect(model.Snapshot().session == queueSession, "id mutations preserve authorization session");
     Expect(model.RemoveFromQueue("a") && !model.Snapshot().current && !model.Snapshot().playing &&
-        model.Snapshot().status == lume::music::PlaybackStatus::Empty, "last removal becomes empty");
+        model.Snapshot().status == sillune::music::PlaybackStatus::Empty, "last removal becomes empty");
     Expect(!model.EndOfTrack(), "EOF on empty queue is inert");
 
     std::vector<Track> many;
-    for (std::size_t i = 0; i < lume::music::kMaxMusicTracks + 5; ++i)
+    for (std::size_t i = 0; i < sillune::music::kMaxMusicTracks + 5; ++i)
         many.push_back(Song(std::to_string(i).c_str(), 30));
     model.ReplaceQueue(many);
-    Expect(model.Snapshot().queue.size() == lume::music::kMaxMusicTracks &&
+    Expect(model.Snapshot().queue.size() == sillune::music::kMaxMusicTracks &&
         !model.Enqueue(Song("overflow", 30)), "queue capacity is bounded");
-    lume::music::NativeTrackOwner owner;
+    sillune::music::NativeTrackOwner owner;
     owner.Replace(many, true);
-    Expect(owner.Tracks().size() == lume::music::kMaxMusicTracks && !owner.Resolve("overflow"),
+    Expect(owner.Tracks().size() == sillune::music::kMaxMusicTracks && !owner.Resolve("overflow"),
         "authorization owner shares the bounded native scope");
     auto native = Song("native", 30);
     native.source = "native.wav";
@@ -165,7 +165,7 @@ int main() {
     model.Pause();
     Expect(model.InsertNext(model.Snapshot().queue.front()), "insert-next accepts an aliased queue entry");
     Expect(model.Snapshot().current->id == "b" && model.Snapshot().currentIndex == 0 &&
-        model.Snapshot().position == 12 && model.Snapshot().status == lume::music::PlaybackStatus::Paused &&
+        model.Snapshot().position == 12 && model.Snapshot().status == sillune::music::PlaybackStatus::Paused &&
         model.Snapshot().queue[1].id == "a", "insert-next preserves current identity and paused timeline");
     Expect(!model.InsertNext(Song("b", 30)), "insert-next never moves the current track");
     model.SetShuffle(true);
@@ -184,7 +184,7 @@ int main() {
     Expect(model.Snapshot().volume == 0.25 && model.Snapshot().muted, "controls survive queue replacement");
     model.InsertNext(Song("tone", 30));
     model.Play();
-    lume::music::AudioAnalysis analysis;
+    sillune::music::AudioAnalysis analysis;
     analysis.energy = 0.5;
     analysis.bins.fill(0.25);
     model.SetAnalysis(analysis);

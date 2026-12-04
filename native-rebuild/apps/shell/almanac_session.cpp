@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <limits>
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 constexpr widget::Limits Limits{320,152,320,152,720,720};
@@ -21,14 +21,14 @@ struct AlmanacSession::Impl {
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         now(now?std::move(now):Now{LocalNow}),
         store(files?*files:localFiles,Limits),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Lume 黄历",Limits,lume::platform::windows::WithCreate(lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,L"Sillune 黄历",Limits,sillune::platform::windows::WithCreate(sillune::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& c,float w,float h){view.Draw(c,w,h);},
             [this](WidgetAction a,const auto& bounds){Native(a,bounds);},
             {},
             [this]{if(!stopped&&!applying&&this->notify)this->notify(State(),false);},
             [this](HWND h,UINT m,WPARAM w,LPARAM l){return Event(h,m,w,l);},
             [this](float w,float h){return view.Panels(w,h);}
-        },lume::platform::windows::glass_scope::Almanac),L"新建黄历")){}
+        },sillune::platform::windows::glass_scope::Almanac),L"新建黄历")){}
     ~Impl(){Shutdown();}
     std::wstring State(bool applied=false,bool saved=false)const {
         return widget_session::StateJson({"almanac",prefs.enabled,Running(),prefs.locked,prefs.frosted?"frosted-glass":"liquid-glass",window.MaterialState(),loaded.state,error,prefs.width,prefs.height,applied,saved});

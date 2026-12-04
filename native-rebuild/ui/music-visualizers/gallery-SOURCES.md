@@ -27,7 +27,7 @@ DOM, per-mount Pretext/Monet caches and canvas measurement contexts.
 
 ## Actual Reference
 
-Read-only reference: `H:/refactor/history/lume1.0.1/third_party/folia-major/upstream`.
+Read-only reference: `H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream`.
 
 - `src/components/visualizer/gallery/VisualizerGallery.tsx` imports
   **`../monet/MonetLyricsRail.tsx`**, not `GalleryLyricsRail.tsx`.
@@ -86,9 +86,9 @@ The original image SHA-256 is
 Run from repository root, with the existing reference dependencies installed:
 
 ```powershell
-node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream
-node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream --check
-$env:LUME_JSDOM_PATH='H:/refactor/history/lume1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js'
+node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream
+node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream --check
+$env:SILLUNE_JSDOM_PATH='H:/refactor/history/sillune1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js'
 node --test native-rebuild/ui/tests/music-gallery*.js
 ```
 

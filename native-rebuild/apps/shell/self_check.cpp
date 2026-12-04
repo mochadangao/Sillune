@@ -16,11 +16,11 @@
 #include <set>
 #include <sstream>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 namespace fs = std::filesystem;
 using Microsoft::WRL::ComPtr;
-using lume::text::Utf8;
+using sillune::text::Utf8;
 
 std::wstring Lower(std::wstring value) {
     std::transform(value.begin(), value.end(), value.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
@@ -61,7 +61,7 @@ const char* Arch() {
     return "x64";
 }
 
-// "msvcp140.dll was not found": Lume itself links the runtime statically; the
+// "msvcp140.dll was not found": Sillune itself links the runtime statically; the
 // taskbar core uses the copies shipped beside it, and mpv the Windows UCRT.
 SelfCheck Runtime(const fs::path& install) {
     SelfCheck check{"runtime", CheckStatus::Unknown, "运行库（msvcp140 等）", {}, {}};
@@ -97,7 +97,7 @@ SelfCheck Runtime(const fs::path& install) {
     if (!problems.empty()) {
         check.status = CheckStatus::Problem;
         for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "；") + item;
-        check.fix = "多半是安全软件删除或替换了这些文件：把 Lume 安装目录加入安全软件的信任区后重新安装 Lume。"
+        check.fix = "多半是安全软件删除或替换了这些文件：把 Sillune 安装目录加入安全软件的信任区后重新安装 Sillune。"
                     "若提示缺少 ucrtbase.dll，请运行 Windows 更新。";
     } else if (checked) {
         check.status = CheckStatus::Ok;
@@ -111,7 +111,7 @@ SelfCheck Runtime(const fs::path& install) {
 SelfCheck Wallpaper(const fs::path& install) {
     SelfCheck check{"wallpaper", CheckStatus::Ok, "动态壁纸播放器", "mpv 与解密插件齐全", {}};
     std::vector<std::string> missing;
-    for (const auto* name : {L"wallpaper-runtime\\mpv.exe", L"wallpaper-runtime\\lume-mpv-stream.dll", L"wallpaper-runtime\\d3dcompiler_43.dll"}) {
+    for (const auto* name : {L"wallpaper-runtime\\mpv.exe", L"wallpaper-runtime\\sillune-mpv-stream.dll", L"wallpaper-runtime\\d3dcompiler_43.dll"}) {
         std::error_code error;
         if (!fs::is_regular_file(install / name, error)) missing.push_back(Utf8(name));
     }
@@ -119,24 +119,24 @@ SelfCheck Wallpaper(const fs::path& install) {
         check.status = CheckStatus::Problem;
         check.detail = "缺少";
         for (const auto& item : missing) check.detail += " " + item;
-        check.fix = "安全软件可能拦截或删除了壁纸播放器：把 Lume 安装目录加入信任区后重新安装 Lume。";
+        check.fix = "安全软件可能拦截或删除了壁纸播放器：把 Sillune 安装目录加入信任区后重新安装 Sillune。";
     }
     return check;
 }
 
 // Helper programs security software tends to quarantine: without
-// LumeIconHost.exe the organizer shows no icons (items still open in process).
+// SilluneIconHost.exe the organizer shows no icons (items still open in process).
 SelfCheck Helpers(const fs::path& install) {
     SelfCheck check{"helpers", CheckStatus::Ok, "辅助程序", "图标与音乐辅助程序齐全", {}};
     std::string missing;
-    for (const auto* name : {L"LumeIconHost.exe", L"LumeMusicHost.exe"}) {
+    for (const auto* name : {L"SilluneIconHost.exe", L"SilluneMusicHost.exe"}) {
         std::error_code error;
         if (!fs::is_regular_file(install / name, error)) missing += (missing.empty() ? "" : "、") + Utf8(name);
     }
     if (!missing.empty()) {
         check.status = CheckStatus::Problem;
         check.detail = "缺少 " + missing + "（图标收纳的图标、本地音乐可能无法使用）";
-        check.fix = "安全软件可能删除了这些文件：把 Lume 安装目录加入信任区后重新安装 Lume。";
+        check.fix = "安全软件可能删除了这些文件：把 Sillune 安装目录加入信任区后重新安装 Sillune。";
     }
     return check;
 }
@@ -183,8 +183,8 @@ SelfCheck GpuDecode() {
     return check;
 }
 
-// What keeps Lume's transparent taskbar from working: another tool already
-// styling the taskbar, a core from another Lume copy, a missing core file.
+// What keeps Sillune's transparent taskbar from working: another tool already
+// styling the taskbar, a core from another Sillune copy, a missing core file.
 bool OwnCore(const PROCESSENTRY32W& entry, HANDLE process) {
     if (entry.th32ParentProcessID != GetCurrentProcessId()) return false;
     FILETIME ownerCreated{}, childCreated{}, exited{}, kernel{}, user{};
@@ -197,14 +197,14 @@ bool OwnCore(const PROCESSENTRY32W& entry, HANDLE process) {
 }
 SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
     SelfCheck check{"taskbar", CheckStatus::Ok, "透明任务栏", "运行环境检查通过，尚未验证透明效果", {}};
-    const auto core = install / L"taskbar-runtime" / fs::u8path(Arch()) / L"LumeTaskbarCore.exe";
+    const auto core = install / L"taskbar-runtime" / fs::u8path(Arch()) / L"SilluneTaskbarCore.exe";
     std::error_code error;
     std::vector<std::string> problems;
     std::string unknownFramework;
     bool missingFramework = false;
     const bool windows11 = Build() >= 22000;
     const bool missingCore = transparency && windows11 && !fs::is_regular_file(core, error);
-    if (missingCore) problems.push_back("缺少 LumeTaskbarCore.exe");
+    if (missingCore) problems.push_back("缺少 SilluneTaskbarCore.exe");
     if (transparency && windows11) {
         using namespace platform::windows;
         const auto frameworks = QueryTaskbarFrameworks(std::string(Arch()) == "arm64");
@@ -232,7 +232,7 @@ SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
             listed = true;
             const auto name = Lower(entry.szExeFile);
             for (const auto rival : rivals) if (transparency && name.find(rival) != std::wstring::npos) found.insert(Utf8(entry.szExeFile));
-            if (transparency && name == L"lumetaskbarcore.exe") {
+            if (transparency && (name == L"sillunetaskbarcore.exe" || name == L"lumetaskbarcore.exe")) {
                 // Another instance can use exactly the same cache or install
                 // path. Only a verified child of this process is ours.
                 wchar_t path[32768]{};
@@ -240,7 +240,7 @@ SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
                 const auto process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
                 if (process) {
                     if (!OwnCore(entry, process) && QueryFullProcessImageNameW(process, 0, path, &size))
-                        found.insert("另一份 Lume 的任务栏核心（" + Utf8(path) + "）");
+                        found.insert("另一份 Sillune 的任务栏核心（" + Utf8(path) + "）");
                     CloseHandle(process);
                 }
             }
@@ -256,11 +256,11 @@ SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
         for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "；") + item;
         if (!unknownFramework.empty()) check.detail += (check.detail.empty() ? "" : "；") + unknownFramework;
         if (missingFramework || !unknownFramework.empty())
-            check.fix += "请重新启用透明任务栏，Lume 会自动补齐所需框架；若仍失败，请导出诊断报告。";
+            check.fix += "请重新启用透明任务栏，Sillune 会自动补齐所需框架；若仍失败，请导出诊断报告。";
         if (!found.empty())
             check.fix += "同时只能有一个程序修改任务栏：退出上面列出的程序（或其开机启动）后，重新打开透明任务栏。";
         if (missingCore)
-            check.fix += "请把 Lume 安装目录加入安全软件信任区后重新安装，以恢复缺少的核心文件。";
+            check.fix += "请把 Sillune 安装目录加入安全软件信任区后重新安装，以恢复缺少的核心文件。";
     } else if (!listed) {
         check.status = CheckStatus::Unknown;
         check.detail = "无法列出正在运行的程序";
@@ -318,7 +318,7 @@ void ApplyTaskbarRuntimeState(SelfCheck& check, const nlohmann::json& modules) {
         if (hideApplied) check.detail += std::string("；") + hideDetail;
         check.status = CheckStatus::Problem;
         check.fix += error == "core-restart-required"
-            ? "请保存工作后重启 Windows，再启动当前安装的 Lume；不需要反复切换透明开关。"
+            ? "请保存工作后重启 Windows，再启动当前安装的 Sillune；不需要反复切换透明开关。"
             : "请导出问题反馈报告，以核对任务栏背景、运行错误和权限信息。";
     } else if (check.status == CheckStatus::Ok) {
         if (flag("applying") || (flag("enabled") && !flag("running"))) {
@@ -383,4 +383,4 @@ std::string SelfCheckSignature(const std::vector<SelfCheck>& checks) {
         if (check.status == CheckStatus::Problem) text += check.id + ":" + check.detail + "\n";
     return text;
 }
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -20,7 +20,7 @@
 #include <set>
 #include <string>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool value,const char* message){
     if(!value){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}
@@ -29,8 +29,8 @@ bool Near(float a,float b,float epsilon=.001f){return std::abs(a-b)<=epsilon;}
 bool Same(WidgetRect a,WidgetRect b){
     return Near(a.x,b.x)&&Near(a.y,b.y)&&Near(a.width,b.width)&&Near(a.height,b.height);
 }
-lume::organizer::Collection Collection(){
-    lume::organizer::Collection result;result.id="motion";result.title="Organizer";result.iconScale=100;
+sillune::organizer::Collection Collection(){
+    sillune::organizer::Collection result;result.id="motion";result.title="Organizer";result.iconScale=100;
     for(unsigned i=0;i<20;++i)result.items.push_back({"item-"+std::to_string(i),"C:\\test", "Name "+std::to_string(i)});
     return result;
 }
@@ -38,7 +38,7 @@ const OrganizerMotionCell& Cell(const OrganizerMotionFrame& frame,std::size_t in
     const auto found=std::find_if(frame.cells.begin(),frame.cells.end(),[&](const auto& cell){return cell.index==index;});
     Check(found!=frame.cells.end(),"motion frame contains requested item");return *found;
 }
-WidgetBitmap Paint(const lume::organizer::Collection& collection,const OrganizerViewState& view,
+WidgetBitmap Paint(const sillune::organizer::Collection& collection,const OrganizerViewState& view,
     const OrganizerMotionFrame* frame,unsigned dpi=96,const OrganizerImage& image={}){
     WidgetCanvas canvas;WidgetBitmap result;
     Check(canvas.Begin(420,392,dpi),"real canvas begins");
@@ -91,7 +91,7 @@ bool SaveBmp(const std::filesystem::path& path,const WidgetBitmap& source){
         output.write(reinterpret_cast<const char*>(pixels.data()+static_cast<std::size_t>(row-1)*source.width),source.width*4);
     return static_cast<bool>(output);
 }
-std::shared_ptr<const WidgetBitmap> CaptureIcon(const lume::organizer::Item& item){
+std::shared_ptr<const WidgetBitmap> CaptureIcon(const sillune::organizer::Item& item){
     static std::unordered_map<std::string,std::shared_ptr<const WidgetBitmap>> cache;
     const auto found=cache.find(item.id);if(found!=cache.end())return found->second;
     unsigned hash=0;for(const auto c:item.id)hash=hash*31+static_cast<unsigned char>(c);
@@ -250,7 +250,7 @@ void IconSpacingAndNameVisibility(){
         "six DIP spacing is visible between real canvas icons");
 }
 void CollapsedHeader(){
-    auto collection=Collection();collection.mode=lume::organizer::Mode::Collapsed;
+    auto collection=Collection();collection.mode=sillune::organizer::Mode::Collapsed;
     collection.title=u8"收纳文件和常用快捷方式";
     constexpr float width=OrganizerCollapsedWidth,height=OrganizerCollapsedHeight;
     OrganizerViewState view;view.searchOpen=true;
@@ -284,7 +284,7 @@ void CollapsedHeader(){
     stale.external=true;stale.feedback=1;stale.count=999;
     for(const unsigned dpi:{96u,120u,144u,192u}){
         unsigned iconLookups=0;
-        const auto paint=[&](const lume::organizer::Collection& source,const OrganizerViewState& state,
+        const auto paint=[&](const sillune::organizer::Collection& source,const OrganizerViewState& state,
                              const OrganizerMotionFrame* frame){
             WidgetCanvas canvas;WidgetBitmap pixels;
             Check(canvas.Begin(width,height,dpi),"compact canvas begins at each DPI");
@@ -299,7 +299,7 @@ void CollapsedHeader(){
         const auto tabs=paint(collection,grouped,&stale);
         Check(iconLookups==0&&tabs.pixels!=plain.pixels,"compact tab labels render without loading any item icon");
     }
-    OrganizerMotion motion;auto expanded=collection;expanded.mode=lume::organizer::Mode::Expanded;
+    OrganizerMotion motion;auto expanded=collection;expanded.mode=sillune::organizer::Mode::Expanded;
     const auto expandedLayout=LayoutOrganizer(420,392,expanded);
     motion.Update(expanded,expandedLayout,OrganizerPoint{100,100},{},"",{},.016f,false,true,7);
     const auto& folded=motion.Update(collection,layout,OrganizerPoint{100,22},{},"",{},.016f,false,true,7);
@@ -311,13 +311,13 @@ void CollapsedHeader(){
         "temporary search expansion restores the ordinary item and input layout");
 }
 void AccentMarkers(){
-    using lume::organizer::Accent;
+    using sillune::organizer::Accent;
     for(const bool collapsed:{false,true})for(const unsigned dpi:{96u,144u}){
         auto collection=Collection();
-        if(collapsed)collection.mode=lume::organizer::Mode::Collapsed;
+        if(collapsed)collection.mode=sillune::organizer::Mode::Collapsed;
         const float width=collapsed?static_cast<float>(OrganizerCollapsedWidth):420.f;
         const float height=collapsed?static_cast<float>(OrganizerCollapsedHeight):392.f;
-        const auto paint=[&](const lume::organizer::Collection& source,const OrganizerViewState& view){
+        const auto paint=[&](const sillune::organizer::Collection& source,const OrganizerViewState& view){
             WidgetCanvas canvas;WidgetBitmap pixels;
             Check(canvas.Begin(width,height,dpi),"accent canvas begins");
             DrawOrganizer(canvas,width,height,source,{}, {},view);
@@ -339,7 +339,7 @@ void CaptureVisuals(const std::filesystem::path& directory){
     auto collection=Collection();
     const OrganizerImage icon=[](const auto& item){return CaptureIcon(item);};
     for(const unsigned dpi:{96u,144u})for(const bool grouped:{false,true}){
-        auto compact=collection;compact.mode=lume::organizer::Mode::Collapsed;compact.title=u8"桌面收纳";
+        auto compact=collection;compact.mode=sillune::organizer::Mode::Collapsed;compact.title=u8"桌面收纳";
         OrganizerViewState view;
         if(grouped){view=TabView({L"桌面",L"文件",L"工作资料"},1);view.tabScroll=20;}
         WidgetCanvas canvas;WidgetBitmap bitmap;
@@ -352,8 +352,8 @@ void CaptureVisuals(const std::filesystem::path& directory){
         CaptureOne(directory,std::string("collapsed_")+(grouped?"tabs_":"title_")+std::to_string(dpi)+"dpi",bitmap);
     }
     for(const bool grouped:{false,true}){
-        auto compact=collection;compact.mode=lume::organizer::Mode::Collapsed;compact.title=u8"工作资料";
-        compact.accent=grouped?lume::organizer::Accent::Green:lume::organizer::Accent::Blue;
+        auto compact=collection;compact.mode=sillune::organizer::Mode::Collapsed;compact.title=u8"工作资料";
+        compact.accent=grouped?sillune::organizer::Accent::Green:sillune::organizer::Accent::Blue;
         OrganizerViewState view;
         if(grouped)view=TabView({L"工作",L"文件"},0);
         WidgetCanvas canvas;WidgetBitmap bitmap;
@@ -396,7 +396,7 @@ void CaptureVisuals(const std::filesystem::path& directory){
         CaptureOne(directory,"tabs_merge_target_"+suffix,Paint(collection,merge,nullptr,dpi,icon));
     }
     for(const bool list:{false,true})for(const unsigned dpi:{96u,144u,192u}){
-        collection.layout=list?lume::organizer::Layout::List:lume::organizer::Layout::Icons;
+        collection.layout=list?sillune::organizer::Layout::List:sillune::organizer::Layout::Icons;
         const auto mode=list?"list":"grid";
         OrganizerViewState view;view.scroll=list?13.f:37.f;
         const auto layout=LayoutOrganizer(420,392,collection,view);
@@ -512,7 +512,7 @@ void LayoutAndSelection(){
     view.selected.reset();Check(Paint(collection,view,nullptr).pixels==base.pixels,
         "clearing the last selection and focus restores the unselected pixels exactly");
 }
-void Settle(OrganizerMotion& motion,const lume::organizer::Collection& collection,const OrganizerLayout& layout,
+void Settle(OrganizerMotion& motion,const sillune::organizer::Collection& collection,const OrganizerLayout& layout,
     const std::optional<OrganizerPoint>& pointer={}){
     for(unsigned i=0;i<360&&motion.Active();++i)motion.Update(collection,layout,pointer,{},"",{},1.f/120,false);
     Check(!motion.Active(),"finite animation settles and stops requesting frames");
@@ -676,7 +676,7 @@ void HoverEdges(){
         return std::count(bitmap.pixels.begin(),bitmap.pixels.end(),0xffff00ffu);
     };
     for(const bool list:{false,true})for(const unsigned dpi:{96u,120u,144u,192u}){
-        collection.layout=list?lume::organizer::Layout::List:lume::organizer::Layout::Icons;
+        collection.layout=list?sillune::organizer::Layout::List:sillune::organizer::Layout::Icons;
         const auto initial=LayoutOrganizer(420,392,collection);const auto viewport=initial.viewport;
         const auto targets=list?std::vector<std::size_t>{0,5}:std::vector<std::size_t>{0,3,8,11};
         for(const auto index:targets){
@@ -728,7 +728,7 @@ void Pixels(){
     const auto green=std::make_shared<const WidgetBitmap>(WidgetBitmap{1,1,{0xff00ff00u}});
     const OrganizerImage icon=[&](const auto& item){return item.id=="item-1"?green:magenta;};
     for(const bool list:{false,true})for(const unsigned dpi:{96u,120u,144u,192u}){
-        collection.layout=list?lume::organizer::Layout::List:lume::organizer::Layout::Icons;
+        collection.layout=list?sillune::organizer::Layout::List:sillune::organizer::Layout::Icons;
         OrganizerViewState view;view.scroll=list?17.f:47.f;
         const auto layout=LayoutOrganizer(420,392,collection,view);const auto viewport=layout.viewport;
         OrganizerMotion motion;

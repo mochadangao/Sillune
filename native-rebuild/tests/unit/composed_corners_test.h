@@ -47,7 +47,7 @@ inline bool Unoccluded(HWND window,const RECT& bounds) {
     return true;
 }
 inline void Diagnose(HWND window, HWND behind, const RECT& bounds, int pass,const char* filename=nullptr) {
-    const char* directory=std::getenv("LUME_CORNER_DIAGNOSTICS");
+    const char* directory=std::getenv("SILLUNE_CORNER_DIAGNOSTICS");
     if(!directory)return;
     const auto path=std::filesystem::path(directory);
     std::ofstream log(path/"samples.log",std::ios::app);
@@ -88,7 +88,7 @@ inline void Diagnose(HWND window, HWND behind, const RECT& bounds, int pass,cons
 // Sample the real compositor over two known backgrounds. PrintWindow alone
 // cannot detect a later hard window-region clip or an opaque WebView backing.
 inline bool CheckComposedCorners(HWND window,double radius,HWND occluder=nullptr) {
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumeCornerTestBackdrop";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"SilluneCornerTestBackdrop";
     wc.lpfnWndProc=[](HWND w,UINT m,WPARAM wp,LPARAM lp)->LRESULT {
         if(m==WM_ERASEBKGND){RECT r{};GetClientRect(w,&r);
             FillRect(reinterpret_cast<HDC>(wp),&r,static_cast<HBRUSH>(GetStockObject(GetWindowLongPtrW(w,GWLP_USERDATA)?WHITE_BRUSH:BLACK_BRUSH)));return 1;}
@@ -111,7 +111,7 @@ inline bool CheckComposedCorners(HWND window,double radius,HWND occluder=nullptr
     const int side=std::max(2,static_cast<int>(std::ceil(radius))+2);
     std::vector<COLORREF> black;
     std::ofstream coverage;
-    if(const char* directory=std::getenv("LUME_CORNER_DIAGNOSTICS")) {
+    if(const char* directory=std::getenv("SILLUNE_CORNER_DIAGNOSTICS")) {
         coverage.open(std::filesystem::path(directory)/"coverage.csv");
         coverage<<"corner,x,y,radius,reference64x64,composedAlpha,error\n";
     }

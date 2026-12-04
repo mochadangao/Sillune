@@ -1,10 +1,10 @@
 #pragma once
 #include "core/account/ports.h"
 #include <windows.h>
-namespace lume::platform::windows::account {
+namespace sillune::platform::windows::account {
 bool MayRetryDirect(DWORD error) noexcept;
-class WinHttpTransport final : public lume::account::ITransport {
+class WinHttpTransport final : public sillune::account::ITransport {
 public:
-    lume::account::HttpResponse Send(const lume::account::HttpRequest&, const lume::account::Cancellation&) override;
+    sillune::account::HttpResponse Send(const sillune::account::HttpRequest&, const sillune::account::Cancellation&) override;
 };
 }

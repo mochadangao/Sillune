@@ -7,17 +7,17 @@
 #include <string_view>
 
 // Manual probe: decode a real source and analyze it.
-// lume-music-score-probe <path-or-url>           summary and first beats
-// lume-music-score-probe <path-or-url> --track   plus the pitch track every 100 ms
-// lume-music-score-probe <path-or-url> --json    a music-score page message, for UI harnesses
+// sillune-music-score-probe <path-or-url>           summary and first beats
+// sillune-music-score-probe <path-or-url> --track   plus the pitch track every 100 ms
+// sillune-music-score-probe <path-or-url> --json    a music-score page message, for UI harnesses
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const std::string_view mode = argc > 2 ? argv[2] : "";
     const auto start = std::chrono::steady_clock::now();
-    const auto audio = lume::music::DecodeScoreAudio(argv[1], {});
+    const auto audio = sillune::music::DecodeScoreAudio(argv[1], {});
     const auto decoded = std::chrono::steady_clock::now();
     if (audio.mono.empty()) { std::fputs("decode failed\n", stderr); return 1; }
-    const auto result = lume::music::AnalyzeMelody(audio.mono, audio.rate);
+    const auto result = sillune::music::AnalyzeMelody(audio.mono, audio.rate);
     const auto done = std::chrono::steady_clock::now();
     if (mode == "--json") {
         std::printf("{\"version\":1,\"type\":\"music-score\",\"session\":1,\"trackId\":\"probe\",\"hop\":%g,\"tempo\":%.2f,\"pitch\":[",

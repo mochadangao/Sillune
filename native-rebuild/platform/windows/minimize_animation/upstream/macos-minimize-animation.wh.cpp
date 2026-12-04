@@ -1,4 +1,4 @@
-// ==LumeMod==
+// ==SilluneMod==
 // @id              macos-minimize-animation
 // @name            MacOS Minimize Animation
 // @name:zh-CN      macOS 最小化动画
@@ -10,9 +10,9 @@
 // @include         *
 // @compilerOptions -ldwmapi -lgdi32 -ld2d1 -lole32 -loleaut32 -luuid -lshell32
 // @license         MIT
-// ==/LumeMod==
+// ==/SilluneMod==
 
-// ==LumeModReadme==
+// ==SilluneModReadme==
 /*
 ## Settings
 - **Animation duration** - how long the effect lasts (50-2000 ms).
@@ -41,9 +41,9 @@
   the composited backdrop isn't part of the window's own render - a known
   limitation.
 */
-// ==/LumeModReadme==
+// ==/SilluneModReadme==
 
-// ==LumeModReadme:zh-CN==
+// ==SilluneModReadme:zh-CN==
 /*
 ## 设置
 
@@ -60,9 +60,9 @@
 - 播放动画期间会临时禁用目标窗口的 DWM 过渡效果，结束后再恢复，避免系统动画与本动画冲突。
 - 最小化快照直接从目标窗口捕获，因此即使应用最大化或全屏，任务栏和其他窗口也不会混入动画画面。使用 DWM 亚克力或半透明效果的窗口在动画中可能显示为不透明，这是因为合成背景不属于窗口自身画面，属于已知限制。
 */
-// ==/LumeModReadme:zh-CN==
+// ==/SilluneModReadme:zh-CN==
 
-// ==LumeModSettings==
+// ==SilluneModSettings==
 /*
 - duration_ms: 450
   $name: Animation duration (ms)
@@ -128,7 +128,7 @@
   - modern: 现代样式
   - classic: 经典样式
 */
-// ==/LumeModSettings==
+// ==/SilluneModSettings==
 
 #include <windows.h>
 #include <dwmapi.h>
@@ -242,7 +242,7 @@ std::atomic<bool> g_unhideEnabled{true};
 std::atomic<bool> g_classicEngine{false};
 
 // --- UNLOAD COORDINATION ---
-// Lume unmaps the mod DLL right after uninit, so any worker thread still
+// Sillune unmaps the mod DLL right after uninit, so any worker thread still
 // running mod code at that point would crash its host process. Workers register
 // here and abort promptly once g_unloading is set; Wh_ModBeforeUninit waits for
 // the count to drain before the DLL goes away. (MINE's drain model is kept in
@@ -1964,7 +1964,7 @@ void Wh_ModSettingsChanged() {
     MacGenieLoadSettings();
 }
 
-// Lume unmaps the mod DLL right after Wh_ModUninit returns, so any worker
+// Sillune unmaps the mod DLL right after Wh_ModUninit returns, so any worker
 // thread still running mod code would crash its host. Signal workers to abort and
 // wait for them to drain before any shared renderer or cache state is released.
 void Wh_ModBeforeUninit() {

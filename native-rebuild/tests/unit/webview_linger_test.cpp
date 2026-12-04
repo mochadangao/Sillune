@@ -7,7 +7,7 @@
 // A manager window the user closes lingers hidden: it comes back at once
 // without loading the page again, and is destroyed when its time is up.
 namespace {
-using lume::platform::windows::WebViewPageWindow;
+using sillune::platform::windows::WebViewPageWindow;
 constexpr unsigned kLingerMilliseconds = 700;
 constexpr ULONGLONG kScenarioDeadlineMilliseconds = 25000;
 constexpr UINT kTickMilliseconds = 25;
@@ -77,8 +77,8 @@ int main() {
     window.ConfigureLinger([&state](bool lingering) { state.lingerEvents.push_back(lingering); }, kLingerMilliseconds);
     const UINT_PTR timer = SetTimer(nullptr, 0, kTickMilliseconds, Tick);
     Check(timer != 0, "linger scenario timer");
-    const int exitCode = window.Run(GetModuleHandleW(nullptr), [&state](lume::ui::PageCommand command) {
-        if (command == lume::ui::PageCommand::Ready) ++state.readyCommands;
+    const int exitCode = window.Run(GetModuleHandleW(nullptr), [&state](sillune::ui::PageCommand command) {
+        if (command == sillune::ui::PageCommand::Ready) ++state.readyCommands;
         return std::wstring(L"{\"version\":1,\"type\":\"settings\",\"clock\":{\"enabled\":false,\"style\":\"mond\"},\"saved\":true}");
     }, true);
     state.runEndedAt = GetTickCount64();

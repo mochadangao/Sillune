@@ -7,11 +7,11 @@
   xmlns:uap11="http://schemas.microsoft.com/appx/manifest/uap/windows10/11"
   xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
-  <Identity Name="@LUME_NOTIFICATION_IDENTITY_NAME@" Publisher="@LUME_NOTIFICATION_IDENTITY_PUBLISHER_XML@"
-            Version="@LUME_NOTIFICATION_IDENTITY_VERSION@" ProcessorArchitecture="neutral" />
+  <Identity Name="@SILLUNE_NOTIFICATION_IDENTITY_NAME@" Publisher="@SILLUNE_NOTIFICATION_IDENTITY_PUBLISHER_XML@"
+            Version="@SILLUNE_NOTIFICATION_IDENTITY_VERSION@" ProcessorArchitecture="neutral" />
   <Properties>
-    <DisplayName>Lume</DisplayName>
-    <PublisherDisplayName>Lume</PublisherDisplayName>
+    <DisplayName>Sillune</DisplayName>
+    <PublisherDisplayName>Sillune</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
     <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
@@ -28,9 +28,9 @@
     <uap11:Capability Name="graphicsCaptureWithoutBorder" />
   </Capabilities>
   <Applications>
-    <Application Id="@LUME_NOTIFICATION_IDENTITY_APP_ID@" Executable="LumeShell.exe"
+    <Application Id="@SILLUNE_NOTIFICATION_IDENTITY_APP_ID@" Executable="SilluneShell.exe"
                  uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements AppListEntry="none" DisplayName="Lume" Description="Lume desktop notification identity"
+      <uap:VisualElements AppListEntry="none" DisplayName="Sillune" Description="Sillune desktop notification identity"
         BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png" />
     </Application>

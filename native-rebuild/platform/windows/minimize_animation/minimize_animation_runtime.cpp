@@ -5,7 +5,7 @@
 #include <mutex>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using namespace minimize_detail;
 namespace {
 struct Instance {
@@ -140,7 +140,7 @@ struct MinimizeAnimationRuntime::Impl {
         if (!host->ready || GetLastError()==ERROR_ALREADY_EXISTS)
             return Fail(MinimizeAnimationError::Mapping,GetLastError());
         const auto exe=(std::filesystem::path(scope.directory)/
-                         (L"LumeMinimizeHost"+std::to_wstring(bits)+L".exe")).wstring();
+                         (L"SilluneMinimizeHost"+std::to_wstring(bits)+L".exe")).wstring();
         std::wstring command=L"\""+exe+L"\"";
         host->job=api.createJob(nullptr,nullptr);
         if (!host->job) return Fail(MinimizeAnimationError::StartProcess,GetLastError());
@@ -255,7 +255,7 @@ bool MinimizeAnimationRuntime::Start(const minimize_animation::Preferences& p) {
         architectures={64,32};
     for (const auto bits:architectures) {
         for (const auto* extension:{L".exe",L".dll"}) {
-            const std::wstring stem=extension==std::wstring(L".exe")?L"LumeMinimizeHost":L"LumeMinimizeHook";
+            const std::wstring stem=extension==std::wstring(L".exe")?L"SilluneMinimizeHost":L"SilluneMinimizeHook";
             const auto path=std::filesystem::path(impl_->scope.directory)/
                 (stem+std::to_wstring(bits)+extension);
             std::error_code ec;

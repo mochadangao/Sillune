@@ -9,7 +9,7 @@
 #include <new>
 #include <string>
 
-namespace lume::platform::windows::direct_write_tooltip {
+namespace sillune::platform::windows::direct_write_tooltip {
 namespace {
 constexpr UINT_PTR kSubclassId = 0x4c445754;
 struct State { bool sizing = false; };

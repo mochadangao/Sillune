@@ -7,7 +7,7 @@
 #include <pdhmsg.h>
 #include <algorithm>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 std::uint64_t Ticks(FILETIME value) {
     return (static_cast<std::uint64_t>(value.dwHighDateTime) << 32) | value.dwLowDateTime;

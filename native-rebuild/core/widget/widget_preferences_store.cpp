@@ -1,5 +1,5 @@
 #include "core/widget/widget_preferences_store.h"
-namespace lume::widget {
+namespace sillune::widget {
 LoadedPreferences PreferencesStore::Load(const std::string& path)const{
     LoadedPreferences result{Defaults(limits_),LoadState::Fresh};
     if(path.empty()){result.state=LoadState::Failed;return result;}

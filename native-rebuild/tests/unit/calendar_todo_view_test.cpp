@@ -4,7 +4,7 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
-using namespace lume;using namespace lume::platform::windows;
+using namespace sillune;using namespace sillune::platform::windows;
 void Check(bool x,const char* m){if(!x)throw std::runtime_error(m);}
 void ScopedProjection(){
     todo_test::Utc utc;todo::RepositorySnapshot snapshot;

@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstring>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 // Shared transparent-surface presenter for native overlays. It is deliberately
 // independent of Dock state or layout so other desktop surfaces can reuse it.
@@ -89,8 +89,8 @@ private:
 };
 
 inline void SubmitMaterial(WidgetMaterialRuntime& material,
-                           const LumeMaterialParameters& parameters,
-                           LumeMaterialParameters& last) {
+                           const SilluneMaterialParameters& parameters,
+                           SilluneMaterialParameters& last) {
     if (material.State() == WidgetMaterialState::Detached) {
         material.Attach(parameters);
         last = parameters;
@@ -115,4 +115,4 @@ inline void MaterialContact(HWND window, float width, float height, unsigned dpi
     y = py / (height > 1 ? height : 1) * 2 - 1;
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

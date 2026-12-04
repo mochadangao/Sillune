@@ -1,7 +1,7 @@
 #include "apps/shell/island_tools_preferences.h"
 #include "vendor/nlohmann/json.hpp"
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json = nlohmann::json;
 constexpr std::size_t MaxFileBytes = 1024;

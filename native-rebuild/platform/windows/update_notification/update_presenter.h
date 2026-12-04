@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct UpdateNotice {
     // manual 且 version 为空表示“检查更新”结果，detail 由 shell 提供本地化说明。
     std::wstring version, detail;

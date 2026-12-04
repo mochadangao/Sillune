@@ -21,7 +21,7 @@ $installed = BuildPath $VcpkgInstalledRoot
 $vcTargets = BuildPath $VCTargetsPath
 $extensions = BuildPath $MSBuildExtensionsPath
 $sdkReferences = BuildPath $SdkReferenceDirectoryRoot
-if (-not $LogDirectory) { $LogDirectory = Join-Path $SourceRoot 'lume-build-logs' }
+if (-not $LogDirectory) { $LogDirectory = Join-Path $SourceRoot 'sillune-build-logs' }
 New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
 $projectionDirectory = Join-Path $LogDirectory 'system-projection'
 $cppWinRT = Join-Path $SourceRoot 'packages\Microsoft.Windows.CppWinRT.2.0.250303.1\bin\cppwinrt.exe'
@@ -30,9 +30,9 @@ $platformMetadata = Join-Path $SourceRoot 'packages\Microsoft.Windows.SDK.CPP.10
 if ($LASTEXITCODE -ne 0) { throw 'System C++/WinRT metadata projection failed.' }
 if (-not (Test-Path -LiteralPath $MSBuildPath)) { throw "Missing MSBuild: $MSBuildPath" }
 if ((Get-Content -LiteralPath (Join-Path $SourceRoot 'Common\constants.hpp') -Raw) -notmatch 'TAP_API_VERSION = 5') {
-    throw 'Apply the complete Lume diagnostics API 5 patch before building.'
+    throw 'Apply the complete Sillune diagnostics API 5 patch before building.'
 }
-if (-not (Test-Path -LiteralPath (Join-Path $SourceRoot 'Common\lumestatus.hpp'))) { throw 'Missing Lume status protocol source.' }
+if (-not (Test-Path -LiteralPath (Join-Path $SourceRoot 'Common\lumestatus.hpp'))) { throw 'Missing Sillune status protocol source.' }
 $targets = if ($Architecture -eq 'all') { @('x64', 'arm64') } else { @($Architecture) }
 foreach ($arch in $targets) {
     $platform = if ($arch -eq 'arm64') { 'ARM64' } else { 'x64' }
@@ -48,7 +48,7 @@ foreach ($arch in $targets) {
         "/p:SDKReferenceDirectoryRoot=$sdkReferences", "/p:ForceImportBeforeCppProps=${vcpkg}scripts/buildsystems/msbuild/vcpkg.props",
         "/p:ForceImportAfterCppTargets=${vcpkg}scripts/buildsystems/msbuild/vcpkg.targets",
         "/p:VcpkgInstalledDir=$installed", '/p:VcpkgManifestInstall=false', '/v:minimal'
-        '/p:VcpkgEnableManifest=false', "/p:LumeSystemProjectionDir=$projectionDirectory"
+        '/p:VcpkgEnableManifest=false', "/p:SilluneSystemProjectionDir=$projectionDirectory"
     )
     if ($LogDirectory) {
         New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
@@ -56,12 +56,12 @@ foreach ($arch in $targets) {
     } else { & $MSBuildPath @arguments }
     if ($LASTEXITCODE -ne 0) { throw "Taskbar core $arch build failed with exit code $LASTEXITCODE" }
     $core = Join-Path $SourceRoot "TranslucentTB\$platform\Release\TranslucentTB.exe"
-    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName -ne 'Lume Taskbar Core') { throw "Incorrect product branding in $core" }
+    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName -ne 'Sillune Taskbar Core') { throw "Incorrect product branding in $core" }
     if ($StageRoot) {
         $destination = Join-Path $StageRoot $arch
         New-Item -ItemType Directory -Path $destination -Force | Out-Null
         $outputs = @(
-            @{ From="TranslucentTB\$platform\Release\TranslucentTB.exe"; To='LumeTaskbarCore.exe' },
+            @{ From="TranslucentTB\$platform\Release\TranslucentTB.exe"; To='SilluneTaskbarCore.exe' },
             @{ From="ExplorerHooks\$platform\Release\ExplorerHooks.dll"; To='ExplorerHooks.dll' },
             @{ From="ExplorerTAP\$platform\Release\ExplorerTAP.dll"; To='ExplorerTAP.dll' },
             @{ From="ProgramLog\$platform\Release\ProgramLog.dll"; To='ProgramLog.dll' },

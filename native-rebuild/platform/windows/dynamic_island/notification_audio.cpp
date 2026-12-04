@@ -6,7 +6,7 @@
 #include <fstream>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct NotificationAudio::Impl {
     std::vector<std::uint8_t> bytes;
     std::optional<NotificationPcmWave> wave;
@@ -102,4 +102,4 @@ void NotificationAudio::Stop() { impl_->Stop(); }
 bool NotificationAudio::Playing() const { return impl_->Playing(); }
 float NotificationAudio::Level() const { return impl_->Level(); }
 std::optional<unsigned> NotificationAudio::PositionMilliseconds() const { return impl_->PositionMilliseconds(); }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

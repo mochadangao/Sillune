@@ -2,8 +2,8 @@
 #include <windows.h>
 #include <wincrypt.h>
 #include <algorithm>
-namespace lume::platform::windows::account {
-using namespace lume::account;
+namespace sillune::platform::windows::account {
+using namespace sillune::account;
 namespace {
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
@@ -19,7 +19,7 @@ DpapiCredentials::DpapiCredentials(std::string directory) {
     root_ = std::filesystem::absolute(std::filesystem::path(Wide(directory))).lexically_normal();
     auto name = root_.wstring();
     CharLowerBuffW(name.data(), static_cast<DWORD>(name.size()));
-    entropy_ = Digest("Lume.Account.v1|" + Utf8(name));
+    entropy_ = Digest("Sillune.Account.v1|" + Utf8(name));
 }
 Bytes DpapiCredentials::Protect(std::string_view input, bool decrypt) {
     if (input.size() > 64 * 1024) throw Failure(decrypt ? Error::CredentialCorrupt : Error::Storage);
@@ -27,7 +27,7 @@ Bytes DpapiCredentials::Protect(std::string_view input, bool decrypt) {
     DATA_BLOB entropy{static_cast<DWORD>(entropy_.size()), entropy_.data()}, output{};
     const auto success = decrypt
         ? CryptUnprotectData(&source, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)
-        : CryptProtectData(&source, L"Lume account credentials", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output);
+        : CryptProtectData(&source, L"Sillune account credentials", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output);
     if (!success) throw Failure(decrypt ? Error::CredentialCorrupt : Error::Storage);
     Bytes bytes(output.pbData, output.pbData + output.cbData);
     SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
@@ -111,7 +111,7 @@ void DpapiCredentials::ChangeWallpaperQuota(std::int64_t day, std::string_view s
         (limit == SignedInWallpaperReservationLimit || limit == MemberWallpaperDailyLimit);
     if (day < 0 || subject.size() > 512 || !validLimit) throw Failure(Error::InvalidCommand);
     // Serialize independent processes using this same per-user storage root.
-    const auto name = std::wstring(L"Local") + wchar_t(92) + L"Lume.WallpaperQuota." + Wide(Base64(entropy_));
+    const auto name = std::wstring(L"Local") + wchar_t(92) + L"Sillune.WallpaperQuota." + Wide(Base64(entropy_));
     Handle owner{CreateMutexW(nullptr, FALSE, name.c_str())};
     if (!owner.value || owner.value == INVALID_HANDLE_VALUE) throw Failure(Error::Storage);
     const auto wait = WaitForSingleObject(owner.value, 5000);

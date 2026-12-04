@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <windows.h>
 #include <stdexcept>
-using namespace lume::platform::windows::account;
+using namespace sillune::platform::windows::account;
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 namespace {
 void Require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
@@ -15,7 +15,7 @@ public:
     IsolatedCurrentUser() {
         FILETIME time{};
         GetSystemTimeAsFileTime(&time);
-        path_ = L"Software\\LumeLoginProtocolTest-" + std::to_wstring(GetCurrentProcessId()) +
+        path_ = L"Software\\SilluneLoginProtocolTest-" + std::to_wstring(GetCurrentProcessId()) +
             L"-" + std::to_wstring(time.dwHighDateTime) + L"-" + std::to_wstring(time.dwLowDateTime);
         Require(RegOpenCurrentUser(KEY_ALL_ACCESS, &user_) == ERROR_SUCCESS, "open own user hive for isolated test");
         DWORD disposition = 0;
@@ -52,7 +52,7 @@ public:
         HKEY key = nullptr;
         Require(RegOpenKeyExW(isolated_, commandKey, 0, KEY_SET_VALUE, &key) == ERROR_SUCCESS,
             "open isolated legacy command fixture");
-        const wchar_t oldCommand[] = L"\"D:\\old\\LumeUI.exe\" \"%1\"";
+        const wchar_t oldCommand[] = L"\"D:\\old\\SilluneUI.exe\" \"%1\"";
         const wchar_t delegate[] = L"old-handler";
         const auto written = RegSetValueExW(key, L"", 0, REG_SZ,
             reinterpret_cast<const BYTE*>(oldCommand), sizeof(oldCommand));
@@ -72,18 +72,18 @@ public:
         Require(RegGetValueW(isolated_, commandKey, L"DelegateExecute", RRF_RT_ANY, nullptr, nullptr, &bytes) == ERROR_FILE_NOT_FOUND,
             "real stale delegate was removed");
 
-        lume::shell::AccountSessionOptions options;
-        options.transport = std::make_shared<lume::account::testing::FixtureTransport>();
-        options.credentials = std::make_shared<lume::account::testing::MemoryCredentials>();
+        sillune::shell::AccountSessionOptions options;
+        options.transport = std::make_shared<sillune::account::testing::FixtureTransport>();
+        options.credentials = std::make_shared<sillune::account::testing::MemoryCredentials>();
         unsigned browserCalls = 0;
         options.openBrowser = [&](std::wstring_view url) {
             ++browserCalls;
-            return lume::account::ValidAuthorizationUrl(lume::account::Utf8(url));
+            return sillune::account::ValidAuthorizationUrl(sillune::account::Utf8(url));
         };
         // Keep the production protocol callback, but replace credentials, network and browser.
-        lume::shell::AccountSession session(GetModuleHandleW(nullptr), std::move(options), {});
-        session.HandlePage({lume::ui::AccountAction::Login, {}});
-        const auto state = lume::account::StrictJson(lume::account::Utf8(session.State()));
+        sillune::shell::AccountSession session(GetModuleHandleW(nullptr), std::move(options), {});
+        session.HandlePage({sillune::ui::AccountAction::Login, {}});
+        const auto state = sillune::account::StrictJson(sillune::account::Utf8(session.State()));
         Require(browserCalls == 1 && state["status"] == "authorizing" && state["error"] == "",
             "real registration lets the production login session open authorization");
         session.Shutdown();
@@ -98,7 +98,7 @@ public:
     bool Write(std::wstring_view key, std::wstring_view name, std::wstring_view value) override {
         ++writes;
         Expect(key == L"Software\\Classes\\lume\\shell\\open\\command" || key == L"Software\\Classes\\lume" ||
-            key == L"Software\\Classes\\lume\\shell", "only fixed lume scheme keys");
+            key == L"Software\\Classes\\lume\\shell", "only fixed sillune scheme keys");
         if (failWrite) return false;
         values[{std::wstring(key), std::wstring(name)}] = value; return true;
     }
@@ -120,9 +120,9 @@ int main() {
     const std::wstring commandKey = L"Software\\Classes\\lume\\shell\\open\\command";
     registry.values[{commandKey, L""}] = L"\"D:\\old\\Electron.exe\" \"%1\"";
     registry.values[{commandKey, L"DelegateExecute"}] = L"old-handler";
-    const std::wstring exe = L"C:\\Program Files\\Lume\\LumeShell.exe";
+    const std::wstring exe = L"C:\\Program Files\\Sillune\\SilluneShell.exe";
     Expect(EnsureLoginProtocol(registry, exe), "explicit user login repairs old per-user override");
-    Expect(registry.values[{commandKey, L""}] == L"\"C:\\Program Files\\Lume\\LumeShell.exe\" --login-callback \"%1\"",
+    Expect(registry.values[{commandKey, L""}] == L"\"C:\\Program Files\\Sillune\\SilluneShell.exe\" --login-callback \"%1\"",
         "fixed executable and callback arguments");
     Expect(registry.values[{L"Software\\Classes\\lume", L"URL Protocol"}].empty(), "URL Protocol marker");
     Expect(!registry.values.count({commandKey, L"DelegateExecute"}), "stale delegate cannot override fixed command");

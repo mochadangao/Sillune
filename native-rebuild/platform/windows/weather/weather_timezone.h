@@ -1,7 +1,7 @@
 #pragma once
 #include "core/weather/weather.h"
 #include <memory>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Worker-owned, one cached IANA calendar. The Windows ICU module and calendar
 // are released when the weather worker stops; invalid zones never become GMT.
 class WeatherTimezone final {

@@ -14,8 +14,8 @@
 #include <stdexcept>
 
 namespace {
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Json=nlohmann::json;
 void Require(bool value,const char* text){if(!value)throw std::runtime_error(text);}
 struct ComScope {
@@ -49,12 +49,12 @@ std::shared_ptr<const WidgetBitmap> FixtureIcon(){
 organizer::Collection Collection(){
     auto result=organizer::Defaults().collections.front();
     result.items={
-        {"capture-1","C:\\LumeCapture\\Project",u8"项目资料",organizer::ItemKind::Folder},
-        {"capture-2","C:\\LumeCapture\\Notes.txt",u8"会议记录",organizer::ItemKind::File},
-        {"capture-3","C:\\LumeCapture\\Browser.lnk",u8"浏览器",organizer::ItemKind::Shortcut},
-        {"capture-4","C:\\LumeCapture\\Plan.txt",u8"项目计划",organizer::ItemKind::File},
-        {"capture-5","C:\\LumeCapture\\Pictures",u8"图片",organizer::ItemKind::Folder},
-        {"capture-6","C:\\LumeCapture\\Guide.txt",u8"使用说明与快捷键",organizer::ItemKind::File},
+        {"capture-1","C:\\SilluneCapture\\Project",u8"项目资料",organizer::ItemKind::Folder},
+        {"capture-2","C:\\SilluneCapture\\Notes.txt",u8"会议记录",organizer::ItemKind::File},
+        {"capture-3","C:\\SilluneCapture\\Browser.lnk",u8"浏览器",organizer::ItemKind::Shortcut},
+        {"capture-4","C:\\SilluneCapture\\Plan.txt",u8"项目计划",organizer::ItemKind::File},
+        {"capture-5","C:\\SilluneCapture\\Pictures",u8"图片",organizer::ItemKind::Folder},
+        {"capture-6","C:\\SilluneCapture\\Guide.txt",u8"使用说明与快捷键",organizer::ItemKind::File},
     };
     return result;
 }
@@ -188,7 +188,7 @@ void Organizer(Capture& capture,const std::shared_ptr<const WidgetBitmap>& icon)
     add("organizer-list",list,{},420,392);
     auto scrolling=original;
     for(unsigned i=6;i<20;++i)
-        scrolling.items.push_back({"capture-"+std::to_string(i+1),"C:\\LumeCapture\\Scroll-"+std::to_string(i+1),
+        scrolling.items.push_back({"capture-"+std::to_string(i+1),"C:\\SilluneCapture\\Scroll-"+std::to_string(i+1),
             u8"滚动项目 "+std::to_string(i+1),organizer::ItemKind::File});
     OrganizerViewState middle;middle.scroll=47;
     add("organizer-icons-scrolled",scrolling,middle,420,392);
@@ -199,7 +199,7 @@ void Organizer(Capture& capture,const std::shared_ptr<const WidgetBitmap>& icon)
 int main(int argc,char** argv){
     try{
         Require((argc==3||argc==5)&&std::string(argv[1])=="--capture",
-                "Usage: lume-widget-foreground-capture --capture <directory> [--dpi 96|120|144|192]");
+                "Usage: sillune-widget-foreground-capture --capture <directory> [--dpi 96|120|144|192]");
         unsigned dpi=96;
         if(argc==5){
             Require(std::string(argv[3])=="--dpi","expected --dpi");

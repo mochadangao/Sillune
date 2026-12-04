@@ -5,7 +5,7 @@
     # Seconds to wait after showing the desktop before checking.
     [double]$Settle = 1.5
 )
-# Checks that Lume's Dock and desktop widgets stay visible on top of the
+# Checks that Sillune's Dock and desktop widgets stay visible on top of the
 # desktop after Windows "show desktop" (Win+D, or a click on the taskbar's
 # bottom-right corner). It really sends the input: open windows are minimized
 # and then restored the same way. Writes show-desktop-report.txt and
@@ -48,23 +48,23 @@ $report = New-Object System.Collections.Generic.List[string]
 function Say([string]$t) { $report.Add($t); Write-Host $t }
 $desktop = [Environment]::GetFolderPath('Desktop')
 
-$shell = Get-Process LumeShell -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $shell) { Write-Host '请先启动 Lume，并打开 Dock 和至少一个桌面组件后再运行。'; exit 1 }
+$shell = Get-Process SilluneShell -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $shell) { Write-Host '请先启动 Sillune，并打开 Dock 和至少一个桌面组件后再运行。'; exit 1 }
 Say ("时间: " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
-Say ("Lume: " + $shell.Path + "  版本 " + $shell.MainModule.FileVersionInfo.ProductVersion)
+Say ("Sillune: " + $shell.Path + "  版本 " + $shell.MainModule.FileVersionInfo.ProductVersion)
 $os = Get-CimInstance Win32_OperatingSystem
 Say ("系统: $($os.Caption) build $($os.BuildNumber)")
 $corner = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarSd -ErrorAction SilentlyContinue).TaskbarSd
 Say ("任务栏角落显示桌面开关(TaskbarSd): " + $(if ($null -eq $corner) { '默认(开)' } elseif ($corner -eq 1) { '开' } else { '关' }))
 
-# Lume desktop windows: the Dock icon layer and every desktop widget.
-function LumeWindows {
+# Sillune desktop windows: the Dock icon layer and every desktop widget.
+function SilluneWindows {
     $list = @()
     foreach ($h in [SD]::Top()) {
         if ([SD]::Pid($h) -ne $shell.Id -or -not [SD]::IsWindowVisible($h) -or [SD]::IsIconic($h)) { continue }
         $cls = [SD]::Class($h)
-        $isDock = $cls -eq 'LumeNativeDesktopDock'
-        $isWidget = ([SD]::GetProp($h, 'LumeDesktopWidget') -ne [IntPtr]::Zero) -or ($cls -like 'LumeNativeDesktop*' -and $cls -notlike 'LumeNativeDesktopDock*')
+        $isDock = $cls -eq 'SilluneNativeDesktopDock'
+        $isWidget = ([SD]::GetProp($h, 'SilluneWidget') -ne [IntPtr]::Zero) -or ($cls -like 'SilluneNativeDesktop*' -and $cls -notlike 'SilluneNativeDesktopDock*')
         if (-not ($isDock -or $isWidget)) { continue }
         $r = New-Object SD+RECT; [void][SD]::GetWindowRect($h, [ref]$r)
         if ($r.R - $r.L -lt 20 -or $r.B - $r.T -lt 20) { continue }
@@ -72,7 +72,7 @@ function LumeWindows {
     }
     $list
 }
-# A window is really visible when points inside it hit Lume, not the desktop or another app.
+# A window is really visible when points inside it hit Sillune, not the desktop or another app.
 function Covered($w) {
     $r = $w.Rect
     $points = if ($w.Name -eq 'Dock') {
@@ -107,8 +107,8 @@ function ShowDesktop([string]$how) {
     Start-Sleep -Milliseconds 100; [void][SD]::SetCursorPos($old.X, $old.Y)
 }
 
-$before = LumeWindows
-if (-not $before) { Say '没有找到可见的 Dock 或桌面组件：请先在 Lume 中开启 Dock 和至少一个组件。'; exit 1 }
+$before = SilluneWindows
+if (-not $before) { Say '没有找到可见的 Dock 或桌面组件：请先在 Sillune 中开启 Dock 和至少一个组件。'; exit 1 }
 Say ("检查的窗口: " + (($before | ForEach-Object { $_.Name }) -join ', '))
 Write-Host ''
 Write-Host '接下来会模拟“显示桌面”，所有窗口会最小化，检查后自动恢复。5 秒后开始，期间请不要动鼠标键盘。'
@@ -123,7 +123,7 @@ foreach ($m in $methods) {
     Start-Sleep -Seconds $Settle
     $fg = [SD]::GetForegroundWindow()
     Say ("前台窗口: " + [SD]::Class($fg) + " (" + (Get-Process -Id ([SD]::Pid($fg)) -ErrorAction SilentlyContinue).ProcessName + ")")
-    $after = LumeWindows
+    $after = SilluneWindows
     foreach ($w in $before) {
         $now = $after | Where-Object { $_.Handle -eq $w.Handle } | Select-Object -First 1
         if (-not $now) { Say ("  失败  $($w.Name): 窗口被隐藏或最小化"); $allOk = $false; continue }

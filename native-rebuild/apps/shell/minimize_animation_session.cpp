@@ -2,7 +2,7 @@
 #include "platform/windows/local_settings_file_store.h"
 #include "vendor/nlohmann/json.hpp"
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 bool Integer(std::wstring_view text,int low,int high,int& output) {

@@ -1,7 +1,7 @@
 #include "platform/windows/dock/dock_reflection.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 unsigned Channel(std::uint32_t pixel,unsigned shift){return pixel>>shift&255;}
@@ -31,7 +31,7 @@ int main(){
         "50 percent keeps full draw dimensions while reflecting only half the icon height");
     Check(MakeDockReflection(rows,0).pixels.empty(),"zero ratio does not produce a reflection");
     WidgetBitmap stripes{2,2,{0xff202000,0xff404000,0xff606000,0xff808000}};
-    using lume::dock::Edge;
+    using sillune::dock::Edge;
     Check(MakeDockReflection(stripes,50,Edge::Top).pixels[2]==stripes.pixels[0],"top reflects the top row from below");
     Check(MakeDockReflection(stripes,50,Edge::Left).pixels[1]==stripes.pixels[0],"left reflects the left column from the right");
     Check(MakeDockReflection(stripes,50,Edge::Right).pixels[0]==stripes.pixels[1],"right reflects the right column from the left");

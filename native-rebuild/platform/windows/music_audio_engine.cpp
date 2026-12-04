@@ -18,7 +18,7 @@
 #include <optional>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr std::size_t kBufferBytes = 64 * 1024;
@@ -520,4 +520,4 @@ AudioAnalysis WindowsAudioEngine::Analysis() const {
     return {};
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

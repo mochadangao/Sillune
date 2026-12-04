@@ -4,7 +4,7 @@
 #include <fstream>
 #include <iostream>
 
-using namespace lume::music::auth;
+using namespace sillune::music::auth;
 namespace {
 void Expect(bool ok, const char* message) {
     if (!ok) { std::cerr << message << '\n'; std::exit(1); }
@@ -34,7 +34,7 @@ void Write(const std::filesystem::path& file, std::string_view value) {
 }
 }  // namespace
 int main() {
-    const auto root = UniqueTestDirectory(std::filesystem::temp_directory_path(), "lume-music-credentials-test-");
+    const auto root = UniqueTestDirectory(std::filesystem::temp_directory_path(), "sillune-music-credentials-test-");
     const auto one = root / "one", two = root / "two";
     const Json fixture{{"token", "fixture-only-secret"}, {"uid", "fixture-user"}, {"device", {{"id", "fixture-device"}}}};
     Expect(LoadCredentials(one, Provider::Netease).empty(), "missing store is signed out");

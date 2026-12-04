@@ -3,7 +3,7 @@
 #include "core/music/music_preferences_store.h"
 #include "core/ui/music_preferences_protocol.h"
 
-namespace lume::shell {
+namespace sillune::shell {
 
 // UI-thread owned, independent of playback and MusicHost lifetime.
 class MusicPreferencesSession final {
@@ -18,4 +18,4 @@ private:
     music::MusicPreferencesResult result_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

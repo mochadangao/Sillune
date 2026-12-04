@@ -4,7 +4,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::shell {
+namespace sillune::shell {
 class TaskbarSession final {
 public:
     using Notify = std::function<void(const std::wstring&, bool)>;
@@ -25,4 +25,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

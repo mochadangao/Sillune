@@ -1,4 +1,4 @@
-# Lume music runtime sources
+# Sillune music runtime sources
 
 The four enabled platforms are NetEase Cloud Music, QQ Music, KuGou and Qishui.
 Apple Music, Spotify, YouTube Music and Bodian are not included in the shipped
@@ -11,7 +11,7 @@ provider bundle or the Electron backend closure.
 - Node.js: version `24.15.0`, Windows x64 `node.exe`, downloaded or independently
   matched against `https://nodejs.org/dist/v24.15.0/SHASUMS256.txt`. Expected SHA-256:
   `3331e1ffe19874215472217c5e94f5a0c6d8e18c4ac7111d3937aa0ad5e9b4a5`.
-  The unchanged official executable is distributed as `LumeMusicProviderHost.exe`;
+  The unchanged official executable is distributed as `SilluneMusicProviderHost.exe`;
   Node's complete bundled license is retained as `licenses/NODE-LICENSE.txt`.
 - NetEase API: `@neteasecloudmusicapienhanced/api` `4.41.1` (MIT).
 - QQ API: `@yakult-green-tea/qq-music-api` `3.3.6`; its package LICENSE and

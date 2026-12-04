@@ -20,8 +20,8 @@ void Write(const fs::path& path, const std::string& bytes) {
 }
 
 int main() {
-    using namespace lume::shell;
-    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "lume-library-");
+    using namespace sillune::shell;
+    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "sillune-library-");
     const auto storage = root / "state";
     const auto first = root / L"\u6d4b\u8bd5.mp3", second = root / "two.wav";
     Write(first, "ID3");
@@ -42,7 +42,7 @@ int main() {
     const auto state = session.State();
     Check(state.find(root.wstring()) == std::wstring::npos &&
         state.find(L"\"source\":\"\"") != std::wstring::npos, "bridge tracks redact sources");
-    lume::music::MusicSnapshot snapshot;
+    sillune::music::MusicSnapshot snapshot;
     snapshot.queue = original;
     snapshot.currentIndex = 1;
     snapshot.current = original[1];
@@ -94,13 +94,13 @@ int main() {
         Check(!restart.Restore() && !restart.Import({first.wstring()}).error.empty(),
             "corrupt index is preserved rather than silently overwritten");
     }
-    Check(lume::music::InspectLocalMusicFile(first.wstring() + L":hidden").error == "invalid-path",
+    Check(sillune::music::InspectLocalMusicFile(first.wstring() + L":hidden").error == "invalid-path",
         "alternate data streams rejected");
-    Check(lume::music::InspectLocalMusicFile(L"\\\\server\\share\\song.mp3").error == "invalid-path",
+    Check(sillune::music::InspectLocalMusicFile(L"\\\\server\\share\\song.mp3").error == "invalid-path",
         "network paths rejected before access");
     HANDLE lock = CreateFileW(first.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
         FILE_ATTRIBUTE_NORMAL, nullptr);
-    Check(!lume::music::InspectLocalMusicFile(first.wstring()).error.empty(),
+    Check(!sillune::music::InspectLocalMusicFile(first.wstring()).error.empty(),
         "read rights and sharing violations checked with an actual open");
     CloseHandle(lock);
     }
@@ -157,19 +157,19 @@ int main() {
     const auto large = root / "large.mp3";
     Write(large, "x");
     fs::resize_file(large, 512ull * 1024 * 1024 + 1);
-    Check(lume::music::InspectLocalMusicFile(large.wstring()).error == "file-too-large",
+    Check(sillune::music::InspectLocalMusicFile(large.wstring()).error == "file-too-large",
         "oversized audio rejected before metadata");
     const auto indexRoot = root / "oversize-state";
     fs::create_directories(indexRoot);
     Write(indexRoot / "library.json", "x");
-    fs::resize_file(indexRoot / "library.json", lume::music::kMaxLibraryIndexBytes + 1);
+    fs::resize_file(indexRoot / "library.json", sillune::music::kMaxLibraryIndexBytes + 1);
     {
         MusicLibrarySession oversize({indexRoot});
         Check(!oversize.Restore(), "oversized disk index rejected before allocation");
     }
     const auto linked = root / "linked.mp3";
     if (CreateSymbolicLinkW(linked.c_str(), first.c_str(), 2)) {
-        Check(!lume::music::InspectLocalMusicFile(linked.wstring()).error.empty(), "file reparse points rejected");
+        Check(!sillune::music::InspectLocalMusicFile(linked.wstring()).error.empty(), "file reparse points rejected");
     } else {
         std::cout << "SKIP: symbolic link fixture requires Windows developer mode or privilege\n";
     }

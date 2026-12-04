@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <set>
 #include <stdexcept>
-namespace lume::spectrum {
+namespace sillune::spectrum {
 namespace {
 bool ValidBar(const BarStyle& b){
     return b.barWidth>=MinBarWidth&&b.barWidth<=MaxBarWidth&&b.barGap>=MinBarGap&&b.barGap<=MaxBarGap&&

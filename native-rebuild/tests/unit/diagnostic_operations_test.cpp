@@ -1,7 +1,7 @@
 #include "apps/shell/diagnostic_operations.h"
 #include <iostream>
 
-using namespace lume;
+using namespace sillune;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; ++failures; } }

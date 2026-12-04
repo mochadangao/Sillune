@@ -8,7 +8,7 @@
 #include <functional>
 #include <optional>
 
-namespace lume::shell {
+namespace sillune::shell {
 // One calendar owns its persistence, controller, native surface and modal editor.
 // Notifications only carry a page state and whether settings needs attention.
 class CalendarSession final {

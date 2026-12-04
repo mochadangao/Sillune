@@ -13,9 +13,9 @@
 #include <utility>
 #include <vector>
 
-using namespace lume::platform::windows;
-using lume::dock::Item;
-using lume::dock::Kind;
+using namespace sillune::platform::windows;
+using sillune::dock::Item;
+using sillune::dock::Kind;
 namespace {
 HWND syntheticHover = nullptr;
 void Check(bool value, const char* reason) {
@@ -83,16 +83,16 @@ void Preview(DockWindow& dock, std::size_t index, unsigned& requests) {
     syntheticHover = nullptr;
 }
 void Scenario() {
-    const std::string programA = "C:\\LumeSnapshotCacheFixture\\a.exe";
-    const std::string programB = "C:\\LumeSnapshotCacheFixture\\b.exe";
+    const std::string programA = "C:\\SilluneSnapshotCacheFixture\\a.exe";
+    const std::string programB = "C:\\SilluneSnapshotCacheFixture\\b.exe";
     FixtureWindow survivor(true, 0xff337799), removedProgram(false, 0xff995533);
     Check(IsIconic(reinterpret_cast<HWND>(survivor.Handle())) != FALSE, "surviving fixture is actually minimized");
-    std::vector<lume::dock::ProgramWindow> groupA{{programA, "Minimized survivor", survivor.Handle(), true}};
-    std::vector<lume::dock::ProgramWindow> groupB{{programB, "Removed program", removedProgram.Handle(), false}};
+    std::vector<sillune::dock::ProgramWindow> groupA{{programA, "Minimized survivor", survivor.Handle(), true}};
+    std::vector<sillune::dock::ProgramWindow> groupB{{programB, "Removed program", removedProgram.Handle(), false}};
     unsigned previewRequests = 0;
     const auto icon = std::make_shared<WidgetBitmap>(WidgetBitmap{32, 32, std::vector<std::uint32_t>(32 * 32, 0xff5588aa)});
     DockWindowPorts ports;
-    ports.slotsName = L"Local\\LumeDockSnapshotCacheTest-" + std::to_wstring(GetCurrentProcessId());
+    ports.slotsName = L"Local\\SilluneDockSnapshotCacheTest-" + std::to_wstring(GetCurrentProcessId());
     ports.icon = [icon](const Item&) { return icon; };
     ports.windowsFor = [&](const Item& item) { ++previewRequests; return item.path == programA ? groupA : groupB; };
     DockWindow dock(GetModuleHandleW(nullptr), std::move(ports));

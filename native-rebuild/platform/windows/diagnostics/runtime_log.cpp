@@ -12,7 +12,7 @@
 #include <system_error>
 #include <vector>
 
-namespace lume::platform::windows::diag {
+namespace sillune::platform::windows::diag {
 namespace {
 constexpr ULONGLONG MaxLogBytes = 2ull << 20;
 constexpr std::size_t MaxLineBytes = 2048;
@@ -34,11 +34,11 @@ std::string Stamp() {
 void AppendLocked(const std::string& line) {
     const auto& root = Root();
     if (root.empty()) return;
-    const auto file = root / L"lume.log";
+    const auto file = root / L"sillune.log";
     WIN32_FILE_ATTRIBUTE_DATA info{};
     if (GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &info) &&
         ((static_cast<ULONGLONG>(info.nFileSizeHigh) << 32) | info.nFileSizeLow) + line.size() > MaxLogBytes &&
-        !MoveFileExW(file.c_str(), (root / L"lume.1.log").c_str(), MOVEFILE_REPLACE_EXISTING)) return;
+        !MoveFileExW(file.c_str(), (root / L"sillune.1.log").c_str(), MOVEFILE_REPLACE_EXISTING)) return;
     const auto handle = CreateFileW(file.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                     nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE) return;
@@ -51,7 +51,7 @@ std::wstring DumpName(const wchar_t* kind) {
     SYSTEMTIME now{};
     GetLocalTime(&now);
     wchar_t name[96]{};
-    swprintf_s(name, L"LumeShell-%ls-%04u%02u%02u-%02u%02u%02u-%lu.dmp", kind, now.wYear, now.wMonth, now.wDay, now.wHour,
+    swprintf_s(name, L"SilluneShell-%ls-%04u%02u%02u-%02u%02u%02u-%lu.dmp", kind, now.wYear, now.wMonth, now.wDay, now.wHour,
                now.wMinute, now.wSecond, GetCurrentProcessId());
     return name;
 }
@@ -61,7 +61,7 @@ void PruneDumps(const std::filesystem::path& folder) {
     std::vector<std::filesystem::directory_entry> dumps;
     for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
         if (!entry.is_regular_file(error) || entry.is_symlink(error) ||
-            entry.path().filename().wstring().rfind(L"LumeShell-", 0) != 0 || entry.path().extension() != L".dmp") continue;
+            entry.path().filename().wstring().rfind(L"SilluneShell-", 0) != 0 || entry.path().extension() != L".dmp") continue;
         const auto bytes = entry.file_size(error);
         if (!error && bytes > MaxDumpBytes) { std::filesystem::remove(entry.path(), error); continue; }
         if (!error) dumps.push_back(entry);
@@ -109,7 +109,7 @@ void WriteDump(EXCEPTION_POINTERS* exception, const wchar_t* kind) {
 [[noreturn]] void FatalExit(const char* reason) {
     static volatile LONG entered = 0;
     if (!InterlockedExchange(&entered, 1)) {
-        CrashLog(std::string("LumeShell aborted: ") + reason);
+        CrashLog(std::string("SilluneShell aborted: ") + reason);
         WriteDump(nullptr, L"abort");
     }
     TerminateProcess(GetCurrentProcess(), 3);
@@ -132,7 +132,7 @@ LONG WINAPI CrashFilter(EXCEPTION_POINTERS* exception) {
                                       static_cast<LPCWSTR>(address), &module))
         GetModuleFileNameW(module, moduleName, MAX_PATH);
     char line[640]{};
-    std::snprintf(line, sizeof(line), "LumeShell crashed: %s at %p in %ls (+0x%llx)", ExitCodeText(code).c_str(), address,
+    std::snprintf(line, sizeof(line), "SilluneShell crashed: %s at %p in %ls (+0x%llx)", ExitCodeText(code).c_str(), address,
                   moduleName[0] ? std::filesystem::path(moduleName).filename().c_str() : L"?",
                   module ? static_cast<unsigned long long>(static_cast<const char*>(address) - reinterpret_cast<const char*>(module)) : 0ull);
     CrashLog(line);
@@ -151,7 +151,7 @@ void Initialize(const std::filesystem::path& directory) {
     // The material DLL has its own CRT and cannot call the shell logger. Share
     // only a Unicode output path; detailed timing remains explicitly opt-in.
     const auto materialLog=directory/L"material.log";
-    SetEnvironmentVariableW(L"LUME_MATERIAL_DIAGNOSTIC_LOG",materialLog.c_str());
+    SetEnvironmentVariableW(L"SILLUNE_MATERIAL_DIAGNOSTIC_LOG",materialLog.c_str());
 }
 
 std::filesystem::path Directory() {
@@ -237,4 +237,4 @@ std::string ExitCodeText(unsigned long code) {
     else std::snprintf(text, sizeof(text), "0x%08lX", code);
     return text;
 }
-}  // namespace lume::platform::windows::diag
+}  // namespace sillune::platform::windows::diag

@@ -2,7 +2,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::weather;
+using namespace sillune::weather;
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--simplify") {
         std::string line;

@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 inline constexpr int kMinimumWidth = 320;
 inline constexpr int kMinimumHeight = 152;
 // The todo board needs room for its panes; the other themes go down to the strip.
@@ -71,4 +71,4 @@ bool ValidProfile(const Profile& value) noexcept;
 bool ValidPreferences(const Preferences& value) noexcept;
 bool ParseRgba(std::string_view text, Rgba& out) noexcept;
 std::string FormatRgba(Rgba value);
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

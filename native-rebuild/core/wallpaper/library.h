@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 struct LibraryEntry {
     CatalogItem item;
@@ -51,4 +51,4 @@ private:
     bool recovered_ = false;
 };
 
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

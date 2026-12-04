@@ -6,13 +6,13 @@
 #include <mutex>
 #include <string_view>
 
-namespace lume::platform::windows::material_diagnostics {
+namespace sillune::platform::windows::material_diagnostics {
 // Shared by the shell-side lease and the DLL without linking their lifetimes.
 // No titles, paths, media URLs or capture pixels enter this diagnostic stream.
 inline void Write(std::string_view stage,HRESULT result,std::string_view details={}) noexcept {
     try {
         wchar_t path[32768]{};
-        const auto length=GetEnvironmentVariableW(L"LUME_MATERIAL_DIAGNOSTIC_LOG",path,32768);
+        const auto length=GetEnvironmentVariableW(L"SILLUNE_MATERIAL_DIAGNOSTIC_LOG",path,32768);
         if(!length||length>=32768)return;
         static std::mutex mutex;
         static ULONGLONG interval=0;

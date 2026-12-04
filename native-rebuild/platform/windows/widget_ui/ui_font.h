@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::platform::windows::ui_font {
+namespace sillune::platform::windows::ui_font {
 // One policy for native component labels and their measuring/editing paths.
 // A mixed Chinese label uses YaHei UI as a whole to preserve shaping/spacing.
 inline bool IsChinese(std::wstring_view text) {

@@ -3,7 +3,7 @@
 #include <set>
 #include <array>
 #include <algorithm>
-namespace lume::organizer {
+namespace sillune::organizer {
 namespace {
 using Json=nlohmann::json;
 const char* KindName(ItemKind kind){return kind==ItemKind::Folder?"folder":kind==ItemKind::Shortcut?"shortcut":"file";}

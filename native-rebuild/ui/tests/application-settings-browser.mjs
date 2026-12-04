@@ -89,31 +89,31 @@ try {
           if(!event.target.closest?.('#titlebar'))return;
           const record=()=>accountMenuEvents.push({type,target:event.target.dataset.accountMenuAction ||
             event.target.className,related:event.relatedTarget?.className,active:document.activeElement?.className,
-            menuHidden:document.querySelector('[data-lume-account-menu]').hidden});
+            menuHidden:document.querySelector('[data-sillune-account-menu]').hidden});
           record();
           if(type==='focusout')queueMicrotask(record);
         },true);
     });
-    await page.locator('.lume-titlebar__login').click();
+    await page.locator('.sillune-titlebar__login').click();
     await page.locator('[data-account-menu-action="logout"]').click();
     const firstLogoutCommands=await page.evaluate(()=>harness.commands.filter(command=>
       command?.scope==='account' && command.action==='logout'));
     assert.equal(firstLogoutCommands.length,1,`真实鼠标点击顶部退出登录必须发送一次账号退出命令：${
       JSON.stringify(await page.evaluate(()=>accountMenuEvents))}`);
-    assert.equal(await page.locator('[data-lume-account-label]').textContent(),'测试用户','发送退出命令不等于退出成功');
+    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'测试用户','发送退出命令不等于退出成功');
     await page.evaluate(()=>harness.accountSnapshot({error:'storage-failed'}));
-    assert.equal(await page.locator('[data-lume-account-label]').textContent(),'测试用户','退出失败保留已确认用户资料');
-    await page.locator('.lume-titlebar__login').click();
+    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'测试用户','退出失败保留已确认用户资料');
+    await page.locator('.sillune-titlebar__login').click();
     await page.locator('[data-account-menu-action="logout"]').click();
     assert.equal(await page.evaluate(()=>harness.commands.filter(command=>
       command?.scope==='account' && command.action==='logout').length),2,'退出失败后可以再次点击重试');
     await page.evaluate(()=>harness.accountSnapshot({status:'signed-out',profile:null,error:'local-logout'}));
-    assert.equal(await page.locator('[data-lume-account-label]').textContent(),'登录');
+    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'登录');
     await page.evaluate(()=>harness.accountSnapshot({status:'signed-in',error:'',
       profile:{id:'test-user',displayName:'测试用户',avatarUrl:'',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'}}));
     assert.deepEqual(await page.locator('link[rel="stylesheet"]').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),
       ['reference.css','titlebar.css','app.css','clock.css','calendar.css','radial.css','settings-frame.css','dynamic-island.css',
-        'island-notifications.css','island-tools.css','todo-board.css','lume-icons.css','application-settings.css','music.css','interaction-motion.css','settings-choice.css','theme.css']);
+        'island-notifications.css','island-tools.css','todo-board.css','sillune-icons.css','application-settings.css','music.css','interaction-motion.css','settings-choice.css','theme.css']);
     await page.locator('[data-titlebar-settings]').click();
     await page.evaluate(()=>harness.settingsSnapshot({gamePrograms:['C:/Games/Example.exe']}));
     assert.equal(await page.locator('[data-game-settings]').count(),0);
@@ -124,7 +124,7 @@ try {
       const geometry=await page.evaluate(section=>{
         const box=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
         const panel=document.querySelector(`[data-settings-panel="${section}"]`);
-        return {nav:box('.application-settings__nav'),titlebar:box('[data-lume-shared-titlebar]'),
+        return {nav:box('.application-settings__nav'),titlebar:box('[data-sillune-shared-titlebar]'),
           panel:box(`[data-settings-panel="${section}"]`),horizontalOverflow:panel.scrollWidth>panel.clientWidth,
           avatar:section==='user'?box('.application-account__avatar-frame'):null};
       },section);
@@ -158,12 +158,12 @@ try {
           clip:{x:geometry.avatar.x-10,y:geometry.avatar.y-10,width:116,height:116}});
         assert.ok(geometry.avatar.x-5>=geometry.panel.x,
           `${viewport.width}：头像外侧 5px VIP 圆框不能被左侧滚动边界裁切`);
-        await page.waitForFunction(()=>[...document.querySelectorAll('.application-account__avatar-badge img,.lume-titlebar__vip-badge img')].every(img=>img.complete&&img.naturalWidth===48));
-        const avatarGeometry=await page.locator('[data-lume-avatar-fallback] svg').boundingBox();
+        await page.waitForFunction(()=>[...document.querySelectorAll('.application-account__avatar-badge img,.sillune-titlebar__vip-badge img')].every(img=>img.complete&&img.naturalWidth===48));
+        const avatarGeometry=await page.locator('[data-sillune-avatar-fallback] svg').boundingBox();
         assert.equal(avatarGeometry.width,18);assert.equal(avatarGeometry.height,18);
-        assert.equal(await page.locator('[data-lume-avatar-fallback]').innerHTML(),
-          await page.locator('[data-account-avatar-fallback]').innerHTML(),'顶部和设置页共用 Lume 图标');
-        await page.locator('.lume-titlebar__login').click();
+        assert.equal(await page.locator('[data-sillune-avatar-fallback]').innerHTML(),
+          await page.locator('[data-account-avatar-fallback]').innerHTML(),'顶部和设置页共用 Sillune 图标');
+        await page.locator('.sillune-titlebar__login').click();
         await page.screenshot({path:path.join(output,`${viewport.width}-account-menu.png`)});
         await page.keyboard.press('Escape');
       }
@@ -204,17 +204,17 @@ try {
       assert.equal(await page.locator('[data-settings-panel="diagnostics"]').isVisible(),false);
       assert.equal(await page.locator('[data-settings-panel="general"]').isVisible(),true);
       assert.equal(await page.locator('#notice').textContent(),'unchanged','disabled diagnostics do not show notices');
-      const recorded=await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('lume-diagnostic')));
+      const recorded=await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('sillune-diagnostic')));
       assert.deepEqual(recorded,[],'disabled diagnostics do not persist runtime data');
     }
     await page.evaluate(avatarUrl=>harness.setAvatar(avatarUrl),
       'data:image/webp;base64,'+fs.readFileSync(path.join(ui,'assets/black-texture.webp')).toString('base64'));
-    await page.waitForFunction(()=>{const avatar=document.querySelector('.lume-titlebar__avatar');
+    await page.waitForFunction(()=>{const avatar=document.querySelector('.sillune-titlebar__avatar');
       return !avatar.hidden && avatar.complete && avatar.naturalWidth>0;});
-    assert.equal(await page.locator('[data-lume-avatar-fallback]').isVisible(),false);
+    assert.equal(await page.locator('[data-sillune-avatar-fallback]').isVisible(),false);
     await page.evaluate(()=>harness.setAvatar('data:image/png;base64,YWJj'));
-    await page.locator('[data-lume-avatar-fallback]').waitFor({state:'visible'});
-    assert.equal(await page.locator('.lume-titlebar__avatar').getAttribute('src'),null);
+    await page.locator('[data-sillune-avatar-fallback]').waitFor({state:'visible'});
+    assert.equal(await page.locator('.sillune-titlebar__avatar').getAttribute('src'),null);
     await page.evaluate(()=>harness.setAvatar(''));
     await page.evaluate(()=>harness.navigate('user'));
     const field=page.locator('[data-account-name-input]');
@@ -230,29 +230,29 @@ try {
     assert.equal(await page.locator('[data-settings-panel="user"]').evaluate(e=>e.scrollTop),scroll);
     await page.evaluate(()=>{harness.navigate('general');harness.settingsSnapshot({language:'en'});});
     assert.equal(await page.locator('[data-titlebar-settings]').getAttribute('aria-label'),'Settings');
-    await page.locator('.lume-titlebar__login').click();
+    await page.locator('.sillune-titlebar__login').click();
     await page.keyboard.press('End');
     assert.equal(await page.locator('[data-account-menu-action="logout"]').evaluate(e=>document.activeElement===e),true);
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.lume-titlebar__login').evaluate(e=>document.activeElement===e),true);
-    await page.locator('.lume-titlebar__login').click();
+    assert.equal(await page.locator('.sillune-titlebar__login').evaluate(e=>document.activeElement===e),true);
+    await page.locator('.sillune-titlebar__login').click();
     await page.locator('[data-settings-heading]').click({position:{x:5,y:5}});
-    await page.locator('[data-lume-account-menu]').waitFor({state:'hidden'});
+    await page.locator('[data-sillune-account-menu]').waitFor({state:'hidden'});
     await page.evaluate(()=>harness.navigate('user'));
     await page.locator('[data-account-action="logout"]').click();
-    assert.equal(await page.locator('.lume-titlebar__login').getAttribute('aria-disabled'),'true',
+    assert.equal(await page.locator('.sillune-titlebar__login').getAttribute('aria-disabled'),'true',
       '设置页请求发出后，顶部立即同步等待状态');
-    assert.doesNotMatch(await page.locator('.lume-titlebar__login').getAttribute('title'),/disconnected|宿主未连接/);
+    assert.doesNotMatch(await page.locator('.sillune-titlebar__login').getAttribute('title'),/disconnected|宿主未连接/);
     await page.evaluate(()=>harness.accountSnapshot({error:'storage-failed'}));
-    assert.equal(await page.locator('.lume-titlebar__login').getAttribute('aria-disabled'),'false');
+    assert.equal(await page.locator('.sillune-titlebar__login').getAttribute('aria-disabled'),'false');
     assert.equal(await page.locator('[data-account-action="logout"]').getAttribute('aria-disabled'),'false');
     await page.evaluate(()=>harness.receive({version:1,type:'window',fullscreen:true}));
     await field.click();
     await page.mouse.move(viewport.width-20,viewport.height-20);
-    await page.waitForFunction(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='false');
+    await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='false');
     await page.keyboard.press('F6');
-    assert.equal(await page.locator('.lume-titlebar__login').evaluate(e=>document.activeElement===e),true);
-    assert.equal(await page.locator('[data-lume-shared-titlebar]').getAttribute('data-visible'),'true');
+    assert.equal(await page.locator('.sillune-titlebar__login').evaluate(e=>document.activeElement===e),true);
+    assert.equal(await page.locator('[data-sillune-shared-titlebar]').getAttribute('data-visible'),'true');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('End');
     const keyboardLogoutCount=await page.evaluate(()=>harness.commands.filter(command=>
@@ -276,14 +276,14 @@ try {
     await page.evaluate(()=>harness.accountSnapshot({error:''}));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Tab');
-    assert.equal(await page.locator('[data-lume-account-menu]').isVisible(),false);
+    assert.equal(await page.locator('[data-sillune-account-menu]').isVisible(),false);
     assert.equal(await page.locator('[data-titlebar-settings]').evaluate(e=>document.activeElement===e),true,
       'Tab 关闭菜单并自然前进到设置按钮');
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.locator('[data-lume-account-menu]').isVisible(),false);
-    await page.waitForFunction(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='false');
+    assert.equal(await page.locator('[data-sillune-account-menu]').isVisible(),false);
+    await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='false');
     await page.evaluate(()=>harness.receive({version:1,type:'window',fullscreen:false}));
     await page.evaluate(()=>{
       harness.accountSnapshot({status:'signed-out',profile:null});
@@ -292,7 +292,7 @@ try {
     });
     assert.equal(await page.locator('[data-settings-action="installUpdate"]').isVisible(),false);
     assert.equal(await page.locator('[data-settings-action="downloadUpdate"]').isVisible(),false);
-    assert.equal(await page.locator('[data-lume-account-label]').textContent(),'Sign in');
+    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'Sign in');
     await page.screenshot({path:path.join(output,`${viewport.width}-en-incompatible.png`)});
     await page.close();
   }

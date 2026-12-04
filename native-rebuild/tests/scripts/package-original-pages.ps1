@@ -26,7 +26,7 @@ $codeSigningContext = $null
 if ($codeSigningEnabled) {
     if (-not $TimestampUrl) { throw 'Code signing requires -TimestampUrl <RFC3161 endpoint>.' }
     if ($NotificationIdentityPackage) { throw 'Choose automatic certificate signing or an externally signed NotificationIdentityPackage, not both.' }
-    $codeSigningContext = New-LumeCodeSigningContext -CertificateThumbprint $CertificateThumbprint `
+    $codeSigningContext = New-SilluneCodeSigningContext -CertificateThumbprint $CertificateThumbprint `
         -CertificateStoreLocation $CertificateStoreLocation -TimestampUrl $TimestampUrl -SignToolPath $SignToolPath
 } elseif ($PSBoundParameters.ContainsKey('CertificateThumbprint') -or $PSBoundParameters.ContainsKey('TimestampUrl') -or $PSBoundParameters.ContainsKey('CertificateStoreLocation') -or
         $PSBoundParameters.ContainsKey('SignToolPath') -or $PSBoundParameters.ContainsKey('MakeAppxPath')) {
@@ -55,9 +55,9 @@ function Initialize-ProbeEnvironment {
 }
 function Set-ProbeEnvironment {
     param([System.Diagnostics.ProcessStartInfo]$Info, [string]$Name, [string]$Value)
-    if (-not $Info.PSObject.Properties['LumeEnvironmentSeeded']) {
+    if (-not $Info.PSObject.Properties['SilluneEnvironmentSeeded']) {
         Initialize-ProbeEnvironment $Info
-        Add-Member -InputObject $Info -NotePropertyName LumeEnvironmentSeeded -NotePropertyValue $true -Force
+        Add-Member -InputObject $Info -NotePropertyName SilluneEnvironmentSeeded -NotePropertyValue $true -Force
     }
     $Info.EnvironmentVariables[$Name] = $Value
 }
@@ -69,11 +69,12 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'LumeSetup-1.1.5.exe'
+$outputName = 'SilluneSetup-1.1.5.exe'
 $output = Join-Path $OutputDirectory $outputName
-# LUME_ISCC / LUME_INNOUNP select other installs of Inno Setup 6 and innounp.
-$iscc = if ($env:LUME_ISCC) { $env:LUME_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
-$innounp = if ($env:LUME_INNOUNP) { $env:LUME_INNOUNP } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\JurgenRathlev.innounp_Microsoft.Winget.Source_8wekyb3d8bbwe\innounp.exe' }
+# SILLUNE_ISCC / SILLUNE_INNOUNP select other installs of Inno Setup 6 and innounp.
+# The pre-rename LUME_* names remain supported for existing build environments.
+$iscc = if ($env:SILLUNE_ISCC) { $env:SILLUNE_ISCC } elseif ($env:LUME_ISCC) { $env:LUME_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
+$innounp = if ($env:SILLUNE_INNOUNP) { $env:SILLUNE_INNOUNP } elseif ($env:LUME_INNOUNP) { $env:LUME_INNOUNP } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\JurgenRathlev.innounp_Microsoft.Winget.Source_8wekyb3d8bbwe\innounp.exe' }
 foreach ($path in @($iscc, $innounp)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing packaging input: $path" }
 }
@@ -94,7 +95,7 @@ if ($WallpaperValidationOnly -and -not $IncludeWallpaperValidationRuntime) {
     throw 'WallpaperValidationOnly requires IncludeWallpaperValidationRuntime'
 }
 # Bind the shipped products and statically linked probes to this clean checkout.
-# A passing probe alone cannot prove an older LumeShell.exe contains the change.
+# A passing probe alone cannot prove an older SilluneShell.exe contains the change.
 New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 $configureLog = Join-Path $packageRoot 'release-configure.log'
 $buildLog = Join-Path $packageRoot 'release-build.log'
@@ -111,15 +112,15 @@ if ($NotificationIdentityPackage) {
         $identityReuseEntries = @($identityReuseArchive.Entries | Where-Object { $_.FullName -ceq 'AppxManifest.xml' })
         if ($identityReuseEntries.Count -ne 1 -or $identityReuseEntries[0].Length -gt 65536) { throw 'Invalid reused identity manifest.' }
         $identityReuseStream = $identityReuseEntries[0].Open()
-        try { $identityReuseManifest = Read-LumeIdentityXml $identityReuseStream } finally { $identityReuseStream.Dispose() }
+        try { $identityReuseManifest = Read-SilluneIdentityXml $identityReuseStream } finally { $identityReuseStream.Dispose() }
         $identityReuseVersion = [string]$identityReuseManifest.Package.Identity.Version
         if ($identityReuseVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid reused identity version.' }
     } finally { $identityReuseArchive.Dispose() }
 }
-$identityReuseArgument = '-DLUME_NOTIFICATION_IDENTITY_REUSE_VERSION=' + $identityReuseVersion
+$identityReuseArgument = '-DSILLUNE_NOTIFICATION_IDENTITY_REUSE_VERSION=' + $identityReuseVersion
 if ($codeSigningEnabled) {
     $signingCMakeCache = Join-Path $packageRoot 'signing-publisher.cmake'
-    Write-LumeSigningCMakeCache -Context $codeSigningContext -Path $signingCMakeCache
+    Write-SilluneSigningCMakeCache -Context $codeSigningContext -Path $signingCMakeCache
     & cmake --preset windows-release -S (Join-Path $repoRoot 'native-rebuild') -C $signingCMakeCache $identityReuseArgument *> $configureLog
 } else {
     & cmake --preset windows-release -S (Join-Path $repoRoot 'native-rebuild') $identityReuseArgument *> $configureLog
@@ -130,20 +131,20 @@ Complete-PackagePhase 'configure-and-prerequisites'
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $buildLog -Tail 60; throw 'Release build failed before packaging' }
 Complete-PackagePhase 'release-build'
 if ($codeSigningEnabled) {
-    # Sign only Lume-owned products, after all linking and before staging or
+    # Sign only Sillune-owned products, after all linking and before staging or
     # payload hashes. Dependency/probe bytes remain untouched.
     $productSigningLog = Join-Path $packageRoot 'signing-products.log'
     try {
         & {
-            foreach ($relative in (Get-LumeOwnedSigningFiles)) {
-                $record = Invoke-LumeCodeSignFile -Path (Join-Path $releaseRoot $relative) -Context $codeSigningContext
+            foreach ($relative in (Get-SilluneOwnedSigningFiles)) {
+                $record = Invoke-SilluneCodeSignFile -Path (Join-Path $releaseRoot $relative) -Context $codeSigningContext
                 Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'owned-product'
                 Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $relative
                 $codeSigningRecords.Add($record)
             }
         } *> $productSigningLog
     } catch { Get-Content -LiteralPath $productSigningLog -Tail 25; throw }
-    $NotificationIdentityPackage = Join-Path $packageRoot 'Lume.NotificationIdentity.msix'
+    $NotificationIdentityPackage = Join-Path $packageRoot 'Sillune.NotificationIdentity.msix'
     $identitySigningArguments = @{
         IdentityDirectory = Join-Path $releaseRoot 'notification-identity'
         OutputPath = $NotificationIdentityPackage
@@ -156,14 +157,14 @@ if ($codeSigningEnabled) {
     $identitySigningLog = Join-Path $packageRoot 'signing-notification-identity.log'
     try {
         & (Join-Path $repoRoot 'native-rebuild\packaging\notification-identity\Build-NotificationIdentityPackage.ps1') @identitySigningArguments *> $identitySigningLog
-        $record = Assert-LumeSignedFile -Path $NotificationIdentityPackage -Context $codeSigningContext
+        $record = Assert-SilluneSignedFile -Path $NotificationIdentityPackage -Context $codeSigningContext
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'notification-identity'
-        Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue 'notification-identity/Lume.NotificationIdentity.msix'
+        Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue 'notification-identity/Sillune.NotificationIdentity.msix'
         $codeSigningRecords.Add($record)
     } catch { Get-Content -LiteralPath $identitySigningLog -Tail 25; throw }
     Complete-PackagePhase 'product-and-identity-signing'
 }
-foreach ($path in @((Join-Path $releaseRoot 'ui\index.html'), (Join-Path $releaseRoot 'lume-webview-page-window-test.exe'))) {
+foreach ($path in @((Join-Path $releaseRoot 'ui\index.html'), (Join-Path $releaseRoot 'sillune-webview-page-window-test.exe'))) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing built packaging input: $path" }
 }
 # This x86 test binary is only used by interactive acceptance. The shipped
@@ -192,81 +193,81 @@ $musicOnlineNotices = [ordered]@{
     'miniz-SOURCES.md' = 'native-rebuild/vendor/miniz/SOURCES.md'
 }
 $settingsAccountProbes = @(
-  'lume-todo-sheet-native-test', 'lume-control-center-native-test',
-  'lume-ui-integrity-test',
-  'lume-material-capture-retirement-test',
-  'lume-material-presentation-recovery-test',
-  'lume-mpv-process-controller-test',
-  'lume-interface-scale-window-test',
-  'lume-window-layer-policy-test', 'lume-widget-display-restore-test',
-  'lume-application-tray-menu-test',
-  'lume-dynamic-island-test', 'lume-desktop-dynamic-island-test', 'lume-island-shape-mask-test',
-  'lume-island-almanac-test',
-  'lume-island-animation-updates-test',
-  'lume-island-content-motion-test',
-  'lume-today-todo-session-test', 'lume-desktop-today-todo-test',
-  'lume-dock-context-menu-test',
-  'lume-desktop-dock-settings-test',
-  'lume-dock-interaction-test',
-  'lume-dock-snapshot-cache-test',
-  'lume-dock-reflection-test',
-  'lume-wallpaper-session-test',
-  'lume-spectrum-capture-test',
-  'lume-taskbar-controller-test', 'lume-taskbar-store-test', 'lume-taskbar-runtime-test', 'lume-taskbar-session-test',
-  'lume-taskbar-payload-test', 'lume-taskbar-frameworks-test',
-  'lume-taskbar-visibility-test', 'lume-taskbar-port-test',
-  'lume-diagnostic-report-test',
-  'lume-organizer-desktop-test', 'lume-organizer-icons-test', 'lume-organizer-model-test', 'lume-organizer-drop-target-test', 'lume-organizer-collapse-test',
-  'lume-organizer-motion-test', 'lume-widget-menu-native-test',
-  'lume-dock-application-layer-test',
-  'lume-launchpad-collection-test',
-  'lume-diagnostics-collector-test',
-  'lume-application-settings-protocol-test', 'lume-application-settings-service-test',
-  'lume-application-settings-update-test', 'lume-application-settings-file-test', 'lume-application-settings-session-test',
-  'lume-account-security-test', 'lume-account-jwt-test', 'lume-account-storage-test', 'lume-account-avatar-test',
-  'lume-account-http-test', 'lume-account-backend-test', 'lume-account-session-test', 'lume-account-protocol-test',
-  'lume-account-rotation-test', 'lume-account-background-test', 'lume-account-engagement-test',
-  'lume-shell-activation-test', 'lume-webview-application-commands-test', 'lume-desktop-settings-account-test',
-  'lume-material-capture-permission-test', 'lume-material-capture-permission-session-test',
-  'lume-desktop-service-lifecycle-test', 'lume-music-library-coordinator-test',
-  'lume-island-media-adapter-test', 'lume-diagnostic-job-session-test',
-  'lume-notes-material-selection-test', 'lume-music-material-menu-test',
-  'lume-desktop-island-notifications-test', 'lume-island-notification-audio-test', 'lume-external-lyrics-test'
+  'sillune-todo-sheet-native-test', 'sillune-control-center-native-test',
+  'sillune-ui-integrity-test',
+  'sillune-material-capture-retirement-test',
+  'sillune-material-presentation-recovery-test',
+  'sillune-mpv-process-controller-test',
+  'sillune-interface-scale-window-test',
+  'sillune-window-layer-policy-test', 'sillune-widget-display-restore-test',
+  'sillune-application-tray-menu-test',
+  'sillune-dynamic-island-test', 'sillune-desktop-dynamic-island-test', 'sillune-island-shape-mask-test',
+  'sillune-island-almanac-test',
+  'sillune-island-animation-updates-test',
+  'sillune-island-content-motion-test',
+  'sillune-today-todo-session-test', 'sillune-desktop-today-todo-test',
+  'sillune-dock-context-menu-test',
+  'sillune-desktop-dock-settings-test',
+  'sillune-dock-interaction-test',
+  'sillune-dock-snapshot-cache-test',
+  'sillune-dock-reflection-test',
+  'sillune-wallpaper-session-test',
+  'sillune-spectrum-capture-test',
+  'sillune-taskbar-controller-test', 'sillune-taskbar-store-test', 'sillune-taskbar-runtime-test', 'sillune-taskbar-session-test',
+  'sillune-taskbar-payload-test', 'sillune-taskbar-frameworks-test',
+  'sillune-taskbar-visibility-test', 'sillune-taskbar-port-test',
+  'sillune-diagnostic-report-test',
+  'sillune-organizer-desktop-test', 'sillune-organizer-icons-test', 'sillune-organizer-model-test', 'sillune-organizer-drop-target-test', 'sillune-organizer-collapse-test',
+  'sillune-organizer-motion-test', 'sillune-widget-menu-native-test',
+  'sillune-dock-application-layer-test',
+  'sillune-launchpad-collection-test',
+  'sillune-diagnostics-collector-test',
+  'sillune-application-settings-protocol-test', 'sillune-application-settings-service-test',
+  'sillune-application-settings-update-test', 'sillune-application-settings-file-test', 'sillune-application-settings-session-test',
+  'sillune-account-security-test', 'sillune-account-jwt-test', 'sillune-account-storage-test', 'sillune-account-avatar-test',
+  'sillune-account-http-test', 'sillune-account-backend-test', 'sillune-account-session-test', 'sillune-account-protocol-test',
+  'sillune-account-rotation-test', 'sillune-account-background-test', 'sillune-account-engagement-test',
+  'sillune-shell-activation-test', 'sillune-webview-application-commands-test', 'sillune-desktop-settings-account-test',
+  'sillune-material-capture-permission-test', 'sillune-material-capture-permission-session-test',
+  'sillune-desktop-service-lifecycle-test', 'sillune-music-library-coordinator-test',
+  'sillune-island-media-adapter-test', 'sillune-diagnostic-job-session-test',
+  'sillune-notes-material-selection-test', 'sillune-music-material-menu-test',
+  'sillune-desktop-island-notifications-test', 'sillune-island-notification-audio-test', 'sillune-external-lyrics-test'
 )
-$installerProbes = @('lume-installer-shutdown-test')
+$installerProbes = @('sillune-installer-shutdown-test')
 $musicProbes = @(
-  'lume-music-model-test', 'lume-music-cache-test', 'lume-music-provider-test',
-  'lume-music-local-files-test', 'lume-music-host-protocol-test', 'lume-music-host-runtime-test',
-  'lume-music-audio-engine-test', 'lume-music-http-stream-test', 'lume-music-host-client-test', 'lume-music-host-integration-test',
-  'lume-music-session-test', 'lume-music-lyrics-test', 'lume-music-preferences-test',
-  'lume-desktop-music-preferences-test', 'lume-music-background-session-test',
-  'lume-music-auth-account-test', 'lume-music-auth-http-test', 'lume-music-auth-credentials-test',
-  'lume-music-auth-netease_account-test', 'lume-music-auth-qq_account-test', 'lume-music-auth-kugou_account-test',
-  'lume-desktop-music-account-test', 'lume-music-system-fonts-test',
-  'lume-music-font-assets-test', 'lume-music-webview-resources-test',
-  'lume-music-library-test', 'lume-music-library_session-test', 'lume-music-library_worker-test',
-  'lume-music-library_protocol-test', 'lume-music-metadata-test', 'lume-desktop-music-library-test',
-  'lume-music-online_lyrics-test', 'lume-music-online_provider-test', 'lume-music-online_session-test',
-  'lume-music-provider_credential_lease-test', 'lume-music-desktop_controls-test', 'lume-music-desktop_session-test'
+  'sillune-music-model-test', 'sillune-music-cache-test', 'sillune-music-provider-test',
+  'sillune-music-local-files-test', 'sillune-music-host-protocol-test', 'sillune-music-host-runtime-test',
+  'sillune-music-audio-engine-test', 'sillune-music-http-stream-test', 'sillune-music-host-client-test', 'sillune-music-host-integration-test',
+  'sillune-music-session-test', 'sillune-music-lyrics-test', 'sillune-music-preferences-test',
+  'sillune-desktop-music-preferences-test', 'sillune-music-background-session-test',
+  'sillune-music-auth-account-test', 'sillune-music-auth-http-test', 'sillune-music-auth-credentials-test',
+  'sillune-music-auth-netease_account-test', 'sillune-music-auth-qq_account-test', 'sillune-music-auth-kugou_account-test',
+  'sillune-desktop-music-account-test', 'sillune-music-system-fonts-test',
+  'sillune-music-font-assets-test', 'sillune-music-webview-resources-test',
+  'sillune-music-library-test', 'sillune-music-library_session-test', 'sillune-music-library_worker-test',
+  'sillune-music-library_protocol-test', 'sillune-music-metadata-test', 'sillune-desktop-music-library-test',
+  'sillune-music-online_lyrics-test', 'sillune-music-online_provider-test', 'sillune-music-online_session-test',
+  'sillune-music-provider_credential_lease-test', 'sillune-music-desktop_controls-test', 'sillune-music-desktop_session-test'
 )
 $updateProbes = @(
-  'lume-application-settings-update-observer-test', 'lume-application-settings-installer-test', 'lume-update-notification-policy-test',
-  'lume-update-notification-session-test', 'lume-update-presenter-test', 'lume-desktop-update-notification-test'
+  'sillune-application-settings-update-observer-test', 'sillune-application-settings-installer-test', 'sillune-update-notification-policy-test',
+  'sillune-update-notification-session-test', 'sillune-update-presenter-test', 'sillune-desktop-update-notification-test'
 )
 $acceptanceProbes = @(
-  'lume-reminder-ledger-test', 'lume-local_reminder_runtime-test', 'lume-reminder_presenter-test',
-  'lume-todo-session-test', 'lume-desktop-reminder-test', 'lume-native-material-test', 'lume-material-shader-test',
-  'lume-material-capture-compatibility-test',
-  'lume-calendar-todo-editor-test', 'lume-calendar-todo-material-test', 'lume-calendar-todo-render-test',
-  'lume-native-calendar-window-test', 'lume-native-widget-window-test', 'lume-native-clock-window-test', 'lume-widget-layer-stress-test',
-  'lume-weather-session-test', 'lume-weather-view-test', 'lume-almanac-session-test', 'lume-performance-session-test', 'lume-spectrum-session-test',
-  'lume-organizer-session-test', 'lume-organizer-icons-test', 'lume-organizer-icon-host-test',
-  'lume-organizer-interaction-test',
-  'lume-desktop-icons-runtime-test', 'lume-desktop-icons-session-test',
-  'lume-taskbar-runtime-test', 'lume-taskbar-session-test',
-  'lume-minimize-animation-test', 'lume-minimize-animation-runtime-test', 'lume-minimize-animation-session-test',
-  'lume-desktop-taskbar-test', 'minimize-runtime-test32'
-  # lume-desktop-minimize-test drives the minimize card, hidden for now; restore
+  'sillune-reminder-ledger-test', 'sillune-local_reminder_runtime-test', 'sillune-reminder_presenter-test',
+  'sillune-todo-session-test', 'sillune-desktop-reminder-test', 'sillune-native-material-test', 'sillune-material-shader-test',
+  'sillune-material-capture-compatibility-test',
+  'sillune-calendar-todo-editor-test', 'sillune-calendar-todo-material-test', 'sillune-calendar-todo-render-test',
+  'sillune-native-calendar-window-test', 'sillune-native-widget-window-test', 'sillune-native-clock-window-test', 'sillune-widget-layer-stress-test',
+  'sillune-weather-session-test', 'sillune-weather-view-test', 'sillune-almanac-session-test', 'sillune-performance-session-test', 'sillune-spectrum-session-test',
+  'sillune-organizer-session-test', 'sillune-organizer-icons-test', 'sillune-organizer-icon-host-test',
+  'sillune-organizer-interaction-test',
+  'sillune-desktop-icons-runtime-test', 'sillune-desktop-icons-session-test',
+  'sillune-taskbar-runtime-test', 'sillune-taskbar-session-test',
+  'sillune-minimize-animation-test', 'sillune-minimize-animation-runtime-test', 'sillune-minimize-animation-session-test',
+  'sillune-desktop-taskbar-test', 'minimize-runtime-test32'
+  # sillune-desktop-minimize-test drives the minimize card, hidden for now; restore
   # it here and in CMakeLists.txt with options.minimizeVisible.
 )
 foreach ($name in $licenses) {
@@ -281,7 +282,7 @@ $probeManifestPath = Join-Path $releaseRoot 'acceptance-probes-Release.json'
 $probeManifest = Get-Content -LiteralPath $probeManifestPath -Raw | ConvertFrom-Json
 Copy-Item -LiteralPath $probeManifestPath -Destination (Join-Path $packageRoot 'acceptance-probes-Release.json')
 $probeSources = @{}
-foreach ($name in (@('lume-webview-page-window-test', 'lume-organizer-icon-fixture') + $settingsAccountProbes + $installerProbes + $updateProbes + $acceptanceProbes + $musicProbes)) {
+foreach ($name in (@('sillune-webview-page-window-test', 'sillune-organizer-icon-fixture') + $settingsAccountProbes + $installerProbes + $updateProbes + $acceptanceProbes + $musicProbes)) {
     if ($name -eq 'minimize-runtime-test32') {
         if ($WallpaperValidationOnly) { continue }
         $source = Join-Path $animationTools 'minimize-runtime-test32.exe'
@@ -308,10 +309,10 @@ foreach ($entry in (Get-Content -LiteralPath (Join-Path $packageRoot 'acceptance
     $probeHashes[$entry.target] = $entry.sha256
 }
 New-Item -ItemType Directory -Force -Path $stage, $outputRoot, $extractRoot, (Split-Path $output -Parent) | Out-Null
-$products = @('LumeLauncher.exe', 'LumeShell.exe', 'LumeMusicHost.exe', 'LumeIconHost.exe', 'LumeGlass.dll', 'LumeGlass.NOTICE',
+$products = @('SilluneLauncher.exe', 'SilluneShell.exe', 'SilluneMusicHost.exe', 'SilluneIconHost.exe', 'SilluneGlass.dll', 'SilluneGlass.NOTICE',
   'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
-  'LumeMinimizeHost32.exe', 'LumeMinimizeHost64.exe', 'LumeMinimizeHook32.dll', 'LumeMinimizeHook64.dll',
-  'LumeMinimize.NOTICE.md', 'LumeMinimize.SOURCES.md')
+  'SilluneMinimizeHost32.exe', 'SilluneMinimizeHost64.exe', 'SilluneMinimizeHook32.dll', 'SilluneMinimizeHook64.dll',
+  'SilluneMinimize.NOTICE.md', 'SilluneMinimize.SOURCES.md')
 foreach ($name in $products) {
     Copy-Item -LiteralPath (Join-Path $releaseRoot $name) -Destination (Join-Path $stage $name)
 }
@@ -368,7 +369,7 @@ if ($BundledMusicRuntime) {
 }
 $musicRuntimeDownload | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $packageRoot 'music-runtime-download-artifact.json') -Encoding utf8
 $notificationIdentityRoot = Join-Path $releaseRoot 'notification-identity'
-$notificationIdentityEnabled = Select-String -LiteralPath (Join-Path $releaseRoot 'CMakeCache.txt') -Pattern '^LUME_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet
+$notificationIdentityEnabled = Select-String -LiteralPath (Join-Path $releaseRoot 'CMakeCache.txt') -Pattern '^SILLUNE_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet
 $notificationIdentityMode = 'metadata-only-not-user-ready'
 $notificationIdentityPackageHash = $null
 if ($notificationIdentityEnabled) {
@@ -386,18 +387,18 @@ if ($notificationIdentityEnabled) {
     # ExternalLocation, even though its manifest is in notification-identity.
     . (Join-Path $notificationIdentityRoot 'Identity-Common.ps1')
     $identityManifestStream = [IO.File]::OpenRead((Join-Path $notificationIdentityRoot 'AppxManifest.xml'))
-    try { $identityManifest = Read-LumeIdentityXml $identityManifestStream } finally { $identityManifestStream.Dispose() }
-    Copy-LumeIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage
+    try { $identityManifest = Read-SilluneIdentityXml $identityManifestStream } finally { $identityManifestStream.Dispose() }
+    Copy-SilluneIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage
 }
 if ($NotificationIdentityPackage) {
-    if (-not $notificationIdentityEnabled) { throw 'Signed notification identity requires LUME_NOTIFICATION_IDENTITY=ON in the compiled Shell.' }
+    if (-not $notificationIdentityEnabled) { throw 'Signed notification identity requires SILLUNE_NOTIFICATION_IDENTITY=ON in the compiled Shell.' }
     . (Join-Path $notificationIdentityRoot 'Identity-Common.ps1')
     $compiledIdentityConfig = Get-Content -LiteralPath (Join-Path $notificationIdentityRoot 'identity-config.json') -Raw | ConvertFrom-Json
-    $validatedIdentityPackage = Assert-LumeSignedIdentityPackage $NotificationIdentityPackage $compiledIdentityConfig
+    $validatedIdentityPackage = Assert-SilluneSignedIdentityPackage $NotificationIdentityPackage $compiledIdentityConfig
     if ($identityReuseVersion -and $identityReuseManifest.OuterXml -cne $identityManifest.OuterXml) {
         throw 'Reused notification identity metadata differs from the compiled manifest; sign an updated identity instead.'
     }
-    $stagedIdentityPackage = Join-Path $stage 'notification-identity\Lume.NotificationIdentity.msix'
+    $stagedIdentityPackage = Join-Path $stage 'notification-identity\Sillune.NotificationIdentity.msix'
     Copy-Item -LiteralPath $validatedIdentityPackage -Destination $stagedIdentityPackage
     $notificationIdentityPackageHash = (Get-FileHash -LiteralPath $stagedIdentityPackage -Algorithm SHA256).Hash
     if ($notificationIdentityPackageHash -ne (Get-FileHash -LiteralPath $validatedIdentityPackage -Algorithm SHA256).Hash) {
@@ -462,8 +463,8 @@ foreach ($runtimeFile in $runtimeExpectedHashes.Keys) {
     New-Item -ItemType Directory -Force -Path (Split-Path $runtimeDestination -Parent) | Out-Null
     Copy-Item -LiteralPath $runtimeSource -Destination $runtimeDestination
 }
-# Lume's own mpv plugin (built here) reads protected wallpapers over a named pipe.
-Copy-Item -LiteralPath (Join-Path $releaseRoot 'lume-mpv-stream.dll') -Destination (Join-Path $stage 'wallpaper-runtime\lume-mpv-stream.dll')
+# Sillune's own mpv plugin (built here) reads protected wallpapers over a named pipe.
+Copy-Item -LiteralPath (Join-Path $releaseRoot 'sillune-mpv-stream.dll') -Destination (Join-Path $stage 'wallpaper-runtime\sillune-mpv-stream.dll')
 $auditFiles = @('player-provenance.json', 'provenance-audit.json', 'REVIEW-HANDOFF.txt')
 if (@($auditFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $runtimeRoot $_) -PathType Leaf) }).Count -eq 0) {
     $auditRoot = Join-Path $packageRoot 'wallpaper-runtime-audit'
@@ -476,7 +477,7 @@ if (@($auditFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $runt
 }
 $runtimeHash = (Get-FileHash -LiteralPath (Join-Path $stage 'wallpaper-runtime\mpv.exe') -Algorithm SHA256).Hash
 $runtimeNotice = @"
-Lume 壁纸本机验收运行时
+Sillune 壁纸本机验收运行时
 
 本目录只用于本机功能验收，不代表正式商业发行载荷。
 播放器来自原版只读目录的验证副本，完整 mpv/FFmpeg/libplacebo 构建来源和依赖许可仍在审计。
@@ -491,7 +492,7 @@ $taskbarFiles = @('LICENSE.md', 'NOTICE.md', 'SOURCE.md', 'lume-taskbar-core.pat
     'MSVC-RUNTIME-LICENSE.docx', 'MSVC-RUNTIME-SOURCES.md', 'MSVC-RUNTIME-DEPENDENCIES.json',
     'FRAMEWORKS-SOURCES.md', 'WINUI-LICENSE.txt')
 foreach ($architecture in @('x64', 'arm64')) {
-    foreach ($file in @('LumeTaskbarCore.exe', 'ExplorerHooks.dll', 'ExplorerTAP.dll', 'ProgramLog.dll',
+    foreach ($file in @('SilluneTaskbarCore.exe', 'ExplorerHooks.dll', 'ExplorerTAP.dll', 'ProgramLog.dll',
         'Xaml.dll', 'resources.pri', 'Assets/SplashScreen.jpeg', 'Assets/SplashScreen.scale-400.jpeg',
         'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
         'frameworks/VCLibs.appx', 'frameworks/Microsoft.UI.Xaml.2.8.appx')) {
@@ -534,7 +535,7 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
 }
 $uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
-'Lume UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
+'Sillune UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\LICENSE') -Destination (Join-Path $stage 'WidgetUI-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\SOURCES.md') -Destination (Join-Path $stage 'WidgetUI-SOURCES.md')
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'licenses') | Out-Null
@@ -555,7 +556,7 @@ if ($codeSigningEnabled) {
 }
 if ($notificationIdentityPackageHash) {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("notification-identity-package-sha256=" + $notificationIdentityPackageHash) -Encoding utf8
-    Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '安装器将在启动 Lume 前，以原登录用户验证并注册受信签名的通知身份包；Windows 通知访问权限仍需用户主动选择。签名包存在不代表已完成实际安装、升级和各用户授权验收。' -Encoding utf8
+    Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '安装器将在启动 Sillune 前，以原登录用户验证并注册受信签名的通知身份包；Windows 通知访问权限仍需用户主动选择。签名包存在不代表已完成实际安装、升级和各用户授权验收。' -Encoding utf8
 } else {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '本包只有通知身份元数据，未携带受信签名 MSIX，不会自动注册身份。面向普通用户的即时通知部署尚未就绪；本机开发身份实测不能作为所有用户秒接收的证据。现有桌面接收路径继续作为后备。' -Encoding utf8
 }
@@ -572,9 +573,9 @@ if ($WallpaperValidationOnly) {
 在线原生协议来源和相关许可见licenses/music-online；携带文本不代表正式发行许可审查已经完成。
 "@ -Encoding utf8
 }
-$iss = Join-Path $repoRoot 'native-rebuild\packaging\LumeSetup.iss'
-$icon = Join-Path $repoRoot 'native-rebuild\packaging\lume.ico'
-$shutdownHelper = Join-Path $releaseRoot 'LumeSetupShutdown.exe'
+$iss = Join-Path $repoRoot 'native-rebuild\packaging\SilluneSetup.iss'
+$icon = Join-Path $repoRoot 'native-rebuild\packaging\sillune.ico'
+$shutdownHelper = Join-Path $releaseRoot 'SilluneSetupShutdown.exe'
 Complete-PackagePhase 'stage-and-source-hashes'
 $notificationIdentityHashArgument = if ($notificationIdentityPackageHash) { $notificationIdentityPackageHash } else { '' }
 $isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBaseFilename=$([IO.Path]::GetFileNameWithoutExtension($outputName))",
@@ -582,7 +583,7 @@ $isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBas
     "/DUiIntegrityChecksFile=$uiIntegrityChecksFile", "/DNotificationIdentityPackageSha256=$notificationIdentityHashArgument")
 # A build to try out is compressed in parallel blocks: a little larger, much
 # sooner. The other modes keep the single solid stream.
-if ($VerificationMode -eq 'Quick') { $isccArguments += '/DLumeParallelCompression=1' }
+if ($VerificationMode -eq 'Quick') { $isccArguments += '/DSilluneParallelCompression=1' }
 if ($codeSigningEnabled) {
     $callbackEvidence = Join-Path $packageRoot 'signing-compiler-callbacks'
     $signedUninstallerDirectory = Join-Path $packageRoot 'signed-uninstallers'
@@ -597,24 +598,24 @@ if ($codeSigningEnabled) {
     $signingConfiguration | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $signingConfigurationPath -Encoding utf8
     $signingPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $signingPowerShell -PathType Leaf)) { throw 'Windows PowerShell is required for the Inno signing callback.' }
-    $innoSigningCommand = New-LumeInnoSigningCommand -PowerShellPath $signingPowerShell `
+    $innoSigningCommand = New-SilluneInnoSigningCommand -PowerShellPath $signingPowerShell `
         -HelperPath (Join-Path $repoRoot 'native-rebuild\tools\signing\Invoke-FileSigning.ps1')
-    $isccArguments += @('/DLumeCodeSigning=1', "/DSignedUninstallerDirectory=$signedUninstallerDirectory", ('/SLumeSign=' + $innoSigningCommand))
+    $isccArguments += @('/DSilluneCodeSigning=1', "/DSignedUninstallerDirectory=$signedUninstallerDirectory", ('/SSilluneSign=' + $innoSigningCommand))
 }
 $isccArguments += $iss
-$previousSigningConfiguration = [Environment]::GetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', 'Process')
+$previousSigningConfiguration = [Environment]::GetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', 'Process')
 try {
-    if ($codeSigningEnabled) { [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $signingConfigurationPath, 'Process') }
+    if ($codeSigningEnabled) { [Environment]::SetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', $signingConfigurationPath, 'Process') }
     & $iscc @isccArguments
     $compilerExitCode = $LASTEXITCODE
 } finally {
-    [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $previousSigningConfiguration, 'Process')
+    [Environment]::SetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', $previousSigningConfiguration, 'Process')
 }
 if ($compilerExitCode -ne 0) { throw "Inno compilation failed: $compilerExitCode" }
 Complete-PackagePhase 'installer-compression'
 $built = Join-Path $outputRoot $outputName
 if ($codeSigningEnabled) {
-    $record = Assert-LumeSignedFile -Path $built -Context $codeSigningContext
+    $record = Assert-SilluneSignedFile -Path $built -Context $codeSigningContext
     Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'installer'
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $outputName
     $codeSigningRecords.Add($record)
@@ -627,7 +628,7 @@ if ($codeSigningEnabled) {
     })
     if ($uninstallerRecords.Count -eq 0) { throw 'Inno produced no retained, signed uninstaller template evidence.' }
     foreach ($uninstallerRecord in $uninstallerRecords) {
-        $record = Assert-LumeRetainedSigningRecord -Record $uninstallerRecord -Context $codeSigningContext -EvidenceDirectory $callbackEvidence
+        $record = Assert-SilluneRetainedSigningRecord -Record $uninstallerRecord -Context $codeSigningContext -EvidenceDirectory $callbackEvidence
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'uninstaller-template'
         Add-Member -InputObject $record -NotePropertyName compilerInputPath -NotePropertyValue $uninstallerRecord.path
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue ('signing-compiler-callbacks/' + [IO.Path]::GetFileName($record.path))
@@ -641,7 +642,7 @@ if ($codeSigningEnabled) {
 & $innounp -x -q -b "-d$extractRoot" $built
 if ($LASTEXITCODE -ne 0) { throw 'Installer extraction failed' }
 Complete-PackagePhase 'installer-extraction'
-$extractedShutdownHelper = Join-Path $extractRoot '{tmp}\LumeSetupShutdown.exe'
+$extractedShutdownHelper = Join-Path $extractRoot '{tmp}\SilluneSetupShutdown.exe'
 if ((Get-FileHash -LiteralPath $shutdownHelper).Hash -ne (Get-FileHash -LiteralPath $extractedShutdownHelper).Hash) {
     throw 'Installer shutdown helper payload mismatch'
 }
@@ -658,19 +659,19 @@ if (@(Get-ChildItem -LiteralPath (Join-Path $extractRoot '{app}') -Recurse -File
 Complete-PackagePhase 'all-payload-hashes'
 if ($codeSigningEnabled) {
     # Verify the delivered copies themselves as well as the byte-for-byte chain.
-    foreach ($relative in (Get-LumeOwnedSigningFiles)) {
+    foreach ($relative in (Get-SilluneOwnedSigningFiles)) {
         $installedRelative = switch ($relative) {
-            'LumeSetupShutdown.exe' { '{tmp}/LumeSetupShutdown.exe' }
-            'lume-mpv-stream.dll' { '{app}/wallpaper-runtime/lume-mpv-stream.dll' }
+            'SilluneSetupShutdown.exe' { '{tmp}/SilluneSetupShutdown.exe' }
+            'sillune-mpv-stream.dll' { '{app}/wallpaper-runtime/sillune-mpv-stream.dll' }
             default { '{app}/' + $relative }
         }
-        $record = Assert-LumeSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
+        $record = Assert-SilluneSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-owned-product'
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedRelative
         $codeSigningRecords.Add($record)
     }
-    $installedIdentityRelative = '{app}/notification-identity/Lume.NotificationIdentity.msix'
-    $record = Assert-LumeSignedFile -Path (Join-Path $extractRoot $installedIdentityRelative) -Context $codeSigningContext
+    $installedIdentityRelative = '{app}/notification-identity/Sillune.NotificationIdentity.msix'
+    $record = Assert-SilluneSignedFile -Path (Join-Path $extractRoot $installedIdentityRelative) -Context $codeSigningContext
     Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-notification-identity'
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedIdentityRelative
     $codeSigningRecords.Add($record)
@@ -706,9 +707,9 @@ if ($IncludeWallpaperValidationRuntime) {
 }
 Complete-PackagePhase 'wallpaper-runtime-smoke'
 # Test executable is copied only to the verification extraction, never to the installer.
-Copy-Item -LiteralPath $probeSources['lume-organizer-icon-fixture'] -Destination (Join-Path $extractRoot '{app}\lume-organizer-icon-fixture.exe')
-$probe = Join-Path $extractRoot '{app}\lume-webview-page-window-test.exe'
-Copy-Item -LiteralPath $probeSources['lume-webview-page-window-test'] -Destination $probe
+Copy-Item -LiteralPath $probeSources['sillune-organizer-icon-fixture'] -Destination (Join-Path $extractRoot '{app}\sillune-organizer-icon-fixture.exe')
+$probe = Join-Path $extractRoot '{app}\sillune-webview-page-window-test.exe'
+Copy-Item -LiteralPath $probeSources['sillune-webview-page-window-test'] -Destination $probe
 $info = [System.Diagnostics.ProcessStartInfo]::new()
 $info.FileName = $probe
 $info.Arguments = ''
@@ -720,7 +721,7 @@ $info.RedirectStandardError = $true
 Set-ProbeEnvironment $info 'PATH' "$env:SystemRoot\System32;$env:SystemRoot"
 $pageDiagnostics = Join-Path $packageRoot 'webview-page-artifacts'
 New-Item -ItemType Directory -Force -Path $pageDiagnostics | Out-Null
-Set-ProbeEnvironment $info 'LUME_CORNER_DIAGNOSTICS' $pageDiagnostics
+Set-ProbeEnvironment $info 'SILLUNE_CORNER_DIAGNOSTICS' $pageDiagnostics
 $process = [System.Diagnostics.Process]::Start($info)
 try {
     $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -735,31 +736,31 @@ try {
 } finally {
     $process.Dispose()
     $info.Arguments = ''
-    $info.EnvironmentVariables.Remove('LUME_CORNER_DIAGNOSTICS')
+    $info.EnvironmentVariables.Remove('SILLUNE_CORNER_DIAGNOSTICS')
 }
 Complete-PackagePhase 'webview-startup-smoke'
 $acceptanceRuns = @($settingsAccountProbes | ForEach-Object {
-    [pscustomobject]@{name=$_; mode=$(if($_ -eq 'lume-wallpaper-session-test'){'download-admission-only'}
-        elseif($_ -eq 'lume-mpv-process-controller-test'){'startup-visibility-only'}else{''})}
+    [pscustomobject]@{name=$_; mode=$(if($_ -eq 'sillune-wallpaper-session-test'){'download-admission-only'}
+        elseif($_ -eq 'sillune-mpv-process-controller-test'){'startup-visibility-only'}else{''})}
 })
 # Keep online probes on fake transports, desktop controls offscreen, and desktop
 # composition in verification mode. Live/SMTC smoke switches are never automatic.
 $acceptanceRuns += @($musicProbes | ForEach-Object { [pscustomobject]@{name=$_; mode=''} })
 $acceptanceRuns += @($installerProbes | ForEach-Object { [pscustomobject]@{name=$_; mode=''} })
 $acceptanceRuns += @($updateProbes | ForEach-Object { [pscustomobject]@{name=$_; mode=''} })
-$acceptanceRuns += [pscustomobject]@{name='lume-update-presenter-test'; mode='real-material'}
-$acceptanceRuns += [pscustomobject]@{name='lume-widget-layer-stress-test'; mode=''}
-$acceptanceRuns += [pscustomobject]@{name='lume-material-capture-compatibility-test'; mode=''}
+$acceptanceRuns += [pscustomobject]@{name='sillune-update-presenter-test'; mode='real-material'}
+$acceptanceRuns += [pscustomobject]@{name='sillune-widget-layer-stress-test'; mode=''}
+$acceptanceRuns += [pscustomobject]@{name='sillune-material-capture-compatibility-test'; mode=''}
 # Exercise the extracted DLL even in the compact wallpaper-validation package.
 # Listing it as alwaysRun alone cannot include a probe omitted from this list.
-$acceptanceRuns += [pscustomobject]@{name='lume-native-material-test'; mode=''}
-$acceptanceRuns += [pscustomobject]@{name='lume-desktop-icons-session-test'; mode='persistence-only'}
-$acceptanceRuns += [pscustomobject]@{name='lume-organizer-session-test'; mode='large-collection'}
+$acceptanceRuns += [pscustomobject]@{name='sillune-native-material-test'; mode=''}
+$acceptanceRuns += [pscustomobject]@{name='sillune-desktop-icons-session-test'; mode='persistence-only'}
+$acceptanceRuns += [pscustomobject]@{name='sillune-organizer-session-test'; mode='large-collection'}
 if (-not $WallpaperValidationOnly) {
-    $acceptanceRuns += @($acceptanceProbes | Where-Object { $_ -notin @('lume-widget-layer-stress-test', 'lume-material-capture-compatibility-test', 'lume-native-material-test') } | ForEach-Object { [pscustomobject]@{name=$_; mode=''} })
-    $acceptanceRuns += [pscustomobject]@{name='lume-native-widget-window-test'; mode='snap-system-release'}
-    $acceptanceRuns += [pscustomobject]@{name='lume-organizer-session-test'; mode='editor-material'}
-    foreach ($name in @('lume-minimize-animation-runtime-test', 'minimize-runtime-test32')) {
+    $acceptanceRuns += @($acceptanceProbes | Where-Object { $_ -notin @('sillune-widget-layer-stress-test', 'sillune-material-capture-compatibility-test', 'sillune-native-material-test') } | ForEach-Object { [pscustomobject]@{name=$_; mode=''} })
+    $acceptanceRuns += [pscustomobject]@{name='sillune-native-widget-window-test'; mode='snap-system-release'}
+    $acceptanceRuns += [pscustomobject]@{name='sillune-organizer-session-test'; mode='editor-material'}
+    foreach ($name in @('sillune-minimize-animation-runtime-test', 'minimize-runtime-test32')) {
         foreach ($mode in @('initialization-regression', 'shutdown-regression')) {
             $acceptanceRuns += [pscustomobject]@{name=$name; mode=$mode}
         }
@@ -784,11 +785,11 @@ $uiRoot = Join-Path $stage 'ui'
 $uiPrefix = [IO.Path]::GetFullPath($uiRoot).TrimEnd('\') + '\'
 $runtimeFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
     -not $_.FullName.StartsWith($uiPrefix, [StringComparison]::OrdinalIgnoreCase) -and
-    $_.Name -notin @('LumeShell.exe', 'AcceptanceNotes.txt')
+    $_.Name -notin @('SilluneShell.exe', 'AcceptanceNotes.txt')
 })
-# LumeShell code is statically linked into the desktop integration probes.
+# SilluneShell code is statically linked into the desktop integration probes.
 # Auxiliary executables and DLLs are external inputs and must invalidate them.
-$runtimeHash = Get-PackageTextHash ((Get-PackageFileSetHash $stage $runtimeFiles) + '|' + $probeHashes['lume-organizer-icon-fixture'])
+$runtimeHash = Get-PackageTextHash ((Get-PackageFileSetHash $stage $runtimeFiles) + '|' + $probeHashes['sillune-organizer-icon-fixture'])
 $uiHash = Get-PackageFileSetHash $uiRoot @(Get-ChildItem -LiteralPath $uiRoot -Recurse -File)
 $probeResults = [Collections.Generic.List[object]]::new()
 $executedProbes = 0
@@ -801,22 +802,22 @@ foreach ($run in $acceptanceRuns) {
     $context = Get-PackageProbeContext $name $runtimeHash $uiHash
     $cacheKey = Get-PackageTextHash ($policyHash + '|' + $probeHashes[$name] + '|' + $logName + '|' + $context)
     $cachePath = Join-Path $cacheRoot ($cacheKey + '.json')
-    $alwaysRun = $name -in @('lume-installer-shutdown-test', 'lume-update-presenter-test',
-        'lume-todo-sheet-native-test', 'lume-control-center-native-test',
-        'lume-ui-integrity-test',
-        'lume-interface-scale-window-test',
-        'lume-window-layer-policy-test', 'lume-widget-display-restore-test',
-        'lume-application-tray-menu-test',
-        'lume-dynamic-island-test',
-        'lume-island-notification-audio-test',
-        'lume-external-lyrics-test',
-        'lume-widget-layer-stress-test', 'lume-music-system-fonts-test',
-        'lume-taskbar-payload-test', 'lume-taskbar-frameworks-test',
-        'lume-taskbar-controller-test', 'lume-taskbar-visibility-test', 'lume-taskbar-port-test',
-        'lume-taskbar-store-test', 'lume-taskbar-session-test',
-        'lume-taskbar-runtime-test', 'lume-diagnostic-report-test',
-        'lume-material-capture-compatibility-test', 'lume-material-capture-retirement-test',
-        'lume-material-presentation-recovery-test', 'lume-native-material-test', 'lume-mpv-process-controller-test')
+    $alwaysRun = $name -in @('sillune-installer-shutdown-test', 'sillune-update-presenter-test',
+        'sillune-todo-sheet-native-test', 'sillune-control-center-native-test',
+        'sillune-ui-integrity-test',
+        'sillune-interface-scale-window-test',
+        'sillune-window-layer-policy-test', 'sillune-widget-display-restore-test',
+        'sillune-application-tray-menu-test',
+        'sillune-dynamic-island-test',
+        'sillune-island-notification-audio-test',
+        'sillune-external-lyrics-test',
+        'sillune-widget-layer-stress-test', 'sillune-music-system-fonts-test',
+        'sillune-taskbar-payload-test', 'sillune-taskbar-frameworks-test',
+        'sillune-taskbar-controller-test', 'sillune-taskbar-visibility-test', 'sillune-taskbar-port-test',
+        'sillune-taskbar-store-test', 'sillune-taskbar-session-test',
+        'sillune-taskbar-runtime-test', 'sillune-diagnostic-report-test',
+        'sillune-material-capture-compatibility-test', 'sillune-material-capture-retirement-test',
+        'sillune-material-presentation-recovery-test', 'sillune-native-material-test', 'sillune-mpv-process-controller-test')
     # Quick: a build to try out. Packaging, unpack, payload hashes and the
     # install/update probes above still run; the isolated regressions do not.
     if ($VerificationMode -eq 'Quick' -and -not $alwaysRun) {
@@ -833,7 +834,7 @@ foreach ($run in $acceptanceRuns) {
         # update probes test this very package and always run.
         $cacheKey = Get-PackageTextHash ($cacheKey + '|quick|' + $uiHash)
         $cachePath = Join-Path $cacheRoot ($cacheKey + '.json')
-        if ($name -notin $installerProbes -and $name -notin $updateProbes -and $name -ne 'lume-ui-integrity-test') {
+        if ($name -notin $installerProbes -and $name -notin $updateProbes -and $name -ne 'sillune-ui-integrity-test') {
             $cached = Get-PackageCachedPass $cachePath $cacheKey (Join-Path $repoRoot 'build-artifacts')
         }
     } elseif ($VerificationMode -eq 'Incremental' -and $WallpaperValidationOnly -and -not $alwaysRun) {
@@ -848,34 +849,34 @@ foreach ($run in $acceptanceRuns) {
     # A forced run that fails must invalidate an older success for this key.
     if (Test-Path -LiteralPath $cachePath -PathType Leaf) { Remove-Item -LiteralPath $cachePath -Force }
     $acceptanceProbe = Join-Path $extractRoot ('{app}\' + $name + '.exe')
-    if ($name -eq 'lume-update-presenter-test' -and -not $run.mode) {
+    if ($name -eq 'sillune-update-presenter-test' -and -not $run.mode) {
         $fallbackRoot = Join-Path $packageRoot 'update-presenter-fallback'
         New-Item -ItemType Directory -Force -Path $fallbackRoot | Out-Null
         $acceptanceProbe = Join-Path $fallbackRoot ($name + '.exe')
     }
     Copy-Item -LiteralPath $probeSources[$name] -Destination $acceptanceProbe
     $info.FileName = $acceptanceProbe
-    $info.Arguments = if ($name -eq 'lume-native-material-test') {
-        '"' + (Join-Path $extractRoot '{app}\LumeGlass.dll') + '"'
-    } elseif ($name -eq 'lume-calendar-todo-material-test') {
+    $info.Arguments = if ($name -eq 'sillune-native-material-test') {
+        '"' + (Join-Path $extractRoot '{app}\SilluneGlass.dll') + '"'
+    } elseif ($name -eq 'sillune-calendar-todo-material-test') {
         $materialArtifacts = Join-Path $packageRoot 'todo-material-artifacts'
         New-Item -ItemType Directory -Force -Path $materialArtifacts | Out-Null
         '"' + $materialArtifacts + '"'
-    } elseif ($name -eq 'lume-taskbar-payload-test') {
+    } elseif ($name -eq 'sillune-taskbar-payload-test') {
         '"' + (Join-Path $extractRoot '{app}\taskbar-runtime') + '"'
     } elseif ($name -eq 'minimize-runtime-test32') {
         '--payload-directory "' + (Join-Path $extractRoot '{app}') + '"'
-    } elseif ($name -eq 'lume-application-settings-file-test') {
+    } elseif ($name -eq 'sillune-application-settings-file-test') {
         '"' + (Join-Path $packageRoot 'settings-fixtures') + '"'
-    } elseif ($name -eq 'lume-installer-shutdown-test') {
+    } elseif ($name -eq 'sillune-installer-shutdown-test') {
         '"' + $extractedShutdownHelper + '"'
-    } elseif ($name -eq 'lume-island-notification-audio-test') {
+    } elseif ($name -eq 'sillune-island-notification-audio-test') {
         '"' + (Join-Path $extractRoot '{app}\ui\assets\notifications\off-work-squidward.wav') + '"'
-    } elseif ($name -eq 'lume-music-host-integration-test') {
-        '"' + (Join-Path $extractRoot '{app}\LumeMusicHost.exe') + '"'
-    } elseif ($name -eq 'lume-music-desktop_controls-test') {
+    } elseif ($name -eq 'sillune-music-host-integration-test') {
+        '"' + (Join-Path $extractRoot '{app}\SilluneMusicHost.exe') + '"'
+    } elseif ($name -eq 'sillune-music-desktop_controls-test') {
         '"' + (Join-Path $packageRoot 'music-desktop-artifacts') + '"'
-    } elseif ($name -eq 'lume-update-notification-session-test' -or $name -eq 'lume-desktop-update-notification-test') {
+    } elseif ($name -eq 'sillune-update-notification-session-test' -or $name -eq 'sillune-desktop-update-notification-test') {
         '"' + (Join-Path $packageRoot ($name + '-fixtures')) + '"'
     } else { '' }
     if ($run.mode -eq 'real-material') {
@@ -889,9 +890,9 @@ foreach ($run in $acceptanceRuns) {
     } elseif ($run.mode -eq 'snap-system-release' -or $run.mode -eq 'editor-material' -or $run.mode -eq 'persistence-only' -or $run.mode -eq 'download-admission-only' -or $run.mode -eq 'large-collection' -or $run.mode -eq 'startup-visibility-only') {
         $info.Arguments = '--' + $run.mode
     }
-    Set-ProbeEnvironment $info 'LUME_CALENDAR_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-artifacts')
-    Set-ProbeEnvironment $info 'LUME_CALENDAR_TODO_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-todo-artifacts')
-    Set-ProbeEnvironment $info 'LUME_ORGANIZER_EDITOR_DIAGNOSTICS' (Join-Path $packageRoot 'organizer-editor-artifacts')
+    Set-ProbeEnvironment $info 'SILLUNE_CALENDAR_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-artifacts')
+    Set-ProbeEnvironment $info 'SILLUNE_CALENDAR_TODO_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-todo-artifacts')
+    Set-ProbeEnvironment $info 'SILLUNE_ORGANIZER_EDITOR_DIAGNOSTICS' (Join-Path $packageRoot 'organizer-editor-artifacts')
     $process = [System.Diagnostics.Process]::Start($info)
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -912,13 +913,13 @@ Complete-PackagePhase 'acceptance-probes'
 $previousHash = $null
 if (Test-Path -LiteralPath $output -PathType Leaf) {
     $previousHash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
-    $previous = Join-Path $packageRoot 'previous-LumeSetup-1.1.5.exe'
+    $previous = Join-Path $packageRoot 'previous-SilluneSetup-1.1.5.exe'
     Copy-Item -LiteralPath $output -Destination $previous
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Previous installer backup verification failed' }
 }
 foreach ($suffix in @('.sha256.txt', '.验收说明.txt')) {
     if (Test-Path -LiteralPath ($output + $suffix) -PathType Leaf) {
-        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-LumeSetup-1.1.5.exe' + $suffix))
+        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-SilluneSetup-1.1.5.exe' + $suffix))
     }
 }
 # Prepare and verify on the destination volume, then replace the installer in
@@ -957,7 +958,7 @@ $verificationLines = @(
     'clean-path-webview-page-ready-and-close=pass',
     'first-visible-homepage=pass; startup-ready-gate-and-first-composed-frame',
     'install-upgrade-uninstall-and-commercial-release-eligibility=pending',
-    'defaultDir=D:\lume; existing install path reused',
+    'defaultDir=D:\sillune; existing install path reused',
     'wallpaper-runtime=validation-only; formal-release-provenance-pending',
     'clean-path-wallpaper-runtime-version-probe=pass'
     'clean-path-settings-account-isolated-and-lifecycle=pass'

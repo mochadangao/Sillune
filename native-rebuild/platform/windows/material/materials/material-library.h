@@ -6,7 +6,7 @@
 #include "frosted-glass.h"
 #include "liquid-glass-studio.h"
 
-namespace lume_materials {
+namespace sillune_materials {
 
 // Add future material definitions to this table. The renderer only depends on
 // this small interface, never on a shader's internals.
@@ -28,4 +28,4 @@ inline const MaterialDefinition& FindMaterial(const char* id) {
   return kLiquidGlassMaterial;
 }
 
-}  // namespace lume_materials
+}  // namespace sillune_materials

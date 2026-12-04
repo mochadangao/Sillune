@@ -12,7 +12,7 @@
 
 namespace {
 using Json = nlohmann::json;
-using lume::music::fonts::HandleMusicSystemFonts;
+using sillune::music::fonts::HandleMusicSystemFonts;
 
 void Expect(bool value, const char* message) {
     if (!value) {

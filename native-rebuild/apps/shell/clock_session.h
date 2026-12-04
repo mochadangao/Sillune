@@ -5,13 +5,13 @@
 #include "core/ui/clock_page_state.h"
 #include "core/ui/page_bridge.h"
 #include "platform/windows/clock_runtime.h"
-#include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
+#include "platform/windows/widget_ui/SilluneWidgetPositionEditor.h"
 #include <functional>
 #include <optional>
 #include <string>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 // One time widget: its window, its controller and where its settings are
 // kept. The first one saves into the application's settings file; those
 // added with 新建时间 each save into a file of their own (the caller's Save).
@@ -68,13 +68,13 @@ private:
         if (!graphics.Ready()) return;
         const auto p = controller_.Snapshot().Active();
         if (command == ui::PageCommand::ClockColor) {
-            LumeWidgetColor color{static_cast<BYTE>((p.color >> 16) & 255), static_cast<BYTE>((p.color >> 8) & 255),
+            SilluneWidgetColor color{static_cast<BYTE>((p.color >> 16) & 255), static_cast<BYTE>((p.color >> 8) & 255),
                                   static_cast<BYTE>(p.color & 255), static_cast<BYTE>(p.alpha)};
-            if (LumeWidgetColorPicker::Show(owner, color, RGB(255, 255, 255)) && !stopped_)
+            if (SilluneWidgetColorPicker::Show(owner, color, RGB(255, 255, 255)) && !stopped_)
                 controller_.Handle({clock::ActionType::Color, (color.red << 16) | (color.green << 8) | color.blue, color.alpha});
         } else {
             int x = p.x, y = p.y;
-            if (LumeWidgetPositionEditor::Show(owner, x, y) && !stopped_) controller_.Handle({clock::ActionType::Position, x, y});
+            if (SilluneWidgetPositionEditor::Show(owner, x, y) && !stopped_) controller_.Handle({clock::ActionType::Position, x, y});
         }
     }
 
@@ -84,4 +84,4 @@ private:
     clock::ClockController controller_;
     bool stopped_ = false;
 };
-}  // namespace lume::shell
+}  // namespace sillune::shell

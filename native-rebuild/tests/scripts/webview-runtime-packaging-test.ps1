@@ -10,7 +10,7 @@ function Require-Match {
 }
 
 $packageScript = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\tests\scripts\package-original-pages.ps1') -Raw
-$installer = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\packaging\LumeSetup.iss') -Raw
+$installer = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\packaging\SilluneSetup.iss') -Raw
 $manifestPath = Join-Path $RepositoryRoot 'native-rebuild\packaging\webview2-runtime.json'
 
 if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {

@@ -22,7 +22,7 @@ function Get-PackageProbeContext {
     param([string]$Name, [string]$RuntimeHash, [string]$UiHash)
     # Shell/WebView tests consume shipped UI; native model/session tests create
     # their own fixtures. All probes also depend on the auxiliary EXEs and DLLs.
-    if ($Name -match '^lume-(desktop-|webview-|music-(webview|font))') {
+    if ($Name -match '^sillune-(desktop-|webview-|music-(webview|font))') {
         return Get-PackageTextHash ($RuntimeHash + '|' + $UiHash)
     }
     return $RuntimeHash

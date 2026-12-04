@@ -17,9 +17,9 @@
 #include <vector>
 
 namespace {
-using lume::shell::AlmanacSession;
-using lume::ui::PageCommand;
-using Group = lume::shell::WidgetInstances<AlmanacSession>;
+using sillune::shell::AlmanacSession;
+using sillune::ui::PageCommand;
+using Group = sillune::shell::WidgetInstances<AlmanacSession>;
 
 void Expect(bool ok, const char* message) { if (!ok) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
 bool Has(const std::wstring& text, const wchar_t* part) { return text.find(part) != std::wstring::npos; }
@@ -43,10 +43,10 @@ struct Fixture {
 
 int main() {
     Expect(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM");
-    Expect(lume::ui::ParsePageCommand(L"v1|almanac|instance|1") == PageCommand::AlmanacInstanceFirst &&
-           lume::ui::ParsePageCommand(L"v1|almanac|instance|16") == PageCommand::AlmanacInstanceLast &&
-           lume::ui::ParsePageCommand(L"v1|almanac|instance|17") == PageCommand::Invalid &&
-           lume::ui::ParsePageCommand(L"v1|almanac|instance|0") == PageCommand::Invalid, "instance commands cover 1 to 16 only");
+    Expect(sillune::ui::ParsePageCommand(L"v1|almanac|instance|1") == PageCommand::AlmanacInstanceFirst &&
+           sillune::ui::ParsePageCommand(L"v1|almanac|instance|16") == PageCommand::AlmanacInstanceLast &&
+           sillune::ui::ParsePageCommand(L"v1|almanac|instance|17") == PageCommand::Invalid &&
+           sillune::ui::ParsePageCommand(L"v1|almanac|instance|0") == PageCommand::Invalid, "instance commands cover 1 to 16 only");
     const auto instance = GetModuleHandleW(nullptr);
     wchar_t exe[32768]{};
     GetModuleFileNameW(nullptr, exe, 32768);
@@ -58,7 +58,7 @@ int main() {
     const auto second = std::filesystem::u8path(path + ".instance-1.json");
     {
         Fixture f(instance, path);
-        namespace scope = lume::platform::windows::glass_scope;
+        namespace scope = sillune::platform::windows::glass_scope;
         std::vector<uint32_t> forgotten;
         int selections = 0;
         f.group.SetGlassKind(scope::Almanac, [&](uint32_t which) { forgotten.push_back(which); }, [&] { ++selections; });
@@ -153,8 +153,8 @@ int main() {
     {
         // Glass settings and corner radius are kept per widget: the page names
         // the component and means the widget it shows.
-        namespace scope = lume::platform::windows::glass_scope;
-        namespace corner = lume::platform::windows::widget_corner;
+        namespace scope = sillune::platform::windows::glass_scope;
+        namespace corner = sillune::platform::windows::widget_corner;
         const auto glassPath = (root / "glass-settings.json").u8string();
         const uint32_t added = scope::ForInstance(scope::Almanac, 1);
         Expect(scope::KindOf(added) == scope::Almanac && scope::SlotOf(added) == 1 && scope::KindOf(scope::Almanac) == scope::Almanac &&
@@ -166,7 +166,7 @@ int main() {
         const auto almanacPart = [](const std::wstring& state) { return state.substr(state.find(L"\"almanac\":")); };
         {
             uint32_t shown = scope::Almanac;
-            lume::shell::GlassSettingsSession glass(glassPath);
+            sillune::shell::GlassSettingsSession glass(glassPath);
             glass.SetResolver([&](uint32_t kind) { return kind == scope::Almanac ? shown : kind; });
             auto reply = glass.Handle(set("cornerRadius", 10));
             Expect(reply && Has(almanacPart(*reply), L"\"cornerRadius\":10.0") && corner::Resolve(scope::Almanac, 22) == 10 &&
@@ -186,7 +186,7 @@ int main() {
         Expect(text.find("\"almanac\"") != std::string::npos && text.find("\"almanac.1\"") != std::string::npos, "both widgets are stored, the added one under almanac.1");
         {
             uint32_t shown = added;
-            lume::shell::GlassSettingsSession glass(glassPath);
+            sillune::shell::GlassSettingsSession glass(glassPath);
             glass.SetResolver([&](uint32_t kind) { return kind == scope::Almanac ? shown : kind; });
             Expect(corner::Resolve(added, 22) == 30 && corner::Resolve(scope::Almanac, 22) == 10 &&
                    Has(almanacPart(glass.State()), L"\"refThickness\":44.0"), "both come back after a restart");
@@ -202,10 +202,10 @@ int main() {
     {
         // The calendar: its page handler takes the pickers' owner, and 新建日历
         // arrives as a native action of the calendar's own window.
-        using lume::shell::CalendarSession;
+        using sillune::shell::CalendarSession;
         const auto calendarPath = (root / "calendar.json").u8string();
         std::vector<std::wstring> notified;
-        lume::shell::WidgetInstances<CalendarSession> calendars(calendarPath, PageCommand::CalendarInstanceFirst, PageCommand::CalendarEnable,
+        sillune::shell::WidgetInstances<CalendarSession> calendars(calendarPath, PageCommand::CalendarInstanceFirst, PageCommand::CalendarEnable,
             [&](const std::wstring& state, bool) { notified.push_back(state); },
             [instance](std::string file, CalendarSession::Notify notify) {
                 return std::make_unique<CalendarSession>(instance, std::move(file), std::move(notify), [] {});
@@ -215,7 +215,7 @@ int main() {
         auto reply = calendars.HandlePage(PageCommand::CalendarEnable);
         Pump();
         Expect(reply && Has(*reply, L"\"instance\":1,\"instances\":1}") && calendars->Running(), "the first calendar is enabled");
-        calendars->HandleNative({lume::calendar::ActionType::Create});
+        calendars->HandleNative({sillune::calendar::ActionType::Create});
         Pump();
         Expect(Has(calendars.State(), L"\"instances\":2}"), "新建日历 from the calendar's own menu adds a second calendar");
         // 打开设置 on the second calendar: the page turns to it and is told.
@@ -234,8 +234,8 @@ int main() {
         Expect(reply && Has(*reply, L"\"instance\":2,\"instances\":2}") && calendars.Selected().Handle() != calendars.Handle(),
                "the page switches to the second calendar, a window of its own");
         reply = calendars.HandlePage(PageCommand::CalendarIsland);
-        Expect(reply && calendars.Selected().Snapshot().theme == lume::calendar::Theme::Island &&
-               calendars->Snapshot().theme != lume::calendar::Theme::Island, "a style chosen for the second calendar leaves the first alone");
+        Expect(reply && calendars.Selected().Snapshot().theme == sillune::calendar::Theme::Island &&
+               calendars->Snapshot().theme != sillune::calendar::Theme::Island, "a style chosen for the second calendar leaves the first alone");
         reply = calendars.HandlePage(PageCommand::CalendarDisable, calendars.Selected().Handle());
         Expect(reply && Has(*reply, L"\"instance\":1,\"instances\":1}") && Has(*reply, L"\"result\":\"applied\"") && calendars->Running(),
                "closing the second calendar leaves the first running");
@@ -245,14 +245,14 @@ int main() {
         // The time widget: each one saves through its own Save; here into
         // memory, as the application saves the first into its settings file
         // and an added one into a file of its own.
-        using lume::shell::ClockSession;
+        using sillune::shell::ClockSession;
         const auto clockPath = (root / "clock.json").u8string();
-        std::map<std::string, lume::settings::ClockSettings> saved;
-        lume::shell::WidgetInstances<ClockSession> clocks(clockPath, PageCommand::ClockInstanceFirst, PageCommand::ClockEnable,
+        std::map<std::string, sillune::settings::ClockSettings> saved;
+        sillune::shell::WidgetInstances<ClockSession> clocks(clockPath, PageCommand::ClockInstanceFirst, PageCommand::ClockEnable,
             [](const std::wstring&, bool) {},
             [&, instance](std::string file, ClockSession::Notify notify) {
                 return std::make_unique<ClockSession>(instance, saved[file],
-                    [&saved, file](const lume::settings::ClockSettings& value) { saved[file] = value; return true; }, std::move(notify), [] {});
+                    [&saved, file](const sillune::settings::ClockSettings& value) { saved[file] = value; return true; }, std::move(notify), [] {});
             },
             [](const ClockSession& session) { return session.Snapshot().enabled; });
         Expect(clocks.Restore(), "the first time widget restores");

@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::ui {
+namespace sillune::ui {
 enum class WallpaperAction {
     Snapshot, Refresh, Import, StopAll, Download, Cancel, Remove, Apply,
     Pause, Resume, Stop, Fit, Volume, PauseFullscreen, Preview, EndPreview, Like, ApplyAll, Stats, EndStats,

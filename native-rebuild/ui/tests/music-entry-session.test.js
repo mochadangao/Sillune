@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {createMusicRuntime} from '../music-entry.js';
 import {initialMusicState, normalizeMusicState} from '../music-runtime-state.js';
 
-const jsdomPath = process.env.LUME_JSDOM_PATH;
+const jsdomPath = process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM} = jsdomPath ? createRequire(import.meta.url)(jsdomPath) : {};
 const test = (name, run) => nodeTest(name, {skip:!jsdomPath}, run);
 
@@ -19,7 +19,7 @@ const snapshot = (session, id) => normalizeMusicState({
 // Every new queue bumps the host session. The view must keep sending commands
 // for the newest session instead of the one it was mounted with.
 test('music commands follow the newest session and account selection reaches the online catalog', () => {
-  const dom = new JSDOM('<main id="content"></main>', {url:'https://lume.localhost/', pretendToBeVisual:true});
+  const dom = new JSDOM('<main id="content"></main>', {url:'https://sillune.localhost/', pretendToBeVisual:true});
   // jsdom has no canvas; backgrounds and visualizers only need a no-op context.
   const inert = new Proxy(function(){}, {get:(target, key) => key === Symbol.toPrimitive ? () => 0 : inert, apply:() => inert, construct:() => inert});
   dom.window.HTMLCanvasElement.prototype.getContext = () => inert;

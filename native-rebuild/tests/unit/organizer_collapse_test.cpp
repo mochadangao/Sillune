@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using namespace platform::windows;
 using ui::PageCommand;
 constexpr int StripWidth=260,StripHeight=44;
@@ -365,7 +365,7 @@ void ScrollPreservation(const std::filesystem::path& root){
     Check(afterScroll!=beforeScroll,"wheel input actually changes the visible item");
     Click(window,layout.search.x+layout.search.width/2,layout.search.y+layout.search.height/2);
     const auto editor=GetFocus();
-    Check(editor&&GetWindow(editor,GW_OWNER)==window&&GetPropW(editor,L"LumeOrganizerEditor"),
+    Check(editor&&GetWindow(editor,GW_OWNER)==window&&GetPropW(editor,L"SilluneOrganizerEditor"),
         "scroll regression opens the real search editor");
     SetWindowTextW(editor,L"scroll-");Pump();
     SendMessageW(editor,WM_KEYDOWN,VK_ESCAPE,0);Pump();
@@ -467,7 +467,7 @@ int main(){
     if(FAILED(com)){std::cerr<<"FAIL COM initialization\n";return 1;}
     int result=0;
     try{
-        const auto root=UniqueTestDirectory(std::filesystem::temp_directory_path()/L"LumeOrganizerCollapseTest");
+        const auto root=UniqueTestDirectory(std::filesystem::temp_directory_path()/L"SilluneOrganizerCollapseTest");
         const auto item=root/L"collapse fixture.txt";
         {std::ofstream file(item,std::ios::binary);file<<"isolated organizer collapse fixture\n";Check(file.good(),"write harmless local fixture");}
         UnfoldFrames(item);SingleCollection(item,420,392);SingleCollection(item,520,400);GroupAndNewCollection(item);ScrollPreservation(root);

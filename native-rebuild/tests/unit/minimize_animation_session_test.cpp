@@ -4,7 +4,7 @@
 #include <map>
 #include <cstdlib>
 #include <iostream>
-using namespace lume;
+using namespace sillune;
 namespace {
 void Check(bool value,const char* message) {if (!value) {std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 struct Files final : settings::IFileStore {

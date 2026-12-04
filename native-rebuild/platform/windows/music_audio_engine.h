@@ -5,7 +5,7 @@
 #include <string>
 #include <memory>
 
-namespace lume::music {
+namespace sillune::music {
 
 class WindowsAudioEngine final : public IAudioEngine {
 public:
@@ -31,4 +31,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

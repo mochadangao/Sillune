@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('wallpaper gallery browser: native-query owner, 2/3 columns, 16:9 thumbnails, focus and late replies',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
-  const evidence=path.join(tmpdir(),'lume-wallpaper-gallery-'+Date.now());
+  const evidence=path.join(tmpdir(),'sillune-wallpaper-gallery-'+Date.now());
   const token='a'.repeat(64);
   const html=`<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="/music-wallpaper-gallery.css">
     <style>body{margin:0;background:#24352e;color:white;font:14px Arial}main{padding:24px}button{font:inherit}</style>

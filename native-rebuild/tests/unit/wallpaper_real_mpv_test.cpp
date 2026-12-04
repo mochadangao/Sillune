@@ -14,8 +14,8 @@
 
 namespace {
 using Json = nlohmann::json;
-using Controller = lume::platform::windows::MpvProcessController;
-using lume::wallpaper::MpvCommand;
+using Controller = sillune::platform::windows::MpvProcessController;
+using sillune::wallpaper::MpvCommand;
 int failures = 0;
 
 void Expect(bool result, const char* check, const Controller* controller = nullptr) {
@@ -89,7 +89,7 @@ struct ProbePipe {
     ~ProbePipe() { if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe); }
     bool Open(DWORD processId) {
         WIN32_FIND_DATAW entry{};
-        const auto search = FindFirstFileW(L"\\\\.\\pipe\\lume-native-mpv-*", &entry);
+        const auto search = FindFirstFileW(L"\\\\.\\pipe\\sillune-native-mpv-*", &entry);
         if (search == INVALID_HANDLE_VALUE) return false;
         do {
             const auto name = L"\\\\.\\pipe\\" + std::wstring(entry.cFileName);
@@ -170,11 +170,11 @@ int main(int argc, char** argv) {
     const auto first = output / L"first.bmp";
     const auto second = output / L"second.bmp";
     Expect(WriteBitmap(first, false) && WriteBitmap(second, true), "generated static fixtures");
-    const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays = sillune::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(), "one display enumerated");
     if (displays.empty()) return 1;
     const auto window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
-                                        L"Lume wallpaper isolated verification", WS_POPUP,
+                                        L"Sillune wallpaper isolated verification", WS_POPUP,
                                         -30000, -30000, 640, 360, nullptr, nullptr,
                                         GetModuleHandleW(nullptr), nullptr);
     Expect(window != nullptr, "owned off-screen verification window");

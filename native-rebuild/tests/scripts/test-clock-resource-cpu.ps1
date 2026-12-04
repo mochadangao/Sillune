@@ -53,7 +53,7 @@ foreach ($statement in $ast.EndBlock.Statements) {
         . ([scriptblock]::Create($statement.Extent.Text))
     }
 }
-if ($probeName -cne 'lume-product-resource-probe.exe' -or $widgetMode) {
+if ($probeName -cne 'sillune-product-resource-probe.exe' -or $widgetMode) {
     $failures.Add('product-combined must select the isolated product probe without entering widget-only validation.')
 } else { Write-Output 'PASS product-combined selects isolated product exe' }
 $productPhases = @('components_only_before', 'manager_open', 'manager_minimized', 'manager_restored', 'components_only_after_close', 'component_disabled')
@@ -229,7 +229,7 @@ foreach($case in @(
     if($actual.incomplete -ne $case.expected){$failures.Add("Widget data: $($case.name)")}
     else{Write-Output "PASS $($case.name)"}
 }
-function New-HelperEvent([string]$Kind,[int]$Parent=42,[long]$Time=200,[string]$Name='LumeIconHost.exe') {
+function New-HelperEvent([string]$Kind,[int]$Parent=42,[long]$Time=200,[string]$Name='SilluneIconHost.exe') {
     [pscustomobject]@{SourceIdentifier="test_$Kind";SourceEventArgs=[pscustomobject]@{NewEvent=[pscustomobject]@{
         ProcessName=$Name;ProcessID=7000;ParentProcessID=$Parent;TIME_CREATED=$Time;ExitStatus=0
     }}}

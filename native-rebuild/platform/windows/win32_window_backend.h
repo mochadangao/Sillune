@@ -6,7 +6,7 @@
 
 #include <unordered_map>
 
-namespace lume::window {
+namespace sillune::window {
 
 class Win32WindowBackend final : public IWindowBackend {
 public:
@@ -33,4 +33,4 @@ private:
     std::unordered_map<HWND, bool> clickThrough_;
 };
 
-}  // namespace lume::window
+}  // namespace sillune::window

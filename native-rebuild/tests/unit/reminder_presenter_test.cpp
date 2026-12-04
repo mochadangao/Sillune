@@ -4,7 +4,7 @@
 #include <iostream>
 #include <memory>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
@@ -23,7 +23,7 @@ LRESULT CALLBACK DenyLayeredSurface(int code, WPARAM wp, LPARAM lp) {
             GetClassNameW(message->hwnd, name, 128);
             // Mixing LWA with ULW is rejected by Windows until the layered style
             // is reset. This produces a deterministic failure without allocations.
-            if (wcscmp(name, L"LumeNativeReminder") == 0)
+            if (wcscmp(name, L"SilluneNativeReminder") == 0)
                 SetLayeredWindowAttributes(message->hwnd, 0, 255, LWA_ALPHA);
         }
     }

@@ -3,12 +3,12 @@
 #include "liquid-glass.h"
 #include "material-definition.h"
 
-namespace lume_materials {
+namespace sillune_materials {
 
 // Liquid glass: an HLSL port of the final render path of
 // iyinchao/liquid-glass-studio (MIT, Copyright (c) 2024 Charles Yin). Every
 // control of the studio's panel arrives in the constant buffer
-// (lume_studio_shape::ControlConstants, from LumeStudioSettings); the defaults
+// (sillune_studio_shape::ControlConstants, from SilluneStudioSettings); the defaults
 // are the studio's. The LCH colour maths follows
 // Rachmanin0xFF/GLSL-Color-Functions, as the reference does.
 //
@@ -32,7 +32,7 @@ namespace lume_materials {
 //   only blend over the desktop, so it returns the premultiplied pixel that
 //   composites to (captured background - shadow). The shadow follows the
 //   outline and is faded to zero over the last third of its reach
-//   (lume_studio_shape::ShadowReach, 90 CSS px at the defaults, at most 160);
+//   (sillune_studio_shape::ShadowReach, 90 CSS px at the defaults, at most 160);
 //   the engine draws that far.
 // - Pointer press deformation and the readability veil of the retired classic
 //   liquid shader are not implemented.
@@ -453,4 +453,4 @@ inline constexpr MaterialDefinition kLiquidGlassStudioMaterial = {
   kLiquidGlassStudioPixelShader,
 };
 
-}  // namespace lume_materials
+}  // namespace sillune_materials

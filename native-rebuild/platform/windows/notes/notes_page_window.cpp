@@ -1,12 +1,12 @@
 #include "platform/windows/notes/notes_page_window.h"
-#include "platform/windows/lume_window_ids.h"
-#include "platform/windows/lume_resource.h"
+#include "platform/windows/sillune_window_ids.h"
+#include "platform/windows/sillune_resource.h"
 #include "platform/windows/webview_com_support.h"
 #include "platform/windows/material/widget_material_runtime.h"
 #include "platform/windows/rounded_window_surface.h"
 #include "platform/windows/widget_ui/widget_snap_controller.h"
 #include "platform/windows/widget_ui/desktop_level.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include <gdiplus.h>
 #include "vendor/nlohmann/json.hpp"
 #include <WebView2.h>
@@ -18,13 +18,13 @@
 #include <filesystem>
 #include <windowsx.h>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using namespace webview_detail;
 namespace {
-constexpr wchar_t kClass[] = L"LumeNotesWindow";
-constexpr wchar_t kStickyClass[] = L"LumeStickyNoteWindow";
+constexpr wchar_t kClass[] = L"SilluneNotesWindow";
+constexpr wchar_t kStickyClass[] = L"SilluneStickyNoteWindow";
 constexpr int kContextMenu = -20;
-constexpr wchar_t kPageUrl[] = L"https://lume.localhost/notes.html";
+constexpr wchar_t kPageUrl[] = L"https://sillune.localhost/notes.html";
 constexpr UINT kDeliver = WM_APP + 0x6e1;
 constexpr UINT_PTR kCloseTimer = 1;
 constexpr float kCornerRadius = 22.f;
@@ -44,7 +44,13 @@ std::filesystem::path ProfileDirectory() {
     PWSTR local = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)))
         return {};
-    const auto path = std::filesystem::path(local) / L"Lume" / L"WebView2";
+    const auto fresh = std::filesystem::path(local) / L"Sillune" / L"WebView2";
+    const auto legacy = std::filesystem::path(local) / L"Lume" / L"WebView2";
+    std::error_code error;
+    // Reuse the old browser profile after an in-place upgrade so sessions and
+    // caches survive until the new profile has been created.
+    const auto path = !std::filesystem::exists(fresh, error) && std::filesystem::exists(legacy, error)
+        ? legacy : fresh;
     CoTaskMemFree(local);
     return path;
 }
@@ -129,7 +135,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
         POINT point{}; GetCursorPos(&point);
         Gdiplus::GdiplusStartupInput input; ULONG_PTR token = 0;
         if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) return;
-        const auto command = LumeWidgetMenu::ShowNotes(hwnd, point, options.preferences.frosted, options.preferences.locked);
+        const auto command = SilluneWidgetMenu::ShowNotes(hwnd, point, options.preferences.frosted, options.preferences.locked);
         Gdiplus::GdiplusShutdown(token);
         if (hwnd && !closing && options.menu) options.menu(command);
     }
@@ -145,11 +151,11 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
     void UpdateMaterial() {
         if (!hwnd || closing || !transparentHost || !transparentView)
             return;
-        LumeMaterialParameters p{};
+        SilluneMaterialParameters p{};
         p.size = sizeof(p);
         p.owner = hwnd;
         p.frosted = !Compact() || options.preferences.frosted ? 1u : 0u;
-        p.studioScope = lume::platform::windows::glass_scope::Notes;
+        p.studioScope = sillune::platform::windows::glass_scope::Notes;
         p.opticalProfile = 1;
         p.lightForeground = 1;
         p.cornerRadius = kCornerRadius;
@@ -203,7 +209,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
         }
         ComPtr<ICoreWebView2_3> mapped;
         if (FAILED(view->QueryInterface(InterfaceId(kWebView3Id), reinterpret_cast<void **>(mapped.Put()))) ||
-            FAILED(mapped->SetVirtualHostNameToFolderMapping(L"lume.localhost", (ExecutableDirectory() / L"ui").c_str(),
+            FAILED(mapped->SetVirtualHostNameToFolderMapping(L"sillune.localhost", (ExecutableDirectory() / L"ui").c_str(),
                                                              COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS))) {
             Fail();
             return;
@@ -216,7 +222,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
             settings->put_AreDefaultScriptDialogsEnabled(FALSE);
             settings->put_IsStatusBarEnabled(FALSE);
         }
-        // The page foreground reveals the shared native LumeGlass surface.
+        // The page foreground reveals the shared native SilluneGlass surface.
         ComPtr<ICoreWebView2Controller2> colored;
         transparentView = SUCCEEDED(controller->QueryInterface(InterfaceId(kController2Id), reinterpret_cast<void **>(colored.Put()))) &&
                           SUCCEEDED(colored->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{0, 0, 0, 0}));
@@ -287,7 +293,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
     }
     void Fail() {
         if (hwnd && !closing)
-            MessageBoxW(hwnd, L"便签页面无法加载，请检查 WebView2 Runtime 与安装包内的界面资源。", L"Lume 便签",
+            MessageBoxW(hwnd, L"便签页面无法加载，请检查 WebView2 Runtime 与安装包内的界面资源。", L"Sillune 便签",
                         MB_OK | MB_ICONWARNING);
         if (hwnd)
             DestroyWindow(hwnd);
@@ -475,7 +481,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
             return 0;
         }
         case WM_ERASEBKGND: {
-            // Alpha-zero black lets the transparent WebView reveal LumeGlass.
+            // Alpha-zero black lets the transparent WebView reveal SilluneGlass.
             RECT client{};
             GetClientRect(hwnd, &client);
             FillRect(reinterpret_cast<HDC>(wparam), &client, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
@@ -484,7 +490,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
         case kDeliver:
             self->Deliver();
             return 0;
-        case LumeMaterialStatusChangedMessage:
+        case SilluneMaterialStatusChangedMessage:
             self->PostMaterialStatus();
             return 0;
         case WM_CLOSE:
@@ -503,7 +509,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
             KillTimer(hwnd, kCloseTimer);
             self->Release();
             RemovePropW(hwnd, widget_snap::Capability);
-            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp);
+            RemovePropW(hwnd, sillune::window_ids::DesktopWidgetProp);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             self->hwnd = nullptr;
             auto closed = std::move(self->closed);
@@ -550,7 +556,7 @@ bool NotesPageWindow::Open(HINSTANCE instance, MessageHandler onMessage, std::fu
     wc.lpfnWndProc = State::Proc;
     wc.lpszClassName = state->Compact() ? kStickyClass : kClass;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_LUME_APP));
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_SILLUNE_APP));
     wc.hIconSm = wc.hIcon;
     if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
         return false;
@@ -577,14 +583,14 @@ bool NotesPageWindow::Open(HINSTANCE instance, MessageHandler onMessage, std::fu
     const int width = std::min(MulDiv(state->Compact() ? preferences.width : 1100, static_cast<int>(dpiX), 96), static_cast<int>(area.right - area.left));
     const int height = std::min(MulDiv(state->Compact() ? preferences.height : 720, static_cast<int>(dpiX), 96), static_cast<int>(area.bottom - area.top));
     const bool placed = state->Compact() && preferences.placed;
-    const HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Lume 便签", WS_POPUP,
+    const HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Sillune 便签", WS_POPUP,
                                       placed ? std::clamp(preferences.x, static_cast<int>(area.left), static_cast<int>(area.right) - width) : area.left + (area.right - area.left - width) / 2,
                                       placed ? std::clamp(preferences.y, static_cast<int>(area.top), static_cast<int>(area.bottom) - height) : area.top + (area.bottom - area.top - height) / 2, width, height, nullptr, nullptr,
                                       instance, state.get());
     if (!hwnd)
         return false;
     window_layer::Register(hwnd,state->Compact()&&!state->options.edit?window_layer::Kind::Desktop:window_layer::Kind::Editor);
-    SetPropW(hwnd, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
+    SetPropW(hwnd, sillune::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
     SetPropW(hwnd, widget_snap::Capability, reinterpret_cast<HANDLE>(1));
     state->snap.Bind(hwnd);
     ConfigureRoundedWindow(hwnd, kCornerRadius * static_cast<float>(GetDpiForWindow(hwnd)) / 96.f, true);
@@ -594,7 +600,7 @@ bool NotesPageWindow::Open(HINSTANCE instance, MessageHandler onMessage, std::fu
     const bool frameReady = SUCCEEDED(DwmExtendFrameIntoClientArea(hwnd, &margins));
     // An empty blur region opts the redirected client into alpha composition,
     // even when Windows' transparency effects are disabled. The empty region
-    // adds no DWM blur: LumeGlass provides the same frosted pixels as widgets.
+    // adds no DWM blur: SilluneGlass provides the same frosted pixels as widgets.
     const HRGN alphaRegion = CreateRectRgn(0, 0, -1, -1);
     DWM_BLURBEHIND alpha{};
     alpha.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
@@ -651,4 +657,4 @@ void NotesPageWindow::Configure(const widget::Preferences &value) {
                      SWP_NOZORDER | SWP_NOACTIVATE | (value.placed ? 0 : SWP_NOMOVE));
     }
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

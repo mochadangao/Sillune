@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
-namespace lume::weather {
+namespace sillune::weather {
 namespace {
 bool Text(std::string_view text, std::size_t max) {
     return !text.empty() && text.size() <= max &&

@@ -5,12 +5,12 @@
 #include <utility>
 #include <vector>
 
-using namespace lume::desktop_icons;
+using namespace sillune::desktop_icons;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     std::map<std::string, std::string> data;
     std::string failWrite, failRenameFrom, failRead;

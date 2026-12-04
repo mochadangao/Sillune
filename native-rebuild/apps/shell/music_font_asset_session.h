@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicFontAssetSessionOptions {
     // Dedicated owned directory. Metadata lives here, font files in root/fonts.
@@ -52,4 +52,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

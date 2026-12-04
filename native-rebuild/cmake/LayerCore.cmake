@@ -2,7 +2,7 @@
 # Statements keep their original relative order; a library sits in the highest
 # layer any of its sources belong to.
 
-add_library(lume-core STATIC
+add_library(sillune-core STATIC
   core/diagnostics/diagnostics.cpp
   core/radial/radial_menu.cpp
   core/dock/dock_model.cpp
@@ -80,8 +80,8 @@ add_library(lume-core STATIC
   core/ui/music_background_protocol.cpp
   core/settings_panel/settings_panel.cpp
 )
-target_include_directories(lume-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(lume-core PUBLIC cxx_std_17)
-lume_enable_native_warnings(lume-core)
+target_include_directories(sillune-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(sillune-core PUBLIC cxx_std_17)
+sillune_enable_native_warnings(sillune-core)
 
 add_subdirectory(core/taskbar)

@@ -4,7 +4,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct TaskbarRuntimeStatus {
     taskbar::Status state;
     taskbar::LoadState loaded = taskbar::LoadState::Fresh;
@@ -37,4 +37,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

@@ -1,7 +1,7 @@
 #pragma once
 #include "core/countdown/countdown_event.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Three styles, flat: text in `color`; the third draws its number in
 // `accent`. Both are white by default.
 //   1 (320x152 strip) centred: the title and what is counted, the number, the date

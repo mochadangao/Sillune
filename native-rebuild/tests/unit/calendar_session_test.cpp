@@ -6,8 +6,8 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
-using namespace lume::shell;
+using namespace sillune;
+using namespace sillune::shell;
 using P = ui::PageCommand;
 bool passed = true;
 void Check(bool ok, const char* message) { if (!ok) { passed=false; std::cerr<<"FAIL: "<<message<<'\n'; } }
@@ -19,7 +19,7 @@ struct IsolatedDataRoot {
         wchar_t prior[32768]{};const auto length=GetEnvironmentVariableW(L"LOCALAPPDATA",prior,32768);
         if(length>=32768)return false;
         if(length)original.assign(prior,length);
-        key=L"Software\\LumeCalendarTest-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
+        key=L"Software\\SilluneCalendarTest-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
         if(RegOpenCurrentUser(KEY_ALL_ACCESS,&user)!=ERROR_SUCCESS)return false;
         DWORD disposition=0;
         if(RegCreateKeyExW(user,key.c_str(),0,nullptr,REG_OPTION_VOLATILE,KEY_ALL_ACCESS,nullptr,&isolated,&disposition)!=ERROR_SUCCESS)return false;
@@ -44,7 +44,7 @@ HWND OwnPicker(HWND owner) {
     struct Search { HWND owner, found=nullptr; } search{owner};
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL {
         auto& s=*reinterpret_cast<Search*>(data); wchar_t name[80]{}; GetClassNameW(hwnd,name,80);
-        if(std::wstring(name)==L"LumeWidgetColorPickerWindow" && GetWindow(hwnd,GW_OWNER)==s.owner) { s.found=hwnd;return FALSE; }return TRUE;
+        if(std::wstring(name)==L"SilluneWidgetColorPickerWindow" && GetWindow(hwnd,GW_OWNER)==s.owner) { s.found=hwnd;return FALSE; }return TRUE;
     },reinterpret_cast<LPARAM>(&search)); return search.found;
 }
 std::function<void(HWND)> editorAction;
@@ -211,8 +211,8 @@ int main() {
         session.HandlePage(P::CalendarEnable,nullptr);session.Shutdown();
         Check(weatherRequests==std::vector<bool>({true,false,true,false,true,false}),"shutdown releases island weather");
     }
-    Check(platform::windows::GetCalendarPreferencesPath()==(local/L"Lume"/L"calendar-preferences.json").u8string(),"calendar path isolated from unchanged clock path");
-    Check(platform::windows::GetUiPreferencesPath()==(local/L"Lume"/L"ui-preferences.json").u8string(),"clock filename unchanged");
+    Check(platform::windows::GetCalendarPreferencesPath()==(local/L"Sillune"/L"calendar-preferences.json").u8string(),"calendar path isolated from unchanged clock path");
+    Check(platform::windows::GetUiPreferencesPath()==(local/L"Sillune"/L"ui-preferences.json").u8string(),"clock filename unchanged");
     std::cout<<"calendar_session_test artifacts="<<root.u8string()<<" result="<<(passed?"passed":"failed")<<'\n';
     return passed?0:1;
 }

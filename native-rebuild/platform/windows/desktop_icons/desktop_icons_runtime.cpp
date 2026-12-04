@@ -1,4 +1,5 @@
 #include "platform/windows/desktop_icons/desktop_icons_runtime.h"
+#include "platform/windows/desktop_icons/desktop_icons_guard.h"
 #include "core/desktop_icons/desktop_icons_input.h"
 #include <objbase.h>
 #include <algorithm>
@@ -8,9 +9,10 @@
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <string_view>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using desktop_icons::Change;
 using desktop_icons::Preferences;
@@ -42,6 +44,23 @@ std::optional<std::vector<RAWINPUTDEVICE>> RawDevices() {
 }
 bool PointerOrKeyboard(const RAWINPUTDEVICE& device) {
     return device.usUsagePage == 1 && (device.usUsage == 2 || device.usUsage == 6);
+}
+// 只有 Explorer 的桌面列表会被系统原样保留；测试进程里的私有桌面窗口
+// 不是 Explorer 的，崩溃后也没有恢复价值，因此不启动看守进程。
+bool IsExplorerProcess(DWORD processId) {
+    if (!processId) return false;
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
+    if (!process) return false;
+    wchar_t path[32768]{};
+    DWORD size = static_cast<DWORD>(ARRAYSIZE(path));
+    const bool read = QueryFullProcessImageNameW(process, 0, path, &size) != FALSE;
+    CloseHandle(process);
+    if (!read) return false;
+    std::wstring_view name(path, size);
+    const auto slash = name.find_last_of(L'\\');
+    if (slash != std::wstring_view::npos) name.remove_prefix(slash + 1);
+    return CompareStringOrdinal(name.data(), static_cast<int>(name.size()), L"explorer.exe", -1,
+        TRUE) == CSTR_EQUAL;
 }
 }
 
@@ -132,15 +151,31 @@ struct DesktopIconsRuntime::Impl {
         }
         return true;
     }
+    // Explorer 里的隐藏状态不会随 Shell 退出而清除。看守进程等待父进程结束，
+    // 在崩溃或被强制结束时恢复图标；本进程正常恢复后立即结束它。
+    void SyncGuard() {
+        const bool hidden = std::any_of(desktops.begin(), desktops.end(), [](const Desktop& desktop) {
+            if (!IsExplorerProcess(desktop.target.process)) return false;
+            const auto observation = ObserveDesktopIcons(desktop.target);
+            return observation.available && !observation.visible;
+        });
+        if (hidden) exitGuard.Ensure();
+        else exitGuard.Stop();
+    }
     bool Apply(Desktop& desktop, Change change, bool saveManual = false) {
         if (change == Change::None) return true;
         const auto before = ObserveDesktopIcons(desktop.target);
         const auto beforePolicy = desktop.policy;
         desktop.touched = true; // Also undo a queued request if acknowledgement fails.
-        const auto result = SetDesktopIconsVisible(desktop.target, desktop_icons::MakesVisible(change), cancel);
+        const bool makeVisible = desktop_icons::MakesVisible(change);
+        // 先启动看守再隐藏，避免隐藏成功后、看守就绪前进程退出而无人恢复。
+        if (!makeVisible && IsExplorerProcess(desktop.target.process)) exitGuard.Ensure();
+        const auto result = SetDesktopIconsVisible(desktop.target, makeVisible, cancel);
         if (result != DesktopVisibilityResult::Applied) {
             if (!Cancelled()) error = DesktopIconsError::Visibility;
             retryAfter = GetTickCount64() + 1000;
+            // 隐藏请求可能已经生效但回执失败；按实际状态决定是否保留看守。
+            SyncGuard();
             return false;
         }
         desktop.policy.Confirm(change, ObserveDesktopIcons(desktop.target));
@@ -152,12 +187,14 @@ struct DesktopIconsRuntime::Impl {
                     SetDesktopIconsVisible(desktop.target, before.visible, cancel) == DesktopVisibilityResult::Applied;
                 if (restored) desktop.policy = beforePolicy;
                 error = restored ? DesktopIconsError::Save : DesktopIconsError::Rollback;
+                if (restored) SyncGuard();
                 return false;
             }
             preferences = next;
             for (auto& other : desktops) other.policy.Configure(preferences);
             error = DesktopIconsError::None;
         } else if (error == DesktopIconsError::Visibility) error = DesktopIconsError::None;
+        if (makeVisible) SyncGuard();
         return true;
     }
     bool Restore(Desktop& desktop) {
@@ -195,6 +232,8 @@ struct DesktopIconsRuntime::Impl {
         }
         desktops = std::move(next);
         if ((different || (hooks.empty() && !desktops.empty())) && !WatchTargets()) return false;
+        // Explorer 重启后旧目标已不可用；按新目标的状态决定是否需要看守。
+        SyncGuard();
         for (auto& desktop : desktops) {
             // Only apply a persisted manual state when the target is first attached.
             if (!desktop.touched && !Apply(desktop, desktop.policy.Attached(ObserveDesktopIcons(desktop.target))))
@@ -329,7 +368,7 @@ struct DesktopIconsRuntime::Impl {
             if (!initialized || !cancellationEnabled) throw DesktopIconsError::Startup;
             WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc);
             wc.hInstance = GetModuleHandleW(nullptr); wc.lpfnWndProc = WindowProc;
-            wc.lpszClassName = L"LumeDesktopIconsObserver";
+            wc.lpszClassName = L"SilluneIconsObserver";
             if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
                 throw DesktopIconsError::Startup;
             taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
@@ -387,6 +426,8 @@ struct DesktopIconsRuntime::Impl {
             pendingRestores.push_back(desktop.target);
         }
         desktops.clear();
+        // 恢复失败时保留看守进程，让它在本进程结束时补做恢复。
+        if (restored) exitGuard.Stop();
         if (window) {
             if (!ReleaseInput()) restored = false;
             DestroyWindow(window); window = nullptr;
@@ -452,6 +493,7 @@ struct DesktopIconsRuntime::Impl {
                         SetDesktopIconsVisible(target, true) == DesktopVisibilityResult::Applied;
                 }), pendingRestores.end());
             restoreOk = pendingRestores.empty();
+            if (restoreOk) exitGuard.Stop();
             if (restoreOk && error == DesktopIconsError::Rollback) error = DesktopIconsError::None;
             Publish();
         }
@@ -473,6 +515,7 @@ struct DesktopIconsRuntime::Impl {
     UINT taskbarCreated = 0;
     unsigned inputDevices = 0;
     bool running = false, rescan = false, restoreOk = true;
+    desktop_icons_guard::Guard exitGuard;
     DesktopIconsError error = DesktopIconsError::None;
     DesktopIconsError rescanError = DesktopIconsError::None;
     ULONGLONG due = Never, rescanDue = Never, retryAfter = 0;

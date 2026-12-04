@@ -10,7 +10,7 @@
 
 namespace {
 using Json=nlohmann::json;
-using lume::platform::windows::WebViewPageWindow;
+using sillune::platform::windows::WebViewPageWindow;
 std::wstring Wide(const Json& value){const auto text=value.dump(-1,' ',true);return {text.begin(),text.end()};}
 bool MovePointer(POINT point){
     const int width=GetSystemMetrics(SM_CXVIRTUALSCREEN),height=GetSystemMetrics(SM_CYVIRTUALSCREEN);
@@ -118,15 +118,15 @@ int main(){
     Probe probe;active=&probe;
     probe.window.ConfigureApplicationCommands([&](std::wstring_view text){probe.Message(text);});
     const auto timer=SetTimer(nullptr,0,25,Tick);
-    const auto result=probe.window.Run(GetModuleHandleW(nullptr),[&](lume::ui::PageCommand command){
-        const int number=static_cast<int>(command),first=static_cast<int>(lume::ui::PageCommand::IslandExpandedLayoutFirst);
-        if(number>=first&&number<=static_cast<int>(lume::ui::PageCommand::IslandExpandedLayoutLast)){
+    const auto result=probe.window.Run(GetModuleHandleW(nullptr),[&](sillune::ui::PageCommand command){
+        const int number=static_cast<int>(command),first=static_cast<int>(sillune::ui::PageCommand::IslandExpandedLayoutFirst);
+        if(number>=first&&number<=static_cast<int>(sillune::ui::PageCommand::IslandExpandedLayoutLast)){
             ++probe.saves;const int code=number-first;
             probe.Fail("dragging the single published music widget must not write preferences");
             probe.state["expandedLayout"]=code;probe.state["saved"]=true;probe.state["result"]="applied";
             probe.window.Post(Wide(probe.state));
         }
-        if(command==lume::ui::PageCommand::Ready){
+        if(command==sillune::ui::PageCommand::Ready){
             probe.window.Post(LR"({"version":1,"type":"app-settings-state","revision":1,"language":"zh-CN","balancedMode":true,"autostart":false,"busy":false,"error":"","update":{"status":"idle","version":"","progress":0}})");
             probe.window.Post(Wide(probe.state));
             probe.window.Post(LR"({"version":1,"type":"navigate","page":"dynamicIsland"})");

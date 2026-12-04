@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 bool SendAll(SOCKET socket,const char* data,std::size_t count) {
     while(count) {
@@ -45,7 +45,7 @@ std::string Lower(std::string value) {
     return value;
 }
 bool ValidOrigin(std::string_view origin) {
-    if(origin=="https://lume.localhost")return true;
+    if(origin=="https://sillune.localhost")return true;
     // Explicit loopback origins are for isolated browser fixtures only.
     constexpr std::string_view prefix="http://127.0.0.1:";
     if(origin.substr(0,prefix.size())!=prefix)return false;
@@ -428,7 +428,7 @@ WallpaperMediaServer::WallpaperMediaServer(std::string allowedOrigin):impl_(std:
 }
 WallpaperMediaServer::~WallpaperMediaServer(){Stop();}
 std::string WallpaperMediaServer::Register(const std::string& id,WallpaperMediaSource source) {
-    if(!lume::wallpaper::IsSafeWallpaperId(id)||!source.bytes||source.bytes>1073741824ULL||!source.read||
+    if(!sillune::wallpaper::IsSafeWallpaperId(id)||!source.bytes||source.bytes>1073741824ULL||!source.read||
         (source.contentType!="video/mp4"&&source.contentType!="video/webm"&&source.contentType!="video/x-matroska"&&
          source.contentType!="image/jpeg"&&source.contentType!="image/png"&&source.contentType!="image/webp"&&
          source.contentType!="image/bmp"&&source.contentType!="image/gif"&&source.contentType!="application/octet-stream")||

@@ -5,8 +5,8 @@
 #include <stdexcept>
 
 int main(int argc, char** argv) {
-    using namespace lume::platform::windows;
-    using namespace lume::music::auth;
+    using namespace sillune::platform::windows;
+    using namespace sillune::music::auth;
     try {
         if (argc < 4) throw std::runtime_error("expected mode, application directory and isolated accounts directory");
         const auto application = std::filesystem::absolute(argv[2]);

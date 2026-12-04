@@ -6,7 +6,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 // The line whose time contains position; a gap shorter than a few seconds
 // keeps the previous line instead of blinking empty.
@@ -38,4 +38,4 @@ private:
     std::thread worker_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -27,9 +27,9 @@ async function inspect(button,appearance=false) {
 }
 
 test('all shared resets and island appearance use visible compact outlined text at the upper right',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async()=>{
-  const output=process.env.LUME_RESET_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/reset-text-buttons-20261127/',import.meta.url));
+  const output=process.env.SILLUNE_RESET_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/reset-text-buttons-20261127/',import.meta.url));
   const defaults=initialState(),snapshots=[
     {version:1,type:'dock-state',...defaults.dock,materialStatus:'inactive',loadStatus:'loaded',error:'',result:'snapshot',saved:false},
     {version:1,type:'dynamicIsland-state',...defaults.dynamicIsland,loadStatus:'loaded',error:'',result:'snapshot',saved:false},

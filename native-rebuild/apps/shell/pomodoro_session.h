@@ -9,7 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
-namespace lume::shell {
+namespace sillune::shell {
 // The tomato timer on the desktop. Its timer runs while the widget is shown;
 // the lengths, the style and the day's count are kept beside the window
 // preferences in "<path>.timer". A timer under way is not carried over a

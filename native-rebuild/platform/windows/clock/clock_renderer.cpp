@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 // Side of a square card clock in DIP: the height of the 320x152 widgets, so a
 // card snapped beside one lines up with it.
@@ -455,4 +455,4 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
     }
     return true;
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

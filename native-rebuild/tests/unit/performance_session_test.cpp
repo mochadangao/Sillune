@@ -5,7 +5,7 @@
 #include <objbase.h>
 namespace {
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<message<<'\n';std::exit(1);}}
-class Files:public lume::settings::IFileStore{
+class Files:public sillune::settings::IFileStore{
 public:
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p)const override{return values.count(p)!=0;}
@@ -21,12 +21,12 @@ void Pump(unsigned ms){
 }
 }
 int main(){
-    using lume::ui::PageCommand;
-    Expect(lume::ui::ParsePageCommand(L"v1|performance|material|frosted-glass")==PageCommand::PerformanceFrostedGlass,"bridge accepts exact new material command");
+    using sillune::ui::PageCommand;
+    Expect(sillune::ui::ParsePageCommand(L"v1|performance|material|frosted-glass")==PageCommand::PerformanceFrostedGlass,"bridge accepts exact new material command");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     Files files;const auto instance=GetModuleHandleW(nullptr);
     {
-        lume::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running()&&!session.Sample(),"disabled restore is resource free");
         Expect(session.State().find(L"\"result\":\"snapshot\"")!=std::wstring::npos,"state notifications are not command acknowledgements");
         Expect(session.Snapshot().width==320&&session.Snapshot().height==152,"source default size");
@@ -55,14 +55,14 @@ int main(){
         Expect(!session.HandlePage(PageCommand::PerformanceEnable),"stopped session cannot resurrect");
     }
     {
-        lume::shell::PerformanceSession restored(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession restored(instance,"performance.json",{},[]{},&files);
         Expect(restored.Restore()&&restored.Running(),"saved enabled restores");
         restored.Shutdown();
     }
     const auto valid=files.values["performance.json"];
     files.values["performance.json.bak"]=valid;files.values["performance.json"]="{broken";
     {
-        lume::shell::PerformanceSession recovered(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession recovered(instance,"performance.json",{},[]{},&files);
         Expect(recovered.Restore()&&recovered.Running(),"valid backup recovers");
         Expect(files.values["performance.json"]=="{broken","read-only restore preserves corrupt evidence");
         recovered.HandlePage(PageCommand::PerformanceDisable);

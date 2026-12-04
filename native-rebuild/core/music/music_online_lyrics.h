@@ -3,7 +3,7 @@
 #include "core/music/music_lyrics.h"
 #include "core/music/music_provider_account.h"
 
-namespace lume::music {
+namespace sillune::music {
 
 enum class LyricFormat { Lrc, Yrc, Qrc, Krc };
 
@@ -20,4 +20,4 @@ LocalLyricsResult ParseOnlineLyrics(auth::Provider provider, const auth::Json& r
 LocalLyricsResult ParseOnlineLyrics(std::string_view provider, const auth::Json& response,
     double duration = 0) noexcept;
 
-}  // namespace lume::music
+}  // namespace sillune::music

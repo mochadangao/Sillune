@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lume::glass {
+namespace sillune::glass {
 
 using BackgroundToken = std::uint64_t;
 using BackendHandle = std::uint64_t;
@@ -33,4 +33,4 @@ struct GlassSnapshot {
     MaterialCoordinates coordinates{};
 };
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

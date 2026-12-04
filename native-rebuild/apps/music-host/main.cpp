@@ -37,18 +37,18 @@ int RunPipe(const wchar_t* pipeName) {
     DWORD mode = PIPE_READMODE_BYTE;
     SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr);
 
-    lume::music::WindowsAudioEngine audio;
-    lume::music::MusicHostRuntime runtime(audio);
+    sillune::music::WindowsAudioEngine audio;
+    sillune::music::MusicHostRuntime runtime(audio);
     for (;;) {
         std::uint32_t size = 0;
         if (!ReadExact(pipe, &size, sizeof(size))) break;
-        if (size == 0 || size > lume::music::kMaxMusicHostFrameBytes) break;
+        if (size == 0 || size > sillune::music::kMaxMusicHostFrameBytes) break;
         std::string frame(size, '\0');
         if (!ReadExact(pipe, frame.data(), size)) break;
         const auto response = runtime.Handle(frame);
         if (response) {
             const auto responseSize = static_cast<std::uint32_t>(response->size());
-            if (responseSize > lume::music::kMaxMusicHostFrameBytes ||
+            if (responseSize > sillune::music::kMaxMusicHostFrameBytes ||
                 !WriteExact(pipe, &responseSize, sizeof(responseSize)) ||
                 !WriteExact(pipe, response->data(), responseSize)) break;
         }
@@ -67,7 +67,7 @@ int RunMusicHost(int argc, wchar_t** argv) {
     return 0;
 }
 
-#ifndef LUME_NATIVE_TESTING
+#ifndef SILLUNE_NATIVE_TESTING
 #if defined(_MSC_VER)
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     return RunMusicHost(__argc, __wargv);

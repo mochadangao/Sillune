@@ -4,7 +4,7 @@
 #include <functional>
 #include <map>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // The native surface sees value snapshots and commands, never persistence/JSON.
 struct CalendarTodoPort {
     const todo::ILocalTimePort* time=nullptr;
@@ -66,4 +66,4 @@ std::wstring TodoDateText(const todo::LocalDateTime&,bool withDate=true);
 std::wstring TodoScheduleText(const todo::TaskView&,const todo::ILocalTimePort&,todo::Millis now);
 std::wstring TodoRepeatText(const std::optional<todo::Recurrence>&);
 std::wstring TodoResultText(todo::Error,todo::Warning=todo::Warning::None);
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

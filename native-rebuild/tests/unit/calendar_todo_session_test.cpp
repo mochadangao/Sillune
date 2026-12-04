@@ -8,11 +8,11 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-using namespace lume;
+using namespace sillune;
 namespace {
 void Check(bool v,const char* m){if(!v)throw std::runtime_error(m);}
 void Pump(){MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}}
-HWND Editor(HWND owner){struct Search{HWND owner;HWND found=nullptr;}s{owner};EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{auto& s=*reinterpret_cast<Search*>(p);wchar_t cls[80]{};GetClassNameW(h,cls,80);if(GetWindow(h,GW_OWNER)==s.owner&&std::wstring(cls)==L"LumeTodoSheetWindow"){s.found=h;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&s));return s.found;}
+HWND Editor(HWND owner){struct Search{HWND owner;HWND found=nullptr;}s{owner};EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{auto& s=*reinterpret_cast<Search*>(p);wchar_t cls[80]{};GetClassNameW(h,cls,80);if(GetWindow(h,GW_OWNER)==s.owner&&std::wstring(cls)==L"SilluneTodoSheetWindow"){s.found=h;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&s));return s.found;}
 void Create(shell::CalendarSession& session){const auto& p=*session.Snapshot().Active();const auto r=platform::windows::CalculateCalendarLayout(session.Snapshot().theme,static_cast<float>(p.width),static_cast<float>(p.height)).create;const auto dpi=GetDpiForWindow(session.Handle());SendMessageW(session.Handle(),WM_LBUTTONDOWN,0,MAKELPARAM(static_cast<int>((r.x+r.width/2)*dpi/96),static_cast<int>((r.y+r.height/2)*dpi/96)));Pump();Check(Editor(session.Handle())!=nullptr,"session opens real todo editor");}
 // The editor is the shared WebView task sheet; post its save message directly.
 std::string Today(){SYSTEMTIME t{};GetLocalTime(&t);char b[16]{};std::snprintf(b,sizeof b,"%04u-%02u-%02u",t.wYear,t.wMonth,t.wDay);return b;}

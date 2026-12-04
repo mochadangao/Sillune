@@ -7,7 +7,7 @@
 #include <windows.h>
 #include <mutex>
 
-namespace lume::material {
+namespace sillune::material {
 class ContextMutex {
  public:
   ContextMutex() : handle_(CreateMutexW(nullptr, FALSE, nullptr)) {}
@@ -41,4 +41,4 @@ inline void LockDispatching(std::unique_lock<ContextMutex>& lock, UINT message) 
     DispatchQueued(message);
   }
 }
-}  // namespace lume::material
+}  // namespace sillune::material

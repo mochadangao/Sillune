@@ -11,7 +11,7 @@
 #include <iostream>
 #include <mutex>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok, const char* message) {
     if (!ok) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
@@ -50,7 +50,7 @@ void RequestRescan() {
         GetWindowThreadProcessId(hwnd, &process);
         wchar_t name[64]{};
         GetClassNameW(hwnd, name, 64);
-        if (process == GetCurrentProcessId() && wcscmp(name, L"LumeDesktopIconsObserver") == 0) {
+        if (process == GetCurrentProcessId() && wcscmp(name, L"SilluneIconsObserver") == 0) {
             *reinterpret_cast<HWND*>(data) = hwnd;
             return FALSE;
         }
@@ -181,7 +181,7 @@ int main() {
     WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = DefWindowProcW; wc.lpszClassName = L"SHELLDLL_DefView";
     Check(RegisterClassExW(&wc) != 0, "private class");
-    HWND shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Lume 桌面图标运行时验证",
+    HWND shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Sillune 桌面图标运行时验证",
                                  WS_POPUP | WS_VISIBLE, 60, 60, 220, 160, nullptr, nullptr, wc.hInstance, nullptr);
     HWND list = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_VISIBLE, 0, 0, 220, 160,
                                 shell, nullptr, wc.hInstance, nullptr);
@@ -202,7 +202,7 @@ int main() {
         [&](const auto&) { ++saves; return !saveFails; },
         [&] { ++notices; }
     };
-    lume::desktop_icons::Preferences preferences;
+    sillune::desktop_icons::Preferences preferences;
     Check(!WithPump([&] { return runtime.Start(preferences, callbacks); }) &&
           DesktopIconsRuntime::ActiveWorkers() == 0, "disabled cannot acquire runtime");
     preferences.enabled = true;
@@ -280,7 +280,7 @@ int main() {
           "desktop disappearance detaches old target");
         {
         std::lock_guard<std::mutex> lock(targetsMutex);
-        shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Lume 重建桌面验证",
+        shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Sillune 重建桌面验证",
             WS_POPUP | WS_VISIBLE, 60, 60, 220, 160, nullptr, nullptr, wc.hInstance, nullptr);
         list = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_VISIBLE, 0, 0, 220, 160,
             shell, nullptr, wc.hInstance, nullptr);

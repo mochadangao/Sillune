@@ -9,11 +9,11 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('production browser toggles music and wallpaper surfaces through repeated and fullscreen interactions',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async t=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async t=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-navigation-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const file=path.resolve(ui,'.'+new URL(req.url,'http://localhost').pathname);
     if(!file.startsWith(ui+path.sep))return res.writeHead(403).end();
@@ -29,7 +29,7 @@ test('production browser toggles music and wallpaper surfaces through repeated a
     const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],csp=[];
     page.setDefaultTimeout(15000);
     page.on('pageerror',error=>errors.push(error.message));
-    page.on('console',message=>{if(message.type()==='error'&&/Content Security Policy|Refused to|lume reference/i.test(message.text()))csp.push(message.text());});
+    page.on('console',message=>{if(message.type()==='error'&&/Content Security Policy|Refused to|sillune reference/i.test(message.text()))csp.push(message.text());});
     await page.addInitScript(()=>{
       const listeners=new Set();
       window.harness={commands:[],receive:message=>listeners.forEach(listener=>listener({data:message}))};
@@ -81,7 +81,7 @@ test('production browser toggles music and wallpaper surfaces through repeated a
       const {initialMusicState}=await import('./music.js');
       const {query,nav,lyrics,score,...native}=initialMusicState();
       const {validHostMessage}=await import('./bridge.js');
-      const track={id:'fixture',title:'Reference track',artist:'Lume',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180};
+      const track={id:'fixture',title:'Reference track',artist:'Sillune',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180};
       window.snapshot={...native,version:1,type:'music-state',session:12,revision:1,pageOpen:true,pageVisible:true,
         status:'playing',playing:true,current:track,queue:[track],timeline:{position:36,duration:180},
         capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true}};
@@ -139,7 +139,7 @@ test('production browser toggles music and wallpaper surfaces through repeated a
     await page.evaluate(async()=>{
       const {initialMusicState}=await import('./music.js');
       const {query,nav,lyrics,score,...native}=initialMusicState();
-      const track={id:'fixture',title:'Reference track',artist:'Lume',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180};
+      const track={id:'fixture',title:'Reference track',artist:'Sillune',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180};
       window.snapshot={...native,version:1,type:'music-state',session:12,revision:1,pageOpen:true,pageVisible:true,
         status:'playing',playing:true,current:track,queue:[track],timeline:{position:36,duration:180},
         capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true}};
@@ -175,9 +175,9 @@ test('production browser toggles music and wallpaper surfaces through repeated a
     const queueVisit=await commandCounts();
     await launcher.click();
     await page.locator('[data-music-root]').waitFor();
-    await publishSnapshot({status:'playing',playing:true,current:{id:'fixture',title:'Reference track',artist:'Lume',
+    await publishSnapshot({status:'playing',playing:true,current:{id:'fixture',title:'Reference track',artist:'Sillune',
       album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180},queue:[{id:'fixture',title:'Reference track',
-      artist:'Lume',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180}],timeline:{position:36,duration:180},
+      artist:'Sillune',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180}],timeline:{position:36,duration:180},
       capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true},error:''});
     await page.evaluate(()=>harness.receive(window.lyricsMessage));
     await page.locator('[data-music-panel-tab="globalSettings"]').press('Escape');
@@ -200,9 +200,9 @@ test('production browser toggles music and wallpaper surfaces through repeated a
     const threeDVisit=await commandCounts();
     await launcher.click();
     await page.locator('[data-music-root]').waitFor();
-    await publishSnapshot({status:'playing',playing:true,current:{id:'fixture',title:'Reference track',artist:'Lume',
+    await publishSnapshot({status:'playing',playing:true,current:{id:'fixture',title:'Reference track',artist:'Sillune',
       album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180},queue:[{id:'fixture',title:'Reference track',
-      artist:'Lume',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180}],timeline:{position:36,duration:180},
+      artist:'Sillune',album:'Test',source:'C:/Music/fixture.mp3',artwork:'',duration:180}],timeline:{position:36,duration:180},
       capabilities:{canToggle:true,canSeek:true,canNext:true,canPrevious:true},error:''});
     await page.evaluate(()=>harness.receive(window.lyricsMessage));
     await page.locator('aside [data-music-action="close-panel"]').click();
@@ -292,19 +292,19 @@ test('production browser toggles music and wallpaper surfaces through repeated a
           await page.locator(focusTarget).focus();
           assert.equal(await page.locator(focusTarget).evaluate(element=>element===document.activeElement),true);
           await page.mouse.move(1000,500);
-          await page.waitForFunction(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='false');
+          await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='false');
           assert.equal(await launcher.getAttribute('tabindex'),'-1');
           if(input==='mouse') {
             const bounds=await launcher.boundingBox();
             assert.ok(bounds);
             await page.mouse.move(bounds.x+bounds.width/2,1);
-            await page.waitForFunction(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='true');
+            await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='true');
             await launcher.click();
           } else {
             await page.keyboard.press('F6');
-            assert.equal(await page.locator('[data-lume-shared-titlebar]').evaluate(root=>root.contains(document.activeElement)),true,
+            assert.equal(await page.locator('[data-sillune-shared-titlebar]').evaluate(root=>root.contains(document.activeElement)),true,
               `${state}: F6 reaches an enabled titlebar control`);
-            await page.waitForFunction(()=>document.querySelector('[data-lume-shared-titlebar]').dataset.visible==='true');
+            await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='true');
             let keyboardReached=false;
             for(let i=0;i<8;i++) {
               if(await launcher.evaluate(element=>element===document.activeElement)){keyboardReached=true;break;}

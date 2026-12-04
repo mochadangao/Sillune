@@ -4,7 +4,7 @@
 #include "platform/windows/weather/weather_view.h"
 #include "platform/windows/weather/weather_tooltip.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "vendor/nlohmann/json.hpp"
 #include <shellapi.h>
 #include <optional>
@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 WeatherBackendFactory DefaultBackend(const std::string& path,const weather::Clock& clock){
@@ -57,7 +57,7 @@ struct WeatherSession::Impl {
         instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
         runtimeCity(prefs.city),
-        window(instance,L"Lume 天气",weather::WindowLimits,WithMenu(lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,L"Sillune 天气",weather::WindowLimits,WithMenu(sillune::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& canvas,float w,float h){DrawWeather(canvas,w,h,reading,runtimeCity,prefs.style);tooltip.Resize(w,h,prefs.style);},
             [this](WidgetAction action,const auto& bounds){Native(action,bounds);},
             [this]{Updated();},
@@ -69,7 +69,7 @@ struct WeatherSession::Impl {
             {},
             {},
             true
-        },lume::platform::windows::glass_scope::Weather))),
+        },sillune::platform::windows::glass_scope::Weather))),
         worker(factory?std::move(factory):DefaultBackend(this->path,clock?clock:weather::Clock{WeatherNow}),
             [this]{
                 const auto hwnd=target.load();
@@ -111,7 +111,7 @@ struct WeatherSession::Impl {
     bool EnsureReceiver(){
         if(receiver)return true;
         WNDCLASSEXW cls{};cls.cbSize=sizeof(cls);cls.hInstance=instance;cls.lpfnWndProc=Dispatch;
-        cls.lpszClassName=L"LumeWeatherDataReceiver";
+        cls.lpszClassName=L"SilluneWeatherDataReceiver";
         if(!RegisterClassExW(&cls)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
         receiver=CreateWindowExW(0,cls.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
         return receiver!=nullptr;
@@ -221,11 +221,11 @@ struct WeatherSession::Impl {
     // The right-click menu also lists the four styles, as the settings page does.
     WidgetWindowPorts WithMenu(WidgetWindowPorts ports){
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences&){
-            return LumeWidgetMenu::ShowWeather(owner,point,prefs.style,prefs.window.frosted,prefs.window.locked,create?L"新建天气":nullptr);
+            return SilluneWidgetMenu::ShowWeather(owner,point,prefs.style,prefs.window.frosted,prefs.window.locked,create?L"新建天气":nullptr);
         };
         ports.command=[this](UINT command,const widget::Preferences&){
-            if(stopped||applying||command<LumeWidgetMenu::WeatherStyleCommand||command>LumeWidgetMenu::WeatherStyleCommand+3)return;
-            auto next=prefs;next.style=static_cast<int>(command-LumeWidgetMenu::WeatherStyleCommand)+1;
+            if(stopped||applying||command<SilluneWidgetMenu::WeatherStyleCommand||command>SilluneWidgetMenu::WeatherStyleCommand+3)return;
+            auto next=prefs;next.style=static_cast<int>(command-SilluneWidgetMenu::WeatherStyleCommand)+1;
             const bool ok=Apply(std::move(next));if(ok&&window.Handle())window.Paint();if(notify)notify(State(),!ok);
         };
         return ports;

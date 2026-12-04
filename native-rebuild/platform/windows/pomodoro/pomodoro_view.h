@@ -2,7 +2,7 @@
 #include "core/pomodoro/pomodoro_timer.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Two styles:
 //   1 (320x152 strip) the time as large as the strip allows, two small buttons under it
 //   2 (152x152 square) a title, the time, and a row of start, rounds and reset

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr std::array<std::string_view, NotificationIconCache::Capacity> Keys{
@@ -70,4 +70,4 @@ std::shared_ptr<const WidgetBitmap> NotificationIconCache::Load(std::string_view
 void NotificationIconCache::Clear() {
     bitmaps_ = {}; attempted_ = {};
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

@@ -41,7 +41,7 @@ LRESULT WINAPI TestCallNextHookEx(HHOOK,int,WPARAM,LPARAM){return 23;}
 #undef PostThreadMessageW
 #undef PostMessageW
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* name){if(!ok){std::cerr<<name<<'\n';std::exit(1);}}
 void HookReleaseRegression(){
     static_assert(RadialShortcut::ReleaseMessage==WM_APP+0x6d4);

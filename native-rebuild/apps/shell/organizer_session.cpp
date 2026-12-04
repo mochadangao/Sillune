@@ -13,7 +13,7 @@
 #include "platform/windows/organizer/desktop_organizer_source.h"
 #include "core/organizer/organizer_interaction.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/layered_surface.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/widget_placement.h"
@@ -32,7 +32,7 @@
 #include <utility>
 #include "vendor/nlohmann/json.hpp"
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 // The feature supplies the stricter expanded/collapsed tracking sizes through
@@ -58,9 +58,9 @@ constexpr float UnfoldMilliseconds=300.f;
 constexpr UINT_PTR TabPressTimer=43106;
 constexpr UINT TabPressMilliseconds=350;
 constexpr int TabPressSlop=10;
-constexpr wchar_t TabGhostClass[]=L"LumeOrganizerTabGhost";
+constexpr wchar_t TabGhostClass[]=L"SilluneOrganizerTabGhost";
 // Icons dragged out over the desktop follow the pointer here, as on the Dock.
-constexpr wchar_t RemoveGhostClass[]=L"LumeOrganizerDragIcon";
+constexpr wchar_t RemoveGhostClass[]=L"SilluneOrganizerDragIcon";
 // Posted to the surviving target so a merge never destroys the window whose
 // message handler is still on the stack.
 constexpr UINT MergeCommand=43107;
@@ -99,7 +99,7 @@ std::string CreateUuid(){
 // below the Dock), so a clicked clock or player never covers its icons.
 WidgetWindowPorts Shelf(WidgetWindowPorts ports,std::function<float(float,float)> radius,
     std::function<std::optional<WidgetRect>(float,float)> reveal){
-    ports.shelf=true;ports.glassScope=lume::platform::windows::glass_scope::Organizer;ports.cornerRadius=std::move(radius);ports.revealBounds=std::move(reveal);return ports;
+    ports.shelf=true;ports.glassScope=sillune::platform::windows::glass_scope::Organizer;ports.cornerRadius=std::move(radius);ports.revealBounds=std::move(reveal);return ports;
 }
 }
 std::vector<std::wstring> detail::OrganizerIconPathsForViewport(const organizer::Collection& collection,
@@ -141,7 +141,7 @@ std::vector<std::wstring> detail::OrganizerIconPathsForViewport(const organizer:
 }
 struct OrganizerSession::Impl {
     struct Entry {
-        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,L"Lume 图标收纳",Limits,Shelf(WidgetWindowPorts{
+        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,L"Sillune 图标收纳",Limits,Shelf(WidgetWindowPorts{
             [this](WidgetCanvas& canvas,float w,float h){
                 if(const auto* c=Collection()){
                     const auto now=GetTickCount64();
@@ -160,7 +160,7 @@ struct OrganizerSession::Impl {
             [this]{if(!this->owner.stopped&&!this->owner.applying)this->owner.Publish(false);},
             [this](HWND hwnd,UINT message,WPARAM w,LPARAM l){return Event(hwnd,message,w,l);},
             [this](float w,float h){
-                const auto* c=Collection();if(!c)return std::vector<LumeMaterialPanel>{};
+                const auto* c=Collection();if(!c)return std::vector<SilluneMaterialPanel>{};
                 auto panels=OrganizerSearchPanels(LayoutOrganizer(w,h,*c,view),view);
                 if(const auto pane=RevealBounds(w,h)){
                     // Material subpanels are independent lenses, so withhold one
@@ -654,7 +654,7 @@ struct OrganizerSession::Impl {
             if(!editor){owner.error="editor";return false;}
             window_layer::Register(editor,window_layer::Kind::Editor,window.Handle());
             if(!direct_write_edit::Attach(editor)){DestroyWindow(editor);editor=nullptr;owner.error="editor";return false;}
-            SetPropW(editor,L"LumeOrganizerEditor",reinterpret_cast<HANDLE>(this));
+            SetPropW(editor,L"SilluneOrganizerEditor",reinterpret_cast<HANDLE>(this));
             editorProcedure=reinterpret_cast<WNDPROC>(SetWindowLongPtrW(editor,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(EditProcedure)));
             // Titles allow 80 code points; an 80-unit edit never overflows.
             SendMessageW(editor,EM_SETLIMITTEXT,kind==TitleEditor?organizer::MaxTitleLength:200,0);
@@ -665,7 +665,7 @@ struct OrganizerSession::Impl {
             window.Paint();return true;
         }
         static LRESULT CALLBACK EditProcedure(HWND hwnd,UINT message,WPARAM w,LPARAM l){
-            auto* e=reinterpret_cast<Entry*>(GetPropW(hwnd,L"LumeOrganizerEditor"));
+            auto* e=reinterpret_cast<Entry*>(GetPropW(hwnd,L"SilluneOrganizerEditor"));
             if(!e)return DefWindowProcW(hwnd,message,w,l);
             const auto original=e->editorProcedure;
             if(message==PresentEditorMessage){e->editorPaintPending=false;e->PresentEditor();return 0;}
@@ -686,7 +686,7 @@ struct OrganizerSession::Impl {
                 if(!IsWindow(hwnd))return 0;
             }
             const auto result=CallWindowProcW(original,hwnd,message,w,l);
-            if(message==WM_NCDESTROY){KillTimer(hwnd,EditorCaretTimer);RemovePropW(hwnd,L"LumeOrganizerEditor");return result;}
+            if(message==WM_NCDESTROY){KillTimer(hwnd,EditorCaretTimer);RemovePropW(hwnd,L"SilluneOrganizerEditor");return result;}
             if(e->editor==hwnd&&e->editorKind==SearchEditor&&
                 (message==WM_CHAR||message==WM_SETTEXT||message==WM_PASTE||message==WM_CUT||
                  message==WM_CLEAR||message==WM_UNDO||message==EM_REPLACESEL||message==WM_IME_COMPOSITION||message==WM_IME_ENDCOMPOSITION)){
@@ -958,8 +958,8 @@ struct OrganizerSession::Impl {
             if(command==CheckFocus){CheckLostFocus();return;}
             if(command==MergeCommand){owner.FinishMerge();return;}
             if(interaction.Dragging()||marquee)CancelDrag();
-            if(command==LumeWidgetMenu::OrganizerDeleteIcon){DeleteIcons(SelectedPaths());return;}
-            if(command==LumeWidgetMenu::OrganizerRemoveIcon){
+            if(command==SilluneWidgetMenu::OrganizerDeleteIcon){DeleteIcons(SelectedPaths());return;}
+            if(command==SilluneWidgetMenu::OrganizerRemoveIcon){
                 if(!interaction.Selected().empty())RemoveSelection();else if(view.selected)Remove(*view.selected);
                 return;
             }
@@ -1024,11 +1024,11 @@ struct OrganizerSession::Impl {
             selected.reserve(paths.size());
             for(const auto& selectedPath:paths)selected.push_back(Wide(selectedPath));
             menu=true;
-            const auto command=LumeWidgetMenu::ShowOrganizer(window.Handle(),point,
+            const auto command=SilluneWidgetMenu::ShowOrganizer(window.Handle(),point,
                 c->mode==organizer::Mode::Collapsed,c->layout==organizer::Layout::List,c->frosted,c->locked,
                 owner.desktopSource.CanRecycle(paths),!paths.empty(),selected);
             menu=false;Gdiplus::GdiplusShutdown(token);
-            if(command==LumeWidgetMenu::OrganizerDeleteIcon)DeleteIcons(paths);
+            if(command==SilluneWidgetMenu::OrganizerDeleteIcon)DeleteIcons(paths);
             else Command(command);
         }
         void HideNameTip(){
@@ -1146,7 +1146,7 @@ struct OrganizerSession::Impl {
             }
             if(message==WM_COMMAND){
                 const auto command=LOWORD(w);
-                if(command==CheckFocus||command==MergeCommand||(command>=1&&command<=LumeWidgetMenu::OrganizerDeleteIcon)){Command(command);return 0;}
+                if(command==CheckFocus||command==MergeCommand||(command>=1&&command<=SilluneWidgetMenu::OrganizerDeleteIcon)){Command(command);return 0;}
             }
             if(message==WM_CTLCOLOREDIT&&editor&&reinterpret_cast<HWND>(l)==editor){
                 const auto dc=reinterpret_cast<HDC>(w);SetTextColor(dc,RGB(255,255,255));
@@ -1533,7 +1533,7 @@ struct OrganizerSession::Impl {
     }
     uint32_t SelectedGlassScope()const{
         const auto* shown=Shown();
-        return lume::platform::windows::glass_scope::ForInstance(lume::platform::windows::glass_scope::Organizer,
+        return sillune::platform::windows::glass_scope::ForInstance(sillune::platform::windows::glass_scope::Organizer,
             static_cast<uint32_t>(shown?shown->glassSlot:0));
     }
     // 打开设置 or a material choice on a window: the page turns to that window.
@@ -1557,8 +1557,8 @@ struct OrganizerSession::Impl {
             for(int slot=1;slot<=organizer::MaxGlassSlot;++slot){
                 if(used[static_cast<std::size_t>(slot)])continue;
                 used[static_cast<std::size_t>(slot)]=true;c.glassSlot=slot;glassSlotsAssigned=true;
-                if(glassInherit)glassInherit(lume::platform::windows::glass_scope::ForInstance(
-                    lume::platform::windows::glass_scope::Organizer,static_cast<uint32_t>(slot)));
+                if(glassInherit)glassInherit(sillune::platform::windows::glass_scope::ForInstance(
+                    sillune::platform::windows::glass_scope::Organizer,static_cast<uint32_t>(slot)));
                 break;
             }
         }
@@ -1637,8 +1637,8 @@ struct OrganizerSession::Impl {
         for(const auto& collection:state.collections){
             if(!collection.enabled||!collection.parent.empty())continue;
             auto& entry=entries[collection.id];if(!entry)entry=std::make_unique<Entry>(*this,collection.id);
-            entry->window.SetGlassScope(lume::platform::windows::glass_scope::ForInstance(
-                lume::platform::windows::glass_scope::Organizer,static_cast<uint32_t>(collection.glassSlot)));
+            entry->window.SetGlassScope(sillune::platform::windows::glass_scope::ForInstance(
+                sillune::platform::windows::glass_scope::Organizer,static_cast<uint32_t>(collection.glassSlot)));
             if(!entry->Configure())return false;
         }
         if(automaticDesktop&&!desktopSource.Start())return false;

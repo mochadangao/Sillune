@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 function createSafeStorage() {
   if (process.platform !== 'win32') throw new Error('storage');
   const koffi = require('koffi');
-  const blob = koffi.struct('LumeMusicDataBlob', { cbData: 'uint32', pbData: 'void *' });
+  const blob = koffi.struct('SilluneMusicDataBlob', { cbData: 'uint32', pbData: 'void *' });
   const crypt = koffi.load('crypt32.dll');
   const kernel = koffi.load('kernel32.dll');
   const protect = crypt.func('CryptProtectData', 'bool', [koffi.pointer(blob), 'str16', koffi.pointer(blob), 'void *', 'void *', 'uint32', koffi.out(koffi.pointer(blob))]);
@@ -22,7 +22,7 @@ function createSafeStorage() {
     const extra = { cbData: entropy.length, pbData: entropy };
     const output = {};
     const ok = decrypt ? unprotect(source, null, extra, null, null, 1, output)
-      : protect(source, 'Lume music accounts', extra, null, null, 1, output);
+      : protect(source, 'Sillune music accounts', extra, null, null, 1, output);
     try {
       if (!ok || !output.pbData || !output.cbData || output.cbData > 2 * 1024 * 1024) throw new Error('storage');
       return Buffer.from(koffi.decode(output.pbData, koffi.array('uint8_t', output.cbData)));

@@ -5,9 +5,9 @@
 #include "platform/windows/spectrum/spectrum_capture.h"
 #include "platform/windows/spectrum/spectrum_view.h"
 #include "platform/windows/widget_ui/native_widget_window.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
-#include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetPositionEditor.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/resource.h"
 #include <objidl.h>
 #include <gdiplus.h>
@@ -15,14 +15,14 @@
 #include <atomic>
 #include <chrono>
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 using spectrum::WindowLimits;
 struct SpectrumSession::Impl{
     Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Lume 音频频谱",WindowLimits,Ports()),capture([this]{
+        window(instance,L"Sillune 音频频谱",WindowLimits,Ports()),capture([this]{
             const auto hwnd=target.load();
             if(hwnd&&!pending.exchange(true)&&!PostMessageW(hwnd,NativeWidgetWindow::UpdateMessage,0,0))pending=false;
         }){}
@@ -49,7 +49,7 @@ struct SpectrumSession::Impl{
             if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)return 0u;
             // The size submenu lists 50..300% in steps of ten.
             const int percent=(spectrum::ScalePercent(bounds)+5)/10*10;
-            const auto result=LumeWidgetMenu::ShowSpectrum(owner,point,static_cast<int>(prefs.style),percent,prefs.window.locked,
+            const auto result=SilluneWidgetMenu::ShowSpectrum(owner,point,static_cast<int>(prefs.style),percent,prefs.window.locked,
                                                            bounds.x,bounds.y,create?L"新建频谱":nullptr);
             Gdiplus::GdiplusShutdown(token);return result;
         };
@@ -80,9 +80,9 @@ struct SpectrumSession::Impl{
         if(stopped||applying||!owner||!IsWindow(owner))return State();
         PickerGraphics graphics;
         const auto& b=prefs.blocks;
-        LumeWidgetColor color{static_cast<BYTE>((b.color>>16)&255),static_cast<BYTE>((b.color>>8)&255),
+        SilluneWidgetColor color{static_cast<BYTE>((b.color>>16)&255),static_cast<BYTE>((b.color>>8)&255),
                               static_cast<BYTE>(b.color&255),static_cast<BYTE>(b.alpha)};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(255,255,255))||stopped)return State();
+        if(!graphics.Ready()||!SilluneWidgetColorPicker::Show(owner,color,RGB(255,255,255))||stopped)return State();
         auto next=prefs;next.blocks.color=(color.red<<16)|(color.green<<8)|color.blue;next.blocks.alpha=color.alpha;
         const bool saved=Apply(next);return State(true,saved);
     }
@@ -193,24 +193,24 @@ struct SpectrumSession::Impl{
         if(stopped||applying)return;
         auto next=prefs;
         if(command>=30&&command<=32)next.style=static_cast<spectrum::Style>(command-30);
-        else if(command>=IDM_LUME_WIDGET_SIZE_FIRST&&command<=IDM_LUME_WIDGET_SIZE_LAST){
+        else if(command>=IDM_SILLUNE_WIDGET_SIZE_FIRST&&command<=IDM_SILLUNE_WIDGET_SIZE_LAST){
             // Keep a position the user just dragged to.
             next.window.x=bounds.x;next.window.y=bounds.y;next.window.placed=bounds.placed;
-            next.window=spectrum::Scaled(next.window,50+static_cast<int>(command-IDM_LUME_WIDGET_SIZE_FIRST)*10);
+            next.window=spectrum::Scaled(next.window,50+static_cast<int>(command-IDM_SILLUNE_WIDGET_SIZE_FIRST)*10);
         }
-        else if(command==IDM_LUME_WIDGET_POSITION){
+        else if(command==IDM_SILLUNE_WIDGET_POSITION){
             int x=bounds.x,y=bounds.y;
             const auto owner=window.Handle();
-            if(!owner||!LumeWidgetPositionEditor::Show(owner,x,y)||stopped||!window.Handle())return;
+            if(!owner||!SilluneWidgetPositionEditor::Show(owner,x,y)||stopped||!window.Handle())return;
             next.window=bounds;next.window.x=x;next.window.y=y;next.window.placed=true;
         }
-        else if(command==IDM_LUME_WIDGET_CENTER||command==IDM_LUME_WIDGET_CENTER_HORIZONTAL){
+        else if(command==IDM_SILLUNE_WIDGET_CENTER||command==IDM_SILLUNE_WIDGET_CENTER_HORIZONTAL){
             const auto owner=window.Handle();RECT current{};
             if(!owner||!GetWindowRect(owner,&current))return;
             MONITORINFO monitor{};monitor.cbSize=sizeof(monitor);
             if(!GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&monitor))return;
             const LONG x=monitor.rcWork.left+(monitor.rcWork.right-monitor.rcWork.left-(current.right-current.left))/2;
-            const LONG y=command==IDM_LUME_WIDGET_CENTER?
+            const LONG y=command==IDM_SILLUNE_WIDGET_CENTER?
                 monitor.rcWork.top+(monitor.rcWork.bottom-monitor.rcWork.top-(current.bottom-current.top))/2:current.top;
             next.window=bounds;next.window.x=x;next.window.y=y;next.window.placed=true;
         }

@@ -1,5 +1,5 @@
 #include "core/ui/clock_page_state.h"
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<clock::Action> ClockActionForPage(PageCommand command) {
     using A = clock::ActionType;
     switch (command) {

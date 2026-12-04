@@ -41,7 +41,7 @@ const excludedSelector = [
     "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "scrollbar",
     "tree", "treeitem", "grid", "gridcell", "dialog",
   ].map((role) => `[role~='${role}']`),
-  ".lume-titlebar__controls",
+  ".sillune-titlebar__controls",
   ".HomeModuleTabs",
   ".ModuleSearch",
   ".HomeDots",

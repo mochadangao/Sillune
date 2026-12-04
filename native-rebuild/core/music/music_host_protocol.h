@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::music {
+namespace sillune::music {
 
 constexpr std::size_t kMaxMusicHostFrameBytes = 64 * 1024;
 
@@ -48,4 +48,4 @@ std::string EncodeHostCommand(const HostCommand& command);
 std::optional<HostEvent> DecodeHostEvent(std::string_view text);
 std::string EncodeHostEvent(const HostEvent& event);
 
-}  // namespace lume::music
+}  // namespace sillune::music

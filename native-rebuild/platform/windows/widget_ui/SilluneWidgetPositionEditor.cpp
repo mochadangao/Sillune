@@ -2,13 +2,13 @@
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/widget_ui/ui_font.h"
 #include "platform/windows/widget_ui/direct_write_edit.h"
-#include "LumeWidgetPositionEditor.h"
+#include "SilluneWidgetPositionEditor.h"
 
 #include <commctrl.h>
 
 namespace
 {
-constexpr WCHAR kWindowClass[] = L"LumeWidgetPositionEditorWindow";
+constexpr WCHAR kWindowClass[] = L"SilluneWidgetPositionEditorWindow";
 constexpr int kEditX = 5201;
 constexpr int kEditY = 5202;
 
@@ -95,10 +95,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 		const auto dip = [state](int value) { return static_cast<int>(std::lround(value * state->scale)); };
 		state->font = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family(L"位置"));
+			ANTIALIASED_QUALITY, DEFAULT_PITCH, sillune::platform::windows::ui_font::Family(L"位置"));
 		state->numericFont = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family());
+			ANTIALIASED_QUALITY, DEFAULT_PITCH, sillune::platform::windows::ui_font::Family());
 		CreateWindow(L"STATIC", L"X", WS_CHILD | WS_VISIBLE,
 			dip(24), dip(48), dip(24), dip(24), window, nullptr, nullptr, nullptr);
 		CreateWindow(L"STATIC", L"Y", WS_CHILD | WS_VISIBLE,
@@ -122,7 +122,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 			const auto font = id == IDCANCEL || id == IDOK || !state->numericFont ? state->font : state->numericFont;
 			SendMessage(child, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
 			SetWindowTheme(child, L"Explorer", nullptr);
-			if (!lume::platform::windows::direct_write_edit::Attach(child)) return -1;
+			if (!sillune::platform::windows::direct_write_edit::Attach(child)) return -1;
 		}
 		SetInteger(state->editX, state->x);
 		SetInteger(state->editY, state->y);
@@ -174,7 +174,7 @@ bool RegisterWindowClass()
 }
 }
 
-bool LumeWidgetPositionEditor::Show(HWND owner, int& x, int& y)
+bool SilluneWidgetPositionEditor::Show(HWND owner, int& x, int& y)
 {
 	if (!RegisterWindowClass()) return false;
 	EditorState state;
@@ -203,7 +203,7 @@ bool LumeWidgetPositionEditor::Show(HWND owner, int& x, int& y)
 		left, top, width, height,
 		owner, nullptr, GetModuleHandle(nullptr), &state);
 	if (!state.window) return false;
-    lume::platform::windows::window_layer::Register(state.window,lume::platform::windows::window_layer::Kind::Editor,owner);
+    sillune::platform::windows::window_layer::Register(state.window,sillune::platform::windows::window_layer::Kind::Editor,owner);
 
 	const DWM_WINDOW_CORNER_PREFERENCE corner = DWMWCP_ROUND;
 	DwmSetWindowAttribute(state.window, DWMWA_WINDOW_CORNER_PREFERENCE,

@@ -4,7 +4,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::reminder {
+namespace sillune::reminder {
 struct Key {
     std::string taskId;
     todo::Millis at = 0;
@@ -38,4 +38,4 @@ class ReminderLedger {
     bool ready_ = false;
     ErrorCode error_ = ErrorCode::NotLoaded;
 };
-} // namespace lume::reminder
+} // namespace sillune::reminder

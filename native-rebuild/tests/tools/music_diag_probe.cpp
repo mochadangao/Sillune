@@ -1,6 +1,6 @@
 // Local diagnostic probe for the music providers. Not shipped and not a test.
 //
-// Reads the signed-in accounts under %LOCALAPPDATA%\Lume\music-accounts (DPAPI,
+// Reads the signed-in accounts under %LOCALAPPDATA%\Sillune\music-accounts (DPAPI,
 // same Windows user), then issues read-only requests through the production
 // provider code: profile/membership, a search, and audio resolution at every
 // quality level. Every request and response is written redacted to a JSON
@@ -32,7 +32,7 @@
 #include <vector>
 
 namespace {
-using namespace lume::music;
+using namespace sillune::music;
 using auth::Json;
 
 // Identifier values taken from the stored account (QQ number, device IDs...),
@@ -258,13 +258,13 @@ int main(int argc, char** argv) {
         return 0;
         } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
     }
-    if (argc < 2) { std::cerr << "usage: lume-music-diag-probe <output.jsonl> [search query]\n"; return 2; }
+    if (argc < 2) { std::cerr << "usage: sillune-music-diag-probe <output.jsonl> [search query]\n"; return 2; }
     logFile.open(argv[1], std::ios::binary | std::ios::trunc);
     const std::string query = argc > 2 ? argv[2] : u8"周杰伦";
     const bool playCheck = argc > 3 && std::string(argv[3]) == "--play";
     wchar_t local[32768]{};
     if (!GetEnvironmentVariableW(L"LOCALAPPDATA", local, 32768)) return 2;
-    const auto root = std::filesystem::path(local) / L"Lume" / L"music-accounts";
+    const auto root = std::filesystem::path(local) / L"Sillune" / L"music-accounts";
     const auth::Cancelled never = [] { return false; };
     // One engine for every load, as the music host process uses it.
     WindowsAudioEngine engine;

@@ -2,7 +2,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
-namespace lume::ui {
+namespace sillune::ui {
 enum class AccountAction { Snapshot, Login, CancelLogin, Logout, Refresh, UpdateName, ChooseAvatar };
 struct AccountPageCommand {
     AccountAction action = AccountAction::Snapshot;

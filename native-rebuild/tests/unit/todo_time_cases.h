@@ -3,14 +3,14 @@
 #include "core/todo/todo_model.h"
 
 namespace todo_test {
-class DstPort final : public lume::todo::ILocalTimePort {
+class DstPort final : public sillune::todo::ILocalTimePort {
   public:
     bool lateFold = false, normalizeGap = false;
-    std::optional<lume::todo::LocalDateTime> ToLocal(lume::todo::Millis value) const override {
+    std::optional<sillune::todo::LocalDateTime> ToLocal(sillune::todo::Millis value) const override {
         const bool summer = value >= At(2026, 3, 8, 7) && value < At(2026, 11, 1, 6);
         return Utc{}.ToLocal(value + (summer ? -4LL : -5LL) * 3600000);
     }
-    std::optional<lume::todo::Millis> FromLocal(const lume::todo::LocalDateTime &x) const override {
+    std::optional<sillune::todo::Millis> FromLocal(const sillune::todo::LocalDateTime &x) const override {
         const auto naive = Utc{}.FromLocal(x);
         if (!naive)
             return {};
@@ -22,11 +22,11 @@ class DstPort final : public lume::todo::ILocalTimePort {
             return early;
         if (l && *l == x)
             return late;
-        return normalizeGap ? std::optional<lume::todo::Millis>(late) : std::nullopt;
+        return normalizeGap ? std::optional<sillune::todo::Millis>(late) : std::nullopt;
     }
 };
 inline void TimeAndValidationCases() {
-    using namespace lume::todo;
+    using namespace sillune::todo;
     Utc utc;
     DstPort dst;
     Expect(!ResolveLocal({{2026, 3, 8}, 2, 30, 0, 0}, dst), "DST spring gap rejected");

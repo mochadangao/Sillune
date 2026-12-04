@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline constexpr std::size_t NotificationAudioMaxBytes = 4u * 1024u * 1024u;
 
 // Offsets refer to the caller-owned RIFF bytes. Parsing never opens an audio device.
@@ -116,4 +116,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::ui {
+namespace sillune::ui {
 enum class LifecycleAction { Cleanup };
 struct LifecyclePageCommand {
     LifecycleAction action = LifecycleAction::Cleanup;

@@ -5,7 +5,7 @@
 #include <fstream>
 #include <cmath>
 #include <algorithm>
-using namespace lume;using namespace lume::platform::windows;using namespace todo_test;
+using namespace sillune;using namespace sillune::platform::windows;using namespace todo_test;
 void Save(const CalendarBitmap& b,const std::filesystem::path& file){
     std::ofstream f(file,std::ios::binary);BITMAPFILEHEADER h{};h.bfType=0x4d42;h.bfOffBits=54;h.bfSize=54+static_cast<DWORD>(b.pixels.size()*4);
     BITMAPINFOHEADER i{};i.biSize=40;i.biWidth=static_cast<LONG>(b.width);i.biHeight=-static_cast<LONG>(b.height);i.biPlanes=1;i.biBitCount=32;
@@ -18,7 +18,7 @@ int main(){
     for(int i=0;i<5;++i){todo::TaskView t;t.id=std::to_string(i);t.title=titles[i];t.day=calendar::Date{2026,9,25};t.completed=i==3;t.color=static_cast<todo::Color>(i+1);t.schedule=todo::Schedule{At(2026,9,25,9+i),At(2026,9,25,10+i)};if(i==1)t.notes=u8"保留原版布局与交互";s.tasks.push_back(t);}tasks.Update(s);
     calendar::Preferences prefs;calendar::CalendarModel model({2026,9,25});CalendarRenderer renderer;
     CalendarRenderState state;state.agendaOpen=true;state.todoAvailable=true;state.todos=&tasks;state.time=&utc;state.now=At(2026,9,25,12);
-    std::filesystem::path output;if(const auto path=std::getenv("LUME_CALENDAR_TODO_PROBE_OUTPUT")){output=path;std::filesystem::create_directories(output);}
+    std::filesystem::path output;if(const auto path=std::getenv("SILLUNE_CALENDAR_TODO_PROBE_OUTPUT")){output=path;std::filesystem::create_directories(output);}
     std::ofstream json;if(!output.empty())json.open(output/"native-agenda-layout.json");if(json)json<<"[";bool first=true;
     for(auto theme:{calendar::Theme::Spacious,calendar::Theme::Split})for(auto size:{std::pair<int,int>{820,500},{600,420},{480,390},{440,400},{380,390},{320,320},{1440,720}}){
         prefs.theme=theme;model.SetTheme(theme);prefs.ActiveAppearance().material=calendar::Material::FrostedGlass;prefs.Active()->width=size.first;prefs.Active()->height=size.second;

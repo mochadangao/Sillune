@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 
 const target = fileURLToPath(new URL("../vendor/notes-editor/", import.meta.url));
 const provided = process.argv.indexOf("--workdir");
-const work = provided >= 0 ? resolve(process.argv[provided + 1]) : await mkdtemp(join(tmpdir(), "lume-notes-editor-"));
+const work = provided >= 0 ? resolve(process.argv[provided + 1]) : await mkdtemp(join(tmpdir(), "sillune-notes-editor-"));
 await mkdir(work, { recursive: true });
 for (const name of ["package.json", "package-lock.json"])
   await copyFile(join(target, name), join(work, name));
@@ -50,7 +50,7 @@ for (const [location, info] of Object.entries(lock.packages)) {
     source: info.resolved, integrity: info.integrity, licenses: files });
 }
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
-await writeFile(join(target, "manifest.json"), `${JSON.stringify({ name: "Lume notes editor", tiptap: "3.31.4", esbuild: "0.25.12",
+await writeFile(join(target, "manifest.json"), `${JSON.stringify({ name: "Sillune notes editor", tiptap: "3.31.4", esbuild: "0.25.12",
   external: "../notes-math/katex.mjs", sha256: sha256(built.outputFiles[0].contents),
   packages: packages.sort((a, b) => a.name.localeCompare(b.name, "en")) }, null, 2)}\n`);
 console.log(`Vendored Tiptap 3.31.4 with ${packages.length} dependency license records.`);

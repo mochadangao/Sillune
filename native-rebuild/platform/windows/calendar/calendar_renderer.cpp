@@ -11,7 +11,7 @@
 #include <cmath>
 #include <string>
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 template<class T> class Com {
 public:
@@ -970,4 +970,4 @@ bool CalendarRenderer::RenderPicker(const calendar::Preferences& prefs,const Cal
     }
     return true;
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

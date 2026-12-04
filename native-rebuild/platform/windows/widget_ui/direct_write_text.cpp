@@ -10,7 +10,7 @@
 #include <limits>
 #include <vector>
 
-namespace lume::platform::windows::direct_write {
+namespace sillune::platform::windows::direct_write {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr float kMaxLayout = 1000000.0f;

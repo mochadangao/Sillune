@@ -8,7 +8,7 @@
 #include <optional>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr ULONGLONG ClassicMaintainMs = 100;
 bool TrayInteractionActive() {
@@ -308,4 +308,4 @@ bool TaskbarRuntime::RequireAutoHide(bool value) { return impl_->Start({}, value
 bool TaskbarRuntime::RevealForTray(unsigned milliseconds) { return milliseconds && impl_->Start({}, {}, milliseconds); }
 bool TaskbarRuntime::Shutdown() { return impl_->Shutdown(); }
 TaskbarRuntimeStatus TaskbarRuntime::Snapshot() const { return impl_->Snapshot(); }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

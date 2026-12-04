@@ -4,7 +4,7 @@
 #include <limits>
 #include <cstdlib>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<message<<'\n';std::exit(1);}}
 int main(){
     Expect(PerformancePercent({})==L"--","unavailable percentage");
@@ -12,7 +12,7 @@ int main(){
     Expect(PerformancePercent(std::numeric_limits<double>::quiet_NaN())==L"--","invalid percentage");
     Expect(PerformanceSpeed(1024)==L"1.0 KB/s"&&PerformanceSpeed(10240)==L"10 KB/s","source speed precision");
     Expect(PerformanceSpeed(0)==L"0 B/s"&&PerformanceSpeed({})==L"--","zero and unavailable are distinct");
-    lume::performance::Snapshot s;s.usedMemory=12ull<<30;s.totalMemory=16ull<<30;s.memory=75;
+    sillune::performance::Snapshot s;s.usedMemory=12ull<<30;s.totalMemory=16ull<<30;s.memory=75;
     Expect(PerformanceMemory(s)==L"12.0 / 16.0 GB","source memory precision");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     {

@@ -11,7 +11,7 @@
 
 namespace {
 
-struct RecordingService final : lume::IService {
+struct RecordingService final : sillune::IService {
     RecordingService(std::string serviceName, std::vector<std::string>& eventLog)
         : name(std::move(serviceName)), events(eventLog) {}
 
@@ -54,30 +54,30 @@ void ExpectEvents(const std::vector<std::string>& actual,
 
 void TestNormalLifecycleOrder() {
     std::vector<std::string> events;
-    lume::ServiceContainer container;
+    sillune::ServiceContainer container;
     Expect(container.Add(std::make_unique<RecordingService>("A", events)), "add A");
     Expect(container.Add(std::make_unique<RecordingService>("B", events)), "add B");
     Expect(container.Add(std::make_unique<RecordingService>("C", events)), "add C");
 
     Expect(container.Start(), "normal start");
-    Expect(container.state() == lume::ServiceContainer::State::Running, "running state");
+    Expect(container.state() == sillune::ServiceContainer::State::Running, "running state");
     ExpectEvents(events, {"start:A", "start:B", "start:C"}, "forward start order");
 
     container.Suspend();
-    Expect(container.state() == lume::ServiceContainer::State::Suspended, "suspended state");
+    Expect(container.state() == sillune::ServiceContainer::State::Suspended, "suspended state");
     ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A"}, "reverse suspend order");
 
     container.Resume();
-    Expect(container.state() == lume::ServiceContainer::State::Running, "resumed state");
+    Expect(container.state() == sillune::ServiceContainer::State::Running, "resumed state");
     ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C"}, "forward resume order");
 
     container.Stop();
-    Expect(container.state() == lume::ServiceContainer::State::Stopped, "stopped state");
+    Expect(container.state() == sillune::ServiceContainer::State::Stopped, "stopped state");
     ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C", "stop:C", "stop:B", "stop:A"}, "reverse stop order");
 
     container.Stop();
     container.Dispose();
-    Expect(container.state() == lume::ServiceContainer::State::Disposed, "disposed state");
+    Expect(container.state() == sillune::ServiceContainer::State::Disposed, "disposed state");
     ExpectEvents(events, {"start:A", "start:B", "start:C", "suspend:C", "suspend:B", "suspend:A", "resume:A", "resume:B", "resume:C", "stop:C", "stop:B", "stop:A", "dispose:C", "dispose:B", "dispose:A"}, "reverse dispose order");
 
     container.Dispose();
@@ -86,7 +86,7 @@ void TestNormalLifecycleOrder() {
 
 void TestStartFailureRollsBack() {
     std::vector<std::string> events;
-    lume::ServiceContainer container;
+    sillune::ServiceContainer container;
     auto serviceA = std::make_unique<RecordingService>("A", events);
     auto serviceB = std::make_unique<RecordingService>("B", events);
     auto serviceC = std::make_unique<RecordingService>("C", events);
@@ -97,7 +97,7 @@ void TestStartFailureRollsBack() {
     Expect(container.Add(std::move(serviceC)), "add C for rollback");
 
     Expect(!container.Start(), "failed start result");
-    Expect(container.state() == lume::ServiceContainer::State::Stopped, "rollback state");
+    Expect(container.state() == sillune::ServiceContainer::State::Stopped, "rollback state");
     ExpectEvents(events, {"start:A", "start:B", "stop:B", "stop:A"}, "rollback order");
 
     failedService->startResult = true;
@@ -109,7 +109,7 @@ void TestStartFailureRollsBack() {
 
 void TestThrownStartRollsBack() {
     std::vector<std::string> events;
-    lume::ServiceContainer container;
+    sillune::ServiceContainer container;
     auto serviceA = std::make_unique<RecordingService>("A", events);
     auto serviceB = std::make_unique<RecordingService>("B", events);
     serviceB->throwOnStart = true;
@@ -117,7 +117,7 @@ void TestThrownStartRollsBack() {
     Expect(container.Add(std::move(serviceB)), "add B for exception");
 
     Expect(!container.Start(), "thrown start result");
-    Expect(container.state() == lume::ServiceContainer::State::Stopped, "exception rollback state");
+    Expect(container.state() == sillune::ServiceContainer::State::Stopped, "exception rollback state");
     ExpectEvents(events, {"start:A", "start:B", "stop:B", "stop:A"}, "exception rollback order");
     container.Dispose();
 }

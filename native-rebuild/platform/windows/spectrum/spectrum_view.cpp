@@ -1,7 +1,7 @@
 #include "platform/windows/spectrum/spectrum_view.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 std::uint32_t Hue(float degrees,float saturation=.78f){
     degrees=std::fmod(degrees,360.f);if(degrees<0)degrees+=360;
@@ -71,7 +71,7 @@ void DrawSpectrumPulse(WidgetCanvas& canvas,float width,float height,const std::
     }
 }
 }
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 WidgetRect SpectrumGrip(spectrum::Style style,float width,float height,const spectrum::BarStyle& bars){
     const auto count=spectrum::BarCount(width,bars.barWidth,bars.barGap);
     if(!count||height<=0)return {};

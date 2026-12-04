@@ -1,5 +1,5 @@
 // Liquid glass settings, one independent set per component. Keys, ranges and
-// defaults follow LumeStudioSettings (platform/windows/material/material_api.h),
+// defaults follow SilluneStudioSettings (platform/windows/material/material_api.h),
 // which follows the controls of https://github.com/iyinchao/liquid-glass-studio.
 
 // The components with their own set (glass_scope.h); a page exists for some.

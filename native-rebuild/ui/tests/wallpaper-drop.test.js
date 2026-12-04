@@ -55,7 +55,7 @@ test("drop accepts multiple files only in the local zone and blocks default file
   unmount();
   assert.equal(handlers.size,0);
 });
-const jsdomPath=process.env.LUME_JSDOM_PATH || process.env.LUME_JSDOM;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH || process.env.SILLUNE_JSDOM;
 const {JSDOM}=jsdomPath ? createRequire(import.meta.url)(jsdomPath) : {};
 for (const order of [["wallpaper","music"],["music","wallpaper"]])
   for (const active of ["wallpaper","music","none"])

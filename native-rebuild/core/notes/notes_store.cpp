@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <set>
 
-namespace lume::notes {
+namespace sillune::notes {
 namespace {
 using Json = nlohmann::json;
 // Decodes one UTF-8 code point at text[at]; false for malformed input.
@@ -215,4 +215,4 @@ bool NotesStore::Save(const NotesState &state) {
     }
     return true;
 }
-} // namespace lume::notes
+} // namespace sillune::notes

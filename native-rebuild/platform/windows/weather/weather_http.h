@@ -1,6 +1,6 @@
 #pragma once
 #include "core/weather/weather_provider.h"
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Each request owns its WinHTTP session and async operation. Idle weather owns
 // no HTTP handles. Cancellation is checked while waiting and between reads.
 class WeatherHttp final {
@@ -10,4 +10,4 @@ public:
 private:
     bool loopback_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

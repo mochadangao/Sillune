@@ -6,7 +6,7 @@
 #include <winhttp.h>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 bool EnvSet(const wchar_t* name) {
     wchar_t value[8]{};
@@ -108,4 +108,4 @@ std::string LoginVerdictToken(LoginVerdict verdict) {
     }
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

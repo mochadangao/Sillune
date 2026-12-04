@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct LaunchpadPorts {
     std::function<std::vector<dock::Entry>()> entries;  // desktop and added items, arranged
     std::function<std::vector<dock::Entry>(const std::vector<dock::Entry>&, const std::string& query)> filter;
@@ -114,4 +114,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

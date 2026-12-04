@@ -5,8 +5,8 @@
 #include <iostream>
 
 // The island's liquid and frosted glass must actually appear: a visible
-// LumeGlass surface directly below the island, covering the capsule.
-using namespace lume;
+// SilluneGlass surface directly below the island, covering the capsule.
+using namespace sillune;
 using platform::windows::IslandDisplay;
 using platform::windows::IslandMaterial;
 namespace {
@@ -16,7 +16,7 @@ struct Surface{HWND owner;HWND found;};
 HWND GlassOf(HWND owner){
     Surface s{owner,nullptr};
     EnumWindows([](HWND w,LPARAM l)->BOOL{auto& s=*reinterpret_cast<Surface*>(l);
-        if(GetPropW(w,L"LumeGlassSurfaceOwner")==reinterpret_cast<HANDLE>(s.owner)){s.found=w;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&s));
+        if(GetPropW(w,L"SilluneGlassSurfaceOwner")==reinterpret_cast<HANDLE>(s.owner)){s.found=w;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&s));
     return s.found;
 }
 bool GlassShown(HWND island){
@@ -39,7 +39,7 @@ void Material(IslandMaterial material,bool topmost,const char* reason){
     }
     Check(shown,reason);
     // Optional visual check: hold the settled glass on screen for a screenshot.
-    if(const char* hold=std::getenv("LUME_ISLAND_GLASS_HOLD_MS"))Pump(static_cast<unsigned>(std::atoi(hold)));
+    if(const char* hold=std::getenv("SILLUNE_ISLAND_GLASS_HOLD_MS"))Pump(static_cast<unsigned>(std::atoi(hold)));
     // The capsule changes size when expanded; the glass must stay.
     window.Expand(true);Pump(900);
     Check(GlassShown(window.Handle()),"glass stays when expanded");

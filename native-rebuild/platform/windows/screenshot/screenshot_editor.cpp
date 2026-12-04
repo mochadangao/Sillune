@@ -4,7 +4,7 @@
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/direct_write_edit.h"
 #include "platform/windows/widget_ui/direct_write_tooltip.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include <windowsx.h>
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -14,10 +14,10 @@
 #include <utility>
 #include <cstring>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 namespace {
 using screenshot::Point;using screenshot::Rect;using screenshot::Tool;using screenshot::Annotation;
-constexpr wchar_t EditorClass[]=L"LumeScreenshotEditor",PinClass[]=L"LumeScreenshotPin";
+constexpr wchar_t EditorClass[]=L"SilluneScreenshotEditor",PinClass[]=L"SilluneScreenshotPin";
 constexpr std::uint32_t Colors[]{0x000000,0x808080,0x800000,0xff0000,0xff8000,0xffff00,0x008000,0x00a0e9,0x0055aa,0x4444aa,0x804080,0xeeeeee,
     0xffffff,0xc0c0c0,0xc08080,0xff8080,0xffc080,0xffff80,0x80c080,0x80d8ee,0x80a8d0,0xaaaadd,0xc080c0,0x333333};
 Gdiplus::Color Color(std::uint32_t rgb,BYTE alpha=255){return Gdiplus::Color(alpha,static_cast<BYTE>(rgb>>16),static_cast<BYTE>(rgb>>8),static_cast<BYTE>(rgb));}
@@ -62,7 +62,7 @@ struct ScreenshotEditor::Impl {
     struct Pin {
         Impl* owner=nullptr;HWND window=nullptr;Image image;float zoom=1;POINT offset{};
         ~Pin(){if(window)DestroyWindow(window);}
-        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,L"\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u6216\u66f4\u6362\u76ee\u5f55",L"Lume",MB_OK|MB_ICONWARNING);}
+        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,L"\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u6216\u66f4\u6362\u76ee\u5f55",L"Sillune",MB_OK|MB_ICONWARNING);}
         static LRESULT CALLBACK Proc(HWND hwnd,UINT message,WPARAM w,LPARAM l){
             auto* self=reinterpret_cast<Pin*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
             if(message==WM_NCCREATE){self=static_cast<Pin*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);self->window=hwnd;SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(self));}
@@ -86,7 +86,7 @@ struct ScreenshotEditor::Impl {
                 return 0;
             case WM_CONTEXTMENU:{
                 POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};if(p.x==-1&&p.y==-1)GetCursorPos(&p);
-                const auto command=LumeWidgetMenu::ShowItems(hwnd,p,{{L"\u590d\u5236",1},{L"\u4fdd\u5b58",2},{L"100%",3},{L"\u5173\u95ed",4}});
+                const auto command=SilluneWidgetMenu::ShowItems(hwnd,p,{{L"\u590d\u5236",1},{L"\u4fdd\u5b58",2},{L"100%",3},{L"\u5173\u95ed",4}});
                 if(command==1){if(!self->owner->Copy(hwnd,self->image))MessageBeep(MB_ICONWARNING);}
                 else if(command==2)self->Save();
                 else if(command==3){self->zoom=1;SetWindowPos(hwnd,nullptr,0,0,self->image.width,self->image.height,SWP_NOMOVE|SWP_NOZORDER);InvalidateRect(hwnd,nullptr,FALSE);}
@@ -118,7 +118,7 @@ struct ScreenshotEditor::Impl {
         selection={};history.Clear();tool=Tool::Select;variant=0;hover=-1;exportBlocked=false;error.clear();
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpfnWndProc=Procedure;wc.hCursor=LoadCursorW(nullptr,IDC_CROSS);wc.lpszClassName=EditorClass;wc.style=CS_DBLCLKS;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){Stop();return false;}
-        window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,EditorClass,L"Lume \u622a\u56fe",WS_POPUP|WS_CLIPCHILDREN,origin.x,origin.y,source.width,source.height,nullptr,nullptr,instance,this);
+        window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,EditorClass,L"Sillune \u622a\u56fe",WS_POPUP|WS_CLIPCHILDREN,origin.x,origin.y,source.width,source.height,nullptr,nullptr,instance,this);
         if(!window){Stop();return false;}
         window_layer::Register(window,window_layer::Kind::ExplicitTool);
         scale=static_cast<float>(GetDpiForWindow(window))/96;if(scale<=0)scale=1;
@@ -424,7 +424,7 @@ struct ScreenshotEditor::Impl {
         auto pin=std::make_unique<Pin>();pin->owner=this;pin->image=std::move(image);
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpszClassName=PinClass;wc.lpfnWndProc=Pin::Proc;wc.hCursor=LoadCursorW(nullptr,IDC_SIZEALL);wc.style=CS_DBLCLKS;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return;
-        HWND hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,PinClass,L"Lume \u8d34\u56fe",WS_POPUP|WS_BORDER,origin.x+selection.left,origin.y+selection.top,pin->image.width,pin->image.height,nullptr,nullptr,instance,pin.get());
+        HWND hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,PinClass,L"Sillune \u8d34\u56fe",WS_POPUP|WS_BORDER,origin.x+selection.left,origin.y+selection.top,pin->image.width,pin->image.height,nullptr,nullptr,instance,pin.get());
         if(!hwnd){error=L"\u8d34\u56fe\u521b\u5efa\u5931\u8d25";Repaint();return;}
         window_layer::Register(hwnd,window_layer::Kind::Editor);
         pins.push_back(std::move(pin));Stop();ShowWindow(hwnd,SW_SHOW);SetForegroundWindow(hwnd);

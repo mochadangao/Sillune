@@ -15,8 +15,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool v,const char* m) { if(!v) throw std::runtime_error(m); }
 void Pump() { MSG m{}; while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); } }
@@ -114,7 +114,7 @@ struct InputDelivery {UINT downMessage=WM_LBUTTONDOWN,upMessage=WM_LBUTTONUP;boo
 class InputIsolation final {
 public:
     explicit InputIsolation(HWND window):window_(window),wasTopmost_((GetWindowLongPtrW(window,GWL_EXSTYLE)&WS_EX_TOPMOST)!=0){
-        tracing_=std::getenv("LUME_CALENDAR_INPUT_TRACE")!=nullptr;
+        tracing_=std::getenv("SILLUNE_CALENDAR_INPUT_TRACE")!=nullptr;
         Check(SetWindowSubclass(window_,Trace,79,reinterpret_cast<DWORD_PTR>(this))!=FALSE,"guard input-isolation window ordering");
         desktop_level::PlacementScope placement(window_);
         if(tracing_)Log("before topmost");
@@ -242,7 +242,7 @@ LRESULT CALLBACK SimulateMonitorDpi(HWND window,UINT message,WPARAM wp,LPARAM lp
     return DefSubclassProc(window,message,wp,lp);
 }
 void Save(const CalendarBitmap& bitmap,const char* name) {
-    const char* output=std::getenv("LUME_CALENDAR_PROBE_OUTPUT"); if(!output) return;
+    const char* output=std::getenv("SILLUNE_CALENDAR_PROBE_OUTPUT"); if(!output) return;
     std::filesystem::create_directories(output);
     std::ofstream f(std::filesystem::path(output)/(std::string(name)+".bmp"),std::ios::binary);
     BITMAPFILEHEADER file{}; file.bfType=0x4d42; file.bfOffBits=sizeof(file)+sizeof(BITMAPINFOHEADER);
@@ -568,7 +568,7 @@ void CheckCompactSize() {
 struct PopupProbe { HWND owner=nullptr; unsigned count=0; bool stop=false; NativeCalendarWindow* window=nullptr; } probe;
 BOOL CALLBACK CancelOwnPopup(HWND h,LPARAM) {
     DWORD pid=0; GetWindowThreadProcessId(h,&pid); wchar_t cls[80]{}; GetClassNameW(h,cls,80);
-    if(pid==GetCurrentProcessId()&&GetWindow(h,GW_OWNER)==probe.owner&&std::wstring(cls)==L"LumeWidgetMenuWindow") {
+    if(pid==GetCurrentProcessId()&&GetWindow(h,GW_OWNER)==probe.owner&&std::wstring(cls)==L"SilluneWidgetMenuWindow") {
       ++probe.count; SendMessageW(h,WM_CLOSE,0,0); if(probe.stop) probe.window->Stop(); return FALSE;
     } return TRUE;
 }
@@ -598,7 +598,7 @@ int main(int argc,char** argv) {
     CalendarRenderer renderer; Check(renderer.Initialize(),"system font renderer initializes");
     if(!inputProbe)CheckDayTooltips();
     std::ofstream layoutJson;
-    if(const char* dir=std::getenv("LUME_CALENDAR_PROBE_OUTPUT")){std::filesystem::create_directories(dir);layoutJson.open(std::filesystem::path(dir)/"native-layout.json");layoutJson<<"{\"fixedDate\":\"2026-09-25\",\"results\":[";}
+    if(const char* dir=std::getenv("SILLUNE_CALENDAR_PROBE_OUTPUT")){std::filesystem::create_directories(dir);layoutJson.open(std::filesystem::path(dir)/"native-layout.json");layoutJson<<"{\"fixedDate\":\"2026-09-25\",\"results\":[";}
     bool firstLayout=true;
     for(auto theme:{calendar::Theme::Spacious,calendar::Theme::Split}) {
       prefs.theme=theme; prefs.ActiveAppearance().material=calendar::Material::FrostedGlass; model.SetTheme(theme);
@@ -651,7 +651,7 @@ int main(int argc,char** argv) {
     HWND blocker=nullptr;
     if(inputProbe){
         WNDCLASSW obstruction{};obstruction.hInstance=GetModuleHandleW(nullptr);obstruction.lpfnWndProc=DefWindowProcW;
-        obstruction.lpszClassName=L"LumeOwnedInputOcclusionProbe";obstruction.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
+        obstruction.lpszClassName=L"SilluneOwnedInputOcclusionProbe";obstruction.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
         Check(RegisterClassW(&obstruction)||GetLastError()==ERROR_CLASS_ALREADY_EXISTS,"register controlled input obstruction");
         blocker=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,obstruction.lpszClassName,L"Owned input-isolation probe",
             WS_POPUP,click.x-20,click.y-20,40,40,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);

@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('standalone real WebGL stage draws, drags, hides and releases its context', {
-  skip: process.env.LUME_3D_BROWSER_TESTS !== '1',
+  skip: process.env.SILLUNE_3D_BROWSER_TESTS !== '1',
 }, async () => {
   const ui = fileURLToPath(new URL('..', import.meta.url));
   const evidence = path.resolve(ui, '../../build-artifacts/native-rebuild/music-visual-20261002/three-d-runtime');
@@ -31,7 +31,7 @@ test('standalone real WebGL stage draws, drags, hides and releases its context',
     } else res.writeHead(404).end();
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {chromium} = createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR || path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+  const {chromium} = createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   let browser;
   try {
     browser = await chromium.launch({headless: true, channel: 'msedge'});

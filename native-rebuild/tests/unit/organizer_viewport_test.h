@@ -8,18 +8,18 @@
 // Pixel and hit tests exercise real production drawing with an opaque magenta
 // icon. The two scroll positions cut both the first and last visible row.
 inline bool VerifyOrganizerViewport(){
-    using namespace lume::platform::windows;
+    using namespace sillune::platform::windows;
     unsigned failures=0;
     const auto check=[&](bool value,const char* message,unsigned dpi,bool list){
         if(!value){++failures;std::cerr<<"viewport "<<(list?"list":"grid")<<" "<<dpi<<" DPI: "<<message<<'\n';}
     };
-    auto collection=lume::organizer::Defaults().collections.front();
+    auto collection=sillune::organizer::Defaults().collections.front();
     collection.iconScale=100;
     for(unsigned i=0;i<20;++i)collection.items.push_back({"viewport-"+std::to_string(i),
-        "C:\\LumeCapture\\"+std::to_string(i),u8"部分可见图标名称",lume::organizer::ItemKind::File});
+        "C:\\SilluneCapture\\"+std::to_string(i),u8"部分可见图标名称",sillune::organizer::ItemKind::File});
     const auto icon=std::make_shared<const WidgetBitmap>(WidgetBitmap{1,1,{0xffff00ffu}});
     for(const bool list:{false,true})for(const unsigned dpi:{96u,120u,144u,192u}){
-        collection.layout=list?lume::organizer::Layout::List:lume::organizer::Layout::Icons;
+        collection.layout=list?sillune::organizer::Layout::List:sillune::organizer::Layout::Icons;
         constexpr float width=420.f;
         const float height=list?392.f:450.f;
         OrganizerViewState view;view.scroll=list?17.f:47.f;view.selected=0;
@@ -28,7 +28,7 @@ inline bool VerifyOrganizerViewport(){
         WidgetCanvas canvas;WidgetBitmap pixels,baseline;
         check(canvas.Begin(width,height,dpi),"canvas begins",dpi,list);
         std::set<std::string> requested;
-        DrawOrganizer(canvas,width,height,collection,{},[&](const lume::organizer::Item& item){
+        DrawOrganizer(canvas,width,height,collection,{},[&](const sillune::organizer::Item& item){
             requested.insert(item.id);return icon;
         },view);
         check(canvas.Finish(pixels),"drawing finishes",dpi,list);

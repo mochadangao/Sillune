@@ -1,10 +1,10 @@
 #include "platform/windows/application_tray.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include <cstdio>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 int failures = 0;
 void Check(bool value, const char* why) {
@@ -31,7 +31,7 @@ LRESULT CALLBACK PreventActivation(int code, WPARAM w, LPARAM l) {
 LRESULT CALLBACK Trace(int code, WPARAM w, LPARAM l) {
     if (code >= 0) {
         const auto& message = *reinterpret_cast<const CWPSTRUCT*>(l);
-        if (lume::window_ids::IsClass(message.hwnd, lume::window_ids::WidgetMenuClass)) {
+        if (sillune::window_ids::IsClass(message.hwnd, sillune::window_ids::WidgetMenuClass)) {
             if (message.message == WM_CREATE) { ++createdMenus; std::puts("menu created"); }
             if (message.message == WM_DESTROY) ++destroyedMenus;
             if (message.message == WM_CANCELMODE) ++cancelledMenus;
@@ -51,7 +51,7 @@ void CALLBACK Drive(HWND, UINT, UINT_PTR timer, DWORD) {
     KillTimer(nullptr, timer);
     HWND menu = nullptr;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
-        if (!lume::window_ids::IsClass(window, lume::window_ids::WidgetMenuClass) ||
+        if (!sillune::window_ids::IsClass(window, sillune::window_ids::WidgetMenuClass) ||
             GetWindow(window, GW_OWNER) != driver->owner) return TRUE;
         *reinterpret_cast<HWND*>(data) = window;
         return FALSE;
@@ -149,7 +149,7 @@ void Scenario() {
         Driver state{widget, false, operation, 0, false, &context};
         const auto created = createdMenus, destroyed = destroyedMenus;
         const auto timer = Begin(state);
-        const auto result = LumeWidgetMenu::ShowItems(widget, {100, 100}, {{L"Action", 7}}, true);
+        const auto result = SilluneWidgetMenu::ShowItems(widget, {100, 100}, {{L"Action", 7}}, true);
         End(timer);
         Check(state.seen == visible && result == expected, "desktop menu keeps its normal visibility and cancellation rules");
         Check(createdMenus == created + 1 && destroyedMenus == destroyed + 1, "desktop menu always cleans up its window");
@@ -176,7 +176,7 @@ void Scenario() {
 }
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    wchar_t name[80]{}; swprintf_s(name, L"LumeTrayMenuTest-%lu", GetCurrentProcessId());
+    wchar_t name[80]{}; swprintf_s(name, L"SilluneTrayMenuTest-%lu", GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name, nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desktop) { std::fprintf(stderr, "FAIL: create isolated desktop\n"); return 2; }
     const auto original = GetThreadDesktop(GetCurrentThreadId());

@@ -5,7 +5,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::ui {
+namespace sillune::ui {
 enum class CalendarPageResult { Snapshot, Applied, Cancelled };
 std::optional<calendar::Action> CalendarActionForPage(PageCommand command);
 // Only an Applied response can claim persistence. Cancellation returns the current

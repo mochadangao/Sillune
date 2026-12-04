@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::dynamic_island {
+namespace sillune::dynamic_island {
 // One timed lyric line: seconds into the track; end is the next line's start
 // when the line has no own end.
 struct LyricCue { double start = 0, end = 0; std::wstring text; };
@@ -21,13 +21,13 @@ struct Media {
     double position = 0, duration = 0;
     float energy = 0;
     std::array<float, 16> spectrum{};
-    std::string app;  // UTF-8 AppUserModelID of the playing program; empty for Lume's own player.
+    std::string app;  // UTF-8 AppUserModelID of the playing program; empty for Sillune's own player.
     // Timed lines of the track, shared and immutable; null without lyrics or
     // when position is not the true playback position. The island picks the
     // line itself from position, carried forward while playing.
     LyricCues lyrics;
     // An external player's position is measured, even if its total is unknown.
-    // A missing timeline must never be replaced by a clock started by Lume.
+    // A missing timeline must never be replaced by a clock started by Sillune.
     bool positionKnown = false;
 };
 enum class Action { Toggle, Previous, Next, Focus, CancelFocus, Settings, Close, Tick, ExpansionChanged,

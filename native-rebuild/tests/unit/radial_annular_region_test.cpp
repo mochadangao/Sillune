@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 int creates=0,deletes=0,publishes=0,failCreate=0;bool combine=true,publish=true;
 HRGN WINAPI Create(int,int,int,int){++creates;return creates==failCreate?nullptr:reinterpret_cast<HRGN>(static_cast<INT_PTR>(creates));}

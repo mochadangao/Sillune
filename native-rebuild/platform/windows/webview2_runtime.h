@@ -2,9 +2,9 @@
 
 #include "core/webview/webview_host.h"
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
-class WebView2Runtime final : public lume::webview::IWebViewRuntime {
+class WebView2Runtime final : public sillune::webview::IWebViewRuntime {
 public:
     explicit WebView2Runtime(bool available) : available_(available) {}
     bool Create() override { return available_; }
@@ -15,4 +15,4 @@ private:
     bool available_ = false;
 };
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

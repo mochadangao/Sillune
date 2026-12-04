@@ -8,7 +8,7 @@
 #include <optional>
 #include <set>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 class WallpaperService final : public IService {
 public:
@@ -33,4 +33,4 @@ private:
     bool running_ = false;
 };
 
-}  // namespace lume::wallpaper
+}  // namespace sillune::wallpaper

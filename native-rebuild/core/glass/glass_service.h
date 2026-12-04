@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace lume::glass {
+namespace sillune::glass {
 
 class GlassService final : public IService {
 public:
@@ -42,4 +42,4 @@ private:
     bool sourceStarted_ = false;
 };
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

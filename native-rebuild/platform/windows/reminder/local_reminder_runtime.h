@@ -3,7 +3,7 @@
 #include "platform/windows/reminder/reminder_presenter.h"
 #include <optional>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct LocalReminderPorts {
     std::function<todo::RepositorySnapshot()> read;
     const todo::ILocalTimePort* time = nullptr;
@@ -50,4 +50,4 @@ private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

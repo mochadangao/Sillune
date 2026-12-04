@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Event-driven geometry/highlight coordination. Owns no HWND, worker, timer,
 // widget preferences or graphics resource.
 class WidgetSnapController {

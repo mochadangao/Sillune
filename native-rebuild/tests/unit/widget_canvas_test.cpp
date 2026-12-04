@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool value,const char* message){if(!value){std::cerr<<message<<'\n';std::exit(1);}}
 int main(){
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM startup");

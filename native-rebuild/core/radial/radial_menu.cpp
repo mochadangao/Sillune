@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::radial {
+namespace sillune::radial {
 namespace {
 using Json = nlohmann::json;
 constexpr int SlotCount = 10;
@@ -163,4 +163,4 @@ std::wstring ShortcutLabel(unsigned code) {
     return label;
 }
 
-}  // namespace lume::radial
+}  // namespace sillune::radial

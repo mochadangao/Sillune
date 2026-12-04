@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 #include <fstream>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using namespace weather;
 template<class T> T LoadProc(HMODULE module, const char* name) {

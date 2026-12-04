@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kLyricsMaxFileBytes = 256 * 1024;
 inline constexpr std::size_t kLyricsMaxLines = 2000;
@@ -41,4 +41,4 @@ bool ValidLyricText(std::string_view text) noexcept;
 // Overlapping lines/words and zero-duration words are valid provider data.
 bool ValidateLyrics(const std::vector<LyricLine>& lines) noexcept;
 
-}  // namespace lume::music
+}  // namespace sillune::music

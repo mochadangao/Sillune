@@ -8,7 +8,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
-namespace lume::shell {
+namespace sillune::shell {
 class TodayTodoSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;

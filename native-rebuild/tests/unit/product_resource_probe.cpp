@@ -12,9 +12,9 @@
 #include <stdexcept>
 
 namespace {
-using lume::shell::DesktopApplication;
-using lume::shell::DesktopApplicationOptions;
-using lume::ui::PageCommand;
+using sillune::shell::DesktopApplication;
+using sillune::shell::DesktopApplicationOptions;
+using sillune::ui::PageCommand;
 using json = nlohmann::json;
 
 void Check(bool value, const char* reason) {
@@ -221,7 +221,7 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwell, DWORD c
     options.updateNotification.statePath = (config / "updates.json").u8string();
     options.wallpaperOptions.root = (config / "wallpaper").u8string();
     options.wallpaperOptions.executable = L"";
-    options.verificationDesktopIcons = [] { return std::vector<lume::platform::windows::DesktopIconsTarget>{}; };
+    options.verificationDesktopIcons = [] { return std::vector<sillune::platform::windows::DesktopIconsTarget>{}; };
     options.verification = true;
     options.startHidden = true;
     options.onMessage = [](const std::wstring&) {};

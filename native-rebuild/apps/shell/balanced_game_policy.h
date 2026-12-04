@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 // UI-thread transient state. Only query the executable when the foreground
 // identity changes. There is no scan of installed or running applications.
 class BalancedGamePolicy {

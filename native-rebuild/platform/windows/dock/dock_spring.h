@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Under-damped spring (closed form, as the organizer motion uses). Changing the
 // target keeps the velocity, so drags and hovers can retarget on any frame.
 struct DockSpring {
@@ -40,4 +40,4 @@ inline double AnimationSeconds() {
 }
 // Icon magnification: bouncy, like Nexus. Positions: firmer, like the organizer.
 inline constexpr float MagnifyOmega = 24, MagnifyZeta = .68f, SlideOmega = 26, SlideZeta = .78f;
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

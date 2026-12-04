@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 enum class MediaKind { Image, Video };
 
@@ -79,4 +79,4 @@ private:
     bool videoCatalogLoaded_ = false;
 };
 
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

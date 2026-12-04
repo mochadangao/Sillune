@@ -4,7 +4,7 @@
 #include <tuple>
 #include <vector>
 
-namespace lume::widget {
+namespace sillune::widget {
 // Original widget-snap.js policy, in physical screen pixels. Geometry is
 // generic so presentation modules do not depend on another widget's model.
 struct SnapMatch {

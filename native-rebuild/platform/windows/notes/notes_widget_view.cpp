@@ -1,7 +1,7 @@
 #include "platform/windows/notes/notes_widget_view.h"
 #include <algorithm>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 bool High(wchar_t c) { return c >= 0xd800 && c <= 0xdbff; }
 // Largest prefix length of text[from..] fitting width, at least one character.
@@ -94,4 +94,4 @@ void NotesWidgetView::Draw(WidgetCanvas &c, float width, float height) {
     for (std::size_t i = 0; i < lines.size(); ++i)
         c.Text(lines[i], {pad, top + i * lineHeight, inner, lineHeight}, bodySize, 0xffffff, body_.empty() ? .5f : .82f);
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

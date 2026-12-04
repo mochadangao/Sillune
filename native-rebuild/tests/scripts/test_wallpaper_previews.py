@@ -35,7 +35,7 @@ class PreviewSafetyTests(unittest.TestCase):
 
     def test_unfinished_and_stale_outputs_cannot_be_referenced(self):
         for field, bad in (("status", "failed"), ("sourceSha256", "b" * 64), ("profile", "old"),
-                           ("key", "lume/wallpapers/official/videos/snow.mp4"), ("bytes", 0)):
+                           ("key", "sillune/wallpapers/official/videos/snow.mp4"), ("bytes", 0)):
             output = record(sample())
             output[field] = bad
             with self.subTest(field=field), self.assertRaises(ValueError):
@@ -81,7 +81,7 @@ class PreviewSafetyTests(unittest.TestCase):
     def test_local_stage_refuses_original_or_manifest_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             store = previews.FolderStore(Path(directory), Path(directory) / "manifest.json")
-            for key in (previews.MANIFEST_KEY, "lume/wallpapers/official/videos/snow.mp4", "../outside.mp4"):
+            for key in (previews.MANIFEST_KEY, "sillune/wallpapers/official/videos/snow.mp4", "../outside.mp4"):
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     store.put(key, b"bad", "video/mp4", {})
 

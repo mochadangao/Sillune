@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-using namespace lume::calendar;
+using namespace sillune::calendar;
 
 namespace {
 int failures = 0;
@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
         return ExportEveryDate(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     if (argc != 1) {
-        std::cerr << "Usage: lume-lunar-calendar-test [--export-json <file>]\n";
+        std::cerr << "Usage: sillune-lunar-calendar-test [--export-json <file>]\n";
         return EXIT_FAILURE;
     }
     TestRangeAndInvalidDates();

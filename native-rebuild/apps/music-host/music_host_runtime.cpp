@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace lume::music {
+namespace sillune::music {
 
 std::string MusicHostRuntime::Event(std::uint64_t sequence, const char* status, const char* error, bool analysis) const {
     HostEvent event;
@@ -85,4 +85,4 @@ std::optional<std::string> MusicHostRuntime::Handle(std::string_view frame) {
     return Event(command->sequence, status);
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

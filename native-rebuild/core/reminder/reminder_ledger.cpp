@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace lume::reminder {
+namespace sillune::reminder {
 namespace {
 using Json = nlohmann::json;
 using Keys = std::set<std::pair<std::string, todo::Millis>>;
@@ -161,4 +161,4 @@ bool ReminderLedger::MarkHandled(const std::vector<Key> &keys) {
     }
     return true;
 }
-} // namespace lume::reminder
+} // namespace sillune::reminder

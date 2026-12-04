@@ -5,8 +5,8 @@
 #include "unique_test_directory.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume;
-using namespace lume::account;
+using namespace sillune;
+using namespace sillune::account;
 namespace {
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << message << '\n'; std::exit(1); }
@@ -267,7 +267,7 @@ int main() {
     static_assert(GuestWallpaperTotalLimit == 10 && MemberWallpaperDailyLimit == 10);
     {
         // Exercise the production Backend + DPAPI composition, not an in-memory ledger.
-        const auto root = UniqueTestDirectory(std::filesystem::path(LUME_ACCOUNT_TEST_ARTIFACTS), "download-dpapi-");
+        const auto root = UniqueTestDirectory(std::filesystem::path(SILLUNE_ACCOUNT_TEST_ARTIFACTS), "download-dpapi-");
         auto http = std::make_shared<testing::EngagementTransport>();
         auto disk = std::make_shared<platform::windows::account::DpapiCredentials>(root.u8string());
         Backend member(http, disk, [] { return 1000; });

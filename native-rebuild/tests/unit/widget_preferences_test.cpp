@@ -1,7 +1,7 @@
 #include "core/widget/widget_preferences.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::widget;
+using namespace sillune::widget;
 void Expect(bool value,const char* message){if(!value){std::cerr<<message<<'\n';std::exit(1);}}
 int main(){
     const Limits limits{340,216,320,204,720,720};

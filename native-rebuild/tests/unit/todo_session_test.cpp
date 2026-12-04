@@ -5,7 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-using namespace lume;
+using namespace sillune;
 void Check(bool v,const char* m){if(!v)throw std::runtime_error(m);}
 int main(){try{
     const auto root=UniqueTestDirectory(std::filesystem::u8path(TODO_TEST_ARTIFACT_ROOT));

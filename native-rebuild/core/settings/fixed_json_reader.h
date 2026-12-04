@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::settings {
+namespace sillune::settings {
 // Strict reader for fixed private JSON schemas; strings intentionally reject escapes.
 class Reader {
 public:
@@ -52,4 +52,4 @@ private:
     std::string_view input_;
     std::size_t position_ = 0;
 };
-}  // namespace lume::settings
+}  // namespace sillune::settings

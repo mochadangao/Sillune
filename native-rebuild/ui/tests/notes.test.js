@@ -5,7 +5,7 @@ import { createBridge, validHostMessage } from "../bridge.js";
 import { characterCount, mountNotesPage, notesPageMarkup, splitBody, validNotesCommand, validNotesMessage } from "../notes.js";
 import { renderMarkdown } from "../notes-markdown.js";
 
-const jsdomPath = process.env.LUME_JSDOM_PATH;
+const jsdomPath = process.env.SILLUNE_JSDOM_PATH;
 const { JSDOM } = jsdomPath ? createRequire(import.meta.url)(jsdomPath) : {};
 const summary = (note) => ({ id: note.id, title: note.title, preview: note.body.replace(/\s+/g, " ").slice(0, 80),
   createdAt: note.createdAt, updatedAt: note.updatedAt, chars: characterCount(note.body), bytes: Buffer.byteLength(note.body) });
@@ -75,7 +75,7 @@ test("long bodies split into bounded parts without breaking surrogate pairs", ()
 });
 
 test("the page opens, edits, autosaves in parts and creates notes through the host", { skip: !jsdomPath }, async (t) => {
-  const dom = new JSDOM("<main></main>", { url: "https://lume.localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM("<main></main>", { url: "https://sillune.localhost/", pretendToBeVisual: true });
   t.after(() => dom.window.close());
   globalThis.localStorage = dom.window.localStorage;
   const pending = new Map();

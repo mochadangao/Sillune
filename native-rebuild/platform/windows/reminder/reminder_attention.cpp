@@ -2,7 +2,7 @@
 #include <shellapi.h>
 #include <cwchar>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 ReminderAttention QueryReminderAttention() {
     ReminderAttention result;
     QUERY_USER_NOTIFICATION_STATE state{};
@@ -25,7 +25,7 @@ ReminderAttention QueryReminderAttention() {
     GetClassNameW(foreground, name, 64);
     const bool desktop = shellPid && pid == shellPid &&
         (std::wcscmp(name, L"Progman") == 0 || std::wcscmp(name, L"WorkerW") == 0);
-    result.desktopOrLume = desktop || pid == GetCurrentProcessId();
+    result.desktopOrSillune = desktop || pid == GetCurrentProcessId();
     // The desktop itself covers a monitor; it is not a fullscreen application.
     result.fullscreen = !desktop && bounds.left <= monitor.rcMonitor.left && bounds.top <= monitor.rcMonitor.top &&
         bounds.right >= monitor.rcMonitor.right && bounds.bottom >= monitor.rcMonitor.bottom;

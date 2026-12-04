@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace lume::bridge {
+namespace sillune::bridge {
 
 constexpr std::uint32_t kBridgeVersion = 1;
 using BridgeSubscriptionId = std::uint64_t;
@@ -22,4 +22,4 @@ struct BridgeResult {
     std::string payload;
 };
 
-}  // namespace lume::bridge
+}  // namespace sillune::bridge

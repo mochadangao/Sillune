@@ -2,26 +2,26 @@
 #include <windows.h>
 #include <stdint.h>
 #include <stddef.h>
-inline constexpr UINT LumeMaterialStatusChangedMessage=WM_APP+0x5a0;
+inline constexpr UINT SilluneMaterialStatusChangedMessage=WM_APP+0x5a0;
 
 // Versioned C ABI: no CRT objects, allocation ownership, or C++ types cross DLLs.
 // Calls on a handle must be serialized by its window's UI thread.
-struct LumeMaterialPanel { float x,y,width,height,radius; };
-// One sampled state of a V7 timeline; fields as in LumeMaterialParameters (DIP).
-struct LumeMaterialKeyframe {
+struct SilluneMaterialPanel { float x,y,width,height,radius; };
+// One sampled state of a V7 timeline; fields as in SilluneMaterialParameters (DIP).
+struct SilluneMaterialKeyframe {
     float lensX,lensY,lensWidth,lensHeight;
     float contentX,contentY,contentWidth,contentHeight;
     float opacity,cornerRadius;
     uint32_t panelCount;
-    LumeMaterialPanel panels[8];
+    SilluneMaterialPanel panels[8];
     // Opacity of the content layer on its own (net, not on top of `opacity`),
     // so content can fade in after the glass and out before it.
     float contentOpacity;
 };
-struct LumeMaterialParameters {
+struct SilluneMaterialParameters {
     uint32_t size;
     HWND owner;
-    // 0 or 3: liquid glass (materials/liquid-glass-studio.h, tuned by LumeStudioSettings),
+    // 0 or 3: liquid glass (materials/liquid-glass-studio.h, tuned by SilluneStudioSettings),
     // 1: frosted widget, 2: original frosted panel overlay,
     // 4: the retired classic liquid shader; no setting offers it.
     // opticalProfile 5: island outline with attached top shoulders.
@@ -30,7 +30,7 @@ struct LumeMaterialParameters {
     uint32_t pressed,reducedMotion;
     float contactX,contactY;
     uint32_t panelCount;
-    LumeMaterialPanel panels[8];
+    SilluneMaterialPanel panels[8];
     float cornerRadius; // DIP; zero retains the original material radius.
     HWND sceneAnchor; // Optional source-stack anchor; null samples below owner.
     uint32_t bottomInset; // DIP below the glass body; foreground HWND is unchanged.
@@ -60,7 +60,7 @@ struct LumeMaterialParameters {
     // each frame reaches the screen, so the motion follows its curve exactly
     // however late the owner's thread runs. Frames are copied during the call
     // when timelineStart changes; the last frame holds after the end.
-    const LumeMaterialKeyframe* timeline;
+    const SilluneMaterialKeyframe* timeline;
     uint32_t timelineCount;
     float timelineStepMs;
     int64_t timelineStart;
@@ -68,34 +68,34 @@ struct LumeMaterialParameters {
     // Optional array of timelineCount values, following the V7 timeline clock.
     float islandShape;
     const float* islandShapeTimeline;
-    // V9: which set of LumeStudioSettings a liquid glass uses (see
-    // LumeMaterialSetStudioSettingsFn). The caller chooses the numbers.
+    // V9: which set of SilluneStudioSettings a liquid glass uses (see
+    // SilluneMaterialSetStudioSettingsFn). The caller chooses the numbers.
     uint32_t studioScope;
 };
-inline constexpr uint32_t LumeMaterialParametersV8Size=offsetof(LumeMaterialParameters,studioScope);
-inline constexpr uint32_t LumeMaterialParametersV7Size=offsetof(LumeMaterialParameters,islandShape);
-inline constexpr uint32_t LumeMaterialParametersV1Size=offsetof(LumeMaterialParameters,cornerRadius);
-inline constexpr uint32_t LumeMaterialParametersV2Size=offsetof(LumeMaterialParameters,sceneAnchor);
-inline constexpr uint32_t LumeMaterialParametersV3Size=offsetof(LumeMaterialParameters,bottomInset);
-inline constexpr uint32_t LumeMaterialParametersV4Size=offsetof(LumeMaterialParameters,innerRadius);
-inline constexpr uint32_t LumeMaterialParametersV5Size=offsetof(LumeMaterialParameters,opacityEnabled);
-inline constexpr uint32_t LumeMaterialParametersV6Size=offsetof(LumeMaterialParameters,lensOverride);
-struct LumeMaterialStatus {
+inline constexpr uint32_t SilluneMaterialParametersV8Size=offsetof(SilluneMaterialParameters,studioScope);
+inline constexpr uint32_t SilluneMaterialParametersV7Size=offsetof(SilluneMaterialParameters,islandShape);
+inline constexpr uint32_t SilluneMaterialParametersV1Size=offsetof(SilluneMaterialParameters,cornerRadius);
+inline constexpr uint32_t SilluneMaterialParametersV2Size=offsetof(SilluneMaterialParameters,sceneAnchor);
+inline constexpr uint32_t SilluneMaterialParametersV3Size=offsetof(SilluneMaterialParameters,bottomInset);
+inline constexpr uint32_t SilluneMaterialParametersV4Size=offsetof(SilluneMaterialParameters,innerRadius);
+inline constexpr uint32_t SilluneMaterialParametersV5Size=offsetof(SilluneMaterialParameters,opacityEnabled);
+inline constexpr uint32_t SilluneMaterialParametersV6Size=offsetof(SilluneMaterialParameters,lensOverride);
+struct SilluneMaterialStatus {
     uint32_t size,initialized,frameReady,failed,frames;
     int32_t lastError;
     uint32_t sources,readySources,scenePixels,surfacePixels;
 };
-struct LumeMaterialStatisticsData { uint32_t size,users,devices,captures; };
-using LumeMaterialHandle=uint64_t;
-using LumeMaterialAttachFn=LumeMaterialHandle (__cdecl*)(const LumeMaterialParameters*);
-using LumeMaterialUpdateFn=int (__cdecl*)(LumeMaterialHandle,const LumeMaterialParameters*);
-using LumeMaterialDetachFn=void (__cdecl*)(LumeMaterialHandle);
-using LumeMaterialInspectFn=int (__cdecl*)(LumeMaterialHandle,LumeMaterialStatus*);
-using LumeMaterialStatisticsFn=int (__cdecl*)(LumeMaterialStatisticsData*);
+struct SilluneMaterialStatisticsData { uint32_t size,users,devices,captures; };
+using SilluneMaterialHandle=uint64_t;
+using SilluneMaterialAttachFn=SilluneMaterialHandle (__cdecl*)(const SilluneMaterialParameters*);
+using SilluneMaterialUpdateFn=int (__cdecl*)(SilluneMaterialHandle,const SilluneMaterialParameters*);
+using SilluneMaterialDetachFn=void (__cdecl*)(SilluneMaterialHandle);
+using SilluneMaterialInspectFn=int (__cdecl*)(SilluneMaterialHandle,SilluneMaterialStatus*);
+using SilluneMaterialStatisticsFn=int (__cdecl*)(SilluneMaterialStatisticsData*);
 // The controls of liquid glass, in the units of the liquid-glass-studio panel.
 // One set per scope: the surfaces attached with that studioScope use it and
 // redraw when it changes. A scope that was never set uses the defaults.
-struct LumeStudioSettings {
+struct SilluneStudioSettings {
     uint32_t size;
     float refThickness;   // 1..80 CSS px
     float refFactor;      // 1..4
@@ -123,9 +123,9 @@ struct LumeStudioSettings {
 };
 // The defaults of the liquid-glass-studio panel, except the dark edge strength
 // (30 here, 60 there).
-inline constexpr LumeStudioSettings LumeStudioSettingsDefaults={
-    sizeof(LumeStudioSettings),20.f,1.4f,.05f,7.f,255.f,255.f,255.f,0.f,1.f,1u,
+inline constexpr SilluneStudioSettings SilluneStudioSettingsDefaults={
+    sizeof(SilluneStudioSettings),20.f,1.4f,.05f,7.f,255.f,255.f,255.f,0.f,1.f,1u,
     0.f,90.f,30.f,20.f,50.f,80.f,20.f,30.f,20.f,30.f,1.f,75.f,67.f,0.f,25.f,15.f,25.f,0.f,-10.f,70.f,60.f,50.f};
 // Null restores the defaults of the scope. Values outside the ranges above are
 // clamped. Returns 0 when the structure size is not understood. Any thread.
-using LumeMaterialSetStudioSettingsFn=int (__cdecl*)(uint32_t scope,const LumeStudioSettings*);
+using SilluneMaterialSetStudioSettingsFn=int (__cdecl*)(uint32_t scope,const SilluneStudioSettings*);

@@ -9,8 +9,8 @@
 #include <vector>
 #include <algorithm>
 #include <iostream>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using namespace todo_test;
 namespace {
 struct Apartment {HRESULT result=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);Apartment(){Expect(SUCCEEDED(result),"match the production shell's UI COM apartment");}void Close(){if(SUCCEEDED(result))CoUninitialize();result=E_FAIL;}~Apartment(){Close();}};
@@ -30,7 +30,7 @@ void MouseClick(HWND control){
 }
 void Text(HWND window,int id,const wchar_t* value){const auto field=Field(window,id);Expect(field!=nullptr,"native text field exists");SetWindowTextW(field,value);Pump();}
 void Selection(HWND window,int id,int index){Expect(Field(window,id)!=nullptr,"native choice exists");SendMessageW(Field(window,id),CB_SETCURSEL,index,0);}
-HWND Picker(HWND owner){HWND result=nullptr;struct Search{HWND owner;HWND* result;}search{owner,&result};EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{auto& value=*reinterpret_cast<Search*>(data);wchar_t name[64]{};GetClassNameW(window,name,64);if(GetWindow(window,GW_OWNER)==value.owner&&std::wstring(name)==L"LumeCalendarTodoPicker"){*value.result=window;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&search));return result;}
+HWND Picker(HWND owner){HWND result=nullptr;struct Search{HWND owner;HWND* result;}search{owner,&result};EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{auto& value=*reinterpret_cast<Search*>(data);wchar_t name[64]{};GetClassNameW(window,name,64);if(GetWindow(window,GW_OWNER)==value.owner&&std::wstring(name)==L"SilluneCalendarTodoPicker"){*value.result=window;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&search));return result;}
 void Date(HWND window,int id,int year,int month,int day,int hour=0,int minute=0){SYSTEMTIME value{};value.wYear=static_cast<WORD>(year);value.wMonth=static_cast<WORD>(month);value.wDay=static_cast<WORD>(day);value.wHour=static_cast<WORD>(hour);value.wMinute=static_cast<WORD>(minute);SendMessageW(Field(window,id),DTM_SETSYSTEMTIME,GDT_VALID,reinterpret_cast<LPARAM>(&value));}
 unsigned Children(){unsigned count=0;const auto snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);Expect(snapshot!=INVALID_HANDLE_VALUE,"process snapshot");PROCESSENTRY32W entry{};entry.dwSize=sizeof(entry);if(Process32FirstW(snapshot,&entry))do{if(entry.th32ParentProcessID==GetCurrentProcessId())++count;}while(Process32NextW(snapshot,&entry));CloseHandle(snapshot);return count;}
 void Shot(HWND window,const std::filesystem::path& path){RECT rect{};GetClientRect(window,&rect);const int width=rect.right,height=rect.bottom;
@@ -53,7 +53,7 @@ void CALLBACK ColorTimer(HWND,UINT,UINT_PTR id,DWORD){
     HWND picker=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{
         wchar_t name[80]{};GetClassNameW(window,name,80);
-        if(GetWindow(window,GW_OWNER)==colorOwner&&std::wstring(name)==L"LumeWidgetColorPickerWindow"){
+        if(GetWindow(window,GW_OWNER)==colorOwner&&std::wstring(name)==L"SilluneWidgetColorPickerWindow"){
             *reinterpret_cast<HWND*>(data)=window;return FALSE;
         }
         return TRUE;
@@ -90,14 +90,14 @@ int main(int argc,char** argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const bool composited=argc>1&&std::string(argv[1])=="--composited";
     const auto previousDesktop=GetThreadDesktop(GetCurrentThreadId());
-    const auto desktop=composited?nullptr:CreateDesktopW((L"LumeTodoNative-"+std::to_wstring(GetCurrentProcessId())).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
+    const auto desktop=composited?nullptr:CreateDesktopW((L"SilluneTodoNative-"+std::to_wstring(GetCurrentProcessId())).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     Expect(composited||(desktop&&SetThreadDesktop(desktop)),"use a private desktop without changing the user's screen");
     Apartment apartment;
     RECT host{0,0,600,900};unsigned editorDpi=96;
     const wchar_t* ownerClass=L"STATIC";
     if(composited){MONITORINFO monitor{sizeof(monitor)};GetMonitorInfoW(MonitorFromPoint({0,0},MONITOR_DEFAULTTOPRIMARY),&monitor);editorDpi=GetDpiForSystem();const auto work=monitor.rcWork;
         const int width=std::min(static_cast<int>(work.right-work.left),MulDiv(608,editorDpi,96)),height=std::min(static_cast<int>(work.bottom-work.top),MulDiv(868,editorDpi,96));host={work.left+std::min(MulDiv(24,editorDpi,96),static_cast<int>(work.right-work.left)-width),work.top+(work.bottom-work.top-height)/2,0,0};host.right=host.left+width;host.bottom=host.top+height;
-        WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"LumeTodoCompositedBackdrop";wc.hbrBackground=CreateSolidBrush(RGB(214,30,160));RegisterClassW(&wc);ownerClass=wc.lpszClassName;}
+        WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=DefWindowProcW;wc.lpszClassName=L"SilluneTodoCompositedBackdrop";wc.hbrBackground=CreateSolidBrush(RGB(214,30,160));RegisterClassW(&wc);ownerClass=wc.lpszClassName;}
     const auto owner=CreateWindowExW(composited?WS_EX_TOPMOST|WS_EX_TOOLWINDOW:0,ownerClass,L"Native todo test owner",WS_POPUP|WS_VISIBLE,host.left,host.top,host.right-host.left,host.bottom-host.top,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);Expect(owner!=nullptr,"owner window");
     Utc time;Files files;int ids=0;todo::TodoRepository repository(files,time,"native-todo",[&]{return std::to_string(++ids);});repository.SwitchAccount("local");
     const auto now=At(2026,11,14,10);TodoSheetWindow sheet;unsigned saved=0;std::vector<ULONGLONG> elapsed;

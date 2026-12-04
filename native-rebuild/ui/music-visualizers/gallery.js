@@ -273,7 +273,7 @@ export function mountGallery(host,initialState) {
     const line=node&&state.lines[Number(node.dataset.galleryLyricLine)];
     if(!line)return;
     resetBrowsing();render();
-    host.dispatchEvent(new win.CustomEvent('lume-lyric-seek',{bubbles:true,detail:{time:line.startTime}}));
+    host.dispatchEvent(new win.CustomEvent('sillune-lyric-seek',{bubbles:true,detail:{time:line.startTime}}));
   });
   listen(doc,'visibilitychange',()=>{if(!disposed)applyVisibility();});
   listen(win,'resize',measureSize);
@@ -304,7 +304,7 @@ export function mountGallery(host,initialState) {
       for(const row of [...rows.values()])removeRow(row);
       initialized=false;
     }
-    const titleText=state.current?.title||'Lume',artistText=state.current?.artist||'';
+    const titleText=state.current?.title||'Sillune',artistText=state.current?.artist||'';
     if(title.textContent!==titleText)title.textContent=titleText;
     if(artist.textContent!==artistText)artist.textContent=artistText;
     artist.hidden=!artistText;

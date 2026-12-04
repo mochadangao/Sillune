@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // One lazily started, job-contained provider runtime. Only native code can send
 // its bounded requests; no server address or credential is exposed to the UI.
 class FoliaMusicRuntime final {

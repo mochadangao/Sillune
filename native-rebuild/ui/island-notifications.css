@@ -40,7 +40,7 @@
 .in-value[aria-expanded="true"] svg { transform: rotate(90deg); }
 .in-value:hover:not(:disabled) { color: #eef2ff; }
 .island-notifications .in-switch { flex: 0 0 auto; width: 42px; height: 24px; min-width: 42px; min-height: 24px; padding: 3px; border: 0; border-radius: 20px; background: #383c45; transition: background .18s ease; }
-.island-notifications .in-switch > span { display: block; position: static; width: 18px; height: 18px; border-radius: 50%; background: #b1b7c2; box-shadow: 0 1px 3px #0003; transform: translateX(0); transition: transform var(--lume-switch-duration,360ms) var(--lume-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color .18s ease; }
+.island-notifications .in-switch > span { display: block; position: static; width: 18px; height: 18px; border-radius: 50%; background: #b1b7c2; box-shadow: 0 1px 3px #0003; transform: translateX(0); transition: transform var(--sillune-switch-duration,360ms) var(--sillune-switch-easing,cubic-bezier(.34,1.56,.64,1)),background-color .18s ease; }
 .island-notifications .in-switch[aria-checked="true"] { background: var(--beauty-accent); }
 .island-notifications .in-switch[aria-checked="true"] > span { background: #fff; transform: translateX(18px); }
 .in-switch:disabled { opacity: .5; }

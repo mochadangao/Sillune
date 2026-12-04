@@ -1,13 +1,13 @@
 #pragma once
 
 #include "core/ui/home_screen_model.h"
-#include "platform/windows/lume_resource.h"
+#include "platform/windows/sillune_resource.h"
 
 #include <windows.h>
 
 #include <functional>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 class NativeHomeWindow final {
 public:
@@ -53,4 +53,4 @@ private:
     std::function<void(const ui::HomeScreenSnapshot&)> onChanged_;
 };
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

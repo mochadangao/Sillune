@@ -5,7 +5,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace lume::widget {
+namespace sillune::widget {
 
 class IWidget {
 public:
@@ -28,4 +28,4 @@ private:
     std::unordered_map<std::string, WidgetFactory> factories_;
 };
 
-}  // namespace lume::widget
+}  // namespace sillune::widget

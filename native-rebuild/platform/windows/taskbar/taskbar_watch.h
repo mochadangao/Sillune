@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Worker-owned event listener. No timers or polling; Stop releases both hooks.
 class TaskbarWatch final {
 public:
@@ -19,4 +19,4 @@ private:
     Change change_ = Change::None;
     static thread_local TaskbarWatch* current_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

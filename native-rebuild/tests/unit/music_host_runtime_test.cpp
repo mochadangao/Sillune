@@ -4,7 +4,7 @@
 #include <iostream>
 
 namespace {
-class FakeAudioEngine final : public lume::music::IAudioEngine {
+class FakeAudioEngine final : public sillune::music::IAudioEngine {
 public:
     bool Load(const std::string& source) override {
         loaded = source;
@@ -23,9 +23,9 @@ public:
     bool Playing() const override { return playing; }
     bool SetVolume(double value) override { volume = value; return true; }
     bool SetMuted(bool value) override { muted = value; return true; }
-    lume::music::AudioAnalysis Analysis() const override {
+    sillune::music::AudioAnalysis Analysis() const override {
         ++analysisCalls;
-        lume::music::AudioAnalysis result;
+        sillune::music::AudioAnalysis result;
         result.energy = muted ? 0 : volume * 0.5;
         result.bins.fill(result.energy);
         return result;
@@ -54,7 +54,7 @@ void Expect(bool condition, const char* message) {
 
 int main() {
     FakeAudioEngine audio;
-    lume::music::MusicHostRuntime runtime(audio);
+    sillune::music::MusicHostRuntime runtime(audio);
 
     const auto hello = runtime.Handle(R"({"version":1,"session":"s1","sequence":1,"action":"hello"})");
     Expect(hello.has_value() && hello->find("\"status\":\"empty\"") != std::string::npos,
@@ -91,34 +91,34 @@ int main() {
         "commands after close are ignored");
 
     FakeAudioEngine longAudio;
-    lume::music::MusicHostRuntime longRuntime(longAudio);
-    lume::music::HostCommand longLoad;
+    sillune::music::MusicHostRuntime longRuntime(longAudio);
+    sillune::music::HostCommand longLoad;
     longLoad.session = "long-source";
     longLoad.sequence = 1;
     longLoad.action = "load";
     longLoad.source = std::string(180, 'a') + ".wav";
-    const auto longReply = longRuntime.Handle(lume::music::EncodeHostCommand(longLoad));
-    Expect(longReply && lume::music::DecodeHostEvent(*longReply),
+    const auto longReply = longRuntime.Handle(sillune::music::EncodeHostCommand(longLoad));
+    Expect(longReply && sillune::music::DecodeHostEvent(*longReply),
         "authorized source beyond trackId hint limit still has a decodable ACK");
     longLoad.sequence = 2;
     longLoad.action = "seek";
     longLoad.hasValue = true;
     longLoad.value = 12;
-    longRuntime.Handle(lume::music::EncodeHostCommand(longLoad));
+    longRuntime.Handle(sillune::music::EncodeHostCommand(longLoad));
     Expect(!longAudio.playing && longAudio.position == 12, "seek while paused does not start playback");
     longLoad.sequence = 3;
     longLoad.action = "prepare";
     longLoad.follow = true;
-    const auto preparing = longRuntime.Handle(lume::music::EncodeHostCommand(longLoad));
-    Expect(preparing && !lume::music::DecodeHostEvent(*preparing)->ready && !longAudio.playing && longAudio.follow,
+    const auto preparing = longRuntime.Handle(sillune::music::EncodeHostCommand(longLoad));
+    Expect(preparing && !sillune::music::DecodeHostEvent(*preparing)->ready && !longAudio.playing && longAudio.follow,
         "preparation ACK exposes buffering and cannot start audible playback");
     longAudio.ready = true;
     const auto prepared = longRuntime.Handle(R"({"version":1,"session":"long-source","sequence":4,"action":"hello"})");
-    Expect(prepared && lume::music::DecodeHostEvent(*prepared)->ready,
+    Expect(prepared && sillune::music::DecodeHostEvent(*prepared)->ready,
         "poll reports readiness only after the decoder is buffered");
 
     FakeAudioEngine controlled;
-    lume::music::MusicHostRuntime controls(controlled);
+    sillune::music::MusicHostRuntime controls(controlled);
     controls.Handle(R"({"version":1,"session":"c","sequence":1,"action":"setVolume","value":0.25})");
     controls.Handle(R"({"version":1,"session":"c","sequence":2,"action":"setMuted","value":true})");
     Expect(controlled.volume == 0.25 && controlled.muted, "controls can be set before load");
@@ -127,14 +127,14 @@ int main() {
     controls.Handle(R"({"version":1,"session":"c","sequence":5,"action":"hello"})");
     Expect(controlled.analysisCalls == 0, "ordinary host polling does not compute analysis");
     const auto silence = controls.Handle(R"({"version":1,"session":"c","sequence":6,"action":"hello","analysis":true})");
-    Expect(silence && lume::music::DecodeHostEvent(*silence)->analysis.energy == 0, "muted analysis stays silent");
+    Expect(silence && sillune::music::DecodeHostEvent(*silence)->analysis.energy == 0, "muted analysis stays silent");
     controls.Handle(R"({"version":1,"session":"c","sequence":7,"action":"setMuted","value":false})");
     const auto measured = controls.Handle(R"({"version":1,"session":"c","sequence":8,"action":"hello","analysis":true})");
-    Expect(measured && lume::music::DecodeHostEvent(*measured)->analysis.energy == 0.125 &&
-        lume::music::DecodeHostEvent(*measured)->volume == 0.25, "analysis and controls come from the engine");
+    Expect(measured && sillune::music::DecodeHostEvent(*measured)->analysis.energy == 0.125 &&
+        sillune::music::DecodeHostEvent(*measured)->volume == 0.25, "analysis and controls come from the engine");
     controls.Handle(R"({"version":1,"session":"c","sequence":9,"action":"pause"})");
     const auto paused = controls.Handle(R"({"version":1,"session":"c","sequence":10,"action":"hello","analysis":true})");
-    Expect(paused && lume::music::DecodeHostEvent(*paused)->analysis.energy == 0 && controlled.analysisCalls == 2,
+    Expect(paused && sillune::music::DecodeHostEvent(*paused)->analysis.energy == 0 && controlled.analysisCalls == 2,
         "pause clears analysis without sampling");
 
     std::cout << "music host runtime behavior passed\n";

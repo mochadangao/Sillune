@@ -1,6 +1,6 @@
 #pragma once
 #include "platform/windows/calendar/calendar_layout.h"
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct CalendarTodoFormLayout {
     CalendarRect panel, heading, viewport, footer, feedback;
     // Coordinates below are relative to the unscrolled form content.
@@ -13,4 +13,4 @@ CalendarTodoFormLayout CalculateTodoFormLayout(float width, float height) noexce
 CalendarRect PlaceTodoPicker(CalendarRect host, CalendarRect anchor, float width, float height) noexcept;
 int TodoPickerWeekCount(int year, int month) noexcept;
 float TodoDatePickerHeight(int year, int month, bool monthView = false) noexcept;
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

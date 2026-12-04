@@ -3,7 +3,7 @@
 #include <cmath>
 #include <map>
 
-namespace lume::performance {
+namespace sillune::performance {
 // Port of original widgets/performance-metrics.js. Group by LUID + physical
 // engine, summing process instances; adding separate engines overstates usage.
 std::optional<double> GpuUsage(const std::optional<std::vector<GpuEngine>>& engines) {

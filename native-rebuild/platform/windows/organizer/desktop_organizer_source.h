@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <functional>
 #include <memory>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // UI-thread owner, background filesystem/shortcut reads, message-only receiver.
 // Watches user/public desktop roots only; never recursively scans or moves files.
 class DesktopOrganizerSource final {

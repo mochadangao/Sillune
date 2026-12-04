@@ -39,9 +39,9 @@ function installHost({language}){
 
 async function sampleSlide(page,group,action,screenshot){
   const result=await page.evaluate(async({group,action})=>{
-    const previous=document.querySelector(group),old=previous.querySelector('[data-lume-motion-indicator]').getBoundingClientRect();
+    const previous=document.querySelector(group),old=previous.querySelector('[data-sillune-motion-indicator]').getBoundingClientRect();
     document.querySelector(action).click();await new Promise(requestAnimationFrame);
-    const current=document.querySelector(group),indicator=current.querySelector('[data-lume-motion-indicator]');
+    const current=document.querySelector(group),indicator=current.querySelector('[data-sillune-motion-indicator]');
     const animation=indicator.getAnimations()[0];if(!animation)throw new Error('Selection did not animate');
     animation.pause();const duration=animation.effect.getTiming().duration;
     const box=()=>{const r=indicator.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
@@ -50,22 +50,22 @@ async function sampleSlide(page,group,action,screenshot){
     return {old:{x:old.x,y:old.y},start,middle,end,replaced:previous!==current,duration};
   },{group,action});
   if(screenshot)await page.locator(group).screenshot({path:screenshot});
-  await page.locator(group).evaluate(element=>element.querySelector('[data-lume-motion-indicator]').getAnimations().forEach(animation=>animation.finish()));
+  await page.locator(group).evaluate(element=>element.querySelector('[data-sillune-motion-indicator]').getAnimations().forEach(animation=>animation.finish()));
   return result;
 }
 const between=(middle,a,b)=>middle>Math.min(a,b)+.2&&middle<Math.max(a,b)-.2;
 
 test('real entry: navigation, confirmed segments and anchored menus',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
-  const harness=await createBrowserHarness(process.env.LUME_MOTION_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/interaction-motion-browser-20261104',import.meta.url)));
+  const harness=await createBrowserHarness(process.env.SILLUNE_MOTION_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/interaction-motion-browser-20261104',import.meta.url)));
   try{
     for(const [width,language] of [[1536,'zh-CN'],[680,'en']])await t.test(`${width}px ${language}`,async()=>{
       const page=await harness.browser.newPage({viewport:{width,height:864},reducedMotion:'no-preference'});
       const errors=[];page.on('pageerror',error=>errors.push(error.message));
       try{
         await page.addInitScript(installHost,{language});await page.goto(harness.origin);
-        await page.locator('.HomeModuleTabs[data-lume-motion-group]').waitFor();
+        await page.locator('.HomeModuleTabs[data-sillune-motion-group]').waitFor();
         const main=await sampleSlide(page,'.HomeModuleTabs','[data-view="desktopBeauty"]',path.join(harness.output,`${width}-${language}-main-mid.png`));
         assert.ok(main.replaced&&between(main.middle.x,main.start.x,main.end.x),'top-level highlight survives actual page reconstruction');
         const report={width,language,main};harness.report.viewports.push(report);
@@ -76,18 +76,18 @@ test('real entry: navigation, confirmed segments and anchored menus',{
         await page.screenshot({path:path.join(harness.output,`${width}-${language}-wallpaper-dropdown.png`)});
         await page.locator('[data-view="desktopBeauty"]').click();
         await page.locator('[data-open="dynamicIsland"]').click();
-        await page.locator('.settings-side-nav__links[data-lume-motion-group]').waitFor();
+        await page.locator('.settings-side-nav__links[data-sillune-motion-group]').waitFor();
         const sidebar=await sampleSlide(page,'.settings-side-nav__links','[data-tab="settings"]',path.join(harness.output,`${width}-${language}-sidebar-mid.png`));
         assert.ok(sidebar.replaced&&between(sidebar.middle.y,sidebar.start.y,sidebar.end.y),'sidebar highlight slides vertically across the real page switch');
         await page.locator('[data-tab="home"]').click();
-        await page.locator('[aria-labelledby="island-material-label"][data-lume-motion-group]').waitFor();
+        await page.locator('[aria-labelledby="island-material-label"][data-sillune-motion-group]').waitFor();
         await page.evaluate(()=>document.querySelector('[data-island-preference="material"][data-value="frosted-glass"]').click());
         assert.equal(await page.locator('[data-island-preference="material"][data-value="none"]').getAttribute('aria-pressed'),'true');
-        assert.equal(await page.locator('[aria-labelledby="island-material-label"] [data-lume-motion-indicator]').evaluate(element=>element.getAnimations().length),0,
+        assert.equal(await page.locator('[aria-labelledby="island-material-label"] [data-sillune-motion-indicator]').evaluate(element=>element.getAnimations().length),0,
           'pending selections do not animate before native confirmation');
         const material=await page.evaluate(async()=>{
           window.motionHost.reply();await new Promise(requestAnimationFrame);
-          const indicator=document.querySelector('[aria-labelledby="island-material-label"] [data-lume-motion-indicator]');
+          const indicator=document.querySelector('[aria-labelledby="island-material-label"] [data-sillune-motion-indicator]');
           const animation=indicator.getAnimations()[0];if(!animation)throw new Error('Confirmed segment did not animate');
           animation.pause();const duration=animation.effect.getTiming().duration;
           animation.currentTime=0;const start=indicator.getBoundingClientRect().x;
@@ -110,7 +110,7 @@ test('real entry: navigation, confirmed segments and anchored menus',{
         assert.ok(opening.opacity>0&&opening.opacity<1&&Number.parseFloat(opening.origin.split(' ')[1])===0,'dropdown grows from the trigger edge');
         await page.keyboard.press('Escape');
         const closing=await menu.evaluate(element=>({hidden:element.hidden,inert:element.inert,ariaHidden:element.getAttribute('aria-hidden'),
-          closing:element.hasAttribute('data-lume-motion-closing')}));
+          closing:element.hasAttribute('data-sillune-motion-closing')}));
         assert.deepEqual(closing,{hidden:true,inert:true,ariaHidden:'true',closing:true},'closing pixels cannot receive input or remain in the accessibility tree');
         await menu.evaluate(async element=>{element.getAnimations().forEach(animation=>animation.finish());await Promise.resolve();});
         assert.equal(await menu.isVisible(),false);assert.equal(await trigger.evaluate(element=>element===document.activeElement),true);
@@ -118,7 +118,7 @@ test('real entry: navigation, confirmed segments and anchored menus',{
         await page.waitForTimeout(150);
         assert.equal(await menu.isVisible(),false,'rapid reopen and keyboard close leave no outgoing menu behind');
         const bounds=await page.locator('.settings-side-nav__links').evaluate(group=>{
-          const selected=group.querySelector('[aria-selected="true"]'),indicator=group.querySelector('[data-lume-motion-indicator]');
+          const selected=group.querySelector('[aria-selected="true"]'),indicator=group.querySelector('[data-sillune-motion-indicator]');
           indicator.getAnimations().forEach(animation=>animation.finish());
           const a=selected.getBoundingClientRect(),b=indicator.getBoundingClientRect();return {x:Math.abs(a.x-b.x),y:Math.abs(a.y-b.y),width:Math.abs(a.width-b.width)};
         });
@@ -126,7 +126,7 @@ test('real entry: navigation, confirmed segments and anchored menus',{
         await page.screenshot({path:path.join(harness.output,`${width}-${language}-settings.png`)});
         report.sidebar=sidebar;report.material=material;report.opening=opening;report.passed=true;
         await page.locator('[data-titlebar-settings]').click();
-        await page.locator('.application-settings__nav[data-lume-motion-group]').waitFor();
+        await page.locator('.application-settings__nav[data-sillune-motion-group]').waitFor();
         const application=await sampleSlide(page,'.application-settings__nav','[data-settings-section="about"]');
         assert.ok(between(application.middle.y,application.start.y,application.end.y),'application settings categories use the vertical slide');
         report.application=application;
@@ -137,7 +137,7 @@ test('real entry: navigation, confirmed segments and anchored menus',{
 });
 
 test('shared motion adapters: wrapped items, rapid reversal, upward menus, reduced motion and disposal',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:45000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:45000,
 },async()=>{
   const harness=await createBrowserHarness(fileURLToPath(new URL('../../../build-artifacts/interaction-motion-adapters-20261104',import.meta.url)));
   const page=await harness.browser.newPage({viewport:{width:900,height:700},reducedMotion:'no-preference'});
@@ -159,7 +159,7 @@ test('shared motion adapters: wrapped items, rapid reversal, upward menus, reduc
     const wrapped=await page.evaluate(async()=>{
       const group=document.querySelector('.island-appearance__segments'),buttons=group.querySelectorAll('button');
       buttons[0].setAttribute('aria-pressed','false');buttons[2].setAttribute('aria-pressed','true');await new Promise(requestAnimationFrame);
-      const indicator=group.querySelector('[data-lume-motion-indicator]'),animation=indicator.getAnimations()[0];
+      const indicator=group.querySelector('[data-sillune-motion-indicator]'),animation=indicator.getAnimations()[0];
       animation.pause();animation.currentTime=80;const before=indicator.getBoundingClientRect();
       buttons[2].setAttribute('aria-pressed','false');buttons[1].setAttribute('aria-pressed','true');await new Promise(requestAnimationFrame);
       const reverse=indicator.getAnimations()[0];reverse.pause();reverse.currentTime=0;const after=indicator.getBoundingClientRect();
@@ -171,7 +171,7 @@ test('shared motion adapters: wrapped items, rapid reversal, upward menus, reduc
       const result=await page.evaluate(async({selector,attribute,on,off})=>{
         const group=document.querySelector(selector),buttons=[...group.querySelectorAll('button')];
         buttons[0].setAttribute(attribute,off);buttons[1].setAttribute(attribute,on);await new Promise(requestAnimationFrame);
-        const indicator=group.querySelector('[data-lume-motion-indicator]'),animation=indicator.getAnimations()[0];
+        const indicator=group.querySelector('[data-sillune-motion-indicator]'),animation=indicator.getAnimations()[0];
         if(!animation)throw new Error(`No animation for ${selector}`);animation.finish();
         return {color:indicator.style.background,height:indicator.style.height};
       },{selector,attribute,on,off});
@@ -182,7 +182,7 @@ test('shared motion adapters: wrapped items, rapid reversal, upward menus, reduc
       group.innerHTML='<button aria-pressed="false">New one</button><button aria-pressed="true">New two</button>';
       await new Promise(requestAnimationFrame);
     });
-    assert.equal(await page.locator('.island-appearance__segments [data-lume-motion-indicator]').count(),1,'changing screen/button inventories restores exactly one indicator');
+    assert.equal(await page.locator('.island-appearance__segments [data-sillune-motion-indicator]').count(),1,'changing screen/button inventories restores exactly one indicator');
     const switchMotion=await page.locator('.switch').evaluate(async control=>{
       const thumb=control.querySelector('span'),before=Number.parseFloat(getComputedStyle(thumb).left);
       control.classList.add('checked');control.setAttribute('aria-checked','true');await new Promise(requestAnimationFrame);
@@ -208,10 +208,10 @@ test('shared motion adapters: wrapped items, rapid reversal, upward menus, reduc
       buttons[1].setAttribute('aria-pressed','false');buttons[0].setAttribute('aria-pressed','true');
       document.querySelectorAll('[role="menu"],[role="listbox"]').forEach(menu=>menu.hidden=true);await new Promise(requestAnimationFrame);
     });
-    assert.ok(await page.locator('[data-lume-motion-indicator]').evaluateAll(elements=>elements.every(element=>element.getAnimations().length===0)));
-    assert.equal(await page.locator('[data-lume-motion-closing]').count(),0);
+    assert.ok(await page.locator('[data-sillune-motion-indicator]').evaluateAll(elements=>elements.every(element=>element.getAnimations().length===0)));
+    assert.equal(await page.locator('[data-sillune-motion-closing]').count(),0);
     assert.equal(await page.locator('.switch span').evaluate(element=>getComputedStyle(element).transitionDuration),'0s');
     await page.evaluate(()=>window.motion.dispose());
-    assert.equal(await page.locator('[data-lume-motion-indicator],[data-lume-motion-group],[data-lume-motion-menu]').count(),0,'disposal releases decorations and animations');
+    assert.equal(await page.locator('[data-sillune-motion-indicator],[data-sillune-motion-group],[data-sillune-motion-menu]').count(),0,'disposal releases decorations and animations');
   }finally{await page.close();await harness.close();}
 });

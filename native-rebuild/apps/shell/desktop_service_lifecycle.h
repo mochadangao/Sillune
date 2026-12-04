@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 // The composition root supplies services in startup order. Shutdown order is
 // explicit because producers must stop before the consumers they call into.
 // No window, feature type or application state is known by this coordinator.

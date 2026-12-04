@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-class LumeWidgetMenu
+class SilluneWidgetMenu
 {
 public:
 	// 共用 Windows 原生菜单交互；返回命令由调用方处理，0 为取消。
@@ -48,12 +48,12 @@ public:
 	static UINT ShowItems(HWND owner, POINT position, const std::vector<Action>& items, bool compact = false,
 		Scope scope = Scope::Desktop);
 	static UINT ShowScreenshotPin(HWND owner, POINT position);
-	// Audio spectrum: 30 + style index, IDM_LUME_WIDGET_SIZE_FIRST.. for 50..300%,
+	// Audio spectrum: 30 + style index, IDM_SILLUNE_WIDGET_SIZE_FIRST.. for 50..300%,
 	// shared position commands, then 11 settings, 12 lock and 1 close.
 	// 天气：样式子菜单返回 WeatherStyleCommand + 0..3，其余同 ShowActions。
 	static constexpr UINT WeatherStyleCommand = 1440;
 	static UINT ShowWeather(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel = nullptr);
-	// 性能：样式子菜单返回 PerformanceStyleCommand + 0..1；样式二另有组件颜色 (IDM_LUME_WIDGET_COLOR)。
+	// 性能：样式子菜单返回 PerformanceStyleCommand + 0..1；样式二另有组件颜色 (IDM_SILLUNE_WIDGET_COLOR)。
 	static constexpr UINT PerformanceStyleCommand = 1450;
 	// A widget with actions of its own and a list of styles (the tomato timer,
 	// the countdown). Returns PanelActionCommand + the entry's index,

@@ -1,4 +1,4 @@
-import {LUME_LOGO} from "./account.js";
+import {SILLUNE_LOGO} from "./account.js";
 import {localizeChinese} from './localization.js';
 
 const copy = {
@@ -9,7 +9,7 @@ const copy = {
     login: "登录",
     confirm: "知道了",
     updateTitle: "发现新版本",
-    updateVersion: version => `LumeDesktop ${version}`,
+    updateVersion: version => `Sillune ${version}`,
     updateBody: "新版本已发布",
     updateReady: "更新已下载，安装后即可使用",
     updateDownloading: "正在下载更新",
@@ -30,7 +30,7 @@ const copy = {
     login: "Sign in",
     confirm: "OK",
     updateTitle: "Update available",
-    updateVersion: version => `LumeDesktop ${version}`,
+    updateVersion: version => `Sillune ${version}`,
     updateBody: "A new version is ready to download.",
     updateReady: "The update is downloaded and ready to install.",
     updateDownloading: "Downloading update",
@@ -57,7 +57,7 @@ function setText(element, value) {
   element.textContent = text(value);
 }
 
-export function createLumeModalController(document, {
+export function createSilluneModalController(document, {
   onLogin = () => {},
   onUpdateDownload = () => {},
   onUpdateInstall = () => {},
@@ -66,30 +66,30 @@ export function createLumeModalController(document, {
   if (!document?.body) throw new TypeError("A document with a body is required");
   const t = () => copy[language] || copy["zh-CN"];
   const dialog = document.createElement("dialog");
-  dialog.className = "lume-modal";
+  dialog.className = "sillune-modal";
   dialog.setAttribute("aria-modal", "true");
   dialog.innerHTML = `
-    <div class="lume-modal__surface">
-      <div class="lume-modal__header">
-        <div class="lume-modal__brand">${LUME_LOGO}<span>LumeDesktop</span></div>
-        <button type="button" class="lume-modal__close" data-lume-modal-close><span aria-hidden="true">&#xE8BB;</span></button>
+    <div class="sillune-modal__surface">
+      <div class="sillune-modal__header">
+        <div class="sillune-modal__brand">${SILLUNE_LOGO}<span>Sillune</span></div>
+        <button type="button" class="sillune-modal__close" data-sillune-modal-close><span aria-hidden="true">&#xE8BB;</span></button>
       </div>
-      <h2 class="lume-modal__title" data-lume-modal-title></h2>
-      <p class="lume-modal__version" data-lume-modal-version hidden></p>
-      <p class="lume-modal__body" data-lume-modal-body></p>
-      <div class="lume-modal__actions">
-        <button type="button" class="lume-modal__button" data-lume-modal-secondary></button>
-        <button type="button" class="lume-modal__button lume-modal__button--primary" data-lume-modal-primary></button>
+      <h2 class="sillune-modal__title" data-sillune-modal-title></h2>
+      <p class="sillune-modal__version" data-sillune-modal-version hidden></p>
+      <p class="sillune-modal__body" data-sillune-modal-body></p>
+      <div class="sillune-modal__actions">
+        <button type="button" class="sillune-modal__button" data-sillune-modal-secondary></button>
+        <button type="button" class="sillune-modal__button sillune-modal__button--primary" data-sillune-modal-primary></button>
       </div>
     </div>`;
   document.body.append(dialog);
 
-  const title = dialog.querySelector("[data-lume-modal-title]");
-  const version = dialog.querySelector("[data-lume-modal-version]");
-  const body = dialog.querySelector("[data-lume-modal-body]");
-  const close = dialog.querySelector("[data-lume-modal-close]");
-  const secondary = dialog.querySelector("[data-lume-modal-secondary]");
-  const primary = dialog.querySelector("[data-lume-modal-primary]");
+  const title = dialog.querySelector("[data-sillune-modal-title]");
+  const version = dialog.querySelector("[data-sillune-modal-version]");
+  const body = dialog.querySelector("[data-sillune-modal-body]");
+  const close = dialog.querySelector("[data-sillune-modal-close]");
+  const secondary = dialog.querySelector("[data-sillune-modal-secondary]");
+  const primary = dialog.querySelector("[data-sillune-modal-primary]");
   let restoreFocus = null;
   let primaryAction = () => {};
   let disposed = false;
@@ -99,8 +99,8 @@ export function createLumeModalController(document, {
   let pendingUpdate = null;
   let generation = 0;
   let hiddenTransfer = '';
-  title.id = "lume-modal-title";
-  body.id = "lume-modal-body";
+  title.id = "sillune-modal-title";
+  body.id = "sillune-modal-body";
   dialog.setAttribute("aria-labelledby", title.id);
 
   function closeDialog() {

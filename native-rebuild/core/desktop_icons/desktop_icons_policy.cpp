@@ -1,7 +1,7 @@
 #include "core/desktop_icons/desktop_icons_policy.h"
 #include <stdexcept>
 
-namespace lume::desktop_icons {
+namespace sillune::desktop_icons {
 bool Valid(const Preferences& preferences) noexcept {
     return preferences.autoHideDelay >= 3 && preferences.autoHideDelay <= 60;
 }
@@ -73,4 +73,4 @@ std::optional<std::uint32_t> Policy::NextWake(const Observation& o) const noexce
     const auto idle = std::uint32_t(o.now - o.lastInput);
     return idle >= threshold ? 1U : threshold - idle;
 }
-}  // namespace lume::desktop_icons
+}  // namespace sillune::desktop_icons

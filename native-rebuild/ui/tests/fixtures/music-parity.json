@@ -15,18 +15,18 @@
     {"providerId": "kugou", "displayName": "\u9177\u72d7\u97f3\u4e50", "shortName": "\u9177\u72d7\u97f3\u4e50", "status": "guest", "availability": {"configured": true}}
   ],
   "tracks": [
-    {"id": "parity-01", "title": "\u5c71\u95f4\u6765\u4fe1", "artist": "Lume Ensemble", "album": "\u6668\u5149\u8bb0\u5f55", "duration": 241},
+    {"id": "parity-01", "title": "\u5c71\u95f4\u6765\u4fe1", "artist": "Sillune Ensemble", "album": "\u6668\u5149\u8bb0\u5f55", "duration": 241},
     {"id": "parity-02", "title": "Window Light", "artist": "Mira / Chen", "album": "Northbound", "duration": 193},
     {"id": "parity-03", "title": "\u96e8\u843d\u5728\u5b89\u9759\u7684\u7a97\u8fb9", "artist": "\u5c0f\u8def", "album": "\u8fdc\u65b9\u7684\u56de\u58f0", "duration": 305},
     {"id": "parity-04", "title": "A Long Journey Through the Quiet Northern Valley", "artist": "The Evening Quartet", "album": "Letters from the Valley / Live Sessions", "duration": 367},
     {"id": "parity-05", "title": "\u6cbf\u9014\u98ce\u666f", "artist": "\u6797\u4e0e\u6d77", "album": "\u8f66\u7a97", "duration": 228},
-    {"id": "parity-06", "title": "\u5c71\u95f4\u56de\u58f0", "artist": "Lume Ensemble", "album": "\u6668\u5149\u8bb0\u5f55", "duration": 276},
+    {"id": "parity-06", "title": "\u5c71\u95f4\u56de\u58f0", "artist": "Sillune Ensemble", "album": "\u6668\u5149\u8bb0\u5f55", "duration": 276},
     {"id": "parity-07", "title": "Still Water", "artist": "Mira", "album": "Reflections", "duration": 184},
     {"id": "parity-08", "title": "\u5199\u7ed9\u660e\u5929", "artist": "\u5c0f\u8def", "album": "\u591c\u822a", "duration": 259},
     {"id": "parity-09", "title": "After the Last Train", "artist": "Chen", "album": "Northbound", "duration": 321},
     {"id": "parity-10", "title": "\u51ac\u65e5\u901a\u4fe1", "artist": "\u6797\u4e0e\u6d77", "album": "\u8f66\u7a97", "duration": 207},
     {"id": "parity-11", "title": "Small Hours", "artist": "The Evening Quartet", "album": "Reflections", "duration": 289},
-    {"id": "parity-12", "title": "\u98ce\u7a7f\u8fc7\u5c71\u8c37", "artist": "Lume Ensemble", "album": "\u8fdc\u65b9\u7684\u56de\u58f0", "duration": 234}
+    {"id": "parity-12", "title": "\u98ce\u7a7f\u8fc7\u5c71\u8c37", "artist": "Sillune Ensemble", "album": "\u8fdc\u65b9\u7684\u56de\u58f0", "duration": 234}
   ],
   "recommendations": [
     {"id": "rec-01", "title": "\u4eca\u65e5\u7cbe\u9009", "trackCount": 12},

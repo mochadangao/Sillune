@@ -5,15 +5,15 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 // A single zip the user can send when something goes wrong, so the problem
 // can be found from evidence instead of a description: system, GPU, display
-// and taskbar environment, Lume's process tree, every module's current state,
-// Lume's runtime log, bounded wallpaper resource history and crash dumps, Windows' own crash records for Lume
+// and taskbar environment, Sillune's process tree, every module's current state,
+// Sillune's runtime log, bounded wallpaper resource history and crash dumps, Windows' own crash records for Sillune
 // processes, and the user's preference files. Account data, music accounts,
 // weather location and anything credential-like are never included.
 struct DiagnosticReportInput {
-    std::filesystem::path dataDirectory;  // Lume's Data folder.
+    std::filesystem::path dataDirectory;  // Sillune's Data folder.
     std::filesystem::path logDirectory;   // diag::Directory().
     std::filesystem::path installDirectory;
     std::filesystem::path outputDirectory;  // Empty: the user's desktop. Keeps at most 5 own reports / 160 MiB.
@@ -39,4 +39,4 @@ struct DiagnosticReportCommand {
 std::optional<DiagnosticReportCommand> ParseDiagnosticReportCommand(std::wstring_view message);
 // The environment section alone, also logged once at startup.
 nlohmann::json DescribeSystem();
-}  // namespace lume::shell
+}  // namespace sillune::shell

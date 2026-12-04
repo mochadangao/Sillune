@@ -60,7 +60,7 @@ function safeImage(value) {
     if (!['https:','http:'].includes(url.protocol) || url.username || url.password || url.port) return '';
     const providerHost = ['music.126.net','qq.com','gtimg.cn','kugou.com','kgimg.com','douyinpic.com','byteimg.com']
       .some(domain=>url.hostname===domain||url.hostname.endsWith(`.${domain}`));
-    if (!['static.lumedesktop.com', 'lume-wallpaper.localhost', 'lume-12345-1444884137.cos.ap-nanjing.myqcloud.com']
+    if (!['static.lumedesktop.com', 'sillune-wallpaper.localhost', 'lume-12345-1444884137.cos.ap-nanjing.myqcloud.com']
       .includes(url.hostname) && !providerHost) return '';
     url.protocol='https:';
     return url.href;
@@ -358,7 +358,7 @@ export function musicDesktopPage(controls={pending:true},tab='settings') {
     <button id="music-desktop-enabled" type="button" role="switch" aria-label="音乐" aria-checked="${!!controls.enabled}"
       class="switch${controls.enabled?' checked':''}" data-music-action="desktop-enabled" ${controls.pending?'disabled':''}><span></span></button></div>`;
   return `<section class="MusicDesktopSettings" data-music-root data-screen="desktop">${settingsFrame({
-    title:'音乐',description:'在桌面显示 Lume 音乐的歌曲和进度，并控制播放、暂停与切歌。',
+    title:'音乐',description:'在桌面显示 Sillune 音乐的歌曲和进度，并控制播放、暂停与切歌。',
     tab,body:tab==='settings'?body:'<div class="settings-details"><h3>音乐</h3><p>桌面音乐组件</p></div>',
     status,error:!!controls.error,scope:'music-desktop',
   })}</section>`;

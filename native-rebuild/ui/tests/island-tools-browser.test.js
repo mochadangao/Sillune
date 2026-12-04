@@ -10,9 +10,9 @@ const message=(revision,fields={})=>({version:1,type:'island-tools-state',prefer
   stashCount:4,result:'snapshot',saved:false,error:'',...fields});
 
 test('tools controller subscribes only while visible, preserves history, validates edits and confirms copy/delete',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000,
 },async()=>{
-  const output=process.env.LUME_TOOLS_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-tools-20261128/',import.meta.url));
+  const output=process.env.SILLUNE_TOOLS_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-tools-20261128/',import.meta.url));
   const harness=await createBrowserHarness(output),context=await harness.browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
   try {
     const page=await context.newPage();

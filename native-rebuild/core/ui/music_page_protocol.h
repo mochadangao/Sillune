@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::ui {
+namespace sillune::ui {
 
 enum class MusicAction {
     Snapshot,
@@ -82,4 +82,4 @@ struct MusicScoreMessage {
 };
 std::wstring EncodeMusicScore(const MusicScoreMessage& score);
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

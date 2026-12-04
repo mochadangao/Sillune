@@ -7,7 +7,7 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using namespace platform::windows;
 bool passed=true;
 void Check(bool value,const char* reason) {

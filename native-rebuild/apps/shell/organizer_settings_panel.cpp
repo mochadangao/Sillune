@@ -2,7 +2,7 @@
 #include "core/organizer/organizer_model.h"
 #include "vendor/nlohmann/json.hpp"
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using settings_panel::Row;
 using settings_panel::RowKind;
@@ -133,4 +133,4 @@ std::optional<ui::PageCommand> OrganizerSettingsCommand(const std::string& rowId
     return {};
 }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

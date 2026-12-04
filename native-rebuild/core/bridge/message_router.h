@@ -2,7 +2,7 @@
 
 #include "core/bridge/platform_bridge.h"
 
-namespace lume::bridge {
+namespace sillune::bridge {
 
 class MessageRouter final {
 public:
@@ -16,4 +16,4 @@ private:
     IPlatformBridge& bridge_;
 };
 
-}  // namespace lume::bridge
+}  // namespace sillune::bridge

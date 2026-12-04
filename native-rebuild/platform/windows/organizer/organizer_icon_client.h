@@ -4,8 +4,8 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
-// Opens Shell targets outside LumeShell so broken third-party shell
+namespace sillune::platform::windows {
+// Opens Shell targets outside SilluneShell so broken third-party shell
 // extensions cannot be loaded into the main process.
 bool OpenOrganizerTarget(const std::wstring&);
 

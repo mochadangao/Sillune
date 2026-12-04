@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-using Queue=lume_glass::CaptureRetirementQueue;
+using Queue=sillune_glass::CaptureRetirementQueue;
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
 template<class Predicate> bool Wait(Predicate predicate,DWORD timeout=3000){
     const auto end=GetTickCount64()+timeout;

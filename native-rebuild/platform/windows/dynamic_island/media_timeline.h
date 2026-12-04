@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct MediaTimelineReading {
     double position = 0, duration = 0;
     bool known = false;

@@ -2,7 +2,7 @@
 
 #include "core/glass/glass_types.h"
 
-namespace lume::glass {
+namespace sillune::glass {
 
 class IBackgroundSource {
 public:
@@ -13,4 +13,4 @@ public:
     virtual BackgroundToken Token() const noexcept = 0;
 };
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

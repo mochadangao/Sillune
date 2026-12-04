@@ -6,7 +6,7 @@ const root=path.resolve(process.argv[2]||'.');
 const assets=path.join(root,'native-rebuild/ui/assets/notifications');
 const output=path.join(root,'build-artifacts/island-notifications-20261107/icons');
 await mkdir(output,{recursive:true});
-const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
  const page=await browser.newPage({viewport:{width:256,height:256},deviceScaleFactor:1});

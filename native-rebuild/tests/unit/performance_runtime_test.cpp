@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }

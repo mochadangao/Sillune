@@ -1,6 +1,6 @@
 import {getLyricsSignature,decideSongCommit,isInstrumentalConfirmed} from './lumiere/runtime.js';
 
-// Folia's useVisualizerSongCommit decision, driven by Lume's playback snapshots
+// Folia's useVisualizerSongCommit decision, driven by Sillune's playback snapshots
 // and one bounded deadline instead of a second per-frame React/RAF clock.
 export function createLumiereSongGate(window,onReady){
   let committed=null,watch=null,timer=null,cachedLines=null,cachedSignature='',disposed=false;

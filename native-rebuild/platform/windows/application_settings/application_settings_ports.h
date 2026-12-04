@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 std::shared_ptr<application_settings::IPreferencesFile> CreateApplicationSettingsFile(std::string path);
 // The logon task kept beside the Run entry (startup_task.h). Empty hooks
 // leave Task Scheduler alone, as tests that use the real registry need.

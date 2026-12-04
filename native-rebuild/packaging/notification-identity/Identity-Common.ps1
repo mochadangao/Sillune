@@ -1,4 +1,4 @@
-function Initialize-LumeIdentityPowerShellModules {
+function Initialize-SilluneIdentityPowerShellModules {
     # Installer children may inherit pwsh's module search path. Load the current
     # Windows PowerShell host's own modules before any JSON, signature or
     # Add-Type use, avoiding incompatible format/type data from another host.
@@ -10,33 +10,33 @@ function Initialize-LumeIdentityPowerShellModules {
         $null = Import-Module -Name $manifest -Global -ErrorAction Stop
     }
 }
-Initialize-LumeIdentityPowerShellModules
+Initialize-SilluneIdentityPowerShellModules
 
-function Get-LumeIdentityConfig {
+function Get-SilluneIdentityConfig {
     $identityConfig = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'identity-config.json') -Raw | ConvertFrom-Json
-    Assert-LumeIdentityConfig $identityConfig
+    Assert-SilluneIdentityConfig $identityConfig
     return $identityConfig
 }
-function Assert-LumeIdentityConfig($Config) {
+function Assert-SilluneIdentityConfig($Config) {
     if ($Config.name -cne 'Lume.Desktop.NotificationIdentity' -or $Config.applicationId -cne 'LumeShell' -or
         $Config.publisher -isnot [string] -or [string]::IsNullOrWhiteSpace($Config.publisher) -or
         $Config.publisher.Length -gt 2048 -or $Config.publisher -match '[\x00-\x1f]' -or
-        $Config.version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Lume notification identity metadata.' }
+        $Config.version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Sillune notification identity metadata.' }
     $parsedVersion = [version]$Config.version
     if ($parsedVersion.Major -gt 65535 -or $parsedVersion.Minor -gt 65535 -or $parsedVersion.Build -gt 65535 -or
         $parsedVersion.Revision -gt 65535) { throw 'Identity version exceeds the MSIX version field bounds.' }
     [void][Security.Cryptography.X509Certificates.X500DistinguishedName]::new($Config.publisher)
 }
-function Get-LumeIdentityPath([string]$Path) {
+function Get-SilluneIdentityPath([string]$Path) {
     return [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path).TrimEnd('\')
 }
-function Get-LumePackageExternalPath([string]$PackageFullName) {
-    if (-not ('LumeNotificationIdentity.NativePackagePath' -as [type])) {
+function Get-SillunePackageExternalPath([string]$PackageFullName) {
+    if (-not ('SilluneNotificationIdentity.NativePackagePath' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-namespace LumeNotificationIdentity {
+namespace SilluneNotificationIdentity {
  public static class NativePackagePath {
   [DllImport("kernelbase.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
   private static extern int GetPackagePathByFullName2(string fullName, int pathType, ref uint length, StringBuilder path);
@@ -51,23 +51,23 @@ namespace LumeNotificationIdentity {
 }
 '@
     }
-    return [LumeNotificationIdentity.NativePackagePath]::ExternalPath($PackageFullName)
+    return [SilluneNotificationIdentity.NativePackagePath]::ExternalPath($PackageFullName)
 }
-function Test-LumeIdentityLocation($Package, [string]$InstallDirectory) {
-    $externalPath = Get-LumePackageExternalPath $Package.PackageFullName
-    return Test-LumeIdentityExternalPath $externalPath $InstallDirectory
+function Test-SilluneIdentityLocation($Package, [string]$InstallDirectory) {
+    $externalPath = Get-SillunePackageExternalPath $Package.PackageFullName
+    return Test-SilluneIdentityExternalPath $externalPath $InstallDirectory
 }
-function Test-LumeIdentityExternalPath([string]$ExternalPath, [string]$InstallDirectory) {
+function Test-SilluneIdentityExternalPath([string]$ExternalPath, [string]$InstallDirectory) {
     if (-not $ExternalPath -or -not [IO.Path]::IsPathRooted($ExternalPath)) { return $false }
     return [string]::Equals([IO.Path]::GetFullPath($ExternalPath).TrimEnd('\'), [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\'),
         [StringComparison]::OrdinalIgnoreCase)
 }
-function Test-LumeIdentityOwner($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory) {
+function Test-SilluneIdentityOwner($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory) {
     return $Package.Name -ceq $Config.name -and $Package.Publisher -ceq $Config.publisher -and
-        (Test-LumeIdentityExternalPath $ExternalPath $InstallDirectory)
+        (Test-SilluneIdentityExternalPath $ExternalPath $InstallDirectory)
 }
-function Get-LumeIdentityRegistrationAction($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory, [bool]$Production) {
-    if (-not (Test-LumeIdentityOwner $Package $Config $ExternalPath $InstallDirectory)) {
+function Get-SilluneIdentityRegistrationAction($Package, $Config, [string]$ExternalPath, [string]$InstallDirectory, [bool]$Production) {
+    if (-not (Test-SilluneIdentityOwner $Package $Config $ExternalPath $InstallDirectory)) {
         throw 'An identity for another publisher or installation already exists and was preserved.'
     }
     if ([version]$Package.Version -gt [version]$Config.version) {
@@ -75,7 +75,7 @@ function Get-LumeIdentityRegistrationAction($Package, $Config, [string]$External
             throw 'The newer identity cannot be reused and was preserved.'
         }
         $manifest = Get-AppxPackageManifest -Package $Package.PackageFullName -ErrorAction Stop
-        Assert-LumeIdentityManifest $manifest $Config ([string]$Package.Version)
+        Assert-SilluneIdentityManifest $manifest $Config ([string]$Package.Version)
         return 'current'
     }
     if ([version]$Package.Version -eq [version]$Config.version -and (-not $Production -or -not $Package.IsDevelopmentMode)) {
@@ -83,13 +83,13 @@ function Get-LumeIdentityRegistrationAction($Package, $Config, [string]$External
     }
     return 'install'
 }
-function Assert-LumeIdentitySignature($Signature, $Config) {
+function Assert-SilluneIdentitySignature($Signature, $Config) {
     if ($Signature.Status -ne 'Valid' -or -not $Signature.SignerCertificate -or
         $Signature.SignerCertificate.Subject -cne $Config.publisher) {
         throw 'The identity MSIX requires an already trusted, valid signature with the exact configured publisher. No trust was imported.'
     }
 }
-function Assert-LumeIdentityUserContext([string]$UserSid, [int]$SessionId, [string]$InteractiveUserSid = '') {
+function Assert-SilluneIdentityUserContext([string]$UserSid, [int]$SessionId, [string]$InteractiveUserSid = '') {
     if ($UserSid -in @('S-1-5-18', 'S-1-5-19', 'S-1-5-20') -or $SessionId -le 0) {
         throw 'Notification identity requires the intended interactive user. SYSTEM/service/session-zero deployment cannot register it for that user.'
     }
@@ -97,12 +97,12 @@ function Assert-LumeIdentityUserContext([string]$UserSid, [int]$SessionId, [stri
         throw 'The registration account is not the signed-in user of this session. Registration for a different RunAs administrator was refused.'
     }
 }
-function Get-LumeInteractiveUserSid([int]$SessionId) {
-    if (-not ('LumeNotificationIdentity.NativeSessionIdentity' -as [type])) {
+function Get-SilluneInteractiveUserSid([int]$SessionId) {
+    if (-not ('SilluneNotificationIdentity.NativeSessionIdentity' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace LumeNotificationIdentity {
+namespace SilluneNotificationIdentity {
  public static class NativeSessionIdentity {
   [DllImport("wtsapi32.dll", CharSet=CharSet.Unicode, ExactSpelling=true, SetLastError=true)]
   private static extern bool WTSQuerySessionInformationW(IntPtr server, uint session, int info, out IntPtr buffer, out uint bytes);
@@ -117,13 +117,13 @@ namespace LumeNotificationIdentity {
 }
 '@
     }
-    $userName = [LumeNotificationIdentity.NativeSessionIdentity]::Value($SessionId, 5)
-    $domainName = [LumeNotificationIdentity.NativeSessionIdentity]::Value($SessionId, 7)
+    $userName = [SilluneNotificationIdentity.NativeSessionIdentity]::Value($SessionId, 5)
+    $domainName = [SilluneNotificationIdentity.NativeSessionIdentity]::Value($SessionId, 7)
     if ([string]::IsNullOrWhiteSpace($userName)) { throw 'Unable to verify the signed-in user of this session; identity registration was not attempted.' }
     $account = if ($domainName) { [Security.Principal.NTAccount]::new($domainName, $userName) } else { [Security.Principal.NTAccount]::new($userName) }
     return $account.Translate([Security.Principal.SecurityIdentifier]).Value
 }
-function Read-LumeIdentityXml([IO.Stream]$Stream) {
+function Read-SilluneIdentityXml([IO.Stream]$Stream) {
     $settings = [Xml.XmlReaderSettings]::new()
     $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
     $settings.XmlResolver = $null
@@ -132,7 +132,7 @@ function Read-LumeIdentityXml([IO.Stream]$Stream) {
     try { $document = [Xml.XmlDocument]::new(); $document.XmlResolver = $null; $document.Load($reader); return ,$document }
     finally { $reader.Dispose() }
 }
-function Assert-LumeIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [string]$ExpectedVersion = $Config.version) {
+function Assert-SilluneIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [string]$ExpectedVersion = $Config.version) {
     $namespaces = [Xml.XmlNamespaceManager]::new($Manifest.NameTable)
     $namespaces.AddNamespace('p', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     $namespaces.AddNamespace('uap10', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/10')
@@ -146,8 +146,8 @@ function Assert-LumeIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [strin
         $Manifest.SelectNodes('/p:Package/p:Applications/p:Application', $namespaces).Count -ne 1 -or
         -not $identity -or -not $app -or $identity.Name -cne $Config.name -or
         $identity.Publisher -cne $Config.publisher -or $identity.Version -cne $ExpectedVersion -or
-        $app.Id -cne $Config.applicationId -or $app.Executable -cne 'LumeShell.exe') {
-        throw 'The identity package does not match this Lume build.'
+        $app.Id -cne $Config.applicationId -or $app.Executable -cne 'SilluneShell.exe') {
+        throw 'The identity package does not match this Sillune build.'
     }
     foreach ($required in @(
         '/p:Package/p:Properties/uap10:AllowExternalContent[text()="true"]',
@@ -160,7 +160,7 @@ function Assert-LumeIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [strin
         if (-not $Manifest.SelectSingleNode($required, $namespaces)) { throw 'Identity manifest is missing its required desktop capabilities or virtualization policy.' }
     }
 }
-function Copy-LumeIdentityExternalAssets([Xml.XmlDocument]$Manifest, [string]$IdentityDirectory, [string]$ExternalLocation) {
+function Copy-SilluneIdentityExternalAssets([Xml.XmlDocument]$Manifest, [string]$IdentityDirectory, [string]$ExternalLocation) {
     $namespaces = [Xml.XmlNamespaceManager]::new($Manifest.NameTable)
     $namespaces.AddNamespace('p', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     $namespaces.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
@@ -195,19 +195,19 @@ function Copy-LumeIdentityExternalAssets([Xml.XmlDocument]$Manifest, [string]$Id
         }
     }
 }
-function Assert-LumeSignedIdentityPackage([string]$Path, $Config) {
-    Assert-LumeIdentityConfig $Config
+function Assert-SilluneSignedIdentityPackage([string]$Path, $Config) {
+    Assert-SilluneIdentityConfig $Config
     $signedPackage = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     if ([IO.Path]::GetExtension($signedPackage) -ine '.msix') { throw 'Identity package must be a signed .msix file.' }
-    Assert-LumeIdentitySignature (Get-AuthenticodeSignature -LiteralPath $signedPackage) $Config
+    Assert-SilluneIdentitySignature (Get-AuthenticodeSignature -LiteralPath $signedPackage) $Config
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::OpenRead($signedPackage)
     try {
         $entries = @($archive.Entries | Where-Object { $_.FullName -ceq 'AppxManifest.xml' })
         if ($entries.Count -ne 1 -or $entries[0].Length -gt 65536) { throw 'Identity MSIX must contain one bounded package manifest.' }
         $manifestStream = $entries[0].Open()
-        try { $manifest = Read-LumeIdentityXml $manifestStream } finally { $manifestStream.Dispose() }
-        Assert-LumeIdentityManifest $manifest $Config
+        try { $manifest = Read-SilluneIdentityXml $manifestStream } finally { $manifestStream.Dispose() }
+        Assert-SilluneIdentityManifest $manifest $Config
     } finally { $archive.Dispose() }
     return $signedPackage
 }

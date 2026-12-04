@@ -7,7 +7,7 @@
 
 // One day to count down to (or up from): a holiday that comes round by
 // itself, or a title and a date of the user's own. Pure date arithmetic.
-namespace lume::countdown {
+namespace sillune::countdown {
 // Custom is the user's own title and date; the others find their next date.
 enum class Preset { Custom, NewYear, SpringFestival, LabourDay, DragonBoat, MidAutumn, NationalDay, Christmas };
 inline constexpr int kPresetCount = 8;
@@ -129,4 +129,4 @@ inline Reading Read(const Event& event, calendar::Date today) {
 inline bool Valid(const Event& event) {
     return ValidPreset(static_cast<int>(event.preset)) && event.title.size() <= kTitleLimit && event.date >= 0 && event.date <= kLatestDate;
 }
-}  // namespace lume::countdown
+}  // namespace sillune::countdown

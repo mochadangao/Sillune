@@ -3,7 +3,7 @@
 #include "core/music/music_background.h"
 #include <vector>
 
-namespace lume::ui {
+namespace sillune::ui {
 
 inline constexpr std::size_t kMusicBackgroundMaxCommandCharacters = 1024;
 inline constexpr std::size_t kMusicBackgroundMaxCatalogItems = 120;
@@ -42,4 +42,4 @@ nlohmann::json EncodeMusicBackgroundMessage(const MusicBackgroundMessage&);
 std::wstring EncodeMusicBackgroundPageState(const MusicBackgroundMessage&);
 std::wstring EncodeMusicBackgroundCatalog(const MusicBackgroundCatalogMessage&);
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

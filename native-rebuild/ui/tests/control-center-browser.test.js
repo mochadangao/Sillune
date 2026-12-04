@@ -43,7 +43,7 @@ const wired={...desktop,wifi:{available:false,on:false,ssid:'',signal:0},etherne
 const laptop={...desktop,wifi:{available:true,on:false,ssid:'',signal:0},hotspot:{available:false,on:false,reason:'no-network'},
   battery:{available:true,percent:76,charging:true},brightness:{available:true,level:80,display:'\\\\.\\DISPLAY1',displays:[{id:'\\\\.\\DISPLAY1',name:'内置显示器'}]}};
 
-test('control center renders every machine profile and sends commands',{skip:process.env.LUME_UI_BROWSER_TESTS!=='1'},async()=>{
+test('control center renders every machine profile and sends commands',{skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1'},async()=>{
   const output=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../build-artifacts/control-center-browser');
   const harness=await createBrowserHarness(output);
   try{

@@ -2,7 +2,7 @@
 
 #include "liquid-glass.h"
 
-namespace lume_materials {
+namespace sillune_materials {
 
 // Frosted controls and panels share one optical material and desktop scene.
 constexpr char kFrostedGlassPixelShader[] = R"(
@@ -267,4 +267,4 @@ inline constexpr MaterialDefinition kFrostedGlassMaterial = {
   kFrostedGlassPixelShader,
 };
 
-}  // namespace lume_materials
+}  // namespace sillune_materials

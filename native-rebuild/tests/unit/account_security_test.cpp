@@ -2,7 +2,7 @@
 #include "core/account/security.h"
 #include "core/ui/account_page_protocol.h"
 #include <cstdlib>
-using namespace lume::account;
+using namespace sillune::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 template<class F> void Reject(F f, Error expected, const char* why) {
@@ -23,7 +23,7 @@ int main() {
         Error::CallbackInvalid, "duplicate state");
     Reject([&] { tx.Complete("lume://login?code=x&state=" + state + "&%73tate=" + state, 1001); },
         Error::CallbackInvalid, "encoded duplicate");
-    for (const auto* prefix : {"http://login?", "lume://user@login?", "lume://login:80?",
+    for (const auto* prefix : {"http://login?", "sillune://user@login?", "lume://login:80?",
                               "lume://login/evil?", "lume://login\\?"}) {
         Reject([&] { tx.Complete(std::string(prefix) + "code=x&state=" + state, 1001); },
             Error::CallbackInvalid, "strict callback URI");
@@ -42,8 +42,8 @@ int main() {
     Reject([&] { tx.Complete("lume://login?error=access_denied&state=" + tx.state, 1002); },
         Error::AuthorizationDenied, "provider errors sanitized");
     Expect(!tx.active, "provider denial consumes transaction");
-    using lume::ui::ParseAccountPageJson;
-    using lume::ui::AccountAction;
+    using sillune::ui::ParseAccountPageJson;
+    using sillune::ui::AccountAction;
     const auto command = ParseAccountPageJson(LR"({"version":1,"scope":"account","action":"updateName","value":"\ud83d\ude00\u540d"})");
     Expect(command && command->action == AccountAction::UpdateName, "Unicode command");
     for (auto text : {

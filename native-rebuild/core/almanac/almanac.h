@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace lume::almanac {
+namespace sillune::almanac {
 struct Directions {
     std::string_view wealth,joy,fortune,yangNoble;
 };

@@ -10,12 +10,12 @@
 
 namespace {
 
-using lume::window::LogicalRect;
-using lume::window::PhysicalRect;
-using lume::window::WindowId;
-using lume::window::WindowRole;
+using sillune::window::LogicalRect;
+using sillune::window::PhysicalRect;
+using sillune::window::WindowId;
+using sillune::window::WindowRole;
 
-class RecordingBackend final : public lume::window::IWindowBackend {
+class RecordingBackend final : public sillune::window::IWindowBackend {
 public:
     struct Entry {
         WindowId id;
@@ -69,26 +69,26 @@ void ExpectEvents(const std::vector<std::string>& actual,
 }
 
 void TestGeometry() {
-    Expect(lume::window::ScaleLogicalToPhysical(100, 96) == 100, "96 dpi scale");
-    Expect(lume::window::ScaleLogicalToPhysical(100, 120) == 125, "120 dpi scale");
-    Expect(lume::window::ScaleLogicalToPhysical(100, 144) == 150, "144 dpi scale");
-    Expect(lume::window::ScaleLogicalToPhysical(100, 192) == 200, "192 dpi scale");
-    Expect(lume::window::ScalePhysicalToLogical(125, 120) == 100, "physical to logical");
+    Expect(sillune::window::ScaleLogicalToPhysical(100, 96) == 100, "96 dpi scale");
+    Expect(sillune::window::ScaleLogicalToPhysical(100, 120) == 125, "120 dpi scale");
+    Expect(sillune::window::ScaleLogicalToPhysical(100, 144) == 150, "144 dpi scale");
+    Expect(sillune::window::ScaleLogicalToPhysical(100, 192) == 200, "192 dpi scale");
+    Expect(sillune::window::ScalePhysicalToLogical(125, 120) == 100, "physical to logical");
 
     const LogicalRect logical{-20, 10, 200, 100};
-    const PhysicalRect physical = lume::window::ScaleLogicalToPhysical(logical, 144);
+    const PhysicalRect physical = sillune::window::ScaleLogicalToPhysical(logical, 144);
     Expect(physical.x == -30 && physical.y == 15 && physical.width == 300 && physical.height == 150, "rect scale");
 
-    const LogicalRect clamped = lume::window::ClampToWorkArea({-30, -10, 500, 400}, {0, 0, 800, 600});
+    const LogicalRect clamped = sillune::window::ClampToWorkArea({-30, -10, 500, 400}, {0, 0, 800, 600});
     Expect(clamped.x == 0 && clamped.y == 0 && clamped.width == 500 && clamped.height == 400, "negative clamp");
-    Expect(lume::window::Contains({10, 20, 100, 50}, 10, 20), "hit top left");
-    Expect(!lume::window::Contains({10, 20, 100, 50}, 110, 20), "miss right edge");
+    Expect(sillune::window::Contains({10, 20, 100, 50}, 10, 20), "hit top left");
+    Expect(!sillune::window::Contains({10, 20, 100, 50}, 110, 20), "miss right edge");
 }
 
 void TestWindowLifecycle() {
     auto backend = std::make_unique<RecordingBackend>();
     auto* recording = backend.get();
-    lume::window::WindowService service(std::move(backend));
+    sillune::window::WindowService service(std::move(backend));
     Expect(service.Start(), "window service start");
 
     const auto first = service.Create({WindowRole::Widget, {10, 20, 200, 100}, 120, true, true});
@@ -101,9 +101,9 @@ void TestWindowLifecycle() {
     Expect(snapshot.has_value() && snapshot->logicalBounds.x == 30 && snapshot->physicalBounds.width == 1200, "preserve logical bounds on dpi");
 
     service.Suspend();
-    Expect(service.state() == lume::window::WindowService::State::Suspended, "suspended window service");
+    Expect(service.state() == sillune::window::WindowService::State::Suspended, "suspended window service");
     service.Resume();
-    Expect(service.state() == lume::window::WindowService::State::Running, "resumed window service");
+    Expect(service.state() == sillune::window::WindowService::State::Running, "resumed window service");
     service.Stop();
     ExpectEvents(recording->events, {"backend:start", "create:1", "show:1", "create:2", "show:2", "click:1:on", "hide:1", "move:2", "hide:2", "show:2", "hide:2", "destroy:2", "destroy:1", "backend:stop"}, "window lifecycle order");
     service.Dispose();
@@ -114,7 +114,7 @@ void TestBackendFailure() {
     auto backend = std::make_unique<RecordingBackend>();
     backend->createResult = false;
     auto* recording = backend.get();
-    lume::window::WindowService service(std::move(backend));
+    sillune::window::WindowService service(std::move(backend));
     Expect(service.Start(), "service starts before create failure");
     Expect(!service.Create({WindowRole::Widget, {0, 0, 10, 10}, 96, true, false}).has_value(), "create failure result");
     ExpectEvents(recording->events, {"backend:start", "create:1"}, "create failure cleanup");

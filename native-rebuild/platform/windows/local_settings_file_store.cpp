@@ -8,7 +8,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 bool LocalSettingsFileStore::ReadBounded(const std::string& path,std::size_t limit,std::string& out) const {
     if(path.empty())return false;
@@ -69,7 +69,8 @@ bool Writable(const std::filesystem::path& folder);
 // The user's data lives beside the program by default (<install>\Data). A folder
 // chosen in Settings is kept in HKCU so it survives the move itself; the
 // per-user folder remains the fallback when the install folder is read-only.
-constexpr wchar_t DataKey[] = L"Software\\Lume";
+constexpr wchar_t DataKey[] = L"Software\\Sillune";
+constexpr wchar_t LegacyDataKey[] = L"Software\\Lume";
 constexpr wchar_t DataValue[] = L"DataDirectory";
 constexpr wchar_t PendingValue[] = L"PendingDataDirectory";
 std::wstring ModuleFolder() {
@@ -82,6 +83,14 @@ std::wstring ReadRegistry(const wchar_t* name) {
     wchar_t value[32768]{};
     DWORD size = static_cast<DWORD>(sizeof(value)), type = 0;
     if (RegGetValueW(HKEY_CURRENT_USER, DataKey, name, RRF_RT_REG_SZ, &type, value, &size) != ERROR_SUCCESS)
+        return {};
+    return value;
+}
+// Installs upgraded from Lume may still have a data directory chosen in Settings.
+std::wstring ReadLegacyRegistry(const wchar_t* name) {
+    wchar_t value[32768]{};
+    DWORD size = static_cast<DWORD>(sizeof(value)), type = 0;
+    if (RegGetValueW(HKEY_CURRENT_USER, LegacyDataKey, name, RRF_RT_REG_SZ, &type, value, &size) != ERROR_SUCCESS)
         return {};
     return value;
 }
@@ -100,11 +109,18 @@ void DeleteRegistry(const wchar_t* name) {
     RegDeleteValueW(key, name);
     RegCloseKey(key);
 }
+bool HasData(const std::filesystem::path& folder);
 std::filesystem::path LegacyDataRoot() {
     wchar_t value[32768]{};
     const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", value, static_cast<DWORD>(std::size(value)));
     if (!length || length >= std::size(value)) return {};
     return std::filesystem::path(value) / L"Lume";
+}
+std::filesystem::path DefaultDataRoot() {
+    wchar_t value[32768]{};
+    const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", value, static_cast<DWORD>(std::size(value)));
+    if (!length || length >= std::size(value)) return {};
+    return std::filesystem::path(value) / L"Sillune";
 }
 const std::wstring& DataRootWide() {
     static const std::wstring root = [] {
@@ -112,15 +128,31 @@ const std::wstring& DataRootWide() {
         // they stay in that user's own folder, never in the shared install folder.
         const auto chosen = ReadRegistry(DataValue);
         if (!chosen.empty() && Writable(chosen)) return chosen;
-        return LegacyDataRoot().wstring();
+        // Keep an explicit data directory selected before the rename.
+        const auto legacyChosen = ReadLegacyRegistry(DataValue);
+        if (!legacyChosen.empty() && Writable(legacyChosen)) return legacyChosen;
+        const auto fresh = DefaultDataRoot();
+        const auto legacy = LegacyDataRoot();
+        // Upgrade in place: existing Lume data stays authoritative until the user
+        // moves it, so accounts, to-dos and settings keep working without copying.
+        if (!fresh.empty() && !legacy.empty() && HasData(legacy) && !HasData(fresh))
+            return legacy.wstring();
+        return fresh.wstring();
     }();
     return root;
 }
 bool HasData(const std::filesystem::path& folder) {
     std::error_code error;
+    // A Lume data folder may predate application-settings.json; any of the
+    // per-feature preference files is enough to keep using it after the rename.
     return std::filesystem::exists(folder / L"application-settings.json", error) ||
         std::filesystem::exists(folder / L"account", error) ||
-        std::filesystem::exists(folder / L"todo-data", error);
+        std::filesystem::exists(folder / L"todo-data", error) ||
+        std::filesystem::exists(folder / L"ui-preferences.json", error) ||
+        std::filesystem::exists(folder / L"music-preferences.json", error) ||
+        std::filesystem::exists(folder / L"calendar-preferences.json", error) ||
+        std::filesystem::exists(folder / L"wallpaper-preferences.json", error) ||
+        std::filesystem::exists(folder / L"dock-preferences.json", error);
 }
 bool NeedsMove(const std::filesystem::path& from, const std::filesystem::path& to) {
     std::error_code error;
@@ -129,7 +161,7 @@ bool NeedsMove(const std::filesystem::path& from, const std::filesystem::path& t
     if (!std::filesystem::exists(from, error) || !HasData(from)) return false;
     return !HasData(to);
 }
-std::string PathUnderLume(const wchar_t* relative, bool createLeaf) {
+std::string PathUnderSillune(const wchar_t* relative, bool createLeaf) {
     const auto& root = DataRootWide();
     if (root.empty()) return {};
     const std::filesystem::path target = std::filesystem::path(root) / relative;
@@ -145,7 +177,7 @@ std::string PathUnderLume(const wchar_t* relative, bool createLeaf) {
     }
     return result;
 }
-std::string PreferencesPath(const wchar_t* filename) { return PathUnderLume(filename, false); }
+std::string PreferencesPath(const wchar_t* filename) { return PathUnderSillune(filename, false); }
 }
 std::string GetUiPreferencesPath() { return PreferencesPath(L"ui-preferences.json"); }
 std::string GetCalendarPreferencesPath() { return PreferencesPath(L"calendar-preferences.json"); }
@@ -165,7 +197,7 @@ std::string GetDesktopIconsPreferencesPath() { return PreferencesPath(L"desktop-
 std::string GetTaskbarPreferencesPath() { return PreferencesPath(L"taskbar-state.json"); }
 std::string GetMinimizePreferencesPath() { return PreferencesPath(L"minimize-animation-preferences.json"); }
 std::string GetMusicPreferencesPath() { return PreferencesPath(L"music-preferences.json"); }
-std::string GetMusicBackgroundRootPath() { return PathUnderLume(L"MusicBackground", true); }
+std::string GetMusicBackgroundRootPath() { return PathUnderSillune(L"MusicBackground", true); }
 std::string GetMusicBackgroundPreferencesPath() {
     const auto root = GetMusicBackgroundRootPath();
     return root.empty() ? std::string{} : (std::filesystem::u8path(root) / "music-background.json").u8string();
@@ -185,7 +217,7 @@ bool Writable(const std::filesystem::path& folder) {
     std::error_code error;
     std::filesystem::create_directories(folder, error);
     if (error) return false;
-    const auto probe = folder / L".lume-write-probe";
+    const auto probe = folder / L".sillune-write-probe";
     const HANDLE file = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
         FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
@@ -219,7 +251,7 @@ bool MoveLibrary(const std::filesystem::path& from, const std::filesystem::path&
 std::string GetWallpaperRootPath() {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    if (!length || length >= std::size(module)) return PathUnderLume(L"Wallpapers", true);
+    if (!length || length >= std::size(module)) return PathUnderSillune(L"Wallpapers", true);
     return GetWallpaperRootPathFor(std::filesystem::path(module).parent_path().wstring());
 }
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder) {
@@ -228,7 +260,7 @@ std::string GetWallpaperRootPathFor(const std::wstring& programFolder) {
 std::string GetWallpaperRootPath(const std::string& preferred) {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    if (!length || length >= std::size(module)) return PathUnderLume(L"Wallpapers", true);
+    if (!length || length >= std::size(module)) return PathUnderSillune(L"Wallpapers", true);
     return GetWallpaperRootPathFor(std::filesystem::path(module).parent_path().wstring(), preferred);
 }
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std::string& preferred) {
@@ -239,7 +271,7 @@ std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std
     }
     const auto legacy = Utf8Path(LegacyDataRoot() / L"Wallpapers");
     const auto target = std::filesystem::path(programFolder) / L"Wallpapers";
-    if (!Writable(target)) return legacy.empty() ? PathUnderLume(L"Wallpapers", true) : legacy;
+    if (!Writable(target)) return legacy.empty() ? PathUnderSillune(L"Wallpapers", true) : legacy;
     std::error_code error;
     const auto old = std::filesystem::u8path(legacy);
     if (!legacy.empty() && std::filesystem::exists(old / "library.json", error) &&
@@ -271,7 +303,7 @@ bool ApplyPendingDataMove(std::string& error) {
     error.clear();
     const auto pending = ReadRegistry(PendingValue);
     const auto effective = ReadRegistry(DataValue);
-    const auto current = effective.empty() ? LegacyDataRoot() : std::filesystem::path(effective);
+    const auto current = effective.empty() ? std::filesystem::path(DataRootWide()) : std::filesystem::path(effective);
     std::error_code ignored;
     if (!pending.empty()) {
         const std::filesystem::path target(pending);
@@ -291,6 +323,6 @@ bool ApplyPendingDataMove(std::string& error) {
 }
 std::string GetApplicationSettingsPath() { return PreferencesPath(L"application-settings.json"); }
 std::string GetDiagnosticsPath() { return PreferencesPath(L"diagnostics.json"); }
-std::string GetAccountRootPath() { return PathUnderLume(L"Account", true); }
+std::string GetAccountRootPath() { return PathUnderSillune(L"Account", true); }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

@@ -1,5 +1,5 @@
 #include "core/ui/calendar_page_state.h"
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<calendar::Action> CalendarActionForPage(PageCommand command) {
     using A = calendar::ActionType;
     switch (command) {

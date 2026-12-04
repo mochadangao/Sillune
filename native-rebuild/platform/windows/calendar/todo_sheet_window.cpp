@@ -6,7 +6,7 @@
 #include "platform/windows/calendar/calendar_todo_picker.h"
 #include "platform/windows/rounded_window_surface.h"
 #include "platform/windows/widget_ui/ui_font.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include <commctrl.h>
@@ -20,10 +20,10 @@
 #include <utility>
 #include <map>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t kClass[] = L"LumeTodoSheetWindow", kBodyClass[] = L"LumeTodoSheetBody";
+constexpr wchar_t kClass[] = L"SilluneTodoSheetWindow", kBodyClass[] = L"SilluneTodoSheetBody";
 constexpr int kWidth = 560, kHeight = 820;
 constexpr COLORREF kPaper=RGB(28,28,32),kInput=RGB(38,38,43),kBorder=RGB(51,51,56),
     kText=RGB(241,241,242),kDim=RGB(155,155,157),kFaint=RGB(101,101,103),kAccent=RGB(91,123,234),kFooter=RGB(25,25,28);
@@ -408,9 +408,9 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
             const bool textColor=id==CountdownText;
             auto& rgb=textColor?countdownAppearance->textColor:countdownAppearance->backgroundColor;
             auto& alpha=textColor?countdownAppearance->textAlpha:countdownAppearance->backgroundAlpha;
-            LumeWidgetColor color{static_cast<BYTE>(rgb>>16),static_cast<BYTE>(rgb>>8),static_cast<BYTE>(rgb),static_cast<BYTE>(alpha)};
+            SilluneWidgetColor color{static_cast<BYTE>(rgb>>16),static_cast<BYTE>(rgb>>8),static_cast<BYTE>(rgb),static_cast<BYTE>(alpha)};
             const auto defaultColor=textColor?RGB(38,38,38):countdownAppearance->singleColor?RGB(130,100,165):RGB(33,131,192);
-            if(LumeWidgetColorPicker::Show(window,color,defaultColor)&&!closing&&window){
+            if(SilluneWidgetColorPicker::Show(window,color,defaultColor)&&!closing&&window){
                 rgb=(color.red<<16)|(color.green<<8)|color.blue;alpha=color.alpha;
                 InvalidateRect(Get(id),nullptr,FALSE);
             }
@@ -650,7 +650,7 @@ bool TodoSheetWindow::Open(HINSTANCE instance,HWND owner,RECT host,unsigned dpi,
     const int height=std::min(MulDiv(state->countdown?countdownHeight:kHeight,static_cast<int>(dpi),96),static_cast<int>(area.bottom-area.top)-MulDiv(32,static_cast<int>(dpi),96));
     const int left=std::clamp(static_cast<int>((host.left+host.right)/2)-width/2,static_cast<int>(area.left),static_cast<int>(area.right)-width);
     const int top=area.top+(area.bottom-area.top-height)/2;
-    auto caption=state->countdown?state->T(L"倒数日",L"Countdown"):state->T(L"Lume 待办",L"Lume task");if(state->existing)caption+=L" · "+todo_ui::Wide(state->existing->title);
+    auto caption=state->countdown?state->T(L"倒数日",L"Countdown"):state->T(L"Sillune 待办",L"Sillune task");if(state->existing)caption+=L" · "+todo_ui::Wide(state->existing->title);
     state->window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_CONTROLPARENT,kClass,caption.c_str(),WS_POPUP|WS_CLIPCHILDREN,
         left,top,width,height,owner,nullptr,instance,state.get());if(!state->window)return false;impl_=state;
     window_layer::Register(state->window,window_layer::Kind::ExplicitTool,owner);
@@ -675,4 +675,4 @@ bool TodoSheetWindow::Receive(HWND window,std::string_view message){
     auto* raw=reinterpret_cast<Impl*>(GetWindowLongPtrW(window,GWLP_USERDATA));if(!raw)return false;
     const auto state=raw->shared_from_this();state->Handle(std::string(message));return true;
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

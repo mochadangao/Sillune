@@ -4,8 +4,8 @@ import {backgroundFixture} from './music-background-harness.js';
 import {mountMusicBackground,validateMusicBackgroundMedia,musicDefaultBackground} from '../music-background-view.js';
 import {mountGalleryBackground} from '../music-visualizers/gallery-background.js';
 
-const video=id=>({id,name:`${id}.webm`,kind:'video',mimeType:'video/webm',url:`https://lume-music.localhost/${id}.webm`});
-const image=id=>({id,name:`${id}.webp`,kind:'image',mimeType:'image/webp',url:`https://lume-music.localhost/${id}.webp`});
+const video=id=>({id,name:`${id}.webm`,kind:'video',mimeType:'video/webm',url:`https://sillune-music.localhost/${id}.webm`});
+const image=id=>({id,name:`${id}.webp`,kind:'image',mimeType:'image/webp',url:`https://sillune-music.localhost/${id}.webp`});
 
 test('default home poster accepts only official images, without relaxing selected-media authorization',()=>{
   const url='https://static.lumedesktop.com/lume/wallpapers/official/hero-thumbnails/forest-2.webp';
@@ -24,7 +24,7 @@ test('media boundary accepts only native-shaped opaque local descriptors',()=>{
   assert.equal(validateMusicBackgroundMedia(image('fixture')),true);
   assert.equal(validateMusicBackgroundMedia(null),true);
   for(const value of [{},[],{...video('x'),url:'https://example.com/x.webm'},
-    {...video('x'),url:'https://lume-music.localhost/x.webm?remote=1'},
+    {...video('x'),url:'https://sillune-music.localhost/x.webm?remote=1'},
     {...video('x'),kind:'image'}, {...video('x'),mimeType:'image/webp'},
     {...video('x'),extra:true}])assert.equal(validateMusicBackgroundMedia(value),false);
 });

@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr ULONG kBlockBytes = 128 * 1024;
@@ -40,7 +40,7 @@ public:
         path.assign(parts.lpszUrlPath, parts.dwUrlPathLength);
         if (parts.dwExtraInfoLength) path.append(parts.lpszExtraInfo, parts.dwExtraInfoLength);
         secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
-        session.value = WinHttpOpen(L"LumeMusic/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+        session.value = WinHttpOpen(L"SilluneMusic/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!session.value || !WinHttpSetTimeouts(session.value, 2000, 2000, 2000, 2000)) return E_FAIL;
         connection.value = WinHttpConnect(session.value, host.c_str(), parts.nPort, 0);

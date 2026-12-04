@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::settings_panel {
+namespace sillune::settings_panel {
 namespace {
 // Every length is in device-independent pixels.
 constexpr float kPanelWidth = 340;
@@ -161,4 +161,4 @@ std::optional<std::size_t> NextFocus(const Content& content, std::optional<std::
     return focusable[(position + step) % focusable.size()];
 }
 
-}  // namespace lume::settings_panel
+}  // namespace sillune::settings_panel

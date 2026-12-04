@@ -5,11 +5,11 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness,createFixturePage} from './component-settings-browser.mjs';
 import {validHostMessage} from '../bridge.js';
 
-const output=process.env.LUME_ORGANIZER_BROWSER_OUTPUT||fileURLToPath(
+const output=process.env.SILLUNE_ORGANIZER_BROWSER_OUTPUT||fileURLToPath(
   new URL('../../../build-artifacts/organizer-capacity-20261109/browser/',import.meta.url));
 
 test('真实 Edge：收纳开关即时反馈、等待状态、失败回滚与关闭',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000,
 },async()=>{
   const harness=await createBrowserHarness(path.join(output,'startup'));
   try {
@@ -90,7 +90,7 @@ function capacityFixture({language}) {
 }
 
 test('真实 Edge：中英文折叠收纳的大数量回执解除等待，材质及图标设置可保存回滚',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
   const harness=await createBrowserHarness(path.join(output,'settings'));
   try {

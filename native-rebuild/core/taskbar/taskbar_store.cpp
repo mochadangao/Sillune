@@ -2,7 +2,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <set>
 
-namespace lume::taskbar {
+namespace sillune::taskbar {
 using Json = nlohmann::json;
 const char* ErrorName(Error error) {
     switch (error) {
@@ -182,4 +182,4 @@ bool RecordStore::Save(const std::string& path, const Record& value) {
     }
     return true;
 }
-}  // namespace lume::taskbar
+}  // namespace sillune::taskbar

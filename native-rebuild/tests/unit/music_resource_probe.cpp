@@ -30,7 +30,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
 using Handle = std::unique_ptr<void, decltype(&CloseHandle)>;
@@ -262,7 +262,7 @@ void Run(const fs::path& directory, const fs::path& host, Json& report) {
             state.at("running") == value, "isolated desktop setting did not apply");
     };
     const auto toggle = [&] {
-        const auto window = OwnWindow(L"LumeNativeDesktopWidget");
+        const auto window = OwnWindow(L"SilluneNativeDesktopWidget");
         Check(window && IsWindowVisible(window), "own music widget missing");
         const auto before = commands;
         // Target only our HWND. Never send global media keys to the user's player.
@@ -341,7 +341,7 @@ void Run(const fs::path& directory, const fs::path& host, Json& report) {
     wait([&] { return evidence.pauses >= 1 && !music.Snapshot().playing; });
     const double paused = evidence.position.load();
     enable(false);
-    Check(!OwnWindow(L"LumeNativeDesktopWidget"), "disabled widget window survived");
+    Check(!OwnWindow(L"SilluneNativeDesktopWidget"), "disabled widget window survived");
     phase("paused_disabled", true, false, false);
     enable(true);
     desktop.Update(music.Snapshot());
@@ -351,7 +351,7 @@ void Run(const fs::path& directory, const fs::path& host, Json& report) {
     report["pauseResume"] = {{"desktopToggleCommands", commands}, {"pauseAck", evidence.pauses.load()},
         {"playAck", evidence.plays.load()}, {"pausedPositionSeconds", paused},
         {"resumedPositionSeconds", evidence.position.load()}};
-    const auto window = OwnWindow(L"LumeNativeDesktopWidget");
+    const auto window = OwnWindow(L"SilluneNativeDesktopWidget");
     SendMessageW(window, WM_CLOSE, 0, 0);
     Pump(250, sync);
     Check(!IsWindow(window) && !desktop.Running() && Parse(desktop.State()).at("enabled") == false,
@@ -360,7 +360,7 @@ void Run(const fs::path& directory, const fs::path& host, Json& report) {
     desktop.Shutdown();
     music.Shutdown();
     Check(evidence.closes == 1 && !music.HasWork(), "host close ACK or worker shutdown missing");
-    Check(!OwnWindow(L"LumeNativeDesktopWidget") && !OwnWindow(L"LumeMusicMediaDispatch") &&
+    Check(!OwnWindow(L"SilluneNativeDesktopWidget") && !OwnWindow(L"SilluneMusicMediaDispatch") &&
         Parse(desktop.State()).at("smtc").at("registered") == false, "desktop/SMTC window survived shutdown");
     phase("shutdown", false, false, false);
     report["shutdown"] = processes.Sample();
@@ -379,7 +379,7 @@ int main() {
     auto* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (!argv || argc != 3) {
         if (argv) LocalFree(argv);
-        std::cerr << "Usage: lume-music-resource-probe <new-output-directory> <LumeMusicHost.exe>\n";
+        std::cerr << "Usage: sillune-music-resource-probe <new-output-directory> <SilluneMusicHost.exe>\n";
         return 1;
     }
     const fs::path requested(argv[1]), executable(argv[2]);
@@ -390,13 +390,13 @@ int main() {
     int result = 1;
     try {
         const auto host = fs::canonical(executable);
-        Check(fs::is_regular_file(host) && _wcsicmp(host.filename().c_str(), L"LumeMusicHost.exe") == 0,
-            "an existing LumeMusicHost.exe is required");
+        Check(fs::is_regular_file(host) && _wcsicmp(host.filename().c_str(), L"SilluneMusicHost.exe") == 0,
+            "an existing SilluneMusicHost.exe is required");
         directory = fs::absolute(requested);
         Check(fs::create_directory(directory), "output must be a new directory with an existing parent");
         created = true;
         fs::current_path(directory); // The real host inherits only this isolated working directory.
-        report = {{"status", "running"}, {"scope", "MusicSession + MusicDesktopSession/Controls + real LumeMusicHost"},
+        report = {{"status", "running"}, {"scope", "MusicSession + MusicDesktopSession/Controls + real SilluneMusicHost"},
             {"fixture", "120-second local silent PCM WAV, 48000 Hz, stereo, 16 bit; NOT online playback"},
             {"managerWebViewIncluded", false}, {"accountsOrProvidersUsed", false},
             {"settingsPath", (directory / L"music-widget.json").u8string()}, {"host", host.u8string()},

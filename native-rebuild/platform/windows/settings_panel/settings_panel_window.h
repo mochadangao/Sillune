@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // A small native window of settings rows (core/settings_panel), opened next to
 // the desktop widget it belongs to. It draws and takes input only: a change is
 // reported to the host, which applies it and answers with Update. Opening it
@@ -39,4 +39,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

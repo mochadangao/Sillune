@@ -3,7 +3,7 @@
 #include <cmath>
 #include <iomanip>
 #include <sstream>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 std::wstring Fixed(double value,unsigned digits){
     std::wostringstream out;out.imbue(std::locale::classic());out<<std::fixed<<std::setprecision(digits)<<value;return out.str();

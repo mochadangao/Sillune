@@ -1,7 +1,7 @@
 #pragma once
 #include "core/account/jwt.h"
 #include "core/account/ports.h"
-namespace lume::account {
+namespace sillune::account {
 struct Profile {
     std::string id, displayName, avatarUrl;
     bool vip = false;

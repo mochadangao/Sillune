@@ -9,7 +9,7 @@ const { createLegacyMigration, MARKER } = require('../backend/legacy-migration.c
 
 // Synthetic credentials verify protocol shapes and one-time migration without any account requests.
 function context() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-legacy-music-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sillune-legacy-music-'));
     fs.mkdirSync(path.join(root, 'qq-auth-state'));
     const values = new Map();
     const sessions = new Map();

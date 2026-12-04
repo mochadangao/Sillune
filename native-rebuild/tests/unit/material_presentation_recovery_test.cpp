@@ -10,7 +10,7 @@ void Check(bool ok,const char* reason){
 }
 }
 int main(){
-    lume_glass::FrameLatencyRecovery frames;
+    sillune_glass::FrameLatencyRecovery frames;
     Check(!frames.TimedOut(true),"one full timeout is tolerated");
     Check(!frames.TimedOut(true),"two full timeouts are tolerated");
     Check(frames.TimedOut(true)&&frames.Timeouts()==3,"third consecutive active timeout requests recreation");
@@ -25,7 +25,7 @@ int main(){
     Check(!frames.TimedOut(true)&&frames.TimedOut(true),"a new persistent stall still recovers after restoration");
     for(unsigned n=0;n<10;++n)Check(!frames.TimedOut(false),"hidden prewarming never requests a timeout rebuild");
 
-    lume_glass::DisplayTimingRefresh timing;
+    sillune_glass::DisplayTimingRefresh timing;
     constexpr std::uintptr_t primary=11,secondary=22;
     Check(timing.Due(primary,0,100)&&timing.NeedsRebind(primary,0,true),"first frame resolves its display");
     timing.Checked(primary,0,100,true);

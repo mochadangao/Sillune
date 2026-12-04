@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using Json = nlohmann::json;
 void Check(bool value, const char* why) { if (!value) throw std::runtime_error(why); }
 struct Files final : settings::IFileStore {
@@ -44,7 +44,7 @@ Json Snapshot(shell::DynamicIslandSession& session) { return Send(session,{{"act
 Json Set(shell::DynamicIslandSession& session,const char* key,Json value) {
     return Send(session,{{"action","set"},{"key",key},{"value",std::move(value)}});
 }
-HWND Dispatcher() { return FindWindowExW(HWND_MESSAGE,nullptr,L"LumeIslandToolsDispatch",nullptr); }
+HWND Dispatcher() { return FindWindowExW(HWND_MESSAGE,nullptr,L"SilluneIslandToolsDispatch",nullptr); }
 void AutoPopupPreference() {
     Files files;
     shell::DynamicIslandSessionOptions options;
@@ -214,7 +214,7 @@ void Commands() {
 }
 void History() {
     namespace fs=std::filesystem;using namespace platform::windows;
-    const auto directory=fs::temp_directory_path()/(L"LumeToolsSession-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
+    const auto directory=fs::temp_directory_path()/(L"SilluneToolsSession-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
     fs::create_directories(directory);const auto preferences=directory/L"island.json";
     const auto history=fs::path(preferences.wstring()+L".tools");
     for(const auto* name:{L"one.txt",L"two.png",L"staged.txt"}){std::ofstream output(directory/name);output<<"local fixture";}

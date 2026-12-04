@@ -53,15 +53,15 @@ void Check(bool ok, const char* message) {
 #undef FindWindowW
 
 int main() {
-    using namespace lume::platform::windows;
-    using lume::taskbar::Error;
+    using namespace sillune::platform::windows;
+    using sillune::taskbar::Error;
     std::atomic_bool cancelled{false};
     TaskbarPaths paths{};
     paths.allowSystemEffects = true;
     WindowsTaskbarPort port(paths, cancelled);
     Check(port.SetAutoHide(true) == Error::Busy && writes == 0,
           "unowned port cannot change taskbar state");
-    lume::taskbar::Mode mode{};
+    sillune::taskbar::Mode mode{};
     if (port.Acquire(false, mode) != Error::None) {
         std::cerr << "FAIL: acquire isolated ownership without loading a payload\n";
         return 1;

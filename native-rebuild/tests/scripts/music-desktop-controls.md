@@ -9,19 +9,19 @@
 主会话新增目标时使用：
 
 ```cmake
-add_library(lume-music-desktop-controls STATIC platform/windows/music_desktop_controls.cpp)
-target_include_directories(lume-music-desktop-controls PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(lume-music-desktop-controls PUBLIC cxx_std_17)
-target_compile_definitions(lume-music-desktop-controls PRIVATE
+add_library(sillune-music-desktop-controls STATIC platform/windows/music_desktop_controls.cpp)
+target_include_directories(sillune-music-desktop-controls PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(sillune-music-desktop-controls PUBLIC cxx_std_17)
+target_compile_definitions(sillune-music-desktop-controls PRIVATE
   UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(lume-music-desktop-controls PUBLIC lume-widget-window
+target_link_libraries(sillune-music-desktop-controls PUBLIC sillune-widget-window
   PRIVATE runtimeobject shcore crypt32 windowscodecs ole32 uuid comctl32)
-lume_enable_native_warnings(lume-music-desktop-controls)
+sillune_enable_native_warnings(sillune-music-desktop-controls)
 ```
 
 复用 `NativeWidgetWindow`、`WidgetCanvas` 和原生材质；其传递依赖包括现有
-`lume-widget-ui`、`lume-widget-material`、`lume-window-surface`、
-`lume-core` 及 Direct2D/DirectWrite 等系统库。显示组件时仍需现有 `LumeGlass.dll`。
+`sillune-widget-ui`、`sillune-widget-material`、`sillune-window-surface`、
+`sillune-core` 及 Direct2D/DirectWrite 等系统库。显示组件时仍需现有 `SilluneGlass.dll`。
 
 已用当前 WinLibs GCC 16.1.0、MinGW WIDL 11.5 头文件、C++17、
 `-Wall -Wextra -Wpedantic -Werror` 编译。MinGW 的 `IReference<BYTE>` /
@@ -30,7 +30,7 @@ Windows SDK 10.0.26100.0 也存在所用接口；未宣称已做 MSVC 全量构�
 
 ## 主会话接线
 
-命名空间为 `lume::platform::windows`。
+命名空间为 `sillune::platform::windows`。
 
 - 构造 `MusicDesktopControls(HINSTANCE, CommandHandler, WidgetHandler)`；
   构造和 `Update(const music::MusicSnapshot&)` 不创建窗口或启用 SMTC。
@@ -116,7 +116,7 @@ build-artifacts/music-desktop-controls/music-desktop-controls-test.exe --smtc-sm
 原管理 HWND 销毁后独立宿主存活、空态恢复、多次启停与宿主销毁。
 
 测试翻译单元包含生产 .cpp 以测试内部 COM 邮箱。主会话加测试目标时
-不要再把同一生产 .cpp 或 `lume-music-desktop-controls` 静态库链接进去，
+不要再把同一生产 .cpp 或 `sillune-music-desktop-controls` 静态库链接进去，
 只链接上面已有窗口库和系统依赖。
 
 ## 尚待验收

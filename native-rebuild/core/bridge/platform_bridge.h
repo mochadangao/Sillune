@@ -2,7 +2,7 @@
 
 #include "core/bridge/bridge_message.h"
 
-namespace lume::bridge {
+namespace sillune::bridge {
 
 class IPlatformBridge {
 public:
@@ -12,4 +12,4 @@ public:
     virtual void Unsubscribe(BridgeSubscriptionId id) = 0;
 };
 
-}  // namespace lume::bridge
+}  // namespace sillune::bridge

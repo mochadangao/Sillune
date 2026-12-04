@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Path $root | Out-Null
 $now = Get-Date
 foreach ($invalid in @('private-key','future','expired','eku','key-usage')) {
     $candidate = [pscustomobject]@{
-        HasPrivateKey=$true; Subject='CN=Lume Signing Fixture'; NotBefore=$now.AddDays(-1); NotAfter=$now.AddDays(1)
+        HasPrivateKey=$true; Subject='CN=Sillune Signing Fixture'; NotBefore=$now.AddDays(-1); NotAfter=$now.AddDays(1)
         Extensions=@([pscustomobject]@{Oid=[pscustomobject]@{Value='2.5.29.37'};
             EnhancedKeyUsages=@([pscustomobject]@{Value='1.3.6.1.5.5.7.3.3'})})
     }
@@ -32,61 +32,61 @@ foreach ($invalid in @('private-key','future','expired','eku','key-usage')) {
         'key-usage' {$candidate.Extensions+= [pscustomobject]@{Oid=[pscustomobject]@{Value='2.5.29.15'};
             KeyUsages=[Security.Cryptography.X509Certificates.X509KeyUsageFlags]::KeyEncipherment}}
     }
-    Reject { Assert-LumeSigningCertificate $candidate } "Invalid certificate must fail before any signing: $invalid"
+    Reject { Assert-SilluneSigningCertificate $candidate } "Invalid certificate must fail before any signing: $invalid"
 }
-Reject { New-LumeCodeSigningContext -CertificateThumbprint 'not-a-thumbprint' -TimestampUrl 'http://time.certum.pl' } 'A partial certificate selector must be rejected.'
-Reject { New-LumeCodeSigningContext -CertificateThumbprint ('A'*40) -TimestampUrl 'http://user:password@example.invalid/' } 'Timestamp URL credentials must be rejected before reading a certificate.'
+Reject { New-SilluneCodeSigningContext -CertificateThumbprint 'not-a-thumbprint' -TimestampUrl 'http://time.certum.pl' } 'A partial certificate selector must be rejected.'
+Reject { New-SilluneCodeSigningContext -CertificateThumbprint ('A'*40) -TimestampUrl 'http://user:password@example.invalid/' } 'Timestamp URL credentials must be rejected before reading a certificate.'
 Reject { & (Join-Path $RepositoryRoot 'native-rebuild\tests\scripts\package-original-pages.ps1') -CertificateThumbprint ' ' } 'An explicitly empty signing selector must not silently generate an unsigned package.'
 Reject { & (Join-Path $RepositoryRoot 'native-rebuild\tests\scripts\package-original-pages.ps1') -TimestampUrl 'http://time.certum.pl' } 'A timestamp without a signing selector must fail before any packaging side effects.'
 
-$context = [pscustomobject]@{Thumbprint=('A'*40); Subject=('CN="Lume $ Signing & Partners", O=Exact;Subject]====]' + [char]0x4e2d + [char]0x6587);
+$context = [pscustomobject]@{Thumbprint=('A'*40); Subject=('CN="Sillune $ Signing & Partners", O=Exact;Subject]====]' + [char]0x4e2d + [char]0x6587);
     CertificateStoreLocation='CurrentUser';TimestampUrl='http://time.certum.pl';SignToolPath=''}
 $cachePath = Join-Path $root 'publisher.cmake'
-Write-LumeSigningCMakeCache $context $cachePath
+Write-SilluneSigningCMakeCache $context $cachePath
 $cmakeProbe = Join-Path $root 'read-publisher.cmake'
 [IO.File]::WriteAllText($cmakeProbe, 'include("${CMAKE_CURRENT_LIST_DIR}/publisher.cmake")' + "`n" +
-    'file(WRITE "${CMAKE_CURRENT_LIST_DIR}/publisher.txt" "${LUME_NOTIFICATION_IDENTITY_PUBLISHER}")' + "`n", [Text.UTF8Encoding]::new($false))
+    'file(WRITE "${CMAKE_CURRENT_LIST_DIR}/publisher.txt" "${SILLUNE_NOTIFICATION_IDENTITY_PUBLISHER}")' + "`n", [Text.UTF8Encoding]::new($false))
 & cmake -P $cmakeProbe *> (Join-Path $root 'cmake-publisher.log')
 Check ($LASTEXITCODE -eq 0) 'The exact Publisher CMake cache must parse.'
 Check ([IO.File]::ReadAllText((Join-Path $root 'publisher.txt')) -ceq $context.Subject) 'CMake must preserve quotes, dollar signs, Unicode-safe text and semicolons in the certificate Subject.'
-$owned = @(Get-LumeOwnedSigningFiles)
+$owned = @(Get-SilluneOwnedSigningFiles)
 Check ($owned.Count -eq 11 -and @($owned | Sort-Object -Unique).Count -eq 11) 'The owned product allowlist must be complete and unique.'
 Check (@($owned | Where-Object {$_ -match 'taskbar|WebView|mpv\.exe|d3dcompiler|test'}).Count -eq 0) 'Pinned third-party binaries and test programs must not be selected for signing.'
 
 # These are explicit mocks: no certificate store, private-key provider or real
 # signing process is used by the following control-flow checks.
-$global:LumeSigningFixtureReady=$false
-$global:LumeSigningFixtureSignCalls=0
-$global:LumeSigningFixtureFailure=''
+$global:SilluneSigningFixtureReady=$false
+$global:SilluneSigningFixtureSignCalls=0
+$global:SilluneSigningFixtureFailure=''
 function Get-AuthenticodeSignature {
     param([string]$LiteralPath)
-    if (-not $global:LumeSigningFixtureReady) { return [pscustomobject]@{Status='NotSigned';SignerCertificate=$null;TimeStamperCertificate=$null} }
+    if (-not $global:SilluneSigningFixtureReady) { return [pscustomobject]@{Status='NotSigned';SignerCertificate=$null;TimeStamperCertificate=$null} }
     return [pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Thumbprint=('A'*40);Subject=$context.Subject};
         TimeStamperCertificate=[pscustomobject]@{Subject='CN=Mock Timestamp'}}
 }
 $fakeSignTool = Join-Path $root 'fake-signtool.ps1'
 @'
-if ($args[0] -eq $global:LumeSigningFixtureFailure) { $global:LASTEXITCODE=7; return }
-if ($args[0] -eq 'sign') { $global:LumeSigningFixtureSignCalls++; $global:LumeSigningFixtureReady=$true }
+if ($args[0] -eq $global:SilluneSigningFixtureFailure) { $global:LASTEXITCODE=7; return }
+if ($args[0] -eq 'sign') { $global:SilluneSigningFixtureSignCalls++; $global:SilluneSigningFixtureReady=$true }
 $global:LASTEXITCODE=0
 '@ | Set-Content -LiteralPath $fakeSignTool -Encoding utf8
 $context.SignToolPath = $fakeSignTool
 $mockProduct = Join-Path $root 'mock-product.exe'
 'MOCK ONLY; NOT A SIGNED EXECUTABLE' | Set-Content -LiteralPath $mockProduct -Encoding ascii
-$record = Invoke-LumeCodeSignFile $mockProduct $context
-Check ($record.action -eq 'signed' -and $global:LumeSigningFixtureSignCalls -eq 1) 'An unsigned owned file must request signing and then verification.'
-$record = Invoke-LumeCodeSignFile $mockProduct $context
-Check ($record.action -eq 'verified-existing' -and $global:LumeSigningFixtureSignCalls -eq 1) 'A valid timestamped signature from the exact same certificate must avoid another cloud signature.'
-$global:LumeSigningFixtureFailure='verify'
-Reject { Invoke-LumeCodeSignFile $mockProduct $context } 'An existing signature must not bypass an independent SignTool verification failure.'
-$global:LumeSigningFixtureFailure='sign';$global:LumeSigningFixtureReady=$false
-Reject { Invoke-LumeCodeSignFile $mockProduct $context } 'A SignTool signing failure must terminate packaging.'
+$record = Invoke-SilluneCodeSignFile $mockProduct $context
+Check ($record.action -eq 'signed' -and $global:SilluneSigningFixtureSignCalls -eq 1) 'An unsigned owned file must request signing and then verification.'
+$record = Invoke-SilluneCodeSignFile $mockProduct $context
+Check ($record.action -eq 'verified-existing' -and $global:SilluneSigningFixtureSignCalls -eq 1) 'A valid timestamped signature from the exact same certificate must avoid another cloud signature.'
+$global:SilluneSigningFixtureFailure='verify'
+Reject { Invoke-SilluneCodeSignFile $mockProduct $context } 'An existing signature must not bypass an independent SignTool verification failure.'
+$global:SilluneSigningFixtureFailure='sign';$global:SilluneSigningFixtureReady=$false
+Reject { Invoke-SilluneCodeSignFile $mockProduct $context } 'A SignTool signing failure must terminate packaging.'
 Remove-Item -LiteralPath Function:\Get-AuthenticodeSignature
 
 $packageSource = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\tests\scripts\package-original-pages.ps1') -Raw
-Check ($packageSource.IndexOf('Get-LumeOwnedSigningFiles') -lt $packageSource.IndexOf('foreach ($name in $products)')) 'Owned files must be signed before staging.'
-Check ($packageSource.IndexOf('Assert-LumeSignedFile -Path $built') -lt $packageSource.IndexOf('& $innounp -x')) 'Final installer signature verification must precede extraction and delivery evidence.'
-Check ($packageSource.Contains("[Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', `$previousSigningConfiguration, 'Process')")) 'The parent signing environment must be restored after the compiler returns.'
+Check ($packageSource.IndexOf('Get-SilluneOwnedSigningFiles') -lt $packageSource.IndexOf('foreach ($name in $products)')) 'Owned files must be signed before staging.'
+Check ($packageSource.IndexOf('Assert-SilluneSignedFile -Path $built') -lt $packageSource.IndexOf('& $innounp -x')) 'Final installer signature verification must precede extraction and delivery evidence.'
+Check ($packageSource.Contains("[Environment]::SetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', `$previousSigningConfiguration, 'Process')")) 'The parent signing environment must be restored after the compiler returns.'
 
 $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $wrapper = Join-Path $RepositoryRoot 'native-rebuild\tools\signing\Invoke-FileSigning.ps1'
@@ -103,8 +103,8 @@ $env:PSModulePath=Join-Path $PSScriptRoot 'missing-module-search-path'
 $oldFailure=''
 try { Get-Item -LiteralPath Cert:\CurrentUser\My | Out-Null }
 catch { $oldFailure=$_.FullyQualifiedErrorId }
-Initialize-LumeSigningSecurityModule
-Initialize-LumeSigningSecurityModule
+Initialize-SilluneSigningSecurityModule
+Initialize-SilluneSigningSecurityModule
 $store=Get-Item -LiteralPath Cert:\CurrentUser\My -ErrorAction Stop
 $drive=Get-PSDrive Cert
 [ordered]@{oldFailure=$oldFailure;store=$store.Name;provider=$drive.Provider.Name;
@@ -133,7 +133,7 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 . $CommonPath
 $configuration=Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json
-$values=@(New-LumeCodeSigningContext -CertificateThumbprint $configuration.Thumbprint `
+$values=@(New-SilluneCodeSigningContext -CertificateThumbprint $configuration.Thumbprint `
     -CertificateStoreLocation $configuration.CertificateStoreLocation -TimestampUrl $configuration.TimestampUrl `
     -SignToolPath $configuration.SignToolPath)
 if ($values.Count -ne 1) { throw "Signing context emitted $($values.Count) pipeline objects instead of one." }
@@ -186,7 +186,7 @@ $ErrorActionPreference='Stop'
 # are no inherited test functions in this new Windows PowerShell process.
 Remove-Module Microsoft.PowerShell.Security -ErrorAction SilentlyContinue
 $env:PSModulePath=Join-Path $PSScriptRoot 'missing-module-search-path'
-$env:LUME_SIGNING_CONFIGURATION=$ConfigurationPath
+$env:SILLUNE_SIGNING_CONFIGURATION=$ConfigurationPath
 & $HelperPath -Path $SignedPath
 '@ | Set-Content -LiteralPath $callbackProbe -Encoding utf8
     & $powershellExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $callbackProbe `
@@ -215,24 +215,24 @@ $env:LUME_SIGNING_CONFIGURATION=$ConfigurationPath
     if ($uninstallerEvidence.Count -ne 1) { throw 'Expected exactly one uninstaller callback record.' }
     Remove-Item -LiteralPath $uninstallerFixture
     Check (-not (Test-Path -LiteralPath $uninstallerFixture)) 'The fixture must reproduce Inno removing its original signed temporary uninstaller.'
-    $retainedContext=New-LumeCodeSigningContext -CertificateThumbprint $actualConfiguration.Thumbprint `
+    $retainedContext=New-SilluneCodeSigningContext -CertificateThumbprint $actualConfiguration.Thumbprint `
         -CertificateStoreLocation $actualConfiguration.CertificateStoreLocation -TimestampUrl $actualConfiguration.TimestampUrl `
         -SignToolPath $actualConfiguration.SignToolPath
-    $retainedTemplate=Assert-LumeRetainedSigningRecord -Record $uninstallerEvidence[0] -Context $retainedContext -EvidenceDirectory $readOnlyEvidence
+    $retainedTemplate=Assert-SilluneRetainedSigningRecord -Record $uninstallerEvidence[0] -Context $retainedContext -EvidenceDirectory $readOnlyEvidence
     Check ($retainedTemplate.sha256 -ceq $actualBeforeHash -and $retainedTemplate.status -eq 'signed-and-verified') 'The retained uninstaller bytes and signature must remain verifiable after the original temporary file is deleted.'
     $missingRecord=$uninstallerEvidence[0] | ConvertTo-Json -Depth 4 | ConvertFrom-Json
     $missingRecord.retainedPath=Join-Path $readOnlyEvidence 'missing-retained.exe'
-    Reject { Assert-LumeRetainedSigningRecord $missingRecord $retainedContext $readOnlyEvidence } 'A missing retained uninstaller must block packaging.'
+    Reject { Assert-SilluneRetainedSigningRecord $missingRecord $retainedContext $readOnlyEvidence } 'A missing retained uninstaller must block packaging.'
     $corruptRecord=$uninstallerEvidence[0] | ConvertTo-Json -Depth 4 | ConvertFrom-Json
     $corruptRecord.retainedPath=Join-Path $readOnlyEvidence 'corrupt-retained.exe'
     [IO.File]::WriteAllBytes($corruptRecord.retainedPath,[byte[]](0,1,2,3))
-    Reject { Assert-LumeRetainedSigningRecord $corruptRecord $retainedContext $readOnlyEvidence } 'Corrupted retained uninstaller bytes must block packaging.'
+    Reject { Assert-SilluneRetainedSigningRecord $corruptRecord $retainedContext $readOnlyEvidence } 'Corrupted retained uninstaller bytes must block packaging.'
     $actualVerbs=@(Get-Content -LiteralPath $verifyVerbLog)
     Check ($actualVerbs.Count -ge 5 -and @($actualVerbs | Where-Object {$_ -cne 'verify'}).Count -eq 0) 'Every real SDK call in the complete callback and uninstaller lifecycle preflight must be verification only.'
 }
-$previousConfiguration = [Environment]::GetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', 'Process')
+$previousConfiguration = [Environment]::GetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', 'Process')
 try {
-    [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $null, 'Process')
+    [Environment]::SetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', $null, 'Process')
     $previousErrorPreference=$ErrorActionPreference
     try {
         $ErrorActionPreference='Continue'
@@ -240,11 +240,11 @@ try {
         $callbackExitCode=$LASTEXITCODE
     } finally { $ErrorActionPreference=$previousErrorPreference }
     Check ($callbackExitCode -eq 1) 'A compiler callback without packaging configuration must fail in its own process.'
-} finally { [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $previousConfiguration, 'Process') }
+} finally { [Environment]::SetEnvironmentVariable('SILLUNE_SIGNING_CONFIGURATION', $previousConfiguration, 'Process') }
 
 # Compile only a minimal fixture with a fake callback. It never invokes
-# SignTool and does not produce a distributable signed Lume installer.
-$iscc = if ($env:LUME_ISCC) {$env:LUME_ISCC} else {Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'}
+# SignTool and does not produce a distributable signed Sillune installer.
+$iscc = if ($env:SILLUNE_ISCC) {$env:SILLUNE_ISCC} elseif ($env:LUME_ISCC) {$env:LUME_ISCC} else {Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'}
 $innoRan = $false
 if (Test-Path -LiteralPath $iscc -PathType Leaf) {
     $fixture = Join-Path $root 'callback $files with spaces'
@@ -255,23 +255,23 @@ if (Test-Path -LiteralPath $iscc -PathType Leaf) {
     @'
 param([Parameter(Mandatory=$true)][string]$Path)
 $ErrorActionPreference='Stop'
-if ($env:LUME_SIGNING_FIXTURE_FAIL -eq '1') { exit 9 }
+if ($env:SILLUNE_SIGNING_FIXTURE_FAIL -eq '1') { exit 9 }
 if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { exit 8 }
-[pscustomobject]@{path=$Path} | ConvertTo-Json -Compress | Add-Content -LiteralPath $env:LUME_SIGNING_FIXTURE_LOG -Encoding utf8
+[pscustomobject]@{path=$Path} | ConvertTo-Json -Compress | Add-Content -LiteralPath $env:SILLUNE_SIGNING_FIXTURE_LOG -Encoding utf8
 exit 0
 '@ | Set-Content -LiteralPath $fakeCallback -Encoding utf8
     $fixtureIss = Join-Path $fixture 'fixture.iss'
     $fixtureText = @'
 [Setup]
-AppName=Lume Simulated Signing Fixture
+AppName=Sillune Simulated Signing Fixture
 AppVersion=1.0.9
-DefaultDirName={tmp}\Lume Simulated Signing Fixture
+DefaultDirName={tmp}\Sillune Simulated Signing Fixture
 PrivilegesRequired=lowest
 OutputDir=OUTPUT_PLACEHOLDER
 OutputBaseFilename=fixture
 Compression=none
 Uninstallable=yes
-SignTool=LumeSign
+SignTool=SilluneSign
 SignedUninstaller=yes
 SignedUninstallerDir=UNINSTALL_PLACEHOLDER
 SignToolRetryCount=0
@@ -281,13 +281,13 @@ Source: "PAYLOAD_PLACEHOLDER"; DestDir: "{app}"
     $fixtureText.Replace('OUTPUT_PLACEHOLDER',$fixtureOutput).Replace('UNINSTALL_PLACEHOLDER',$fixtureUninstaller).
         Replace('PAYLOAD_PLACEHOLDER',$mockProduct) | Set-Content -LiteralPath $fixtureIss -Encoding utf8
     $callbackLog = Join-Path $root 'inno-callbacks.jsonl'
-    $command = New-LumeInnoSigningCommand $powershellExe $fakeCallback
+    $command = New-SilluneInnoSigningCommand $powershellExe $fakeCallback
     function Invoke-InnoFixture([string]$Log) {
         $info=[Diagnostics.ProcessStartInfo]::new()
         $info.FileName=$iscc
         # These two arguments have no trailing backslashes. Escape embedded
         # command-template quotes for the native argv parser, without a shell.
-        $info.Arguments='"' + ('/SLumeSign=' + $command).Replace('"','\"') + '" "' + $fixtureIss + '"'
+        $info.Arguments='"' + ('/SSilluneSign=' + $command).Replace('"','\"') + '" "' + $fixtureIss + '"'
         $info.UseShellExecute=$false;$info.CreateNoWindow=$true
         $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
         $process=[Diagnostics.Process]::Start($info)
@@ -298,9 +298,9 @@ Source: "PAYLOAD_PLACEHOLDER"; DestDir: "{app}"
             return $process.ExitCode
         } finally { $process.Dispose() }
     }
-    $previousFixtureLog=$env:LUME_SIGNING_FIXTURE_LOG;$previousFixtureFail=$env:LUME_SIGNING_FIXTURE_FAIL
+    $previousFixtureLog=$env:SILLUNE_SIGNING_FIXTURE_LOG;$previousFixtureFail=$env:SILLUNE_SIGNING_FIXTURE_FAIL
     try {
-        $env:LUME_SIGNING_FIXTURE_LOG=$callbackLog;$env:LUME_SIGNING_FIXTURE_FAIL='0'
+        $env:SILLUNE_SIGNING_FIXTURE_LOG=$callbackLog;$env:SILLUNE_SIGNING_FIXTURE_FAIL='0'
         $uninstallerLog=Join-Path $root 'inno-uninstaller-fixture.log'
         $fixtureExitCode=Invoke-InnoFixture $uninstallerLog
         Check ($fixtureExitCode -ne 0 -and (Get-Content -LiteralPath $uninstallerLog -Raw).Contains('does not have a digital signature')) 'Inno must reject a callback returning zero without actually signing the uninstaller.'
@@ -318,12 +318,12 @@ Source: "PAYLOAD_PLACEHOLDER"; DestDir: "{app}"
         Check ($fixtureExitCode -eq 0) 'The minimal Setup fixture must reach its callback and compile without requiring a real signing key.'
         $callbackRecords = @(Get-Content -LiteralPath $callbackLog | ForEach-Object {$_ | ConvertFrom-Json})
         Check (@($callbackRecords | Where-Object {$_.path.StartsWith($fixtureOutput,[StringComparison]::OrdinalIgnoreCase)}).Count -ge 1) 'The Setup callback must receive a real generated file inside the configured output directory.'
-        Reject { Assert-LumeSignedFile (Join-Path $fixtureOutput 'fixture-setup.exe') $context } 'Independent final verification must reject an unsigned Setup even when its fake callback and compiler both returned zero.'
-        $env:LUME_SIGNING_FIXTURE_FAIL='1'
+        Reject { Assert-SilluneSignedFile (Join-Path $fixtureOutput 'fixture-setup.exe') $context } 'Independent final verification must reject an unsigned Setup even when its fake callback and compiler both returned zero.'
+        $env:SILLUNE_SIGNING_FIXTURE_FAIL='1'
         $failedCompilerExitCode=Invoke-InnoFixture (Join-Path $root 'inno-failure.log')
         Check ($failedCompilerExitCode -ne 0) 'A signing callback failure must cause Inno compilation to fail.'
         $innoRan=$true
-    } finally { $env:LUME_SIGNING_FIXTURE_LOG=$previousFixtureLog;$env:LUME_SIGNING_FIXTURE_FAIL=$previousFixtureFail }
+    } finally { $env:SILLUNE_SIGNING_FIXTURE_LOG=$previousFixtureLog;$env:SILLUNE_SIGNING_FIXTURE_FAIL=$previousFixtureFail }
 }
 [ordered]@{checks=$checks;innoFixture=$innoRan;realSigning=$false;realCertificatesUsed=([bool]$SigningConfigurationPath)} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'summary.json') -Encoding utf8

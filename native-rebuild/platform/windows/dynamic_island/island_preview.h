@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // An on-demand offscreen frame. Uses the production material shader bytecode,
 // and IslandWindow::Preview uses the production foreground drawing functions.
 class IslandPreviewRenderer final {

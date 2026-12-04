@@ -8,11 +8,11 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('music home controls preserve editors, select collections and expose full-row playback',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,'../../build-artifacts/native-rebuild/music-controls-20261003');
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const file=path.resolve(ui,'.'+new URL(req.url,'http://localhost').pathname);
     if(!file.startsWith(ui+path.sep))return res.writeHead(403).end();

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // CSS: 0 8px 24px rgba(0,0,0,.18), border-radius:8px. CSS blur radius
 // corresponds to Gaussian sigma=blur/2. Pixels are premultiplied BGRA.
 struct CalendarCssShadow {

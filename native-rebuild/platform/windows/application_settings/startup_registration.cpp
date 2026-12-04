@@ -3,11 +3,11 @@
 #include <windows.h>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using namespace application_settings;
 constexpr wchar_t RunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr wchar_t RunValue[] = L"Lume";
+constexpr wchar_t RunValue[] = L"Sillune";
 constexpr DWORD MaxBytes = 65536;
 struct RegistryKey {
     HKEY value = nullptr;

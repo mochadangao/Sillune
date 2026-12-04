@@ -4,7 +4,7 @@
 // The geometry of a native settings panel: where its rows are, what a pointer
 // position operates, how a slider maps positions to values and where Tab goes.
 namespace {
-using namespace lume::settings_panel;
+using namespace sillune::settings_panel;
 bool passed = true;
 void Check(bool ok, const char* reason) {
     if (ok) return;

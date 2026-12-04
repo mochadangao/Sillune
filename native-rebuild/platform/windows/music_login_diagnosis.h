@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 // Login self-check modelled on Folia's triage verdicts: probe the same things a
 // failing sign-in would touch and name the one that broke, so the page can show
@@ -20,4 +20,4 @@ LoginVerdict DiagnoseLoginHost(const std::string& host);
 // Stable token used in the page error message, "" for Ok.
 std::string LoginVerdictToken(LoginVerdict verdict);
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

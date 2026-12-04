@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 bool ValidMusicBackgroundSourceId(std::string_view value) noexcept {
     return wallpaper::IsSafeWallpaperId(value);
 }
@@ -123,7 +123,7 @@ Json EncodeMusicBackgroundMedia(const MusicBackgroundMedia& media) {
 std::string MusicBackgroundUrl(const MusicBackgroundMedia& media) {
     MusicBackgroundMedia normalized;
     if (!NormalizeMusicBackgroundMedia(media, normalized)) throw std::invalid_argument("music background media");
-    return "https://lume-music.localhost/" + normalized.id + "." + normalized.extension;
+    return "https://sillune-music.localhost/" + normalized.id + "." + normalized.extension;
 }
 
 namespace background_detail {
@@ -161,4 +161,4 @@ Json Parse(std::wstring_view value) {
     return ParseImpl(value);
 }
 }
-}  // namespace lume::music
+}  // namespace sillune::music

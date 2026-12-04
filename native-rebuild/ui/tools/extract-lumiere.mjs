@@ -41,17 +41,17 @@ export function prepareLumiereLines(lines){
     words:line.words?.length?line.words:buildTimedWords(line.fullText,line.startTime,line.endTime),
     isWordByWord:!!line.words?.length})));
 }
-`,resolveDir:upstream,sourcefile:'lume-lumiere-entry.ts',loader:'ts'},
+`,resolveDir:upstream,sourcefile:'sillune-lumiere-entry.ts',loader:'ts'},
   nodePaths:[path.join(deps,'node_modules')],bundle:true,format:'esm',platform:'browser',target:'es2022',
   minify:true,metafile:true,legalComments:'linked',outfile:path.join(output,'runtime.js'),
   define:{'process.env.NODE_ENV':'"production"'},logLevel:'warning',
-  plugins:[{name:'lume-lumiere-size',setup(builder){
+  plugins:[{name:'sillune-lumiere-size',setup(builder){
     builder.onLoad({filter:/createLumierePixiRuntime\.ts$/},async args=>{
       const source=fs.readFileSync(args.path,'utf8');
       if(!source.includes('autoDensity: true,')||!source.includes('    renderOnce() {'))
         throw new Error('Review changed upstream Lumiere sizing');
       return {loader:'ts',contents:source.replace('autoDensity: true,','autoDensity: false,')
-        .replace('    renderOnce() {',`    // Lume changes WebView zoom even when CSS host dimensions stay constant.
+        .replace('    renderOnce() {',`    // Sillune changes WebView zoom even when CSS host dimensions stay constant.
     resize() {
         if (this.resizeToHost(false) && this.options.paused) this.renderOnce();
     }
@@ -63,7 +63,7 @@ const sources={},packages=new Set();
 for(const name of Object.keys(result.metafile.inputs)){
   if(name==='<stdin>')continue;
   const file=path.resolve(name);
-  if(file===path.join(upstream,'lume-lumiere-entry.ts'))continue;
+  if(file===path.join(upstream,'sillune-lumiere-entry.ts'))continue;
   const relative=path.relative(upstream,file);
   if(!relative.startsWith('..')&&!path.isAbsolute(relative)){
     const dest=path.join(output,'source',relative);
@@ -99,5 +99,5 @@ const generated=Object.fromEntries(fs.readdirSync(output).filter(x=>x.startsWith
 for(const name of ['package.json','package-lock.json'])fs.copyFileSync(path.join(deps,name),path.join(output,'source',name));
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({repository:'https://github.com/chthollyphile/folia-major',
   commit:execFileSync('git',['-C',upstream,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),
-  adaptation:'Original Lumiere compiler and Pixi runtime; Lume supplies playback, lyrics and preferences directly. Pixi CSP static adapter; autoDensity disabled to preserve 100% CSS size; public resize hook updates DPR on WebView zoom.',sources,dependencies,generated},null,2)+'\n');
+  adaptation:'Original Lumiere compiler and Pixi runtime; Sillune supplies playback, lyrics and preferences directly. Pixi CSP static adapter; autoDensity disabled to preserve 100% CSS size; public resize hook updates DPR on WebView zoom.',sources,dependencies,generated},null,2)+'\n');
 console.log(`Lumiere: ${Object.keys(sources).length} upstream files, ${packages.size} dependencies, ${fs.statSync(path.join(output,'runtime.js')).size} bundled bytes`);

@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json = nlohmann::json;
 std::uint64_t UnixMillis() {

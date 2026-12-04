@@ -14,8 +14,8 @@
 #include <sstream>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Json = nlohmann::json;
 namespace {
 double Now() {
@@ -56,7 +56,7 @@ void Inputs(IslandWindow& island) {
     state.media.available = true;
     state.media.playing = false;
     state.media.title = L"Interaction probe";
-    state.media.artist = L"Lume";
+    state.media.artist = L"Sillune";
     state.media.duration = 180;
     state.media.position = 45;
     state.time = L"10:08";
@@ -67,7 +67,7 @@ void Inputs(IslandWindow& island) {
     weather.temperature = 18;
     weather.high = 22;
     weather.low = 12;
-    weather.city = L"Lume";
+    weather.city = L"Sillune";
     weather.condition = L"Cloudy";
     weather.code = 3;
     island.SetWeather(weather);
@@ -330,7 +330,7 @@ Json DisplayEvents() {
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) { std::cerr << "usage: lume-island-interaction-probe <output-directory>\n"; return 2; }
+    if (argc != 2) { std::cerr << "usage: sillune-island-interaction-probe <output-directory>\n"; return 2; }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
     Gdiplus::GdiplusStartupInput input;

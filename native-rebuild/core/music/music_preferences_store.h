@@ -5,7 +5,7 @@
 
 #include <filesystem>
 
-namespace lume::music {
+namespace sillune::music {
 
 // Single-owner store; callers serialize operations. Paths are supplied by composition.
 // On disk: {version:1, revision:<safe integer>, preferences:<canonical v2 DTO>}.
@@ -26,4 +26,4 @@ private:
     bool writable_ = false;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

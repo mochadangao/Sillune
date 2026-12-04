@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lume::diagnostics {
+namespace sillune::diagnostics {
 
 inline constexpr bool FeatureEnabled = false; // Hidden and disabled in this release; collector retained for later use.
 
@@ -123,4 +123,4 @@ private:
     bool storageAvailable_ = true;
 };
 
-}  // namespace lume::diagnostics
+}  // namespace sillune::diagnostics

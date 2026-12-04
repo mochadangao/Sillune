@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 // Stable ICU C ABI from the Windows SDK's icu.h. Load from System32 at runtime
 // so older Windows versions can report unavailable instead of failing to load
-// Lume. MinGW does not ship the Microsoft ICU import library/header.
+// Sillune. MinGW does not ship the Microsoft ICU import library/header.
 using Calendar = void*;
 using ErrorCode = std::int32_t;
 using Open = Calendar* (__cdecl*)(const char16_t*, std::int32_t, const char*, std::int32_t, ErrorCode*);

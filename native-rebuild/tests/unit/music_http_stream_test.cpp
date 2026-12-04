@@ -115,7 +115,7 @@ private:
 void TestRanges() {
     RangeServer server;
     Microsoft::WRL::ComPtr<IMFByteStream> stream;
-    Check(SUCCEEDED(lume::music::CreateMusicHttpFlacStream(server.Url(), &stream)), "range FLAC stream opens");
+    Check(SUCCEEDED(sillune::music::CreateMusicHttpFlacStream(server.Url(), &stream)), "range FLAC stream opens");
     QWORD length = 0;
     DWORD capabilities = 0;
     Check(SUCCEEDED(stream->GetLength(&length)) && length == 512 * 1024 &&
@@ -139,13 +139,13 @@ void TestRejection() {
     for (const auto* mode : {"no-range", "bad-range", "not-flac", "truncated"}) {
         RangeServer server(mode);
         Microsoft::WRL::ComPtr<IMFByteStream> stream;
-        Check(FAILED(lume::music::CreateMusicHttpFlacStream(server.Url(), &stream)) && !stream,
+        Check(FAILED(sillune::music::CreateMusicHttpFlacStream(server.Url(), &stream)) && !stream,
             "unsupported and malformed responses leave the native fallback available");
     }
     for (const auto* mode : {"changed", "bad-second"}) {
         RangeServer server(mode);
         Microsoft::WRL::ComPtr<IMFByteStream> stream;
-        Check(SUCCEEDED(lume::music::CreateMusicHttpFlacStream(server.Url(), &stream)), "first range is accepted");
+        Check(SUCCEEDED(sillune::music::CreateMusicHttpFlacStream(server.Url(), &stream)), "first range is accepted");
         ULONG got = 0;
         BYTE byte = 0;
         Check(SUCCEEDED(stream->SetCurrentPosition(300000)) && FAILED(stream->Read(&byte, 1, &got)) && got == 0,
@@ -154,7 +154,7 @@ void TestRejection() {
     }
     IMFByteStream* stream = nullptr;
     for (const auto* url : {L"file:///test.flac", L"http://user:secret@127.0.0.1/a.flac", L"https://example.invalid/a.mp3"})
-        Check(FAILED(lume::music::CreateMusicHttpFlacStream(url, &stream)) && !stream,
+        Check(FAILED(sillune::music::CreateMusicHttpFlacStream(url, &stream)) && !stream,
             "local sources, credentials and known other formats skip the range path");
 }
 
@@ -218,7 +218,7 @@ std::vector<char> FlacFixture() {
 
 void TestDecodedSeeking() {
     RangeServer server({}, FlacFixture());
-    lume::music::HttpFlacDecoder decoder;
+    sillune::music::HttpFlacDecoder decoder;
     Check(decoder.Open(server.Url()) && decoder.Rate() == 8000 && decoder.Channels() == 2 &&
         decoder.Frames() == 4096ull * 360, "real FLAC opens with exact stream metadata");
     for (const double seconds : {120.0, 175.0, 15.0, 120.25}) {

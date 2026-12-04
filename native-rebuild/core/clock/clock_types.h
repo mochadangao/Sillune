@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace lume::clock {
+namespace sillune::clock {
 // From AnalogClassic on they are square card clocks: they always sit on a
 // material. CityCard shows the time, the time zone's city and the date.
 // SevenSegment and Pixel are retired: their slots stay so that saved profiles
@@ -79,4 +79,4 @@ inline bool ValidAppearance(const Appearance& value) {
         value.color >= 0 && value.color <= 0xffffff && value.alpha >= 0 && value.alpha <= 255 &&
         value.material >= kMaterialNone && value.material <= kMaterialFrosted;
 }
-}  // namespace lume::clock
+}  // namespace sillune::clock

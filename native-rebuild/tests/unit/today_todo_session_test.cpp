@@ -15,8 +15,8 @@
 #include <iostream>
 #include <fstream>
 #include <stdexcept>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool v,const char* m){if(!v)throw std::runtime_error(m);}
 class Files:public settings::IFileStore {
@@ -36,7 +36,7 @@ struct MenuDrive{HWND owner;int selection;std::function<void()> before;bool driv
 MenuDrive* menuDrive=nullptr;
 void CALLBACK DriveMenu(HWND,UINT,UINT_PTR,DWORD){
  if(!menuDrive||menuDrive->driven)return;HWND menu=nullptr;
- EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"LumeWidgetMenuWindow"){*reinterpret_cast<HWND*>(p)=h;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&menu));
+ EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"SilluneWidgetMenuWindow"){*reinterpret_cast<HWND*>(p)=h;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&menu));
  if(!menu)return;if(!menuPreview.empty()){Save(menu,menuPreview);menuPreview.clear();}auto* drive=menuDrive;drive->driven=true;if(drive->before)drive->before();
  if(!IsWindow(menu))return;PostMessageW(menu,WM_KEYDOWN,VK_HOME,0);
  for(int i=0;i<drive->selection;++i)PostMessageW(menu,WM_KEYDOWN,VK_DOWN,0);
@@ -47,11 +47,11 @@ void Menu(HWND owner,bool row,int selection,std::function<void()> before={}){
  POINT point{MulDiv(row?60:140,GetDpiForWindow(owner),96),MulDiv(row?56:24,GetDpiForWindow(owner),96)};ClientToScreen(owner,&point);
  SendMessageW(owner,WM_CONTEXTMENU,reinterpret_cast<WPARAM>(owner),MAKELPARAM(point.x,point.y));KillTimer(nullptr,timer);menuDrive=nullptr;Check(drive.driven,"real checklist context menu opened");
 }
-std::vector<HWND> Checklists(){std::vector<HWND> out;EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{wchar_t title[80]{};GetWindowTextW(h,title,80);if(std::wstring(title)==L"Lume 今日待办")reinterpret_cast<std::vector<HWND>*>(p)->push_back(h);return TRUE;},reinterpret_cast<LPARAM>(&out));return out;}
-HWND Editor(HWND owner){HWND found=nullptr;while((found=FindWindowExW(nullptr,found,L"LumeTodoSheetWindow",nullptr))){if(GetWindow(found,GW_OWNER)==owner)return found;}return nullptr;}
+std::vector<HWND> Checklists(){std::vector<HWND> out;EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{wchar_t title[80]{};GetWindowTextW(h,title,80);if(std::wstring(title)==L"Sillune 今日待办")reinterpret_cast<std::vector<HWND>*>(p)->push_back(h);return TRUE;},reinterpret_cast<LPARAM>(&out));return out;}
+HWND Editor(HWND owner){HWND found=nullptr;while((found=FindWindowExW(nullptr,found,L"SilluneTodoSheetWindow",nullptr))){if(GetWindow(found,GW_OWNER)==owner)return found;}return nullptr;}
 // The shared task sheet is a WebView page; tests post its messages directly.
 bool SheetSave(HWND editor,const std::string& action,const std::string& fields){
- return lume::platform::windows::TodoSheetWindow::Receive(editor,R"({"version":1,"scope":"todo-editor","action":"save","commands":[{"action":")"+action+R"(","fields":)"+fields+"}]}");}
+ return sillune::platform::windows::TodoSheetWindow::Receive(editor,R"({"version":1,"scope":"todo-editor","action":"save","commands":[{"action":")"+action+R"(","fields":)"+fields+"}]}");}
 [[maybe_unused]] HWND Control(HWND parent,int id){struct Search{int id;HWND out=nullptr;} value{id};EnumChildWindows(parent,[](HWND h,LPARAM l)->BOOL{auto& s=*reinterpret_cast<Search*>(l);if(GetDlgCtrlID(h)==s.id){s.out=h;return FALSE;}return TRUE;},reinterpret_cast<LPARAM>(&value));return value.out;}
 void Presented(HWND hwnd){const auto deadline=GetTickCount64()+5000;while(IsWindow(hwnd)&&!IsWindowVisible(hwnd)&&GetTickCount64()<deadline)Pump(10);Check(IsWindow(hwnd)&&IsWindowVisible(hwnd),"shared calendar editor presents");}
 void Click(HWND h,int x=31,int y=56){const auto p=Point(h,x,y);SendMessageW(h,WM_LBUTTONDOWN,MK_LBUTTON,p);SendMessageW(h,WM_LBUTTONUP,0,p);}
@@ -112,9 +112,9 @@ int main(int argc,char** argv){try{
  if(preview)menuPreview=root/"today-todo-menu.bmp";
  HWND background=nullptr;auto prefs=widget::Defaults({320,152,320,152,720,720});
  if(preview){
-  WNDCLASSW cls{};cls.lpfnWndProc=Backdrop;cls.hInstance=GetModuleHandleW(nullptr);cls.lpszClassName=L"LumeTodayTodoPreviewBackdrop";RegisterClassW(&cls);
+  WNDCLASSW cls{};cls.lpfnWndProc=Backdrop;cls.hInstance=GetModuleHandleW(nullptr);cls.lpszClassName=L"SilluneTodayTodoPreviewBackdrop";RegisterClassW(&cls);
   const int x=GetSystemMetrics(SM_CXSCREEN)/2-210,y=GetSystemMetrics(SM_CYSCREEN)/2-190;
-  background=CreateWindowExW(WS_EX_TOOLWINDOW,cls.lpszClassName,L"Lume preview",WS_POPUP|WS_VISIBLE,x-60,y-60,650,480,nullptr,nullptr,cls.hInstance,nullptr);
+  background=CreateWindowExW(WS_EX_TOOLWINDOW,cls.lpszClassName,L"Sillune preview",WS_POPUP|WS_VISIBLE,x-60,y-60,650,480,nullptr,nullptr,cls.hInstance,nullptr);
   prefs.x=x;prefs.y=y;prefs.placed=true;Check(store.Save("widget",prefs),"preview position");
  }
  unsigned changed=0;

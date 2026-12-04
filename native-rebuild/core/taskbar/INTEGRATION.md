@@ -21,11 +21,11 @@
 
 ## 主代理接线
 
-1. 顶层加入 `add_subdirectory(core/taskbar)` 和 `add_subdirectory(platform/windows/taskbar)`。后者需要在 `lume-platform-windows` 目标定义后加入。
-2. 增加 `lume-taskbar-session` 静态库，源文件 `apps/shell/taskbar_session.cpp`；公开包含 `native-rebuild` 根目录，设置项目通用 Windows 定义，链接 `lume-taskbar-windows`。宿主链接该目标。
+1. 顶层加入 `add_subdirectory(core/taskbar)` 和 `add_subdirectory(platform/windows/taskbar)`。后者需要在 `sillune-platform-windows` 目标定义后加入。
+2. 增加 `sillune-taskbar-session` 静态库，源文件 `apps/shell/taskbar_session.cpp`；公开包含 `native-rebuild` 根目录，设置项目通用 Windows 定义，链接 `sillune-taskbar-windows`。宿主链接该目标。
 3. `TaskbarSession(HINSTANCE, TaskbarPaths, Notify, 可选 IFileStore*, 可选 PortFactory)`；`Notify` 始终在创建会话的 UI 线程执行。`Apply` 返回请求是否接受，实际应用结果通过 `State()` 和回调中的 `applying/running/error` 获取，不得将“排队成功”显示为“已应用”。
 4. 宿主把页面命令映射到 `session.Preferences()` 的副本再调用 `Apply`，Ready 返回 `State()`。类型为 `taskbar-state`，默认设置字段为 `enabled=false, transparentTaskbar=true, autoHideTaskbar=false`。生命周期为启动 `Restore()`、结束 `Shutdown()`；返回 false 必须保留并报告待恢复状态。
-5. 五个测试源分别是 `tests/unit/taskbar_{controller,store,runtime,session,payload}_test.cpp`。Controller/store 链接 `lume-taskbar-core`；runtime/payload 链接 `lume-taskbar-windows`；session 链接 `lume-taskbar-session`；runtime 另链 `psapi`。
+5. 五个测试源分别是 `tests/unit/taskbar_{controller,store,runtime,session,payload}_test.cpp`。Controller/store 链接 `sillune-taskbar-core`；runtime/payload 链接 `sillune-taskbar-windows`；session 链接 `sillune-taskbar-session`；runtime 另链 `psapi`。
 6. 原版原生核心只能作为独立载荷打包：完整 SHA256SUMS.txt、settings.json、选定架构的八个依赖及许可证/NOTICE/SOURCE/patch。若承诺在 x64 程序运行于 ARM64 系统时支持此功能，必须同时带 ARM64 载荷。不要只复制 exe。
 7. 包内可约定 `taskbar-core/2026.1`；模块不会自行读取旧安装目录，也不会查找并启动用户旧应用。只会启动通过编译内置哈希校验的缓存路径。
 8. `TaskbarPaths::allowSystemEffects` 默认 `false`。生产宿主显式设为 `true`；验证宿主保持 `false`，需要功能测试时注入专用假 `PortFactory`。既未显式允许又未传工厂时不会构造生产端口、不会启动线程，`Restore/Apply` 返回 false，错误为 `system-effects-disabled`。直接构造 `WindowsTaskbarPort` 也有同样的默认拒绝保护。
@@ -39,7 +39,7 @@
 - Session：真实隐藏消息窗口与 UI 消息循环，断言回调在创建线程执行，配置保存后跨会话读取并恢复。
 - Payload：读取原版只读路径，验证 x64/ARM64 两套依赖的固定哈希，在独立临时目录验证复制、缓存复用、损坏 DLL 修复、伪造清单拒绝。测试未启动核心，已删除自有临时目录。
 - 独立审查回归先复现了未就绪误报成功、延迟退出重复启动、核心失败阻塞自动隐藏恢复、监听器失败跳过恢复四条路径，再修复。Runtime 测试通过实际隔离子进程覆盖前两条：子进程不接触 Explorer，故意不提供就绪窗口或延迟正常关闭；同时验证 Job 回收、关闭中的进程不能重新确认启用。监听器创建失败使用本测试进程的私有窗口类注入，不改变系统配置。
-- 后续非图形回归在实际 `CreateProcessW` 返回瞬间终止测试父进程，确认仍挂起的子进程已经属于该父进程的独立 Job，并随 Job 回收。另注入 `WAIT_FAILED`，断言无法确认退出时保留进程句柄、不启动替代实例、不报告停止成功。独立运行入口为 `lume-taskbar-runtime-test --atomic-process-only`，不创建图形窗口或执行真实任务栏效果。
+- 后续非图形回归在实际 `CreateProcessW` 返回瞬间终止测试父进程，确认仍挂起的子进程已经属于该父进程的独立 Job，并随 Job 回收。另注入 `WAIT_FAILED`，断言无法确认退出时保留进程句柄、不启动替代实例、不报告停止成功。独立运行入口为 `sillune-taskbar-runtime-test --atomic-process-only`，不创建图形窗口或执行真实任务栏效果。
 
 ## 尚未验收及边界
 

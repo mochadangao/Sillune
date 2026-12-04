@@ -2,7 +2,7 @@
 
 #include "core/settings/json_codec.h"
 
-namespace lume::settings {
+namespace sillune::settings {
 
 class JsonSettingsCodec final : public ISettingsCodec {
 public:
@@ -10,4 +10,4 @@ public:
     bool Encode(const SettingsSnapshot& value, std::string& out) const override;
 };
 
-}  // namespace lume::settings
+}  // namespace sillune::settings

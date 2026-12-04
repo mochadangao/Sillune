@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline constexpr std::size_t IslandClipboardLimit=20;
 inline constexpr std::size_t IslandClipboardMaxLimit=1000;
 inline constexpr std::size_t IslandTextLimit=65536;

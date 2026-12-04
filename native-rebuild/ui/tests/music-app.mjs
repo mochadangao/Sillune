@@ -8,7 +8,7 @@ const {JSDOM, VirtualConsole} = createRequire(import.meta.url)(process.argv[2]);
 const failures = [], virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', error => failures.push(error.message));
 const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-  {url:'https://lume.localhost/', pretendToBeVisual:true, virtualConsole});
+  {url:'https://sillune.localhost/', pretendToBeVisual:true, virtualConsole});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.File = dom.window.File;

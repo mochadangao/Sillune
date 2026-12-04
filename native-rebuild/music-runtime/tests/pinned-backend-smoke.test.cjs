@@ -9,7 +9,7 @@ const { createBackends } = require('../backend/backends.cjs');
 
 // The real pinned QQ package serves only local capabilities here; no QR or account request is made.
 test('pinned QQ 3.3.6 runs behind the private listener and exposes its declared login channels', { timeout: 12000 }, async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-pinned-qq-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sillune-pinned-qq-'));
     const values = new Map();
     const store = { get: key => values.get(key), set: (key, value) => values.set(key, value), delete: key => values.delete(key) };
     const safeStorage = { isEncryptionAvailable: () => true, encryptString: value => Buffer.from(value), decryptString: value => value.toString() };

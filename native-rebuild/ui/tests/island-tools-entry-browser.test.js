@@ -46,9 +46,9 @@ function installHost({theme,preferences}) {
 }
 
 test('production app watches live tools history and retains the Ink Night catalog texture',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000,
 },async()=>{
-  const output=process.env.LUME_TOOLS_ENTRY_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-tools-entry-20261128/',import.meta.url));
+  const output=process.env.SILLUNE_TOOLS_ENTRY_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-tools-entry-20261128/',import.meta.url));
   const harness=await createBrowserHarness(output),report=[];
   try {
     for(const theme of ['dark-violet','light-blue']) {

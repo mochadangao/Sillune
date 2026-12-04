@@ -15,7 +15,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
@@ -132,7 +132,7 @@ bool AudioExtension(const fs::path& path) {
         extension == L".m4a" || extension == L".aac" || extension == L".ogg" || extension == L".wma";
 }
 
-using lume::text::Wide;
+using sillune::text::Wide;
 
 bool CacheName(const std::wstring& name) {
     if (name.rfind(L"local-", 0) != 0 || name.size() < 11 || name.size() > 256 ||
@@ -470,4 +470,4 @@ std::optional<std::string> MusicLibrarySession::Artwork(std::string_view id) {
 }
 const std::string& MusicLibrarySession::LastError() const noexcept { return impl_->error; }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

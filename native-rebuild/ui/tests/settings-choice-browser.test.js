@@ -136,8 +136,8 @@ async function inspectPopup(page,popup,report,name) {
 }
 
 test('shared settings choices: real Edge popups, native acknowledgements and keyboard/lifecycle behavior',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:150000},async t=>{
-    const harness=await createBrowserHarness(process.env.LUME_SETTINGS_CHOICE_OUTPUT||
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:150000},async t=>{
+    const harness=await createBrowserHarness(process.env.SILLUNE_SETTINGS_CHOICE_OUTPUT||
       fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/settings-choice/',import.meta.url)));
     harness.report.scope='Desktop style accents and application selection colors, native acknowledgements and keyboard navigation';
     try {

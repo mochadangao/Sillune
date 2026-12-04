@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace lume::ui {
+namespace sillune::ui {
 
 enum class MusicPreferencesAction { Snapshot, Apply, Reset };
 
@@ -28,4 +28,4 @@ std::optional<MusicPreferencesCommand> ParseMusicPreferencesPageJson(std::wstrin
 nlohmann::json EncodeMusicPreferencesMessage(const MusicPreferencesMessage&);
 std::wstring EncodeMusicPreferencesPageState(const MusicPreferencesMessage&);
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

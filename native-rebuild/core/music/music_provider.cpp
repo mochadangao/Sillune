@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 std::string Fold(std::string_view value) {
@@ -54,4 +54,4 @@ LyricsResult CachedMusicProvider::LoadLyrics(std::string_view trackId, bool sign
     return {{}, ProviderError::Empty, false};
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

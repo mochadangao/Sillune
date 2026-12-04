@@ -71,16 +71,16 @@ try {
   unit.on("pageerror",e=>errors.push(e.message));
   await unit.goto(url+"/modal-fixture");
   await unit.evaluate(async () => {
-    const {createLumeModalController} = await import("/lume-modal.js");
+    const {createSilluneModalController} = await import("/sillune-modal.js");
     window.calls = [];
-    window.modal = createLumeModalController(document,{
+    window.modal = createSilluneModalController(document,{
       onLogin:()=>calls.push("login"),onUpdateDownload:()=>calls.push("download"),onUpdateInstall:()=>calls.push("install"),
     });
     document.querySelector("#anchor").focus();
     modal.showQuota(false);
   });
-  const dialog = unit.locator(".lume-modal"), primary = unit.locator("[data-lume-modal-primary]");
-  assert.equal(await unit.locator("[data-lume-modal-body]").textContent(),"游客共可免费下载 10 张，注册登录后每天可下载 10 张");
+  const dialog = unit.locator(".sillune-modal"), primary = unit.locator("[data-sillune-modal-primary]");
+  assert.equal(await unit.locator("[data-sillune-modal-body]").textContent(),"游客共可免费下载 10 张，注册登录后每天可下载 10 张");
   assert.equal(await dialog.evaluate(e=>e.matches(":modal")),true);
   await primary.click();
   assert.deepEqual(await unit.evaluate(()=>calls),["login"]);
@@ -98,7 +98,7 @@ try {
   assert.equal(await dialog.locator("img").count(),0,"version is plain text");
   await unit.evaluate(()=>{modal.close();modal.setLanguage("zh-CN");modal.showUpdate({status:"ready",version:"1.0.2.2"});});
   assert.equal(await primary.textContent(),"立即安装");
-  assert.equal(await unit.locator("[data-lume-modal-body]").textContent(),"更新已下载，安装后即可使用");
+  assert.equal(await unit.locator("[data-sillune-modal-body]").textContent(),"更新已下载，安装后即可使用");
   await primary.click();
   assert.deepEqual(await unit.evaluate(()=>calls),["login","install"]);
   await unit.evaluate(()=>{
@@ -113,10 +113,10 @@ try {
   await unit.evaluate(()=>{
     modal.close();
     modal.showUpdate({status:"available",version:"1.0.2.4"});
-    document.querySelector("[data-lume-modal-primary]").focus();
+    document.querySelector("[data-sillune-modal-primary]").focus();
     modal.syncUpdate({status:"ready",version:"1.0.2.4"});
   });
-  assert.equal(await unit.locator("[data-lume-modal-secondary]").evaluate(e=>document.activeElement===e),true,
+  assert.equal(await unit.locator("[data-sillune-modal-secondary]").evaluate(e=>document.activeElement===e),true,
     "new install semantics do not inherit download focus");
   await unit.evaluate(()=>{modal.showQuota(false);modal.close();});
   await unit.waitForTimeout(20);
@@ -154,7 +154,7 @@ try {
   assert.equal(await dialog.isVisible(),false,"newer result supersedes the queued old error");
   await unit.evaluate(()=>{
     modal.showQuota(false);
-    window.oldButton=document.querySelector("[data-lume-modal-primary]");
+    window.oldButton=document.querySelector("[data-sillune-modal-primary]");
     modal.dispose();oldButton.click();modal.showQuota(false);
   });
   assert.equal(await dialog.count(),0);
@@ -169,8 +169,8 @@ try {
     await page.addInitScript(installFixture);
     await page.goto(url);
     await page.waitForFunction(()=>harness.commands.includes("v1|ready"));
-    const modal = page.locator(".lume-modal");
-    const action = page.locator("[data-lume-modal-primary]");
+    const modal = page.locator(".sillune-modal");
+    const action = page.locator("[data-sillune-modal-primary]");
     const snapshot = async name => {
       await page.waitForTimeout(240);
       const layout = await modal.evaluate(e=>{
@@ -189,8 +189,8 @@ try {
       await page.screenshot({path:path.join(output,`${viewport.width}-${name}.png`)});
     };
     await page.evaluate(()=>harness.quota());
-    assert.equal(await modal.isVisible(),true,"real quota notice opens a Lume dialog");
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"免费下载额度已用完");
+    assert.equal(await modal.isVisible(),true,"real quota notice opens a Sillune dialog");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"免费下载额度已用完");
     await snapshot("guest-quota");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.hardQuota());
@@ -205,7 +205,7 @@ try {
     await page.evaluate(()=>harness.account(true));
     await page.evaluate(()=>harness.quota());
     assert.equal(await action.textContent(),"知道了");
-    assert.equal(await page.locator("[data-lume-modal-body]").isVisible(),false);
+    assert.equal(await page.locator("[data-sillune-modal-body]").isVisible(),false);
     await snapshot("signed-in-quota");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.receive({version:1,type:"wallpaper-engagement-notice",id:"fixture",error:"WALLPAPER_DOWNLOAD_STATS_FAILED"}));
@@ -233,7 +233,7 @@ try {
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.4",error:"",manual:true}));
     assert.equal(await action.textContent(),"下载并安装");
     await snapshot("update");
-    await page.locator("[data-lume-modal-secondary]").click();
+    await page.locator("[data-sillune-modal-secondary]").click();
     await page.evaluate(()=>harness.settings({}));
     assert.equal(await modal.isVisible(),false,"identical snapshots do not repeat dismissed updates");
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.4",error:"",manual:true}));
@@ -246,14 +246,14 @@ try {
     assert.equal(await modal.isVisible(),true,"rejected dispatch retains retryable update prompt");
     await page.evaluate(()=>{harness.rejectUpdates=false;});
     await action.click();
-    await page.evaluate(()=>document.querySelector("[data-lume-modal-primary]").click());
+    await page.evaluate(()=>document.querySelector("[data-sillune-modal-primary]").click());
     assert.equal(await page.evaluate(()=>harness.commands.filter(c=>c?.action==="downloadUpdate").length),1);
     await page.evaluate(()=>harness.settings({busy:true,update:{status:"downloading",version:"1.0.4",progress:50}}));
     assert.equal(await modal.isVisible(),true);
-    assert.match(await page.locator("[data-lume-modal-body]").textContent(),/50%/);
+    assert.match(await page.locator("[data-sillune-modal-body]").textContent(),/50%/);
     await snapshot("update-progress");
     await page.evaluate(()=>harness.settings({busy:false,update:{status:"installing",version:"1.0.4",progress:100}}));
-    assert.match(await page.locator("[data-lume-modal-body]").textContent(),/Windows/);
+    assert.match(await page.locator("[data-sillune-modal-body]").textContent(),/Windows/);
     await page.evaluate(()=>harness.settings({busy:false,error:"update-install-cancelled",update:{status:"ready",version:"1.0.4",progress:100}}));
     assert.equal(await action.textContent(),"立即安装");
     await snapshot("update-ready");
@@ -271,14 +271,14 @@ try {
       harness.settings({error:"",update:{status:"available",version:"1.0.8",progress:0}});
       harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.8",error:"",manual:true});
     });
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"今日下载额度已用尽","background updates do not replace the signed-in quota prompt");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"今日下载额度已用尽","background updates do not replace the signed-in quota prompt");
     await page.keyboard.press("Escape");
-    await page.waitForFunction(()=>document.querySelector("[data-lume-modal-title]").textContent==="发现新版本");
+    await page.waitForFunction(()=>document.querySelector("[data-sillune-modal-title]").textContent==="发现新版本");
     await page.evaluate(()=>harness.settings({language:"en"}));
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"Update available");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"Update available");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.quota());
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"Today's download quota is used up");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"Today's download quota is used up");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.receive({version:1,type:"test-update-preview",versionText:"preview"}));
     assert.equal(await modal.isVisible(),false,"no production preview protocol");
@@ -287,27 +287,27 @@ try {
     assert.equal(await modal.evaluate(e=>getComputedStyle(e).animationName),"none");
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"disabled",
       updateVersion:"1.0.3",error:"update-disabled",manual:true}));
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"Today's download quota is used up");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"Today's download quota is used up");
     await page.keyboard.press("Escape");
-    await page.waitForFunction(()=>document.querySelector("[data-lume-modal-title]").textContent==="Update available");
+    await page.waitForFunction(()=>document.querySelector("[data-sillune-modal-title]").textContent==="Update available");
     assert.equal(await action.textContent(),"OK","unsupported installs never offer download/install");
-    assert.match(await page.locator("[data-lume-modal-body]").textContent(),/not supported/);
+    assert.match(await page.locator("[data-sillune-modal-body]").textContent(),/not supported/);
     await page.keyboard.press("Escape");
     await page.evaluate(()=>{
       harness.settings({language:"zh-CN",update:{status:"incompatible",version:"1.0.3",progress:0}});
       harness.receive({version:1,type:"app-update-notice",kind:"incompatible",updateVersion:"1.0.3",
         error:"update-incompatible",manual:true});
     });
-    assert.equal(await page.locator("[data-lume-modal-body]").textContent(),"此版本暂不支持直接安装更新");
+    assert.equal(await page.locator("[data-sillune-modal-body]").textContent(),"此版本暂不支持直接安装更新");
     await snapshot("actual-update-notice");
     await action.click();
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"current",
       updateVersion:"1.0.2.1",error:"",manual:true}));
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"已是最新版本");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"已是最新版本");
     await action.click();
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"error",
       updateVersion:"",error:"update-offline",manual:true}));
-    assert.equal(await page.locator("[data-lume-modal-title]").textContent(),"更新失败");
+    assert.equal(await page.locator("[data-sillune-modal-title]").textContent(),"更新失败");
     await action.click();
     await page.close();
   }

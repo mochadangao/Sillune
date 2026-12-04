@@ -5,7 +5,7 @@
 #error OutputDir must be supplied by package-original-pages.ps1
 #endif
 #ifndef OutputBaseFilename
-#define OutputBaseFilename "LumeSetup-1.1.5"
+#define OutputBaseFilename "SilluneSetup-1.1.5"
 #endif
 #ifndef IconFile
 #error IconFile must be supplied by package-original-pages.ps1
@@ -19,7 +19,7 @@
 #ifndef UiIntegrityChecksFile
 #error UiIntegrityChecksFile must be supplied by package-original-pages.ps1
 #endif
-#if FileExists(SourceDir + "\notification-identity\Lume.NotificationIdentity.msix")
+#if FileExists(SourceDir + "\notification-identity\Sillune.NotificationIdentity.msix")
   #ifndef NotificationIdentityPackageSha256
     #error Signed notification identity must have its packaging-verified hash
   #endif
@@ -30,32 +30,32 @@
 #endif
 
 [Setup]
-#ifdef LumeCodeSigning
-SignTool=LumeSign
+#ifdef SilluneCodeSigning
+SignTool=SilluneSign
 SignedUninstaller=yes
 SignedUninstallerDir={#SignedUninstallerDirectory}
 SignToolRetryCount=1
 #endif
 AppId={{8B29B016-65A4-4F35-8F0A-F6D7B9C10101}
-AppName=Lume
+AppName=Sillune
 AppVersion=1.1.5
-AppPublisher=Lume
+AppPublisher=Sillune
 AppPublisherURL=https://lumedesktop.com/
 AppSupportURL=https://lumedesktop.com/
 AppUpdatesURL=https://lumedesktop.com/
-DefaultDirName=D:\lume
+DefaultDirName=D:\sillune
 UsePreviousAppDir=yes
 UsePreviousTasks=yes
 UninstallLogMode=overwrite
-DefaultGroupName=Lume
+DefaultGroupName=Sillune
 DisableProgramGroupPage=yes
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseFilename}
 SetupIconFile={#IconFile}
-UninstallDisplayIcon={app}\LumeShell.exe
+UninstallDisplayIcon={app}\SilluneShell.exe
 Compression=lzma2/ultra64
 SolidCompression=yes
-#ifdef LumeParallelCompression
+#ifdef SilluneParallelCompression
 ; Quick packages only: the stream is cut into 192 MB blocks that are compressed
 ; side by side. Each block thread needs several hundred megabytes at this level,
 ; more than the 32-bit compiler can address, so the compressor runs in its own
@@ -75,16 +75,16 @@ RestartApplications=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
 VersionInfoVersion=1.1.5
-VersionInfoCompany=Lume
-VersionInfoDescription=Lume Setup
-VersionInfoProductName=Lume
+VersionInfoCompany=Sillune
+VersionInfoDescription=Sillune Setup
+VersionInfoProductName=Sillune
 VersionInfoProductVersion=1.1.5
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "{#SourcePath}\installer-languages\ChineseSimplified.isl"
 
 [Dirs]
-; Downloaded wallpapers live beside the program. Lume runs as the signed-in user,
+; Downloaded wallpapers live beside the program. Sillune runs as the signed-in user,
 ; so that user must be able to write here; uninstalling keeps the library.
 Name: "{app}\Wallpapers"; Permissions: users-modify; Flags: uninsneveruninstall
 ; Account, to-dos, music library and settings live here by default. Same rule:
@@ -92,10 +92,10 @@ Name: "{app}\Wallpapers"; Permissions: users-modify; Flags: uninsneveruninstall
 Name: "{app}\Data"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Files]
-Source: "{#ShutdownHelperFile}"; DestDir: "{tmp}"; DestName: "LumeSetupShutdown.exe"; Flags: dontcopy
+Source: "{#ShutdownHelperFile}"; DestDir: "{tmp}"; DestName: "SilluneSetupShutdown.exe"; Flags: dontcopy
 Source: "{#WebView2RuntimeInstallerFile}"; DestDir: "{tmp}"; DestName: "MicrosoftEdgeWebView2Setup.exe"; Flags: dontcopy
-Source: "{#SourceDir}\LumeLauncher.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeShell.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneLauncher.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneShell.exe"; DestDir: "{app}"; Flags: ignoreversion
 #if DirExists(SourceDir + "\notification-identity")
 ; A signed identity is registered for the original user before launch.
 Source: "{#SourceDir}\notification-identity\*"; DestDir: "{app}\notification-identity"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -106,26 +106,26 @@ Source: "{#SourceDir}\Assets\Square44x44Logo.png"; DestDir: "{app}\Assets"; Flag
 Source: "{#SourceDir}\Assets\Square150x150Logo.png"; DestDir: "{app}\Assets"; Flags: ignoreversion
 Source: "{#SourceDir}\Assets\StoreLogo.png"; DestDir: "{app}\Assets"; Flags: ignoreversion
 #endif
-#if FileExists(SourceDir + "\LumeGlass.dll")
-Source: "{#SourceDir}\LumeGlass.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeGlass.NOTICE"; DestDir: "{app}"; Flags: ignoreversion
+#if FileExists(SourceDir + "\SilluneGlass.dll")
+Source: "{#SourceDir}\SilluneGlass.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneGlass.NOTICE"; DestDir: "{app}"; Flags: ignoreversion
 #endif
-Source: "{#SourceDir}\LumeMusicHost.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMusicHost.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\music-runtime.json"; DestDir: "{app}"; Flags: ignoreversion
 #if DirExists(SourceDir + "\music-runtime")
 Source: "{#SourceDir}\music-runtime\*"; DestDir: "{app}\music-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
-Source: "{#SourceDir}\LumeIconHost.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimizeHost32.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimizeHost64.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimizeHook32.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimizeHook64.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimize.NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\LumeMinimize.SOURCES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneIconHost.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimizeHost32.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimizeHost64.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimizeHook32.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimizeHook64.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimize.NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\SilluneMinimize.SOURCES.md"; DestDir: "{app}"; Flags: ignoreversion
 #if FileExists(SourceDir + "\wallpaper-runtime\mpv.exe")
 Source: "{#SourceDir}\wallpaper-runtime\mpv.exe"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 Source: "{#SourceDir}\wallpaper-runtime\d3dcompiler_43.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
-Source: "{#SourceDir}\wallpaper-runtime\lume-mpv-stream.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
+Source: "{#SourceDir}\wallpaper-runtime\sillune-mpv-stream.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 Source: "{#SourceDir}\wallpaper-runtime\VALIDATION-ONLY.txt"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 #endif
 Source: "{#SourceDir}\taskbar-runtime\*"; DestDir: "{app}\taskbar-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -145,52 +145,71 @@ Source: "{#SourceDir}\ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesu
 Source: "{#SourceDir}\ui-recovery\*"; DestDir: "{app}\ui-recovery"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Finish both UI verification and identity registration before ANY [Run] entry.
 ; ssPostInstall is too late for the silent-update Run entry.
-Source: "{#SourceDir}\ui-integrity.stamp"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: PrepareInstalledLume
+Source: "{#SourceDir}\ui-integrity.stamp"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: PrepareInstalledSillune
 #endif
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式："
 
 [Registry]
-Root: HKLM; Subkey: "Software\Classes\lume"; ValueType: string; ValueName: ""; ValueData: "URL:Lume"
+Root: HKLM; Subkey: "Software\Classes\lume"; ValueType: string; ValueName: ""; ValueData: "URL:Sillune"
 Root: HKLM; Subkey: "Software\Classes\lume"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKLM; Subkey: "Software\Classes\lume\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\LumeShell.exe,0"
-Root: HKLM; Subkey: "Software\Classes\lume\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\LumeShell.exe"" --login-callback ""%1"""
+Root: HKLM; Subkey: "Software\Classes\lume\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\SilluneShell.exe,0"
+Root: HKLM; Subkey: "Software\Classes\lume\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\SilluneShell.exe"" --login-callback ""%1"""
+
+[InstallDelete]
+; 更名前版本的可执行文件与 DLL 不再被新版本引用。升级流程已先关闭这些进程，
+; 这里清掉同目录内的旧名残留，避免新旧两套二进制并存。
+Type: files; Name: "{app}\LumeShell.exe"
+Type: files; Name: "{app}\LumeLauncher.exe"
+Type: files; Name: "{app}\LumeMusicHost.exe"
+Type: files; Name: "{app}\LumeIconHost.exe"
+Type: files; Name: "{app}\LumeMinimizeHost32.exe"
+Type: files; Name: "{app}\LumeMinimizeHost64.exe"
+Type: files; Name: "{app}\LumeMinimizeHook32.dll"
+Type: files; Name: "{app}\LumeMinimizeHook64.dll"
+Type: files; Name: "{app}\LumeGlass.dll"
+Type: files; Name: "{app}\LumeGlass.NOTICE"
+Type: files; Name: "{app}\wallpaper-runtime\lume-mpv-stream.dll"
+Type: files; Name: "{app}\taskbar-runtime\x64\LumeTaskbarCore.exe"
+Type: files; Name: "{app}\taskbar-runtime\arm64\LumeTaskbarCore.exe"
 
 [UninstallDelete]
 ; Hook DLLs moved aside during an update while another process still had them loaded.
-Type: files; Name: "{app}\LumeMinimizeHook*.dll.*.old"
+Type: files; Name: "{app}\SilluneMinimizeHook*.dll.*.old"
 
 [Icons]
-Name: "{group}\Lume"; Filename: "{app}\LumeShell.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LumeShell.exe"
-Name: "{autodesktop}\Lume"; Filename: "{app}\LumeShell.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LumeShell.exe"; Tasks: desktopicon
+Name: "{group}\Sillune"; Filename: "{app}\SilluneShell.exe"; WorkingDir: "{app}"; IconFilename: "{app}\SilluneShell.exe"
+Name: "{autodesktop}\Sillune"; Filename: "{app}\SilluneShell.exe"; WorkingDir: "{app}"; IconFilename: "{app}\SilluneShell.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\LumeShell.exe"; Description: "运行 Lume"; Flags: postinstall nowait skipifsilent; Check: IsVerifiedLumeStart
-Filename: "{app}\LumeShell.exe"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsVerifiedLumeUpdate
+Filename: "{app}\SilluneShell.exe"; Description: "运行 Sillune"; Flags: postinstall nowait skipifsilent; Check: IsVerifiedSilluneStart
+Filename: "{app}\SilluneShell.exe"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsVerifiedSilluneUpdate
 
 [Code]
-function IsLumeUpdate: Boolean;
+function IsSilluneUpdate: Boolean;
 begin
-  Result := ExpandConstant('{param:LUMEUPDATE|0}') = '1';
+  { Older releases pass /LUMEUPDATE while self-updating; keep accepting it. }
+  Result := (ExpandConstant('{param:SILLUNEUPDATE|0}') = '1') or
+    (ExpandConstant('{param:LUMEUPDATE|0}') = '1');
 end;
 
-function IsVerifiedLumeUpdate: Boolean; forward;
-function IsVerifiedLumeStart: Boolean; forward;
+function IsVerifiedSilluneUpdate: Boolean; forward;
+function IsVerifiedSilluneStart: Boolean; forward;
 
 #include "installer_shutdown.iss"
 #include "installer_ui_integrity.iss"
 
 var InstallPreparedForLaunch: Boolean;
 
-function IsVerifiedLumeStart: Boolean;
+function IsVerifiedSilluneStart: Boolean;
 begin
   Result := UiWasVerified and InstallPreparedForLaunch;
 end;
 
-function IsVerifiedLumeUpdate: Boolean;
+function IsVerifiedSilluneUpdate: Boolean;
 begin
-  Result := IsLumeUpdate and IsVerifiedLumeStart;
+  Result := IsSilluneUpdate and IsVerifiedSilluneStart;
 end;
 
 procedure RegisterSignedNotificationIdentity;
@@ -199,14 +218,14 @@ var
   ResultCode: Integer;
 begin
   #ifdef SignedNotificationIdentity
-  PackageFile := ExpandConstant('{app}\notification-identity\Lume.NotificationIdentity.msix');
+  PackageFile := ExpandConstant('{app}\notification-identity\Sillune.NotificationIdentity.msix');
   if CompareText(GetSHA256OfFile(PackageFile), '{#NotificationIdentityPackageSha256}') <> 0 then
-    RaiseException('通知身份安装文件校验失败，Lume 尚未启动。请重新下载安装包。');
+    RaiseException('通知身份安装文件校验失败，Sillune 尚未启动。请重新下载安装包。');
   Log('Registering the verified signed notification identity as the original user before Shell launch.');
   if not ExecAsOriginalUser(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' +
     ExpandConstant('{app}\notification-identity\Register-NotificationIdentity.ps1') +
-    '" -IdentityPackagePath "' + PackageFile + '" -InstallDirectory "' + ExpandConstant('{app}') + '" -CloseRunningLume',
+    '" -IdentityPackagePath "' + PackageFile + '" -InstallDirectory "' + ExpandConstant('{app}') + '" -CloseRunningSillune',
     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     Log('Notification identity registration could not start (Windows error ' + IntToStr(ResultCode) + '). Continuing with desktop fallback.');
@@ -215,7 +234,7 @@ begin
   Log('Signed notification identity registration result: ' + IntToStr(ResultCode));
   if ResultCode <> 0 then
   begin
-    Log('Notification identity unavailable. Continuing with desktop fallback. See %LOCALAPPDATA%\Lume\Logs\notification-identity-install.log for registration details.');
+    Log('Notification identity unavailable. Continuing with desktop fallback. See %LOCALAPPDATA%\Sillune\Logs\notification-identity-install.log for registration details.');
     Exit;
   end;
   Log('notification-identity=signed-auto-registration; original-user registration completed before launch.');
@@ -224,9 +243,27 @@ begin
   #endif
 end;
 
-procedure PrepareInstalledLume;
+procedure RemoveLegacyStartup;
+var
+  RunCommand: String;
+  ResultCode: Integer;
+begin
+  { The pre-rename release used the "Lume" Run value and task name. Remove them
+    only when the Run value still points at this installation's old executable. }
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Lume', RunCommand) then
+  begin
+    if CompareText(RunCommand, '"' + ExpandConstant('{app}\LumeShell.exe') + '" --tray-only') = 0 then
+      RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Lume');
+  end;
+  Exec(ExpandConstant('{sys}\schtasks.exe'),
+    '/Delete /TN "Lume Startup (' + GetUserNameString + ')" /F', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure PrepareInstalledSillune;
 begin
   InstallPreparedForLaunch := False;
+  RemoveLegacyStartup;
   VerifyAllInstalledUi;
   RegisterSignedNotificationIdentity;
   InstallPreparedForLaunch := True;
@@ -237,7 +274,7 @@ var
   ProtocolCommand: String;
   ExpectedProtocolCommand: String;
 begin
-  ExpectedProtocolCommand := '"' + ExpandConstant('{app}\LumeShell.exe') + '" --login-callback "%1"';
+  ExpectedProtocolCommand := '"' + ExpandConstant('{app}\SilluneShell.exe') + '" --login-callback "%1"';
   if RegQueryStringValue(RootKey, 'Software\Classes\lume\shell\open\command', '', ProtocolCommand) then
   begin
     if CompareText(ProtocolCommand, ExpectedProtocolCommand) = 0 then
@@ -315,12 +352,21 @@ begin
     end;
     RemoveOwnedLoginProtocol(HKLM);
     RemoveOwnedLoginProtocol(HKCU);
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Sillune', RunCommand) then
+    begin
+      if CompareText(RunCommand, '"' + ExpandConstant('{app}\SilluneShell.exe') + '" --tray-only') = 0 then
+        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Sillune');
+    end;
+    { The logon task Sillune keeps beside the Run entry (startup_task.cpp). }
+    Exec(ExpandConstant('{sys}\schtasks.exe'),
+      '/Delete /TN "Sillune Startup (' + GetUserNameString + ')" /F', '', SW_HIDE,
+      ewWaitUntilTerminated, ResultCode);
+    { Remove entries left by the pre-rename release when they still point here. }
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Lume', RunCommand) then
     begin
       if CompareText(RunCommand, '"' + ExpandConstant('{app}\LumeShell.exe') + '" --tray-only') = 0 then
         RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Lume');
     end;
-    { The logon task Lume keeps beside the Run entry (startup_task.cpp). }
     Exec(ExpandConstant('{sys}\schtasks.exe'),
       '/Delete /TN "Lume Startup (' + GetUserNameString + ')" /F', '', SW_HIDE,
       ewWaitUntilTerminated, ResultCode);

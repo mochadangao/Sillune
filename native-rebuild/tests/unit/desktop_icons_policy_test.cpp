@@ -4,7 +4,7 @@
 #include <iostream>
 #include <limits>
 
-using namespace lume::desktop_icons;
+using namespace sillune::desktop_icons;
 namespace {
 void Check(bool passed, const char* reason) {
     if (!passed) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }

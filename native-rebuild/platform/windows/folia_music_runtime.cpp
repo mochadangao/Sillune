@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using music::auth::Json;
 using music::auth::Provider;
@@ -155,14 +155,14 @@ struct FoliaMusicRuntime::Impl {
         std::filesystem::path directory;
         try { directory = EnsureFoliaRuntime(ExecutableDirectory(), root, cancelled); }
         catch (...) { music::auth::CheckCancelled(cancelled); throw std::runtime_error("runtime-download"); }
-        const auto executable = directory / L"LumeMusicProviderHost.exe";
+        const auto executable = directory / L"SilluneMusicProviderHost.exe";
         const auto script = directory / L"main.cjs";
         if (!std::filesystem::is_regular_file(executable) || !std::filesystem::is_regular_file(script) || root.empty())
             throw std::runtime_error("unavailable");
         SECURITY_ATTRIBUTES attributes{sizeof(attributes), nullptr, TRUE};
         HANDLE childInput = nullptr, childOutput = nullptr;
         static std::atomic<std::uint64_t> pipeSequence{0};
-        const auto pipeName = L"\\\\.\\pipe\\LumeProvider." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(++pipeSequence);
+        const auto pipeName = L"\\\\.\\pipe\\SilluneProvider." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(++pipeSequence);
         input = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED,
             PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 65536, 0, 0, nullptr);
         if (input == INVALID_HANDLE_VALUE) input = nullptr;

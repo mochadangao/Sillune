@@ -2,7 +2,7 @@
 
 #include "core/window/window_types.h"
 
-namespace lume::window {
+namespace sillune::window {
 
 int ScaleLogicalToPhysical(int logicalPixels, unsigned int dpi);
 int ScalePhysicalToLogical(int physicalPixels, unsigned int dpi);
@@ -11,4 +11,4 @@ LogicalRect ScalePhysicalToLogical(const PhysicalRect& physical, unsigned int dp
 LogicalRect ClampToWorkArea(const LogicalRect& bounds, const WorkArea& workArea);
 bool Contains(const LogicalRect& bounds, int x, int y) noexcept;
 
-}  // namespace lume::window
+}  // namespace sillune::window

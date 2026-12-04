@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
-using namespace lume;
+using namespace sillune;
 using Json = nlohmann::json;
 namespace {
 void Check(bool v, const char* m) { if (!v) throw std::runtime_error(m); }

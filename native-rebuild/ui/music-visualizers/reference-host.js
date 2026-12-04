@@ -38,8 +38,8 @@ export function mountReference(host,initial,mode,{ensureFont,onError}={}) {
       if(!active())return;
       keepAlive=window.requestAnimationFrame(tick);
       const canvas=frame.contentDocument?.querySelector('canvas[data-lumenic-liquid-glass-scene-effect]');
-      if(!canvas?.lumeMaterialSceneRefresh||!canvas.width)return;
-      try{canvas.lumeMaterialSceneRefresh();context?.drawImage(canvas,0,0,1,1);}catch{}
+      if(!canvas?.silluneMaterialSceneRefresh||!canvas.width)return;
+      try{canvas.silluneMaterialSceneRefresh();context?.drawImage(canvas,0,0,1,1);}catch{}
     };
     steady=()=>{
       if(active()&&keepAlive===null)keepAlive=window.requestAnimationFrame(tick);

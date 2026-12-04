@@ -1,7 +1,7 @@
 #include "platform/windows/calendar/calendar_layout.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 void Cells(CalendarLayout& l,int rows) noexcept {
     const float column=l.days.width/7,row=l.days.height/static_cast<float>(rows);
@@ -216,4 +216,4 @@ CalendarRect CalendarLayout::Highlight(int index) const noexcept {
     auto r=cells[static_cast<std::size_t>(index)]; const auto w=std::min(highlightSize,r.width),h=std::min(highlightSize,r.height);
     return {r.x+(r.width-w)/2,r.y+(r.height-h)/2,w,h};
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

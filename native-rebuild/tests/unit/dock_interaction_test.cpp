@@ -1,15 +1,15 @@
 // Regress the user-visible running Dock path, on a private desktop by default.
 #include "platform/windows/dock/dock_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include <windowsx.h>
 #include <objbase.h>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
-using namespace lume::platform::windows;
-using lume::dock::Item;
-using lume::dock::Kind;
+using namespace sillune::platform::windows;
+using sillune::dock::Item;
+using sillune::dock::Kind;
 namespace {
 void Check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "FAIL: %s\n", why); std::fflush(stderr); std::exit(1); }
@@ -63,7 +63,7 @@ void Release(DockWindow& dock, LPARAM p) {
     SendMessageW(dock.Handle(), WM_MOUSELEAVE, 0, 0); Pump(650);
 }
 void CALLBACK ChoosePenultimate(HWND, UINT, UINT_PTR timer, DWORD) {
-    const auto menu = Find(L"LumeWidgetMenuWindow");
+    const auto menu = Find(L"SilluneWidgetMenuWindow");
     if (!menu) return;
     KillTimer(nullptr, timer);
     PostMessageW(menu, WM_KEYDOWN, VK_END, 0);
@@ -71,7 +71,7 @@ void CALLBACK ChoosePenultimate(HWND, UINT, UINT_PTR timer, DWORD) {
     PostMessageW(menu, WM_KEYDOWN, VK_RETURN, 0);
 }
 void CALLBACK ChooseFirst(HWND, UINT, UINT_PTR timer, DWORD) {
-    const auto menu = Find(L"LumeWidgetMenuWindow");
+    const auto menu = Find(L"SilluneWidgetMenuWindow");
     if (!menu) return;
     KillTimer(nullptr, timer);
     PostMessageW(menu, WM_KEYDOWN, VK_HOME, 0);
@@ -91,23 +91,23 @@ LRESULT CALLBACK FixtureProcedure(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
 void Scenario(bool visual) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     WNDCLASSW wc{}; wc.lpfnWndProc = FixtureProcedure; wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"LumeDockInteractionFixture"; wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH));
+    wc.lpszClassName = L"SilluneDockInteractionFixture"; wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH));
     RegisterClassW(&wc);
-    HWND first = CreateWindowExW(0, wc.lpszClassName, L"文档一 · Lume 预览验证", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+    HWND first = CreateWindowExW(0, wc.lpszClassName, L"文档一 · Sillune 预览验证", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
         100, 100, 620, 360, nullptr, nullptr, wc.hInstance, nullptr);
-    HWND second = CreateWindowExW(0, wc.lpszClassName, L"文档二 · Lume 预览验证", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+    HWND second = CreateWindowExW(0, wc.lpszClassName, L"文档二 · Sillune 预览验证", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
         180, 140, 620, 360, nullptr, nullptr, wc.hInstance, nullptr);
     Check(first && second, "fixture windows created");
     ShowWindow(first, SW_SHOWNOACTIVATE); ShowWindow(second, SW_SHOWNOACTIVATE);
     UpdateWindow(first); UpdateWindow(second);
     const auto h1 = reinterpret_cast<std::uint64_t>(first), h2 = reinterpret_cast<std::uint64_t>(second);
-    std::vector<lume::dock::ProgramWindow> windows{{"C:/A.exe", "文档一", h1, false}};
+    std::vector<sillune::dock::ProgramWindow> windows{{"C:/A.exe", "文档一", h1, false}};
     std::string activated, contextual, discarded;
     std::uint64_t selected = 0;
     unsigned places = 0, collections = 0;
     DockWindow* view = nullptr;
     DockWindowPorts ports;
-    ports.slotsName = L"Local\\LumeDockInteractionSlots-" + std::to_wstring(GetCurrentProcessId());
+    ports.slotsName = L"Local\\SilluneDockInteractionSlots-" + std::to_wstring(GetCurrentProcessId());
     ports.icon = [](const Item&) {
         auto image = std::make_shared<WidgetBitmap>(); image->width = image->height = 48;
         image->pixels.assign(48 * 48, 0xff3388cc); return image;
@@ -129,36 +129,36 @@ void Scenario(bool visual) {
     pinned.target = windows.front().executable;
     BOOL animation = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animation, 0);
-    for (auto edge : {lume::dock::Edge::Bottom, lume::dock::Edge::Top, lume::dock::Edge::Left, lume::dock::Edge::Right}) {
+    for (auto edge : {sillune::dock::Edge::Bottom, sillune::dock::Edge::Top, sillune::dock::Edge::Left, sillune::dock::Edge::Right}) {
         DockAppearance look;
         look.edge = edge;
         look.transparent = true;
         Check(dock.Show({pinned, items[3]}, look), "show pinned apps without a running area");
         Pump(300);
         Hover(dock, 1);
-        HWND gallery = Find(L"LumeNativeDockPreview");
+        HWND gallery = Find(L"SilluneNativeDockPreview");
         Check(!gallery || !IsWindowVisible(gallery), "closed pin has no gallery");
         SendMessageW(dock.Handle(), WM_MOUSEMOVE, 0, At(dock, 0));
         Pump(350);
-        gallery = Find(L"LumeNativeDockPreview");
+        gallery = Find(L"SilluneNativeDockPreview");
         Check(!gallery || !IsWindowVisible(gallery), "brief hover keeps the gallery closed");
         const auto timeout = GetTickCount64() + 1000;
-        do { Pump(3); gallery = Find(L"LumeNativeDockPreview"); }
+        do { Pump(3); gallery = Find(L"SilluneNativeDockPreview"); }
         while ((!gallery || !IsWindowVisible(gallery)) && GetTickCount64() < timeout);
         Check(gallery && IsWindowVisible(gallery), "running pin opens the window gallery without the running area");
         RECT start{}, end{};
         GetWindowRect(gallery, &start); Pump(300); GetWindowRect(gallery, &end);
         const LONG dx = end.left - start.left, dy = end.top - start.top;
         if (animation) {
-            const auto inward = edge == lume::dock::Edge::Bottom ? -dy : edge == lume::dock::Edge::Top ? dy :
-                                edge == lume::dock::Edge::Left ? dx : -dx;
+            const auto inward = edge == sillune::dock::Edge::Bottom ? -dy : edge == sillune::dock::Edge::Top ? dy :
+                                edge == sillune::dock::Edge::Left ? dx : -dx;
             Check(inward > 1, "gallery slides inward from its Dock edge");
         } else Check(dx == 0 && dy == 0, "reduced motion shows the final gallery immediately");
     }
     items[5].window = h1;
     Check(dock.Show(items, false), "running Dock shows"); Pump(650);
     Hover(dock, 5);
-    auto popup = Find(L"LumeNativeDockPreview");
+    auto popup = Find(L"SilluneNativeDockPreview");
     Check(popup && IsWindowVisible(popup) && Title(popup).find(L"1 个窗口") != std::wstring::npos,
         "single running window has a visible preview and count");
     Check(!(GetWindowLongPtrW(popup, GWL_EXSTYLE) & WS_EX_TRANSPARENT), "preview receives clicks");
@@ -215,7 +215,7 @@ void Scenario(bool visual) {
     Release(dock, runningPoint);
     Check(places == 0 && discarded.empty(), "returning to running area before release cancels pinning");
     auto away = Drag(dock, 5, 0, -MulDiv(200, unit, 96));
-    const auto ghost = Find(L"LumeNativeDockDragIcon");
+    const auto ghost = Find(L"SilluneNativeDockDragIcon");
     Check(dock.Removing() && ghost && IsWindowVisible(ghost) && Title(ghost) == L"关闭窗口",
         "dragging running icon outside displays close-window feedback");
     if (visual) { Pump(12000); }
@@ -233,13 +233,13 @@ void Scenario(bool visual) {
     Check(discarded == "C:/A.exe", "drag-out closes the captured application despite pending refresh");
     Check(dock.IconBounds(2).left < dock.IconBounds(3).left, "drag-out preserves left order");
     SetTimer(nullptr, 0, visual ? 12000 : 30, ChoosePenultimate);
-    Check(LumeWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, true, false, false, true) == 21,
+    Check(SilluneWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, true, false, false, true) == 21,
         "left remove action is directly above Close Dock");
     SetTimer(nullptr, 0, visual ? 12000 : 30, ChoosePenultimate);
-    Check(LumeWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, false, false, false, true, false, false, true) == 24,
+    Check(SilluneWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, false, false, false, true, false, false, true) == 24,
         "right close-window action is directly above Close Dock");
     SetTimer(nullptr, 0, 30, ChooseFirst);
-    Check(LumeWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, true, false, false, true) == 40,
+    Check(SilluneWidgetMenu::ShowDockItem(dock.Handle(), {300, 300}, true, false, false, true) == 40,
         "pinned Dock menu starts with new collection instead of open location");
     dock.Stop(); DestroyWindow(first); DestroyWindow(second); CoUninitialize();
     std::puts("PASS single/multiple previews, preview selection, gap transition, running reorder/refresh/cancel/identity, drag-out/back, section isolation, bottom menu actions");
@@ -249,7 +249,7 @@ int wmain(int argc, wchar_t** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (argc > 1) { Scenario(wcscmp(argv[1], L"--visual") == 0); return 0; }
-    const auto name = L"LumeDockInteraction-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"SilluneDockInteraction-" + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
     wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);

@@ -25,7 +25,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 using Ordered = nlohmann::ordered_json;
 constexpr char PublicKey[] =
@@ -329,4 +329,4 @@ Reply RunNetease(Operation operation, Json& secrets, const Cancelled& cancelled,
         return State("error", "invalid-response");
     }
 }
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

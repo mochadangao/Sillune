@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <map>
-using namespace lume;
+using namespace sillune;
 namespace {
 void Expect(bool value,const char* why){if(!value){std::cerr<<why<<'\n';std::exit(1);}}
 struct Files:settings::IFileStore {

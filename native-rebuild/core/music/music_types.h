@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 
 enum class PlaybackStatus { Empty, Ready, Playing, Paused, Error };
 enum class RepeatMode { None, One, All };
@@ -83,4 +83,4 @@ struct MusicSnapshot {
     AudioAnalysis analysis;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

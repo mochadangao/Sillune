@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-using namespace lume::platform::windows::capture;
+using namespace sillune::platform::windows::capture;
 namespace {
 void Expect(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 Image Sample(){return {3,2,{0xffff0000u,0xff00ff00u,0xff0000ffu,0xff112233u,0xff445566u,0xff778899u}};}
@@ -25,7 +25,7 @@ void Crops(){
     Same(Crop(source,{(std::numeric_limits<int>::min)(),(std::numeric_limits<int>::min)(),
                       (std::numeric_limits<int>::max)(),(std::numeric_limits<int>::max)()}),source,
          "extreme bounds clamp before subtraction");
-    const lume::screenshot::Rect emptyRects[]={{-4,-3,-1,-1},{3,0,9,2},{0,2,3,9},{1,0,1,2},{2,1,1,0}};
+    const sillune::screenshot::Rect emptyRects[]={{-4,-3,-1,-1},{3,0,9,2},{0,2,3,9},{1,0,1,2},{2,1,1,0}};
     for(const auto rect:emptyRects)
         Same(Crop(source,rect),{},"outside, empty and reversed crops are empty");
     for(const Image& invalid:std::vector<Image>{{},{0,2,{}},{-1,2,{}},{3,2,{1}},
@@ -65,7 +65,7 @@ struct TestDirectory {
     TestDirectory(){
         GUID guid{};Expect(SUCCEEDED(CoCreateGuid(&guid)),"unique test directory ID");
         wchar_t name[40]{};Expect(StringFromGUID2(guid,name,40)>0,"format test directory ID");
-        path=std::filesystem::temp_directory_path()/(std::wstring(L"lume-screenshot-image-test-")+name);
+        path=std::filesystem::temp_directory_path()/(std::wstring(L"sillune-screenshot-image-test-")+name);
         Expect(std::filesystem::create_directory(path),"create exclusively owned test directory");
     }
     ~TestDirectory(){

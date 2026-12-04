@@ -1,11 +1,12 @@
 #include "platform/windows/desktop_icons/desktop_icons_port.h"
+#include "platform/windows/desktop_icons/desktop_icons_recovery.h"
 #include <commctrl.h>
 #include <objbase.h>
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
@@ -24,7 +25,7 @@ int main(int argc, char** argv) {
         const std::string suffix(argv[2]);
         Check(!suffix.empty() && suffix.find_first_not_of("0123456789-") == std::string::npos,
               "child receives only a private test channel identifier");
-        channel = L"Local\\LumeIconsPortTest-" + std::wstring(suffix.begin(), suffix.end());
+        channel = L"Local\\SilluneIconsPortTest-" + std::wstring(suffix.begin(), suffix.end());
     }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM initialized");
@@ -34,7 +35,7 @@ int main(int argc, char** argv) {
     shellClass.hInstance = GetModuleHandleW(nullptr); shellClass.lpszClassName = L"SHELLDLL_DefView";
     shellClass.lpfnWndProc = DefWindowProcW;
     Check(RegisterClassExW(&shellClass) != 0, "isolated process-local shell-view class");
-    HWND host = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"STATIC", L"Lume 图标接口验证",
+    HWND host = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"STATIC", L"Sillune 图标接口验证",
                                WS_POPUP | WS_VISIBLE, 80, 80, 300, 180, nullptr, nullptr,
                                shellClass.hInstance, nullptr);
     HWND shell = CreateWindowExW(0, shellClass.lpszClassName, L"", WS_CHILD | WS_VISIBLE,
@@ -114,10 +115,32 @@ int main(int argc, char** argv) {
           SetDesktopIconsVisible(target, false) == DesktopVisibilityResult::Unavailable,
           "destroyed desktop handles cannot be used");
 
+    // 崩溃恢复接口只认桌面宿主下的图标列表；用私有同名窗口验证，
+    // 不依赖也不修改真实 Explorer 的桌面。
+    WNDCLASSEXW desktopClass{}; desktopClass.cbSize = sizeof(desktopClass);
+    desktopClass.hInstance = GetModuleHandleW(nullptr); desktopClass.lpszClassName = L"Progman";
+    desktopClass.lpfnWndProc = DefWindowProcW;
+    Check(RegisterClassExW(&desktopClass) != 0, "isolated desktop-host class");
+    HWND desktopHost = CreateWindowExW(WS_EX_TOOLWINDOW, L"Progman", L"", WS_POPUP | WS_VISIBLE,
+                                       0, 0, 0, 0, nullptr, nullptr, desktopClass.hInstance, nullptr);
+    HWND desktopView = CreateWindowExW(0, shellClass.lpszClassName, L"", WS_CHILD | WS_VISIBLE,
+                                       0, 0, 0, 0, desktopHost, nullptr, shellClass.hInstance, nullptr);
+    HWND desktopList = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD, 0, 0, 0, 0,
+                                       desktopView, nullptr, shellClass.hInstance, nullptr);
+    Check(desktopHost && desktopView && desktopList, "private desktop-host fixture created");
+    Check(!IsWindowVisible(desktopList), "fixture desktop icons start hidden");
+    desktop_icons_recovery::ShowDesktopIconLists();
+    Pump();
+    Check(IsWindowVisible(desktopList), "recovery shows hidden desktop icon lists");
+    desktop_icons_recovery::ShowDesktopIconLists();
+    Pump();
+    Check(IsWindowVisible(desktopList), "recovery is idempotent");
+    DestroyWindow(desktopHost);
+
     // Verify the same adapter against a separate native process, not a fake
     // visibility port. All mutations are limited to that child's private windows.
     const auto suffix = std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
-    channel = L"Local\\LumeIconsPortTest-" + suffix;
+    channel = L"Local\\SilluneIconsPortTest-" + suffix;
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(target), channel.c_str());
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, (channel + L"-ready").c_str());
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, (channel + L"-stop").c_str());

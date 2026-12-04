@@ -8,7 +8,7 @@
 #include <map>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 using Json = nlohmann::json;
@@ -590,4 +590,4 @@ bool NotesSession::Running() const { return impl_->Running(); }
 HWND NotesSession::Handle() const { return impl_->Handle(); }
 const notes::NotesState &NotesSession::Snapshot() const { return impl_->state; }
 void NotesSession::Shutdown() { impl_->Shutdown(); }
-} // namespace lume::shell
+} // namespace sillune::shell

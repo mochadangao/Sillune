@@ -5,7 +5,7 @@
 #include <memory>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 class SystemMediaSession final {
 public:
     SystemMediaSession();

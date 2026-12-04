@@ -14,8 +14,8 @@
 #include <string>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Json = nlohmann::json;
 
 namespace {
@@ -73,7 +73,7 @@ HWND GlassWindow(HWND owner) {
     struct Search { HWND owner; HWND glass; } search{owner, nullptr};
     EnumWindows([](HWND window, LPARAM value) -> BOOL {
         auto& search = *reinterpret_cast<Search*>(value);
-        if (GetPropW(window, L"LumeGlassSurfaceOwner") == reinterpret_cast<HANDLE>(search.owner)) {
+        if (GetPropW(window, L"SilluneGlassSurfaceOwner") == reinterpret_cast<HANDLE>(search.owner)) {
             search.glass = window;
             return FALSE;
         }
@@ -94,7 +94,7 @@ void Inputs(IslandWindow& island, bool uv = false) {
     state.media.playing = false;
     state.media.id = "glass-probe";
     state.media.title = L"Paused glass probe";
-    state.media.artist = L"Lume";
+    state.media.artist = L"Sillune";
     state.media.duration = 180;
     state.media.position = 45;
     state.time = L"10:08";
@@ -107,7 +107,7 @@ void Inputs(IslandWindow& island, bool uv = false) {
     weather.temperature = 18;
     weather.high = 22;
     weather.low = 12;
-    weather.city = L"Lume";
+    weather.city = L"Sillune";
     weather.condition = L"Cloudy";
     weather.code = 3;
     if (uv) weather.uv = 3.5;
@@ -155,7 +155,7 @@ Json RunCase(const IslandMonitor& monitor, IslandMaterial material, IslandSize s
     unsigned glassPresentTransitions = 0;
     unsigned totalFrames = 0;
     const int rounds = [] {
-        if (const char* value = std::getenv("LUME_GLASS_PROBE_ROUNDS")) {
+        if (const char* value = std::getenv("SILLUNE_GLASS_PROBE_ROUNDS")) {
             const int parsed = std::atoi(value);
             if (parsed >= 1 && parsed <= 100) return parsed;
         }
@@ -354,13 +354,13 @@ struct HoverTrace {
 };
 
 Json RunHover(const std::vector<IslandMonitor>& monitors, const std::filesystem::path& root) {
-    const bool dual = std::getenv("LUME_GLASS_PROBE_HOVER_DUAL") != nullptr;
-    const unsigned monitorNumber = EnvironmentNumber("LUME_GLASS_PROBE_HOVER_MONITOR",
+    const bool dual = std::getenv("SILLUNE_GLASS_PROBE_HOVER_DUAL") != nullptr;
+    const unsigned monitorNumber = EnvironmentNumber("SILLUNE_GLASS_PROBE_HOVER_MONITOR",
         static_cast<unsigned>(monitors.size()), 1, static_cast<unsigned>(monitors.size()));
-    const unsigned rounds = EnvironmentNumber("LUME_GLASS_PROBE_ROUNDS", 8, 1, 100);
-    const unsigned delay = SnapIslandHoverDelay(EnvironmentNumber("LUME_GLASS_PROBE_HOVER_DELAY_MS", 650, 100, 1000));
-    const unsigned hold = EnvironmentNumber("LUME_GLASS_PROBE_HOVER_HOLD_MS", 800, 200, 5000);
-    const unsigned leave = EnvironmentNumber("LUME_GLASS_PROBE_HOVER_LEAVE_MS", 1200, 500, 5000);
+    const unsigned rounds = EnvironmentNumber("SILLUNE_GLASS_PROBE_ROUNDS", 8, 1, 100);
+    const unsigned delay = SnapIslandHoverDelay(EnvironmentNumber("SILLUNE_GLASS_PROBE_HOVER_DELAY_MS", 650, 100, 1000));
+    const unsigned hold = EnvironmentNumber("SILLUNE_GLASS_PROBE_HOVER_HOLD_MS", 800, 200, 5000);
+    const unsigned leave = EnvironmentNumber("SILLUNE_GLASS_PROBE_HOVER_LEAVE_MS", 1200, 500, 5000);
     IslandDisplay display;
     display.screen = 0; display.autoHide = display.topmost = display.hoverExpand = true;
     display.hoverDelayMs = delay; display.material = IslandMaterial::None;
@@ -421,7 +421,7 @@ Json RunHover(const std::vector<IslandMonitor>& monitors, const std::filesystem:
 
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) {
-        std::cerr << "usage: lume-island-glass-interaction-probe <output-directory>\n";
+        std::cerr << "usage: sillune-island-glass-interaction-probe <output-directory>\n";
         return 2;
     }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -431,7 +431,7 @@ int wmain(int argc, wchar_t** argv) {
         std::filesystem::create_directories(root);
         const auto monitors = ConnectedIslandMonitors();
         if (monitors.empty()) throw std::runtime_error("no connected monitors");
-        if (std::getenv("LUME_GLASS_PROBE_HOVER")) {
+        if (std::getenv("SILLUNE_GLASS_PROBE_HOVER")) {
             const auto report = RunHover(monitors, root);
             std::ofstream(root / "report.json") << report.dump(2);
             std::cout << report.dump() << '\n';
@@ -444,9 +444,9 @@ int wmain(int argc, wchar_t** argv) {
             dynamic_island::ExpandedWidget::Music, dynamic_island::ExpandedWidget::CalendarWeather,
             dynamic_island::ExpandedWidget::Todos};
         Json cases = Json::array();
-        const bool focus = std::getenv("LUME_GLASS_PROBE_FOCUS") != nullptr;
-        const std::string focusMaterial = std::getenv("LUME_GLASS_PROBE_MATERIAL") ?
-            std::getenv("LUME_GLASS_PROBE_MATERIAL") : "frosted";
+        const bool focus = std::getenv("SILLUNE_GLASS_PROBE_FOCUS") != nullptr;
+        const std::string focusMaterial = std::getenv("SILLUNE_GLASS_PROBE_MATERIAL") ?
+            std::getenv("SILLUNE_GLASS_PROBE_MATERIAL") : "frosted";
         for (std::size_t monitorIndex = 0; monitorIndex < monitors.size(); ++monitorIndex) {
             if (focus && monitorIndex + 1 != monitors.size()) continue;
             const auto& monitor = monitors[monitorIndex];
@@ -455,7 +455,7 @@ int wmain(int argc, wchar_t** argv) {
                               (focusMaterial != "none" && material != IslandMaterial::Frosted))) continue;
                 for (const auto size : {IslandSize::Standard, IslandSize::Large}) {
                     if (focus && size != IslandSize::Standard) continue;
-                    const bool configuredLayout = std::getenv("LUME_GLASS_PROBE_CONFIGURED_LAYOUT") != nullptr;
+                    const bool configuredLayout = std::getenv("SILLUNE_GLASS_PROBE_CONFIGURED_LAYOUT") != nullptr;
                     cases.push_back(RunCase(monitor, material, size, focus ? (configuredLayout ? configured : three) : defaults));
                     if (!focus) cases.push_back(RunCase(monitor, material, size, three));
                 }

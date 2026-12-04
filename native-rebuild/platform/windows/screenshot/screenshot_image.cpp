@@ -12,7 +12,7 @@
 #include <memory>
 #include <utility>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 namespace {
 // Bound each uncompressed image to 256 MB before allocating or using GDI strides.
 constexpr std::size_t MaxPixels=64000000u;
@@ -133,7 +133,7 @@ bool WritePng(const Image& image,const std::wstring& path){
         GUID guid{};wchar_t id[40]{};
         if(FAILED(CoCreateGuid(&guid))||!StringFromGUID2(guid,id,40))return false;
         TemporaryFile temp;
-        temp.path=(target.parent_path()/(std::wstring(L".lume-screenshot-")+id+L".tmp")).wstring();
+        temp.path=(target.parent_path()/(std::wstring(L".sillune-screenshot-")+id+L".tmp")).wstring();
         temp.handle=CreateFileW(temp.path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
         if(temp.handle==INVALID_HANDLE_VALUE)return false;
         temp.owned=true;

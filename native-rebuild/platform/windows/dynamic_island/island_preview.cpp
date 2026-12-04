@@ -9,7 +9,7 @@
 #include <cstring>
 #include <filesystem>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr unsigned Width=960,Height=300;
@@ -54,7 +54,7 @@ struct IslandPreviewRenderer::Impl {
         if(FAILED(hr))hr=D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
             nullptr,0,D3D11_SDK_VERSION,&device,nullptr,&context);
         if(FAILED(hr))return false;
-        namespace bytes=lume_material_bytecode;
+        namespace bytes=sillune_material_bytecode;
         if(FAILED(device->CreateVertexShader(bytes::vertex,sizeof(bytes::vertex),nullptr,&vertex))||
            FAILED(device->CreatePixelShader(bytes::liquid,sizeof(bytes::liquid),nullptr,&liquid))||
            FAILED(device->CreatePixelShader(bytes::frosted,sizeof(bytes::frosted),nullptr,&frosted))) {vertex.Reset();return false;}

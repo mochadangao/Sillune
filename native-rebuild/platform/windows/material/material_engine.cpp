@@ -1,7 +1,7 @@
 #include "material_api.h"
 #include "material_diagnostics.h"
 #include "context_mutex.h"
-#include "../lume_window_ids.h"
+#include "../sillune_window_ids.h"
 #include "../widget_ui/desktop_peek.h"
 #include "annular_region.h"
 #include "capture_compatibility.h"
@@ -61,7 +61,7 @@ constexpr DWORD kHiddenResumeWaitMs = 250;
 struct GlassOverlay { float x, y, width, height, radius; };
 
 struct GlassInstance {
-  std::shared_ptr<lume_glass::WakeSignal> wake = std::make_shared<lume_glass::WakeSignal>();
+  std::shared_ptr<sillune_glass::WakeSignal> wake = std::make_shared<sillune_glass::WakeSignal>();
   HWND owner = nullptr;
   std::atomic<HWND> sceneAnchor{nullptr};
   std::atomic<HWND> surface{nullptr};
@@ -86,7 +86,7 @@ struct GlassInstance {
   // calendar component with dynamic thickness and fluid refraction.
   std::atomic<uint32_t> opticalProfile{0};
   std::thread worker;
-  unsigned retirementSlot=lume_glass::CaptureRetirementQueue::Invalid;
+  unsigned retirementSlot=sillune_glass::CaptureRetirementQueue::Invalid;
   winrt::handle workerExited{CreateEventW(nullptr,TRUE,FALSE,nullptr)};
   std::atomic<unsigned> frames{0};
   std::atomic<unsigned> sceneChecks{0};
@@ -116,8 +116,8 @@ struct GlassInstance {
   std::atomic<int> publishedState{-1};
   std::mutex discsMutex;
   std::mutex interactionMutex;
-  lume_glass::InteractionInput interactionInput;
-  lume_glass::GlassInteraction interaction; // Render worker owns presentation state.
+  sillune_glass::InteractionInput interactionInput;
+  sillune_glass::GlassInteraction interaction; // Render worker owns presentation state.
   std::atomic<float> interactionPressure{0};
   std::atomic<float> interactionMotion{0};
   std::atomic<bool> readabilityEnabled{true};
@@ -144,11 +144,11 @@ struct GlassInstance {
   std::vector<uint32_t> contentPixels;
   uint32_t contentPixelWidth = 0, contentPixelHeight = 0, contentGeneration = 0;
   unsigned contentRevision = 0;
-  std::vector<LumeMaterialKeyframe> timeline;
+  std::vector<SilluneMaterialKeyframe> timeline;
   float timelineStep = 0;
   int64_t timelineStart = 0;
   // Render thread only: the studio outline for the lens it was last built for.
-  lume_studio_shape::ShaderConstants studioShape;
+  sillune_studio_shape::ShaderConstants studioShape;
   float studioShapeKey[4]{};
 };
 
@@ -172,8 +172,8 @@ struct GlassConstants {
   float readability[4];
   float optical[4]; // annulus inner radius, profile, thickness scale, outer radius override
   // Read by the liquid glass shader only; the other shaders stop at `optical`.
-  lume_studio_shape::ShaderConstants studio;
-  lume_studio_shape::ControlConstants controls;
+  sillune_studio_shape::ShaderConstants studio;
+  sillune_studio_shape::ControlConstants controls;
 };
 static_assert(sizeof(GlassConstants) == 2368, "HLSL cbuffer packing");
 
@@ -188,23 +188,23 @@ bool HasWideSurface(const GlassInstance* glass) {
   return UsesStudioShader(glass) && glass->innerRadius.load(std::memory_order_relaxed) <= 0;
 }
 
-// Settings by LumeMaterialParameters::studioScope; a scope without an entry
+// Settings by SilluneMaterialParameters::studioScope; a scope without an entry
 // uses the defaults. Never held together with g_mutex.
 std::mutex g_studioMutex;
-std::unordered_map<uint32_t, LumeStudioSettings> g_studioSettings;
+std::unordered_map<uint32_t, SilluneStudioSettings> g_studioSettings;
 
-LumeStudioSettings StudioSettings(const GlassInstance* glass) {
+SilluneStudioSettings StudioSettings(const GlassInstance* glass) {
   std::lock_guard<std::mutex> lock(g_studioMutex);
   const auto found = g_studioSettings.find(glass->studioScope.load(std::memory_order_relaxed));
-  return found == g_studioSettings.end() ? LumeStudioSettingsDefaults : found->second;
+  return found == g_studioSettings.end() ? SilluneStudioSettingsDefaults : found->second;
 }
 
 // Physical px drawn around the lens: as far as the shadow of liquid glass
-// reaches (lume_studio_shape::ShadowReach), 24 px for everything else. The
+// reaches (sillune_studio_shape::ShadowReach), 24 px for everything else. The
 // window region, swap chain, scissor and capture all follow it.
 int SurfaceExtent(const GlassInstance* glass) {
   if (!HasWideSurface(glass)) return 24;
-  const float reach = lume_studio_shape::ShadowReach(StudioSettings(glass));
+  const float reach = sillune_studio_shape::ShadowReach(StudioSettings(glass));
   return (std::max)(24, static_cast<int>(std::ceil(reach * GetDpiForWindow(glass->owner) / 96.0f)) + 2);
 }
 
@@ -215,12 +215,12 @@ uint32_t g_nextId = 1;
 void LogNative(const char* stage, HRESULT result = S_OK) {
   // Persist initialization/failure stages, never per-frame timing or sample data.
   if (std::strncmp(stage,"T ",2)!=0 && std::strncmp(stage,"Frames=",7)!=0)
-    lume::platform::windows::material_diagnostics::Write(stage,result);
+    sillune::platform::windows::material_diagnostics::Write(stage,result);
   char buffer[256] = {};
   std::snprintf(buffer, sizeof(buffer), "%s hr=0x%08lx\n", stage, static_cast<unsigned long>(result));
   OutputDebugStringA(buffer);
   char logPath[MAX_PATH]{};
-  const DWORD length = GetEnvironmentVariableA("LUME_GLASS_LOG", logPath, ARRAYSIZE(logPath));
+  const DWORD length = GetEnvironmentVariableA("SILLUNE_GLASS_LOG", logPath, ARRAYSIZE(logPath));
   if (length > 0 && length < ARRAYSIZE(logPath)) {
     // Frame-timing lines go to one file per worker: concurrent appends from
     // several glass workers to one file interleave and lose lines.
@@ -238,7 +238,7 @@ HWND SurfaceInsertAfter(HWND owner, HWND surface) {
   // without scanning unrelated application windows on each rendered frame.
   for (HWND below = GetWindow(owner, GW_HWNDNEXT); below; below = GetWindow(below, GW_HWNDNEXT)) {
     if (below == surface || !IsWindowVisible(below)) continue;
-    if (GetPropW(below, lume::window_ids::DesktopCompanionOwnerProp) == owner &&
+    if (GetPropW(below, sillune::window_ids::DesktopCompanionOwnerProp) == owner &&
         GetWindowThreadProcessId(below, nullptr) == GetWindowThreadProcessId(owner, nullptr)) return below;
     break;
   }
@@ -254,14 +254,14 @@ LRESULT CALLBACK SurfaceWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARA
     auto* glass=reinterpret_cast<GlassInstance*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
     if(glass){++glass->displayGeneration;++glass->revision;glass->wake->Notify();}
   }
-  if (message == lume::window_ids::GlassRestackMessage) {
-    RemovePropW(hwnd, lume::window_ids::GlassRestackPendingProp);
+  if (message == sillune::window_ids::GlassRestackMessage) {
+    RemovePropW(hwnd, sillune::window_ids::GlassRestackPendingProp);
     auto* glass = reinterpret_cast<GlassInstance*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
     // A request can still reach the canvas that was just replaced; it is meant for the glass.
     if (glass && glass->surface != hwnd) hwnd = glass->surface;
     if (glass && !glass->stop && glass->frameReady && IsWindowVisible(glass->owner) && !IsIconic(glass->owner) &&
-        !GetPropW(glass->owner,lume::window_ids::LayerSuppressedProp)) {
-      lume::platform::windows::desktop_peek::SyncFromOwner(hwnd, glass->owner);
+        !GetPropW(glass->owner,sillune::window_ids::LayerSuppressedProp)) {
+      sillune::platform::windows::desktop_peek::SyncFromOwner(hwnd, glass->owner);
       SetWindowPos(hwnd, SurfaceInsertAfter(glass->owner, hwnd), 0, 0, 0, 0,
                    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
     } else ShowWindow(hwnd, SW_HIDE);
@@ -310,14 +310,14 @@ bool RegisterSurfaceClass() {
   WNDCLASSW windowClass{};
   windowClass.lpfnWndProc=SurfaceWindowProc;
   windowClass.hInstance=MaterialModule();
-  windowClass.lpszClassName=lume::window_ids::GlassSurfaceClass;
+  windowClass.lpszClassName=sillune::window_ids::GlassSurfaceClass;
   return RegisterClassW(&windowClass)!=0 || GetLastError()==ERROR_CLASS_ALREADY_EXISTS;
 }
 void NotifyStatus(GlassInstance* glass) {
   if(glass->stop)return;
   const int state=glass->failed?3:glass->frameReady?2:glass->initialized?3:1;
   if(glass->publishedState.exchange(state)!=state)
-    PostMessageW(glass->owner,LumeMaterialStatusChangedMessage,0,0);
+    PostMessageW(glass->owner,SilluneMaterialStatusChangedMessage,0,0);
 }
 void SignalInitialization(GlassInstance* glass, bool succeeded) {
   glass->initialized = succeeded;
@@ -329,8 +329,8 @@ void SignalInitialization(GlassInstance* glass, bool succeeded) {
 #include "glass-capture.h"
 #include "glass-scene.h"
 
-lume_glass::CaptureRetirementQueue& WorkerRetirement() {
-  static auto* queue=new lume_glass::CaptureRetirementQueue(&GlassCaptureRegistry::PinLifetime,nullptr);
+sillune_glass::CaptureRetirementQueue& WorkerRetirement() {
+  static auto* queue=new sillune_glass::CaptureRetirementQueue(&GlassCaptureRegistry::PinLifetime,nullptr);
   return *queue;
 }
 void DestroyRetiredWorker(void* value) noexcept {
@@ -555,7 +555,7 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
   values.optical[2] = profile==5||profile==6?1.f:values.optical[1] > 2.5f ? 0.55f : values.optical[1] > 1.5f ? 0.92f : values.optical[1] > 0.5f ? 1.0f : 0.0f;
   values.optical[3] = glass->cornerRadius.load(std::memory_order_relaxed) * dpi;
   if (!disc && UsesStudioShader(glass)) {
-    const float radius = lume_studio_shape::LensRadius(lensWidth, lensHeight,
+    const float radius = sillune_studio_shape::LensRadius(lensWidth, lensHeight,
         glass->cornerRadius.load(std::memory_order_relaxed), dpi);
     // The island and the annulus have outline functions of their own in the
     // shader; they take the radius and no contour.
@@ -564,12 +564,12 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
     } else {
       const float key[4] = {lensWidth, lensHeight, radius, dpi};
       if (std::memcmp(key, glass->studioShapeKey, sizeof(key)) != 0) {
-        glass->studioShape = lume_studio_shape::BuildShaderConstants(lensWidth, lensHeight, radius, dpi);
+        glass->studioShape = sillune_studio_shape::BuildShaderConstants(lensWidth, lensHeight, radius, dpi);
         std::memcpy(glass->studioShapeKey, key, sizeof(key));
       }
       values.studio = glass->studioShape;
     }
-    values.controls = lume_studio_shape::BuildControlConstants(StudioSettings(glass));
+    values.controls = sillune_studio_shape::BuildControlConstants(StudioSettings(glass));
     if (!HasWideSurface(glass)) values.controls.blur[2] = values.controls.blur[3] = 0;  // no room for a shadow
   }
   D3D11_MAPPED_SUBRESOURCE mapped = {};
@@ -650,11 +650,11 @@ struct GlassCanvas {
         bounds.bottom - bounds.top, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER) != FALSE;
   }
   void Register(HWND owner) const {
-    SetPropW(window, lume::window_ids::GlassSurfaceOwnerProp, owner);
+    SetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp, owner);
     g_glassCaptureRegistry.RegisterSurface(window, owner);
   }
   void Unregister() const {
-    RemovePropW(window, lume::window_ids::GlassSurfaceOwnerProp);
+    RemovePropW(window, sillune::window_ids::GlassSurfaceOwnerProp);
     g_glassCaptureRegistry.UnregisterSurface(window);
   }
 
@@ -689,13 +689,13 @@ struct GlassCanvas {
                      ID3D11Device* device, IDCompositionDevice* composition, int w, int h) {
     const bool topmost = (GetWindowLongPtrW(glass->owner, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
     window = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT |
-        WS_EX_TOOLWINDOW | (topmost ? WS_EX_TOPMOST : 0), lume::window_ids::GlassSurfaceClass,
-        L"Lume Liquid Glass", WS_POPUP, bounds.left, bounds.top, bounds.right - bounds.left,
+        WS_EX_TOOLWINDOW | (topmost ? WS_EX_TOPMOST : 0), sillune::window_ids::GlassSurfaceClass,
+        L"Sillune Liquid Glass", WS_POPUP, bounds.left, bounds.top, bounds.right - bounds.left,
         bounds.bottom - bounds.top, nullptr, nullptr, MaterialModule(), glass);
     if (!window) return E_FAIL;
     if (!SetPropW(window, L"NonRudeHWND", reinterpret_cast<HANDLE>(TRUE)) ||
-        !lume::platform::windows::PublishRegion(window, CreateRectRgn(0, 0, 0, 0))) return E_FAIL;
-    lume::platform::windows::desktop_peek::SyncFromOwner(window, glass->owner);
+        !sillune::platform::windows::PublishRegion(window, CreateRectRgn(0, 0, 0, 0))) return E_FAIL;
+    sillune::platform::windows::desktop_peek::SyncFromOwner(window, glass->owner);
     SetWindowDisplayAffinity(window, WDA_NONE);
     DXGI_SWAP_CHAIN_DESC1 description{};
     description.Width = w;
@@ -731,15 +731,15 @@ bool InitializeAndRun(GlassInstance* glass) {
   SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   LogNative("InitializeAndRun");
   try {
-    lume_glass::ResetMaterialCaptureAccess();
-    lume_glass::RequireMaterialCaptureAccess(true);
+    sillune_glass::ResetMaterialCaptureAccess();
+    sillune_glass::RequireMaterialCaptureAccess(true);
     // Windows 10 supports WGC but cannot disable its notification border.
     // Reject that path before creating a surface, GPU device or capture pool.
-    lume_glass::RequireCaptureBorderControl([] {
+    sillune_glass::RequireCaptureBorderControl([] {
       return winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
           L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired");
     }, [] { return static_cast<HRESULT>(winrt::to_hresult()); });
-  } catch (const lume_glass::CaptureCompatibilityFailure& error) {
+  } catch (const sillune_glass::CaptureCompatibilityFailure& error) {
     LogNative("CaptureBorderControlUnavailable", error.error);
     throw;
   }
@@ -750,7 +750,7 @@ bool InitializeAndRun(GlassInstance* glass) {
   const RECT desktopBounds{surfaceLeft, surfaceTop, surfaceLeft + surfaceWidth, surfaceTop + surfaceHeight};
   RefreshLiveLens(glass);
   RECT surfaceCanvas = SurfaceCanvasBounds(glass, desktopBounds);
-  lume_glass::WindowEvents windowEvents(glass->wake);
+  sillune_glass::WindowEvents windowEvents(glass->wake);
   // Capture lower widget surfaces in Z-order, never the current lens itself.
   ComPtr<IDXGIFactory1> factory;
   ComPtr<IDXGIAdapter> adapter;
@@ -765,7 +765,7 @@ bool InitializeAndRun(GlassInstance* glass) {
     std::snprintf(details,sizeof(details),"vendor=0x%04x device=0x%04x luid=%08lx:%08lx",
         adapterDescription.VendorId,adapterDescription.DeviceId,
         static_cast<unsigned long>(adapterDescription.AdapterLuid.HighPart),adapterDescription.AdapterLuid.LowPart);
-    lume::platform::windows::material_diagnostics::Write("GraphicsAdapter",S_OK,details);
+    sillune::platform::windows::material_diagnostics::Write("GraphicsAdapter",S_OK,details);
   }
   std::shared_ptr<GlassCaptureRegistry::Graphics> graphics;
   try { graphics = g_glassCaptureRegistry.AcquireGraphics(adapter.Get()); }
@@ -827,7 +827,7 @@ bool InitializeAndRun(GlassInstance* glass) {
   ComPtr<ID3D11Buffer> constantBuffer;
   ComPtr<ID3D11SamplerState> sampler;
   ComPtr<ID3D11RasterizerState> rasterizer;
-  namespace shaders = lume_material_bytecode;
+  namespace shaders = sillune_material_bytecode;
   if (FAILED(graphics->VertexProgram(shaders::vertex, vertexShader.GetAddressOf())) ||
       FAILED(graphics->PixelProgram(graphics->Liquid, shaders::liquid, pixelShader.GetAddressOf()))) {
     LogNative("ShaderInit", E_FAIL); SignalInitialization(glass, false); return false;
@@ -885,14 +885,14 @@ bool InitializeAndRun(GlassInstance* glass) {
   ULONGLONG motionUntil = 0;
   ComPtr<IDXGIFactory1> presentationFactory=factory;
   ComPtr<IDXGIOutput> presentationOutput;
-  lume_glass::DisplayTimingRefresh displayTiming;
-  lume_glass::FrameLatencyRecovery frameRecovery;
+  sillune_glass::DisplayTimingRefresh displayTiming;
+  sillune_glass::FrameLatencyRecovery frameRecovery;
   auto interactionTime = std::chrono::steady_clock::now();
   int interactionX = glass->lensX, interactionY = glass->lensY;
   bool interactionDirty = false;
-  // LUME_GLASS_TIMING (with LUME_GLASS_LOG): one line per presented frame, for
+  // SILLUNE_GLASS_TIMING (with SILLUNE_GLASS_LOG): one line per presented frame, for
   // frame-interval probes (launchpad_open_probe, island_expand_probe).
-  const bool frameTiming = GetEnvironmentVariableA("LUME_GLASS_TIMING", nullptr, 0) > 0;
+  const bool frameTiming = GetEnvironmentVariableA("SILLUNE_GLASS_TIMING", nullptr, 0) > 0;
   // Frame sync with the owner (see the loop top).
   bool syncPending = false;
   LARGE_INTEGER qpcFrequency{};
@@ -906,13 +906,13 @@ bool InitializeAndRun(GlassInstance* glass) {
   while (!glass->stop.load(std::memory_order_relaxed)) {
     // No prompt and at most one ordinary permission RPC per second. A revoked
     // grant retires this scene instead of continuing a now-bordered capture.
-    lume_glass::RequireMaterialCaptureAccess();
+    sillune_glass::RequireMaterialCaptureAccess();
     ++glass->sceneChecks;
     const HRESULT deviceState=device->GetDeviceRemovedReason();
     if (FAILED(deviceState)) {glass->lastError=deviceState;glass->failed=true;break;}
     if (!IsWindow(glass->owner)) { glass->stop = true; break; }
     const bool ownerVisible = IsWindowVisible(glass->owner) && !IsIconic(glass->owner) &&
-        !GetPropW(glass->owner,lume::window_ids::LayerSuppressedProp);
+        !GetPropW(glass->owner,sillune::window_ids::LayerSuppressedProp);
     if (ownerVisible) wasVisible = true;
     else if (wasVisible) break;
     if (GetSystemMetrics(SM_XVIRTUALSCREEN) != surfaceLeft || GetSystemMetrics(SM_YVIRTUALSCREEN) != surfaceTop ||
@@ -926,7 +926,7 @@ bool InitializeAndRun(GlassInstance* glass) {
     // the desktop flash and repeatedly allocated capture-service buffers.
     // Ignore capture-frame wakes while covered: no scene/dequeue/Present work
     // is useful until the foreground observer uncovers this desktop pane.
-    if(GetPropW(glass->owner,lume::window_ids::ContentOccludedProp)) {
+    if(GetPropW(glass->owner,sillune::window_ids::ContentOccludedProp)) {
       MsgWaitForMultipleObjectsEx(0,nullptr,kHiddenResumeWaitMs,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
       interactionTime=std::chrono::steady_clock::now();syncPending=false;continue;
     }
@@ -974,7 +974,7 @@ bool InitializeAndRun(GlassInstance* glass) {
           char detail[128]{};
           std::snprintf(detail,sizeof(detail),"generation=%llu refreshHz=%.2f rebind=%u",
               static_cast<unsigned long long>(displayGeneration),1000.0/refreshMs,rebind?1u:0u);
-          lume::platform::windows::material_diagnostics::Write("DisplayTimingReady",S_OK,detail);
+          sillune::platform::windows::material_diagnostics::Write("DisplayTimingReady",S_OK,detail);
         }
       }else{
         presentationOutput.Reset();presentationFactory.Reset();vblankQpc=0;syncPending=false;
@@ -1084,7 +1084,7 @@ bool InitializeAndRun(GlassInstance* glass) {
     frameCanvas->SetClickThrough(HasWideSurface(glass));
     const auto lensRead = std::chrono::steady_clock::now();
     const auto interactionNow = std::chrono::steady_clock::now();
-    lume_glass::InteractionInput input;
+    sillune_glass::InteractionInput input;
     {
       std::lock_guard<std::mutex> lock(glass->interactionMutex);
       input = glass->interactionInput;
@@ -1135,11 +1135,11 @@ bool InitializeAndRun(GlassInstance* glass) {
         const int width=glass->lensWidth,height=glass->lensHeight;
         const int edge=static_cast<int>(std::lround(8*ownerDpi));
         const int hole=static_cast<int>(std::lround(innerRadius*ownerDpi));
-        region=lume::platform::windows::CreateAnnularRegion(
+        region=sillune::platform::windows::CreateAnnularRegion(
             {left+edge,top+edge,left+width-edge,top+height-edge},
             {left+width/2-hole,top+height/2-hole,left+width/2+hole,top+height/2+hole});
       }
-      if (!lume::platform::windows::PublishRegion(frameCanvas->window,region)) {
+      if (!sillune::platform::windows::PublishRegion(frameCanvas->window,region)) {
         glass->lastError=E_FAIL;glass->frameReady=false;
         ShowWindow(glass->surface,SW_HIDE);break;
       }
@@ -1150,13 +1150,13 @@ bool InitializeAndRun(GlassInstance* glass) {
       previousRegion = localRegion;
       previousInnerRadius = innerRadius;
     }
-    std::unique_lock<lume::material::ContextMutex> contextLock(graphics->contextMutex, std::defer_lock);
-    lume::material::LockDispatching(contextLock, lume::window_ids::GlassRestackMessage);
+    std::unique_lock<sillune::material::ContextMutex> contextLock(graphics->contextMutex, std::defer_lock);
+    sillune::material::LockDispatching(contextLock, sillune::window_ids::GlassRestackMessage);
     // Clear bound resources on early exits too. The shared context must not
     // retain this scene's swap-chain targets after its worker releases them.
     struct ClearBindingsOnExit {
       ID3D11DeviceContext* context;
-      std::unique_lock<lume::material::ContextMutex>& lock;
+      std::unique_lock<sillune::material::ContextMutex>& lock;
       ~ClearBindingsOnExit() { if (lock.owns_lock()) context->ClearState(); }
     } clearBindings{context.Get(), contextLock};
     // Buffers follow the lens exactly only at rest. While it moves they only
@@ -1320,7 +1320,7 @@ bool InitializeAndRun(GlassInstance* glass) {
     const DWORD waitError=wait==WAIT_FAILED?GetLastError():ERROR_SUCCESS;
     if (glass->stop.load(std::memory_order_relaxed)) break;
     const bool activeOwner=IsWindowVisible(glass->owner) && !IsIconic(glass->owner) &&
-        !GetPropW(glass->owner,lume::window_ids::LayerSuppressedProp);
+        !GetPropW(glass->owner,sillune::window_ids::LayerSuppressedProp);
     if(!IsWindow(glass->owner) || (wasVisible && !activeOwner))break;
     if (wait == WAIT_TIMEOUT) {
       if (replacingCanvas) { glass->lastError = HRESULT_FROM_WIN32(ERROR_TIMEOUT); break; }
@@ -1329,7 +1329,7 @@ bool InitializeAndRun(GlassInstance* glass) {
         const HRESULT error=HRESULT_FROM_WIN32(ERROR_TIMEOUT);
         glass->lastError=error;glass->failed=true;glass->frameReady=false;
         char detail[96]{};std::snprintf(detail,sizeof(detail),"consecutive=%u waitMs=1000",frameRecovery.Timeouts());
-        lume::platform::windows::material_diagnostics::Write("FrameLatencyRecovery",error,detail);
+        sillune::platform::windows::material_diagnostics::Write("FrameLatencyRecovery",error,detail);
         // Run retires this scene and waits its existing two-second cooldown.
         break;
       }
@@ -1341,7 +1341,7 @@ bool InitializeAndRun(GlassInstance* glass) {
       LogNative("FrameLatencyWait",glass->lastError.load());break;
     }
     frameRecovery.Ready();
-    lume::material::LockDispatching(contextLock, lume::window_ids::GlassRestackMessage);
+    sillune::material::LockDispatching(contextLock, sillune::window_ids::GlassRestackMessage);
     // Other workers can bind their own constant buffers, samplers and shaders
     // while this worker waits. Restore the entire pipeline, not only its target.
     bindPipeline();
@@ -1490,13 +1490,13 @@ bool InitializeAndRun(GlassInstance* glass) {
     if (replacingCanvas) {
       // The old window stays in screen coordinates while the replacement's
       // first frame reaches DWM. Switch visibility in one Win32 batch.
-      lume::material::DispatchQueued(lume::window_ids::GlassRestackMessage);  // The wait below can last a display frame.
+      sillune::material::DispatchQueued(sillune::window_ids::GlassRestackMessage);  // The wait below can last a display frame.
       const HRESULT ready = compositionDevice->WaitForCommitCompletion();
       if (FAILED(ready)) { glass->lastError = ready; break; }
       if (glass->stop || !IsWindowVisible(glass->owner) || IsIconic(glass->owner) ||
-          GetPropW(glass->owner, lume::window_ids::LayerSuppressedProp)) break;
+          GetPropW(glass->owner, sillune::window_ids::LayerSuppressedProp)) break;
       const HWND anchor = SurfaceInsertAfter(glass->owner, activeCanvas->window);
-      lume::platform::windows::desktop_peek::SyncFromOwner(frameCanvas->window, glass->owner);
+      sillune::platform::windows::desktop_peek::SyncFromOwner(frameCanvas->window, glass->owner);
       constexpr UINT flags = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER;
       // The standby window is still hidden wherever it was last used, which can be
       // above the owner. Order it first: once registered it counts as the owner's glass.
@@ -1544,8 +1544,8 @@ bool InitializeAndRun(GlassInstance* glass) {
       LogNative(line);
     }
     if (!glass->stop && glass->frameReady && IsWindowVisible(glass->owner) && !IsIconic(glass->owner) &&
-        !GetPropW(glass->owner,lume::window_ids::LayerSuppressedProp)) {
-      lume::platform::windows::desktop_peek::SyncFromOwner(glass->surface, glass->owner);
+        !GetPropW(glass->owner,sillune::window_ids::LayerSuppressedProp)) {
+      sillune::platform::windows::desktop_peek::SyncFromOwner(glass->surface, glass->owner);
       const HWND anchor = SurfaceInsertAfter(glass->owner, glass->surface);
       if (!IsWindowVisible(glass->surface) || GetWindow(anchor, GW_HWNDNEXT) != glass->surface)
         SetWindowPos(glass->surface, anchor, 0, 0, 0, 0,
@@ -1568,27 +1568,27 @@ bool InitializeAndRun(GlassInstance* glass) {
 }
 
 
-bool Valid(const LumeMaterialParameters* p) {
-  return p && (p->size==LumeMaterialParametersV1Size || p->size==LumeMaterialParametersV2Size ||
-              p->size==LumeMaterialParametersV3Size || p->size==LumeMaterialParametersV4Size ||
-              p->size==LumeMaterialParametersV5Size || p->size==LumeMaterialParametersV6Size ||
-              p->size==((LumeMaterialParametersV6Size+7)&~7u) || p->size==LumeMaterialParametersV7Size ||
-              p->size==LumeMaterialParametersV8Size || p->size==sizeof(*p))
+bool Valid(const SilluneMaterialParameters* p) {
+  return p && (p->size==SilluneMaterialParametersV1Size || p->size==SilluneMaterialParametersV2Size ||
+              p->size==SilluneMaterialParametersV3Size || p->size==SilluneMaterialParametersV4Size ||
+              p->size==SilluneMaterialParametersV5Size || p->size==SilluneMaterialParametersV6Size ||
+              p->size==((SilluneMaterialParametersV6Size+7)&~7u) || p->size==SilluneMaterialParametersV7Size ||
+              p->size==SilluneMaterialParametersV8Size || p->size==sizeof(*p))
       && p->owner && IsWindow(p->owner) && p->opticalProfile<=6 && p->panelCount<=8
-      && (p->size==LumeMaterialParametersV1Size || (std::isfinite(p->cornerRadius) && p->cornerRadius>=0))
-      && (p->size<LumeMaterialParametersV3Size || !p->sceneAnchor || IsWindow(p->sceneAnchor))
-      && (p->size<LumeMaterialParametersV4Size || p->bottomInset<=4096)
-      && (p->size<LumeMaterialParametersV5Size || (std::isfinite(p->innerRadius) && p->innerRadius>=0 && p->innerRadius<=4096))
-      && (p->size<LumeMaterialParametersV6Size || !p->opacityEnabled || (std::isfinite(p->opacity) && p->opacity>=0 && p->opacity<=1))
-      && (p->size<LumeMaterialParametersV7Size || !p->lensOverride || (std::isfinite(p->lensX) && std::isfinite(p->lensY) &&
+      && (p->size==SilluneMaterialParametersV1Size || (std::isfinite(p->cornerRadius) && p->cornerRadius>=0))
+      && (p->size<SilluneMaterialParametersV3Size || !p->sceneAnchor || IsWindow(p->sceneAnchor))
+      && (p->size<SilluneMaterialParametersV4Size || p->bottomInset<=4096)
+      && (p->size<SilluneMaterialParametersV5Size || (std::isfinite(p->innerRadius) && p->innerRadius>=0 && p->innerRadius<=4096))
+      && (p->size<SilluneMaterialParametersV6Size || !p->opacityEnabled || (std::isfinite(p->opacity) && p->opacity>=0 && p->opacity<=1))
+      && (p->size<SilluneMaterialParametersV7Size || !p->lensOverride || (std::isfinite(p->lensX) && std::isfinite(p->lensY) &&
           std::isfinite(p->lensWidth) && std::isfinite(p->lensHeight) && p->lensWidth>=1 && p->lensHeight>=1 &&
           p->lensWidth<=32768 && p->lensHeight<=32768))
-      && (p->size<LumeMaterialParametersV7Size || !p->contentEnabled || (p->contentPixels && p->contentPixelWidth>0 && p->contentPixelHeight>0 &&
+      && (p->size<SilluneMaterialParametersV7Size || !p->contentEnabled || (p->contentPixels && p->contentPixelWidth>0 && p->contentPixelHeight>0 &&
           p->contentPixelWidth<=8192 && p->contentPixelHeight<=8192 && std::isfinite(p->contentX) && std::isfinite(p->contentY) &&
           std::isfinite(p->contentWidth) && std::isfinite(p->contentHeight) && p->contentWidth>=0 && p->contentHeight>=0))
-      && (p->size<LumeMaterialParametersV7Size || !p->timelineCount || (p->timeline && p->timelineCount<=8192 &&
+      && (p->size<SilluneMaterialParametersV7Size || !p->timelineCount || (p->timeline && p->timelineCount<=8192 &&
           std::isfinite(p->timelineStepMs) && p->timelineStepMs>=.5f && p->timelineStepMs<=100))
-      && (p->size<LumeMaterialParametersV8Size || (std::isfinite(p->islandShape)&&p->islandShape>=0&&p->islandShape<=1));
+      && (p->size<SilluneMaterialParametersV8Size || (std::isfinite(p->islandShape)&&p->islandShape>=0&&p->islandShape<=1));
 }
 // lensOverride 2: fixes the owner origin the timeline is relative to, and its
 // whole extent in screen pixels as the stage (caller holds contentMutex).
@@ -1605,23 +1605,23 @@ void AnchorStage(GlassInstance& g) {
   g.anchorStage = {origin.x + static_cast<LONG>(std::floor(left * scale)), origin.y + static_cast<LONG>(std::floor(top * scale)),
                    origin.x + static_cast<LONG>(std::ceil(right * scale)), origin.y + static_cast<LONG>(std::ceil(bottom * scale))};
 }
-void Configure(GlassInstance& g,const LumeMaterialParameters& p) {
+void Configure(GlassInstance& g,const SilluneMaterialParameters& p) {
   // A running timeline drives the lens, content rect, opacity, radius and
   // panels per frame; a call made meanwhile (a hover repaint, the pointer
   // moving) must not reset them to its first frame, which blanked the panel.
-  const bool timed=p.size>=LumeMaterialParametersV7Size&&p.timelineCount>0;
-  const bool v8=p.size>=LumeMaterialParametersV8Size;
+  const bool timed=p.size>=SilluneMaterialParametersV7Size&&p.timelineCount>0;
+  const bool v8=p.size>=SilluneMaterialParametersV8Size;
   // frosted 4, the retired classic liquid shader, is what is left when neither flag is set.
   g.studio=p.frosted==0||p.frosted==3;g.studioScope=p.size==sizeof(p)?p.studioScope:0u;
   g.frosted=p.frosted==1||p.frosted==2;g.panelSurface=p.frosted==2;g.opticalProfile=p.opticalProfile;g.lightForeground=p.lightForeground!=0;
-  if(!timed)g.cornerRadius=p.size==LumeMaterialParametersV1Size?0:p.cornerRadius;
-  g.sceneAnchor=p.size>=LumeMaterialParametersV3Size?p.sceneAnchor:nullptr;
-  g.bottomInset=p.size>=LumeMaterialParametersV4Size?static_cast<int>(p.bottomInset):0;
-  g.innerRadius=p.size>=LumeMaterialParametersV5Size?static_cast<float>(p.innerRadius):0;
-  if(!timed)g.opacity=p.size>=LumeMaterialParametersV6Size&&p.opacityEnabled?p.opacity:1.f;
+  if(!timed)g.cornerRadius=p.size==SilluneMaterialParametersV1Size?0:p.cornerRadius;
+  g.sceneAnchor=p.size>=SilluneMaterialParametersV3Size?p.sceneAnchor:nullptr;
+  g.bottomInset=p.size>=SilluneMaterialParametersV4Size?static_cast<int>(p.bottomInset):0;
+  g.innerRadius=p.size>=SilluneMaterialParametersV5Size?static_cast<float>(p.innerRadius):0;
+  if(!timed)g.opacity=p.size>=SilluneMaterialParametersV6Size&&p.opacityEnabled?p.opacity:1.f;
   if(!timed)g.islandShape=v8?p.islandShape:1.f;
   {std::lock_guard<std::mutex> lock(g.contentMutex);
-   const bool v7=p.size>=LumeMaterialParametersV7Size;
+   const bool v7=p.size>=SilluneMaterialParametersV7Size;
    g.lensOverride=v7&&p.lensOverride!=0;
    if(g.lensOverride&&!timed){g.lensRect[0]=p.lensX;g.lensRect[1]=p.lensY;g.lensRect[2]=p.lensWidth;g.lensRect[3]=p.lensHeight;}
    g.contentEnabled=v7&&p.contentEnabled!=0;
@@ -1699,7 +1699,7 @@ void Run(GlassInstance* raw) {
       raw->readySources=0;raw->desktopIconSources=0;raw->desktopIconReady=0;
       raw->initialized=false;raw->frameReady=false;raw->lastError=S_OK;
       try {InitializeAndRun(raw);}
-      catch(const lume_glass::CaptureCompatibilityFailure& e){raw->lastError=e.error;SignalInitialization(raw,false);retryAllowed=false;}
+      catch(const sillune_glass::CaptureCompatibilityFailure& e){raw->lastError=e.error;SignalInitialization(raw,false);retryAllowed=false;}
       catch(const winrt::hresult_error& e){raw->lastError=e.code();SignalInitialization(raw,false);}
       catch(...){raw->lastError=E_FAIL;SignalInitialization(raw,false);}
       raw->initialized=false;
@@ -1708,7 +1708,7 @@ void Run(GlassInstance* raw) {
       if(!retryAllowed){
         NotifyStatus(raw);
         // A packaged process must have its consent prompt answered once.
-        if(lume_glass::AwaitMaterialCaptureAccess([raw]{return raw->stop.load();},
+        if(sillune_glass::AwaitMaterialCaptureAccess([raw]{return raw->stop.load();},
             [raw]{WaitForSingleObject(raw->wake->Handle(),200);}))continue;
         break;
       }
@@ -1723,8 +1723,8 @@ void Run(GlassInstance* raw) {
       }
       NotifyStatus(raw);
       while(!raw->stop && IsWindow(raw->owner) && (!IsWindowVisible(raw->owner)||IsIconic(raw->owner)||
-          GetPropW(raw->owner,lume::window_ids::LayerSuppressedProp)||
-          GetPropW(raw->owner,lume::window_ids::ContentOccludedProp)))
+          GetPropW(raw->owner,sillune::window_ids::LayerSuppressedProp)||
+          GetPropW(raw->owner,sillune::window_ids::ContentOccludedProp)))
         WaitForSingleObject(raw->wake->Handle(),kHiddenResumeWaitMs);
       if(!IsWindow(raw->owner))raw->stop=true;
     }
@@ -1733,37 +1733,37 @@ void Run(GlassInstance* raw) {
 }
 } // namespace
 
-extern "C" __declspec(dllexport) LumeMaterialHandle __cdecl LumeMaterialAttach(const LumeMaterialParameters* p) {
+extern "C" __declspec(dllexport) SilluneMaterialHandle __cdecl SilluneMaterialAttach(const SilluneMaterialParameters* p) {
   try {
     if(!Valid(p))return 0;
     std::lock_guard<std::mutex> lock(g_mutex);
-    if(GetPropW(p->owner,lume::window_ids::GlassOwnerProp) || !RegisterSurfaceClass())return 0;
+    if(GetPropW(p->owner,sillune::window_ids::GlassOwnerProp) || !RegisterSurfaceClass())return 0;
     auto g=std::make_unique<GlassInstance>();if(!g->workerExited)return 0;
     const auto slot=WorkerRetirement().Reserve(nullptr);
-    if(slot==lume_glass::CaptureRetirementQueue::Invalid){LogNative("MaterialWorkerRetirementLimit",HRESULT_FROM_WIN32(ERROR_BUSY));return 0;}
+    if(slot==sillune_glass::CaptureRetirementQueue::Invalid){LogNative("MaterialWorkerRetirementLimit",HRESULT_FROM_WIN32(ERROR_BUSY));return 0;}
     struct Reservation {unsigned slot;bool transferred=false;~Reservation(){if(!transferred)WorkerRetirement().Abandon(slot);}} reservation{slot};
     g->retirementSlot=slot;
     g->owner=p->owner;Configure(*g,*p);RefreshLiveLens(g.get());
     const auto id=g_nextId++;
     // Allocate the map entry before starting a worker, so a failed allocation cannot destroy a joinable thread.
     auto inserted=g_glasses.emplace(id,std::move(g));auto* raw=inserted.first->second.get();
-    SetPropW(raw->owner,lume::window_ids::GlassOwnerProp,reinterpret_cast<HANDLE>(raw));
-    try {raw->worker=std::thread(Run,raw);}catch(...){RemovePropW(raw->owner,lume::window_ids::GlassOwnerProp);g_glasses.erase(id);throw;}
+    SetPropW(raw->owner,sillune::window_ids::GlassOwnerProp,reinterpret_cast<HANDLE>(raw));
+    try {raw->worker=std::thread(Run,raw);}catch(...){RemovePropW(raw->owner,sillune::window_ids::GlassOwnerProp);g_glasses.erase(id);throw;}
     reservation.transferred=true;
     return id;
   }catch(...){return 0;}
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialUpdate(LumeMaterialHandle id,const LumeMaterialParameters* p) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialUpdate(SilluneMaterialHandle id,const SilluneMaterialParameters* p) {
   try {if(!Valid(p))return 0;std::lock_guard<std::mutex> lock(g_mutex);auto i=g_glasses.find(static_cast<uint32_t>(id));
     if(i==g_glasses.end()||i->second->owner!=p->owner)return 0;Configure(*i->second,*p);return 1;
   }catch(...){return 0;}
 }
-extern "C" __declspec(dllexport) void __cdecl LumeMaterialDetach(LumeMaterialHandle id) {
+extern "C" __declspec(dllexport) void __cdecl SilluneMaterialDetach(SilluneMaterialHandle id) {
   std::unique_ptr<GlassInstance> g;
   {std::lock_guard<std::mutex> lock(g_mutex);auto i=g_glasses.find(static_cast<uint32_t>(id));if(i==g_glasses.end())return;g=std::move(i->second);g_glasses.erase(i);}
   g->stop=true;g->wake->Notify();
-  if(GetPropW(g->owner,lume::window_ids::GlassOwnerProp)==reinterpret_cast<HANDLE>(g.get()))
-    RemovePropW(g->owner,lume::window_ids::GlassOwnerProp);
+  if(GetPropW(g->owner,sillune::window_ids::GlassOwnerProp)==reinterpret_cast<HANDLE>(g.get()))
+    RemovePropW(g->owner,sillune::window_ids::GlassOwnerProp);
   if(const auto surface=g->surface.load()){
     ShowWindowAsync(surface,SW_HIDE);PostMessageW(surface,WM_NULL,0,0);
   }
@@ -1773,24 +1773,24 @@ extern "C" __declspec(dllexport) void __cdecl LumeMaterialDetach(LumeMaterialHan
   const auto slot=g->retirementSlot;
   WorkerRetirement().Retire(slot,g.release(),&DestroyRetiredWorker);
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialInspect(LumeMaterialHandle id,LumeMaterialStatus* s) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialInspect(SilluneMaterialHandle id,SilluneMaterialStatus* s) {
   if(!s||s->size!=sizeof(*s))return 0;
   std::lock_guard<std::mutex> lock(g_mutex);auto i=g_glasses.find(static_cast<uint32_t>(id));if(i==g_glasses.end())return 0;
   const auto& g=*i->second;s->initialized=g.initialized;s->frameReady=g.frameReady;s->failed=g.failed;s->frames=g.frames;
   s->lastError=g.lastError;s->sources=g.sources;s->readySources=g.readySources;s->scenePixels=g.scenePixels;s->surfacePixels=g.surfacePixels;return 1;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialStatistics(LumeMaterialStatisticsData* s) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialStatistics(SilluneMaterialStatisticsData* s) {
   if(!s||s->size!=sizeof(*s))return 0;
   std::lock_guard<std::mutex> lock(g_mutex);s->users=static_cast<uint32_t>(g_glasses.size());
   s->devices=g_glassCaptureRegistry.DeviceCount();s->captures=g_glassCaptureRegistry.CaptureCount();return 1;
 }
-extern "C" __declspec(dllexport) int __cdecl LumeMaterialSetStudioSettings(uint32_t scope,const LumeStudioSettings* s) {
+extern "C" __declspec(dllexport) int __cdecl SilluneMaterialSetStudioSettings(uint32_t scope,const SilluneStudioSettings* s) {
   try {
     if(s&&s->size!=sizeof(*s))return 0;
     {std::lock_guard<std::mutex> lock(g_studioMutex);
      if(!s){if(!g_studioSettings.erase(scope))return 1;}
      else{
-       const auto next=lume_studio_shape::Sanitized(*s);auto& current=g_studioSettings[scope];
+       const auto next=sillune_studio_shape::Sanitized(*s);auto& current=g_studioSettings[scope];
        if(std::memcmp(&current,&next,sizeof(next))==0)return 1;
        current=next;
      }}

@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <chrono>
-using namespace lume::platform::windows::capture;
+using namespace sillune::platform::windows::capture;
 void Check(bool ok,const char* message){if(!ok){std::cerr<<message<<'\n';std::exit(1);}}
 void Pump(){MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}}
 void Drag(HWND hwnd,int x,int y,int endX,int endY){
@@ -74,7 +74,7 @@ void InlineTextInputRegression(){
     const auto parentPrint=Preview(owner,800,600,true);
     Check((parentPrint.pixels[static_cast<std::size_t>(160+clear.y)*800+180+clear.x]&0x00ffffffu)==expectedTyped,
         "text background also aligns when its parent prints the child");
-    if(const auto previewPath=_wgetenv(L"LUME_SCREENSHOT_TEXT_PREVIEW")){
+    if(const auto previewPath=_wgetenv(L"SILLUNE_SCREENSHOT_TEXT_PREVIEW")){
         auto proof=Preview(owner,800,600);
         for(int y=0;y<resized.bottom;++y)for(int x=0;x<resized.right;++x)
             proof.pixels[static_cast<std::size_t>(160+y)*800+180+x]=typed.pixels[static_cast<std::size_t>(y)*resized.right+x];
@@ -104,7 +104,7 @@ void ToolbarPresentationRegression(const std::wstring& previewPath=L""){
         for(int i=0;i<CommandCount;++i){const auto r=ButtonRect(hwnd,i);int mismatch=0;
             for(int y=r.top;y<r.bottom;++y)for(int x=r.left;x<r.right;++x){const auto p=static_cast<std::size_t>(y)*800+x;if(actual.pixels[p]!=expected.pixels[p])++mismatch;}
             if(mismatch){std::cerr<<"toolbar stage="<<stage<<" button="<<i<<" mismatched pixels="<<mismatch<<'\n';
-                wchar_t temp[MAX_PATH]{};GetTempPathW(MAX_PATH,temp);WritePng(actual,std::wstring(temp)+L"lume-toolbar-presentation-failure.png");}
+                wchar_t temp[MAX_PATH]{};GetTempPathW(MAX_PATH,temp);WritePng(actual,std::wstring(temp)+L"sillune-toolbar-presentation-failure.png");}
             Check(mismatch==0,"presented toolbar icons match full render after partial repaint");
         }
     }
@@ -175,7 +175,7 @@ void ReferenceOptionsRegression(const std::wstring& previewDirectory=L""){
         Check(SendMessageW(control,CB_SETCURSEL,value,0)!=CB_ERR,"option selection exists");SendMessageW(hwnd,WM_COMMAND,MAKEWPARAM(id,CBN_SELCHANGE),reinterpret_cast<LPARAM>(control));Pump();};
     const auto slider=[&](int id,int value){const HWND control=GetDlgItem(hwnd,id);SendMessageW(control,TBM_SETPOS,TRUE,value);SendMessageW(hwnd,WM_HSCROLL,TB_THUMBPOSITION,reinterpret_cast<LPARAM>(control));Pump();};
     const auto enterText=[&](){SendMessageW(hwnd,WM_LBUTTONDOWN,0,MAKELPARAM(180,160));const HWND input=GetDlgItem(hwnd,4516);
-        Check(input!=nullptr,"styled text input opens");SetWindowTextW(input,L"Lume \u622a\u56fe");SendMessageW(input,WM_KEYDOWN,VK_RETURN,0);Pump();return editor.Result();};
+        Check(input!=nullptr,"styled text input opens");SetWindowTextW(input,L"Sillune \u622a\u56fe");SendMessageW(input,WM_KEYDOWN,VK_RETURN,0);Pump();return editor.Result();};
     Check(GetDlgItem(hwnd,4510)!=nullptr,"text toolbar exposes actual font selector");
     Check(GetDlgItem(hwnd,4511)!=nullptr,"text toolbar exposes actual font size selector");
     capture(L"text");
@@ -346,7 +346,7 @@ int main(int argc,char** argv){
     }
     Invoke(hwnd,Command::Text);SendMessageW(hwnd,WM_LBUTTONDOWN,0,MAKELPARAM(180,160));Pump();
     HWND text=GetDlgItem(hwnd,4516);Check(text!=nullptr,"native Unicode text editor opens");
-    SetWindowTextW(text,L"Lume \u622a\u56fe");SendMessageW(text,WM_KEYDOWN,VK_RETURN,0);Pump();
+    SetWindowTextW(text,L"Sillune \u622a\u56fe");SendMessageW(text,WM_KEYDOWN,VK_RETURN,0);Pump();
     Check(!IsWindow(text),"text commits and removes input child");
     if(argc>1){
         BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=800;info.bmiHeader.biHeight=-600;
@@ -363,7 +363,7 @@ int main(int argc,char** argv){
     accept=true;Invoke(hwnd,Command::Copy);Check(!editor.Active()&&!editor.Handle()&&copied==2,"successful copy closes and releases overlay");
     Check(editor.Start(),"editor restarts after copy");hwnd=editor.Handle();Drag(hwnd,80,80,300,220);
     Invoke(hwnd,Command::Pin);Check(!editor.Active(),"pin closes editor");
-    HWND pin=FindWindowW(L"LumeScreenshotPin",nullptr);Check(pin!=nullptr,"pin creates independent native image window");
+    HWND pin=FindWindowW(L"SilluneScreenshotPin",nullptr);Check(pin!=nullptr,"pin creates independent native image window");
     SendMessageW(pin,WM_CLOSE,0,0);Pump();Check(!IsWindow(pin),"pin can close independently");
     Check(editor.Start(),"editor restarts after pin");SendMessageW(editor.Handle(),WM_KEYDOWN,VK_ESCAPE,0);Check(!editor.Active(),"escape cancels");
     Check(editor.Start(),"editor starts before topology change");SendMessageW(editor.Handle(),WM_DISPLAYCHANGE,0,0);Check(!editor.Active(),"display changes cancel stale screenshot");

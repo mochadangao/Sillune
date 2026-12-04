@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 namespace {
 constexpr int kMonthLengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 constexpr int kMonthOffsets[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
@@ -90,4 +90,4 @@ std::array<DayCell, 42> MonthGrid(int year, int month, Date today, int weekStart
     }
     return cells;
 }
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

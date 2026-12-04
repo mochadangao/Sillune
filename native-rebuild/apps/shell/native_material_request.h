@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 enum class NativeMaterialTarget { Note, MusicDesktop };
 // UI-thread intent, never a complete preference snapshot. The host owns consent
 // and source-window lifetime; the target reads current preferences on replay.

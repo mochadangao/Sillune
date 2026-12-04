@@ -17,8 +17,8 @@
 
 namespace {
 using Json = nlohmann::json;
-using Controller = lume::platform::windows::MpvProcessController;
-using lume::wallpaper::MpvCommand;
+using Controller = sillune::platform::windows::MpvProcessController;
+using sillune::wallpaper::MpvCommand;
 int failures = 0;
 void Expect(bool value, const char* message) {
     if (!value) {
@@ -29,7 +29,7 @@ void Expect(bool value, const char* message) {
 
 struct TemporaryMedia {
     std::filesystem::path root = std::filesystem::temp_directory_path() /
-        (L"lume-mpv-controller-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+        (L"sillune-mpv-controller-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
          std::to_wstring(GetTickCount64()));
     std::filesystem::path executable = root / L"not-a-player.exe";
     std::filesystem::path media = root / L"wallpaper.mp4";
@@ -50,13 +50,13 @@ struct TemporaryMedia {
 };
 
 std::uint64_t Display() {
-    const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays = sillune::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(), "the controlled Win32 tests require one enumerated display");
     return displays.empty() ? 0 : displays.front().id;
 }
 
 struct VerificationWindow {
-    HWND handle = CreateWindowExW(0, L"STATIC", L"Lume mpv controller verification",
+    HWND handle = CreateWindowExW(0, L"STATIC", L"Sillune mpv controller verification",
                                   WS_POPUP, -30000, -30000, 320, 180, nullptr, nullptr,
                                   GetModuleHandleW(nullptr), nullptr);
     VerificationWindow() { Expect(handle != nullptr, "verification window created"); }
@@ -100,7 +100,7 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
     if (pipeName.empty() || !IsWindow(parent)) return 2;
     bool hostVisibleBeforeFrame=IsWindowVisible(parent)!=FALSE;
     bool firstFrameReported=false;
-    if (const auto* output = std::getenv("LUME_TEST_MPV_ARGUMENTS"); output && *output)
+    if (const auto* output = std::getenv("SILLUNE_TEST_MPV_ARGUMENTS"); output && *output)
         std::ofstream(std::filesystem::u8path(output)) << Json(arguments).dump();
     const auto child = CreateWindowExW(0, L"STATIC", L"Controlled mpv",
                                       WS_CHILD | WS_VISIBLE, 0, 0, 320, 180,
@@ -128,8 +128,8 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
         {"dscale", "hermite"}, {"tscale", "oversample"}, {"volume", 0},
         {"panscan", 1.0}, {"mute", true}, {"aid", "no"}};
     for (const auto& argument : arguments) {
-        if (argument == "--vf-add=@lume-balanced:fps=30")
-            filters.push_back({{"name", "fps"}, {"label", "lume-balanced"}, {"params", {{"fps", "30"}}}});
+        if (argument == "--vf-add=@sillune-balanced:fps=30")
+            filters.push_back({{"name", "fps"}, {"label", "sillune-balanced"}, {"params", {{"fps", "30"}}}});
         for (const auto* property : {"scale", "cscale", "dscale", "tscale"}) {
             const auto prefix = std::string("--") + property + "=";
             if (argument.find(prefix) == 0) properties[property] = argument.substr(prefix.size());
@@ -258,14 +258,14 @@ int RunControlledPlayer(const std::vector<std::string>& arguments) {
             } else if (name == "vf") {
                 const auto operation = command.at(1).get<std::string>();
                 const auto value = command.at(2).get<std::string>();
-                if (operation == "remove" && value == "@lume-balanced") {
+                if (operation == "remove" && value == "@sillune-balanced") {
                     const auto found = std::find_if(filters.begin(), filters.end(), [](const auto& filter) {
-                        return filter.value("label", "") == "lume-balanced";
+                        return filter.value("label", "") == "sillune-balanced";
                     });
                     if (found == filters.end()) response["error"] = "filter not found";
                     else filters.erase(found);
-                } else if (operation == "add" && value == "@lume-balanced:fps=30") {
-                    filters.push_back({{"name", "fps"}, {"label", "lume-balanced"}, {"params", {{"fps", "30"}}}});
+                } else if (operation == "add" && value == "@sillune-balanced:fps=30") {
+                    filters.push_back({{"name", "fps"}, {"label", "sillune-balanced"}, {"params", {{"fps", "30"}}}});
                 } else response["error"] = "unsupported filter command";
             } else if (name == "quit") {
                 quit = true;
@@ -315,7 +315,7 @@ Json PlayerState(const std::filesystem::path& media) {
 bool HasBalanced(const Json& state) {
     if (!state.is_object() || !state.contains("vf")) return false;
     return std::count_if(state["vf"].begin(), state["vf"].end(), [](const auto& filter) {
-        return filter.value("label", "") == "lume-balanced";
+        return filter.value("label", "") == "sillune-balanced";
     }) == 1;
 }
 
@@ -406,7 +406,7 @@ void TestBalancedMode() {
     std::ifstream source(files.root / "arguments.json");
     const auto arguments = Json::parse(source, nullptr, false);
     Expect(arguments.is_array() &&
-        std::find(arguments.begin(), arguments.end(), "--vf-add=@lume-balanced:fps=30") != arguments.end(),
+        std::find(arguments.begin(), arguments.end(), "--vf-add=@sillune-balanced:fps=30") != arguments.end(),
         "balanced filter is present in actual recovery launch arguments");
     Expect(controller.SetBalancedMode(false), "disable balanced runtime API");
     state = PlayerState(files.media);
@@ -429,7 +429,7 @@ void TestBalancedMode() {
 void TestBalancedRollback() {
     TemporaryMedia files;
     VerificationWindow window;
-    const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays = sillune::platform::windows::EnumerateMpvDisplays();
     Controller controller(ThisExecutable(), window.handle);
     const Json sampling = {{"scale", "lanczos"}, {"cscale", "spline36"},
         {"dscale", "catmull_rom"}, {"tscale", "oversample"}};
@@ -510,7 +510,7 @@ void TestBalancedTimeoutAndFailedRollback() {
     const auto failure = std::filesystem::path(files.media.wstring() + L".reject-command.json");
     std::ofstream(failure) << Json::array({
         Json::array({"set", "tscale", "linear"}),
-        Json::array({"vf", "remove", "@lume-balanced"})
+        Json::array({"vf", "remove", "@sillune-balanced"})
     }).dump();
     Expect(!controller.SetBalancedMode(true), "rollback rejection still returns a failed mode transaction");
     Expect(!controller.IsRunning(display) && controller.ActiveDisplays().empty() &&
@@ -521,9 +521,9 @@ void TestBalancedTimeoutAndFailedRollback() {
 }
 
 void TestUnavailableMpv() {
-    lume::platform::windows::MpvProcessController controller(L"missing-mpv.exe");
+    sillune::platform::windows::MpvProcessController controller(L"missing-mpv.exe");
     Expect(!controller.Start(1, "wallpaper.mp4"), "missing mpv rejected");
-    Expect(!controller.Command(1, lume::wallpaper::MpvCommand::Pause), "missing command rejected");
+    Expect(!controller.Command(1, sillune::wallpaper::MpvCommand::Pause), "missing command rejected");
 }
 
 void TestExistingFileIsNotAPlayer() {
@@ -546,8 +546,8 @@ void TestExistingFileIsNotAPlayer() {
 
 void TestCommandRequiresStartedPlayer() {
     TemporaryMedia files;
-    lume::platform::windows::MpvProcessController controller(files.executable.wstring());
-    Expect(!controller.Command(1, lume::wallpaper::MpvCommand::Pause),
+    sillune::platform::windows::MpvProcessController controller(files.executable.wstring());
+    Expect(!controller.Command(1, sillune::wallpaper::MpvCommand::Pause),
            "commands must fail before any player has started");
     Expect(!controller.Recover(1),
            "recovery must fail when there is no owned display or remembered media");
@@ -788,20 +788,20 @@ void TestProtectedVideoUsesVideoPolicy() {
     const auto launchArguments = files.root / "protected-video-arguments.json";
     const auto prefix = "http://127.0.0.1:1234/abcdefghijklmnop/";
     const auto url = std::string(prefix) + "media.mp4";
-    _putenv_s("LUME_TEST_MPV_ARGUMENTS", launchArguments.u8string().c_str());
+    _putenv_s("SILLUNE_TEST_MPV_ARGUMENTS", launchArguments.u8string().c_str());
     Expect(controller.AllowMediaUrlPrefix(prefix), "protected video capability is accepted");
     Expect(controller.SetBalancedMode(true), "balanced policy is enabled before protected video starts");
     Expect(controller.Start(display, url), "protected video starts through the controlled player");
     std::ifstream launchSource(launchArguments);
     const auto arguments = Json::parse(launchSource, nullptr, false);
     Expect(arguments.is_array() &&
-        std::find(arguments.begin(), arguments.end(), "--vf-add=@lume-balanced:fps=30") != arguments.end(),
+        std::find(arguments.begin(), arguments.end(), "--vf-add=@sillune-balanced:fps=30") != arguments.end(),
         "protected video receives the balanced frame-rate filter");
     Expect(arguments.is_array() &&
         std::find(arguments.begin(), arguments.end(), "--d3d11va-zero-copy=yes") == arguments.end(),
         "protected video does not inherit the local-file zero-copy option");
     controller.Stop(display);
-    _putenv_s("LUME_TEST_MPV_ARGUMENTS", "");
+    _putenv_s("SILLUNE_TEST_MPV_ARGUMENTS", "");
 }
 
 void TestFailedMediaSwitchKeepsPreviousPlayer() {
@@ -814,7 +814,7 @@ void TestFailedMediaSwitchKeepsPreviousPlayer() {
     std::ofstream(previous) << "previous static wallpaper";
     std::ofstream(next) << "next video wallpaper";
     std::ofstream(std::filesystem::path(next.wstring() + L".reject-command.json"))
-        << Json::array({"vf", "add", "@lume-balanced:fps=30"}).dump();
+        << Json::array({"vf", "add", "@sillune-balanced:fps=30"}).dump();
     Expect(controller.SetBalancedMode(true), "balanced policy is enabled before the switch");
     Expect(controller.Start(display, previous.u8string()), "previous static wallpaper starts");
     Expect(!controller.Start(display, next.u8string()), "a failed post-load filter command rejects the switch");
@@ -869,7 +869,7 @@ void TestMediaSwitchTimeoutAndFailedRestore() {
         std::ofstream(files.root / "delay-balanced") << 1500;
         if (rejectRestore)
             std::ofstream(std::filesystem::path(files.media.wstring() + L".reject-command.json"))
-                << Json::array({"vf", "remove", "@lume-balanced"}).dump();
+                << Json::array({"vf", "remove", "@sillune-balanced"}).dump();
         const auto before = GetTickCount64();
         Expect(!controller.Start(display, files.media.u8string()) &&
             GetTickCount64() - before < 4000, "late filter application has a bounded failed switch");
@@ -899,7 +899,7 @@ void TestMediaSwitchRemovalAndCancellation() {
     Expect(controller.SetBalancedMode(true) && controller.Start(display, files.media.u8string()),
         "video removal fixture starts");
     std::ofstream(std::filesystem::path(files.media.wstring() + L".reject-command.json"))
-        << Json::array({"vf", "remove", "@lume-balanced"}).dump();
+        << Json::array({"vf", "remove", "@sillune-balanced"}).dump();
     Expect(!controller.Start(display, image.u8string()) &&
         controller.LastError() == "MPV_COMMAND_REJECTED", "rejected pre-load removal preserves its failure");
     Expect(controller.IsRunning(display) && HasBalanced(PlayerState(files.media)),
@@ -1103,7 +1103,7 @@ void TestNativeStaticCallbackSource() {
     const auto display = Display();
     const auto bytes = std::make_shared<std::string>(SplitBmp());
     const auto outOfRange = std::make_shared<bool>(false);
-    lume::platform::windows::wallpaper::StaticImageSource source;
+    sillune::platform::windows::wallpaper::StaticImageSource source;
     source.bytes = bytes->size();
     source.read = [bytes, outOfRange](std::uint64_t offset, char* output, std::size_t size, std::size_t& read) {
         if (offset > bytes->size() || size > bytes->size() - offset) *outOfRange = true;

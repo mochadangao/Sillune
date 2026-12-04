@@ -8,7 +8,7 @@
 #include <cwctype>
 #include <mutex>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 template<class T> struct Com {
     T* value = nullptr;
@@ -206,4 +206,4 @@ std::optional<PlayerPosition::Reading> PlayerPosition::Read(const std::string& a
     return reading;
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

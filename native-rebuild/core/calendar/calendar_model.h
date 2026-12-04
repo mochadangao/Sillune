@@ -3,7 +3,7 @@
 #include "core/calendar/calendar_date.h"
 #include "core/calendar/calendar_types.h"
 
-namespace lume::calendar {
+namespace sillune::calendar {
 class CalendarModel final {
 public:
     explicit CalendarModel(Date today, Theme theme = Theme::Spacious) noexcept;
@@ -36,4 +36,4 @@ private:
     Theme theme_;
     std::array<DayCell, 42> grid_{};
 };
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

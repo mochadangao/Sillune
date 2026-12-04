@@ -8,7 +8,7 @@
 #include <mutex>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Posts `message` to `window` once per refresh of the display the window is on
 // (that output's vblank) while running, so animations step in time with the
 // screen instead of a 15.6 ms timer. DwmFlush is only the fallback: with mixed
@@ -142,4 +142,4 @@ private:
     std::atomic<std::int64_t> lastVBlank_{0};
     bool quit_ = false;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

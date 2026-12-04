@@ -5,7 +5,7 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace lume;
+using namespace sillune;
 namespace {
 HWND Find(const wchar_t* name) {
     struct Search {const wchar_t* name; HWND result=nullptr;} search{name};
@@ -17,19 +17,19 @@ HWND Find(const wchar_t* name) {
 struct Probe {shell::DesktopApplication* app; ULONGLONG deadline; int stage=0; bool ok=true;}* probe=nullptr;
 void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD) {
     auto& p=*probe;
-    if(GetTickCount64()>p.deadline){std::cerr<<"timeout stage="<<p.stage<<" manager="<<p.app->ManagerHandle()<<" calendar="<<p.app->CalendarHandle()<<" notice="<<Find(L"LumeNativeReminder")<<'\n';p.ok=false;p.app->Exit();return;}
+    if(GetTickCount64()>p.deadline){std::cerr<<"timeout stage="<<p.stage<<" manager="<<p.app->ManagerHandle()<<" calendar="<<p.app->CalendarHandle()<<" notice="<<Find(L"SilluneNativeReminder")<<'\n';p.ok=false;p.app->Exit();return;}
     if(p.stage==0&&p.app->ManagerReady()) {
         p.ok=p.ok&&!p.app->CalendarRunning()&&!p.app->ClockRunning();
         p.stage=1;p.app->CloseManager();
     } else if(p.stage==1&&!p.app->ManagerHandle()) {
-        if(auto notice=Find(L"LumeNativeReminder")) {
+        if(auto notice=Find(L"SilluneNativeReminder")) {
             p.ok=p.ok&&!p.app->CalendarRunning()&&IsWindowVisible(notice);
             const auto dpi=GetDpiForWindow(notice);
             const auto point=MAKELPARAM(MulDiv(305,dpi,96),MulDiv(173,dpi,96));
             p.stage=2;SendMessageW(notice,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(notice,WM_LBUTTONUP,0,point);
         }
     } else if(p.stage==2) {
-        if(auto editor=Find(L"LumeTodoSheetWindow")) {
+        if(auto editor=Find(L"SilluneTodoSheetWindow")) {
             // The task sheet's caption names the task it edits.
             wchar_t title[160]{};GetWindowTextW(editor,title,160);
             p.ok=p.ok&&p.app->CalendarRunning()&&std::wstring(title).find(L" · 提醒接续验收")!=std::wstring::npos;
@@ -66,7 +66,7 @@ int main(){try{
     const auto timer=SetTimer(nullptr,0,30,Tick);if(!timer)throw std::runtime_error("create probe timer");
     const auto result=app.Run();KillTimer(nullptr,timer);probe=nullptr;
     if(result||!statusValid||!state.ok||state.stage!=3||app.CalendarRunning()||app.ClockRunning()||
-       app.ManagerHandle()||Find(L"LumeNativeReminder")||Find(L"LumeTodoSheetWindow"))
+       app.ManagerHandle()||Find(L"SilluneNativeReminder")||Find(L"SilluneTodoSheetWindow"))
         throw std::runtime_error("closed widgets keep reminder host; view opens correct task; exit releases windows");
     std::cout<<"DESKTOP_REMINDER_PASS\n";
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}}

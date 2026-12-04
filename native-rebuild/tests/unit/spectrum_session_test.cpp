@@ -13,7 +13,7 @@
 #include <string>
 namespace {
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<message<<'\n';std::exit(1);}}
-class Files:public lume::settings::IFileStore{
+class Files:public sillune::settings::IFileStore{
 public:
     bool ReadBounded(const std::string& p,std::size_t limit,std::string& out)const override{Expect(limit==8192,"spectrum settings use pre-read size bound");auto i=values.find(p);if(i!=values.end()&&i->second.size()>limit)return false;return Read(p,out);}
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
@@ -23,11 +23,11 @@ public:
     bool Remove(const std::string& p)override{values.erase(p);return true;}
     std::map<std::string,std::string> values;bool fail=false;
 };
-// Writes each rendered style for a by-eye check when LUME_SPECTRUM_PREVIEW
+// Writes each rendered style for a by-eye check when SILLUNE_SPECTRUM_PREVIEW
 // names a path prefix: <prefix>-pulse.png and <prefix>-blocks.png.
-void SavePreview(const lume::platform::windows::WidgetBitmap& bitmap,const wchar_t* style){
+void SavePreview(const sillune::platform::windows::WidgetBitmap& bitmap,const wchar_t* style){
     wchar_t prefix[MAX_PATH]{};
-    if(!GetEnvironmentVariableW(L"LUME_SPECTRUM_PREVIEW",prefix,MAX_PATH))return;
+    if(!GetEnvironmentVariableW(L"SILLUNE_SPECTRUM_PREVIEW",prefix,MAX_PATH))return;
     const auto file=std::wstring(prefix)+L"-"+style+L".png";const auto* path=file.c_str();
     IWICImagingFactory* factory=nullptr;IWICStream* stream=nullptr;IWICBitmapEncoder* encoder=nullptr;IWICBitmapFrameEncode* frame=nullptr;
     Expect(SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)))&&
@@ -44,23 +44,23 @@ void SavePreview(const lume::platform::windows::WidgetBitmap& bitmap,const wchar
 }
 }
 int main(){
-    using lume::ui::PageCommand;
-    namespace spectrum=lume::spectrum;
+    using sillune::ui::PageCommand;
+    namespace spectrum=sillune::spectrum;
     // Protocol: per-style settings live under the style name.
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|enabled|true")==PageCommand::SpectrumEnable,"enable command");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|reset")==PageCommand::SpectrumReset,"reset command");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|blocks|barWidth|9")==
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|enabled|true")==PageCommand::SpectrumEnable,"enable command");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|reset")==PageCommand::SpectrumReset,"reset command");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|blocks|barWidth|9")==
         static_cast<PageCommand>(static_cast<int>(PageCommand::SpectrumBarWidthFirst)+7),"bar width command");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|blocks|barGap|12")==PageCommand::SpectrumBarGapLast,"bar gap command");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|blocks|barWidth|25")==PageCommand::Invalid,"bar width bound");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|blocks|barGap|01")==PageCommand::Invalid,"canonical numbers only");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|style|pulse")==PageCommand::SpectrumStylePulse&&
-        lume::ui::ParsePageCommand(L"v1|spectrum|style|blocks")==PageCommand::SpectrumStyleBlocks,"style commands");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|size|300")==PageCommand::SpectrumSizeLast&&
-        lume::ui::ParsePageCommand(L"v1|spectrum|size|49")==PageCommand::Invalid,"size command");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|pulse|barGap|0")==PageCommand::SpectrumPulseBarGapFirst,"pulse settings are their own");
-    Expect(lume::ui::ParsePageCommand(L"v1|spectrum|style|waves")==PageCommand::SpectrumStyleWaves&&
-           lume::ui::ParsePageCommand(L"v1|spectrum|waves|barWidth|5")==static_cast<PageCommand>(static_cast<int>(PageCommand::SpectrumWavesBarWidthFirst)+3),"样式三 commands");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|blocks|barGap|12")==PageCommand::SpectrumBarGapLast,"bar gap command");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|blocks|barWidth|25")==PageCommand::Invalid,"bar width bound");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|blocks|barGap|01")==PageCommand::Invalid,"canonical numbers only");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|style|pulse")==PageCommand::SpectrumStylePulse&&
+        sillune::ui::ParsePageCommand(L"v1|spectrum|style|blocks")==PageCommand::SpectrumStyleBlocks,"style commands");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|size|300")==PageCommand::SpectrumSizeLast&&
+        sillune::ui::ParsePageCommand(L"v1|spectrum|size|49")==PageCommand::Invalid,"size command");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|pulse|barGap|0")==PageCommand::SpectrumPulseBarGapFirst,"pulse settings are their own");
+    Expect(sillune::ui::ParsePageCommand(L"v1|spectrum|style|waves")==PageCommand::SpectrumStyleWaves&&
+           sillune::ui::ParsePageCommand(L"v1|spectrum|waves|barWidth|5")==static_cast<PageCommand>(static_cast<int>(PageCommand::SpectrumWavesBarWidthFirst)+3),"样式三 commands");
 
     // Preferences round trip and strict decoding.
     spectrum::Preferences prefs;prefs.blocks={14,3};std::string text;
@@ -153,12 +153,12 @@ int main(){
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     {
         // The drawing: rainbow left to right, bars above a faded reflection.
-        lume::platform::windows::WidgetCanvas canvas;lume::platform::windows::WidgetBitmap bitmap;
+        sillune::platform::windows::WidgetCanvas canvas;sillune::platform::windows::WidgetBitmap bitmap;
         std::vector<float> levels(spectrum::BarCount(880,9,1));
         for(std::size_t i=0;i<levels.size();++i)levels[i]=.25f+.7f*std::fabs(std::sin(static_cast<float>(i)*.23f));
         Expect(canvas.Begin(880,120,96),"canvas");
         spectrum::BarStyle cyan=spectrum::Preferences{}.blocks;cyan.color=0x80ffff;
-        lume::platform::windows::DrawSpectrumBlocks(canvas,880,120,levels,cyan);
+        sillune::platform::windows::DrawSpectrumBlocks(canvas,880,120,levels,cyan);
         Expect(canvas.Finish(bitmap)&&bitmap.width==880,"render");
         const auto pixel=[&](unsigned x,unsigned y){return bitmap.pixels[y*bitmap.width+x];};
         const auto red=[](std::uint32_t p){return (p>>16)&255;};const auto blue=[](std::uint32_t p){return p&255;};
@@ -167,32 +167,32 @@ int main(){
         Expect((pixel(barX,86)>>24)>0&&(pixel(barX,80)>>24)>(pixel(barX,86)>>24),"reflection is fainter than the bar");
         SavePreview(bitmap,L"blocks");
         Expect(canvas.Begin(880,120,96),"canvas");
-        lume::platform::windows::DrawSpectrumPulse(canvas,880,120,levels,{8,2});
+        sillune::platform::windows::DrawSpectrumPulse(canvas,880,120,levels,{8,2});
         Expect(canvas.Finish(bitmap),"render pulse");
         Expect(red(pixel(14,83))>blue(pixel(14,83))/2&&(pixel(14,83)>>24)>200,"样式一 draws its hairline");
         Expect((pixel(14,76)>>24)>200&&(pixel(14,88)>>24)<(pixel(14,76)>>24)&&(pixel(14,88)>>24)>0,"bars above, fainter reflection below");
         SavePreview(bitmap,L"pulse");
         std::fill(levels.begin(),levels.end(),0.f);
         Expect(canvas.Begin(880,120,96),"canvas");
-        lume::platform::windows::DrawSpectrumPulse(canvas,880,120,levels,{8,2});
+        sillune::platform::windows::DrawSpectrumPulse(canvas,880,120,levels,{8,2});
         Expect(canvas.Finish(bitmap),"render silent pulse");
         Expect((pixel(14,83)>>24)>200&&(pixel(14,77)>>24)==0&&(pixel(14,88)>>24)==0,"silence leaves only the line");
         SavePreview(bitmap,L"pulse-silent");
         // 样式三: rainbow spindles about the middle line, mirrored above and below.
         std::fill(levels.begin(),levels.end(),.6f);
         Expect(canvas.Begin(880,300,96),"canvas");
-        lume::platform::windows::DrawSpectrumWaves(canvas,880,300,levels,spectrum::Preferences{}.waves);
+        sillune::platform::windows::DrawSpectrumWaves(canvas,880,300,levels,spectrum::Preferences{}.waves);
         Expect(canvas.Finish(bitmap),"render waves");
         unsigned waveX=0;while(waveX<880&&(pixel(waveX,150)>>24)<200)++waveX;
         Expect(waveX<880&&(pixel(waveX+2,100)>>24)>200&&(pixel(waveX+2,200)>>24)>200&&(pixel(waveX+2,10)>>24)==0,"样式三 is mirrored about the middle");
         const auto green=[](std::uint32_t p){return (p>>8)&255;};
         Expect(green(pixel(waveX+2,150))>red(pixel(waveX+2,150)),"样式三 starts green");
         SavePreview(bitmap,L"waves");
-        // LUME_SPECTRUM_SONG names raw stereo (interleaved) 48 kHz float samples: played through
+        // SILLUNE_SPECTRUM_SONG names raw stereo (interleaved) 48 kHz float samples: played through
         // the real analysis at 60 frames a second, a few moments are written as
         // <prefix>-song-<second>.png on a dark backdrop for comparing by eye.
         wchar_t song[MAX_PATH]{};
-        if(GetEnvironmentVariableW(L"LUME_SPECTRUM_SONG",song,MAX_PATH)){
+        if(GetEnvironmentVariableW(L"SILLUNE_SPECTRUM_SONG",song,MAX_PATH)){
             std::vector<float> samples;
             if(FILE* file=_wfopen(song,L"rb")){
                 std::fseek(file,0,SEEK_END);samples.resize(static_cast<std::size_t>(std::ftell(file))/sizeof(float));
@@ -205,11 +205,11 @@ int main(){
             const spectrum::BarStyle style=spectrum::Preferences{}.pulse;
             const auto width=static_cast<float>(spectrum::WindowLimits.defaultWidth),height=static_cast<float>(spectrum::WindowLimits.defaultHeight);
             spectrum::Motion motion;std::vector<float> shown;std::vector<long> heights,rises,falls,sampled;double total=0,neighbour=0,bars=0,spikes=0,thirds[3]{};
-            // LUME_SPECTRUM_BARS overrides the bar count, to match a recorded widget.
-            wchar_t barsText[16]{};const auto barsOverride=GetEnvironmentVariableW(L"LUME_SPECTRUM_BARS",barsText,16)?std::wcstoul(barsText,nullptr,10):0ul;
+            // SILLUNE_SPECTRUM_BARS overrides the bar count, to match a recorded widget.
+            wchar_t barsText[16]{};const auto barsOverride=GetEnvironmentVariableW(L"SILLUNE_SPECTRUM_BARS",barsText,16)?std::wcstoul(barsText,nullptr,10):0ul;
             const std::size_t count=barsOverride?barsOverride:spectrum::BarCount(width,style.barWidth,style.barGap),hop=800;
-            // LUME_SPECTRUM_DUMP: the whole song, every second frame's heights (px) on a line.
-            wchar_t dumpPath[MAX_PATH]{};const bool dump=GetEnvironmentVariableW(L"LUME_SPECTRUM_DUMP",dumpPath,MAX_PATH)>0;
+            // SILLUNE_SPECTRUM_DUMP: the whole song, every second frame's heights (px) on a line.
+            wchar_t dumpPath[MAX_PATH]{};const bool dump=GetEnvironmentVariableW(L"SILLUNE_SPECTRUM_DUMP",dumpPath,MAX_PATH)>0;
             FILE* dumpFile=dump?_wfopen(dumpPath,L"w"):nullptr;const std::size_t limit=dump?SIZE_MAX:60*100;
             for(std::size_t end=spectrum::FrameSize,step=0;end<=leftSamples.size()&&step<=limit;end+=hop,++step){
                 const auto window=[&](const std::vector<float>& channel){
@@ -235,12 +235,12 @@ int main(){
                 if(step%(60*20)||!step)continue;
                 Expect(canvas.Begin(width,height,96),"song canvas");
                 canvas.Rounded({0,0,width,height},0,0x3a4436,1);
-                lume::platform::windows::DrawSpectrumPulse(canvas,width,height,shown,style);
+                sillune::platform::windows::DrawSpectrumPulse(canvas,width,height,shown,style);
                 Expect(canvas.Finish(bitmap),"render song");
                 SavePreview(bitmap,(L"song-"+std::to_wstring(step/60)).c_str());
                 Expect(canvas.Begin(width,height,96),"song canvas");
                 canvas.Rounded({0,0,width,height},0,0x3a4436,1);
-                lume::platform::windows::DrawSpectrumWaves(canvas,width,height,shown,spectrum::Preferences{}.waves);
+                sillune::platform::windows::DrawSpectrumWaves(canvas,width,height,shown,spectrum::Preferences{}.waves);
                 Expect(canvas.Finish(bitmap),"render song waves");
                 SavePreview(bitmap,(L"song-waves-"+std::to_wstring(step/60)).c_str());
             }
@@ -257,7 +257,7 @@ int main(){
     }
     Files files;
     {
-        lume::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
+        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running(),"disabled restore opens nothing");
         auto reply=session.HandlePage(PageCommand::SpectrumEnable);
         Expect(reply&&session.Running()&&session.Handle(),"real spectrum window and capture start");
@@ -265,12 +265,12 @@ int main(){
         {
             // It stays at the bottom of the desktop layer: a click does not
             // raise it over the Dock, and it sits right above the desktop host.
-            const HWND spectrumWindow=session.Handle(),host=lume::platform::windows::desktop_level::Host();
-            Expect(lume::platform::windows::desktop_level::AtBottom(spectrumWindow),"spectrum stays at the bottom of the desktop layer");
+            const HWND spectrumWindow=session.Handle(),host=sillune::platform::windows::desktop_level::Host();
+            Expect(sillune::platform::windows::desktop_level::AtBottom(spectrumWindow),"spectrum stays at the bottom of the desktop layer");
             const HWND before=GetWindow(spectrumWindow,GW_HWNDPREV);
             SendMessageW(spectrumWindow,WM_MOUSEACTIVATE,reinterpret_cast<WPARAM>(spectrumWindow),MAKELPARAM(HTCLIENT,WM_LBUTTONDOWN));
             Expect(GetWindow(spectrumWindow,GW_HWNDPREV)==before,"a click does not raise it");
-            if(host)Expect(lume::platform::windows::desktop_level::Above(spectrumWindow,host),"it sits above the desktop host");
+            if(host)Expect(sillune::platform::windows::desktop_level::Above(spectrumWindow,host),"it sits above the desktop host");
         }
         reply=session.HandlePage(static_cast<PageCommand>(static_cast<int>(PageCommand::SpectrumBarWidthFirst)+10));
         Expect(reply&&reply->find(L"\"barWidth\":12")!=std::wstring::npos&&reply->find(L"\"saved\":true")!=std::wstring::npos,"bar width applied and saved");
@@ -293,13 +293,13 @@ int main(){
         customized.blocks={12,4,0x123456,84};
         customized.waves={18,7};
         Expect(spectrum::EncodePreferences(customized,files.values["spectrum.json"]),"save customized reset fixture");
-        lume::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
+        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
         Expect(session.Snapshot().blocks.barWidth==12&&!session.Snapshot().window.enabled,"settings reload");
         auto changed=session.HandlePage(PageCommand::SpectrumStyleBlocks);
         Expect(changed&&changed->find(L"\"style\":\"blocks\"")!=std::wstring::npos&&session.Snapshot().style==spectrum::Style::Blocks,"style switch");
         changed=session.HandlePage(static_cast<PageCommand>(static_cast<int>(PageCommand::SpectrumSizeFirst)+100));
         Expect(changed&&changed->find(L"\"scale\":150")!=std::wstring::npos&&session.Snapshot().window.width==1320,"size command scales the widget");
-        auto reply=session.HandlePage(lume::ui::ParsePageCommand(L"v1|spectrum|reset"));
+        auto reply=session.HandlePage(sillune::ui::ParsePageCommand(L"v1|spectrum|reset"));
         const auto& result=session.Snapshot();
         Expect(reply&&reply->find(L"\"saved\":true")!=std::wstring::npos&&result.style==spectrum::Style::Blocks&&
             result.blocks.barWidth==4&&result.blocks.barGap==1&&result.blocks.color==0xffffff&&result.blocks.alpha==255,

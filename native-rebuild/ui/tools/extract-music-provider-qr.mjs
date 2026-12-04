@@ -28,7 +28,7 @@ files.set('LICENSE.txt',Buffer.from(['qrcode','dijkstrajs'].map(name=>{
 const sources = {};
 for (const file of Object.keys(result.metafile.inputs).sort())
   sources[file.replaceAll('\\','/')] = sha256(readFileSync(path.join(upstream,file)));
-files.set('SOURCES.json',Buffer.from(JSON.stringify({upstream:'lume1.0.1/third_party/folia-major/upstream',
+files.set('SOURCES.json',Buffer.from(JSON.stringify({upstream:'sillune1.0.1/third_party/folia-major/upstream',
   command:'node tools/extract-music-provider-qr.mjs <upstream>',esbuild:esbuild.version,
   packages:{qrcode:qrPackage.version,dijkstrajs:require('dijkstrajs/package.json').version},
   sources,encoderSha256:sha256(files.get('encoder.js'))},null,2)+'\n'));

@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 #include <vector>
-namespace lume::shell {
+namespace sillune::shell {
 // 时光: photos and videos of the user's own on the desktop. One is shown at
 // a time, filling the widget; with several, they follow one another. The
 // files stay where they are: only their paths are kept, beside the window

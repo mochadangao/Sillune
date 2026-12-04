@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicLibraryWorkerOptions {
     std::filesystem::path root;
@@ -80,4 +80,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

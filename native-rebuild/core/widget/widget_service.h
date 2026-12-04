@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace lume::widget {
+namespace sillune::widget {
 
 class WidgetService final : public IService {
 public:
@@ -29,4 +29,4 @@ private:
     bool running_ = false;
 };
 
-}  // namespace lume::widget
+}  // namespace sillune::widget

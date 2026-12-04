@@ -7,8 +7,8 @@
 #include <stdexcept>
 #include <thread>
 
-using namespace lume::music::auth;
-using namespace lume::shell;
+using namespace sillune::music::auth;
+using namespace sillune::shell;
 using namespace std::chrono_literals;
 namespace {
 void Require(bool value, const char* message) {

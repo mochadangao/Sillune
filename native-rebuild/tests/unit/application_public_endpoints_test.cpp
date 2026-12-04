@@ -5,10 +5,10 @@
 
 int main(int argc, char** argv) {
     if (argc != 2 || std::string(argv[1]) != "--public-readonly") return 2;
-    namespace account = lume::account;
-    namespace settings = lume::application_settings;
+    namespace account = sillune::account;
+    namespace settings = sillune::application_settings;
     try {
-        lume::platform::windows::account::WinHttpTransport transport;
+        sillune::platform::windows::account::WinHttpTransport transport;
         account::Cancellation cancellation;
         account::HttpRequest request;
         request.url = std::string(account::Issuer) + "/.well-known/openid-configuration";
@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
         if (!usable) return 1;
         std::cout << "PASS: native HTTPS returns a supported public signing key\n";
         settings::Cancellation updateCancellation;
-        const auto manifest = lume::platform::windows::CreateApplicationUpdateTransport(false)->Fetch(updateCancellation);
+        const auto manifest = sillune::platform::windows::CreateApplicationUpdateTransport(false)->Fetch(updateCancellation);
         if (!manifest.error.empty()) {
             std::cerr << "FAIL: update manifest " << manifest.error << '\n';
             return 1;

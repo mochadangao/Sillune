@@ -5,7 +5,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace lume::weather {
+namespace sillune::weather {
 namespace {
 using Json = nlohmann::json;
 [[noreturn]] void Invalid() { throw std::runtime_error("Invalid weather data"); }
@@ -253,4 +253,4 @@ std::optional<Snapshot> DecodeCache(std::string_view text, std::string_view city
         return result;
     } catch (const std::exception&) { return {}; }
 }
-} // namespace lume::weather
+} // namespace sillune::weather

@@ -36,7 +36,7 @@ try {
 }
 
 foreach ($configuration in @('debug', 'release')) {
-    $shellPath = Join-Path $repoRoot "build-artifacts\native-rebuild\$configuration\LumeShell.exe"
+    $shellPath = Join-Path $repoRoot "build-artifacts\native-rebuild\$configuration\SilluneShell.exe"
     if (-not (Test-Path -LiteralPath $shellPath -PathType Leaf)) {
         throw "Missing Shell executable: $shellPath"
     }

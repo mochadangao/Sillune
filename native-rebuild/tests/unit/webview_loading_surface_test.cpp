@@ -9,8 +9,8 @@
 // plain panel stands at the bounds of the still hidden manager window and
 // gives way to it as soon as the first page is ready.
 namespace {
-using lume::platform::windows::WebViewPageWindow;
-constexpr wchar_t kLoadingClass[] = L"LumeManagerLoadingSurface";
+using sillune::platform::windows::WebViewPageWindow;
+constexpr wchar_t kLoadingClass[] = L"SilluneManagerLoadingSurface";
 constexpr ULONGLONG kScenarioDeadlineMilliseconds = 25000;
 constexpr UINT kTickMilliseconds = 10;
 
@@ -122,8 +122,8 @@ int main() {
     window.EnableLoadingSurface(false, false);
     const UINT_PTR timer = SetTimer(nullptr, 0, kTickMilliseconds, Tick);
     Check(timer != 0, "loading surface scenario timer");
-    const int exitCode = window.Run(GetModuleHandleW(nullptr), [&state](lume::ui::PageCommand command) {
-        if (command == lume::ui::PageCommand::Ready) ++state.readyCommands;
+    const int exitCode = window.Run(GetModuleHandleW(nullptr), [&state](sillune::ui::PageCommand command) {
+        if (command == sillune::ui::PageCommand::Ready) ++state.readyCommands;
         return std::wstring(L"{\"version\":1,\"type\":\"settings\",\"clock\":{\"enabled\":false,\"style\":\"mond\"},\"saved\":true}");
     }, true);
     KillTimer(nullptr, timer);

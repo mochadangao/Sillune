@@ -100,7 +100,7 @@ export const musicOnlineError=error=>({
 // Only public list state is retained. The native owner authorizes IDs and resolves media.
 // Public browse pages are cached per signed-in account. A cached page is rendered
 // immediately; a stale page is refreshed silently so the visible list never blanks.
-const cacheTtl=5*60*1000,cacheLimit=8,cacheStoragePrefix='lume.music.online.v1.';
+const cacheTtl=5*60*1000,cacheLimit=8,cacheStoragePrefix='sillune.music.online.v1.';
 export function createMusicOnline({send,onChange,onError,now=Date.now,cache=false}={}) {
   let sequence=0,pending=null,active=false,disposed=false,accounts=[],identity='netease:',last=null;
   let likedAttempts=new Set();

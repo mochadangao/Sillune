@@ -4,7 +4,7 @@
 #include <memory>
 #include <string_view>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // UI-thread, per-window cache. Keys select bundled assets, never file paths.
 // Missing or invalid files are remembered until Clear, so notification
 // rendering and repeated arrivals never retry disk I/O for the same key.
@@ -17,4 +17,4 @@ private:
     std::array<std::shared_ptr<const WidgetBitmap>, Capacity> bitmaps_{};
     std::array<bool, Capacity> attempted_{};
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

@@ -4,7 +4,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <atomic>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 constexpr UINT Changed = WM_APP + 141;
 constexpr UINT RecoveryCheck = WM_APP + 142;
@@ -18,7 +18,7 @@ struct TaskbarSession::Impl {
         }, files, std::move(factory)) {
         requested = runtime.Snapshot().state.preferences;
         WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-        wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"LumeTaskbarSession";
+        wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"SilluneTaskbarSession";
         if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return;
         window = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0,
                                  HWND_MESSAGE, nullptr, instance, this);
@@ -226,4 +226,4 @@ bool TaskbarSession::HasWork() const {
 }
 bool TaskbarSession::HasRecovery() const { return impl_->runtime.Snapshot().state.pendingRecovery; }
 bool TaskbarSession::Shutdown() { return impl_->Shutdown(); }
-}  // namespace lume::shell
+}  // namespace sillune::shell

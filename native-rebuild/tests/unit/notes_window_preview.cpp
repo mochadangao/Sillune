@@ -1,6 +1,6 @@
 // Opens the real notes window over sample notes in a throwaway directory,
 // captures it from the screen, then closes it through the save handshake.
-// Usage: lume-notes-window-preview <output directory>. Not part of ctest.
+// Usage: sillune-notes-window-preview <output directory>. Not part of ctest.
 #include "apps/shell/notes_session.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/material/material_api.h"
@@ -56,7 +56,7 @@ HWND CreatePatternWindow() {
     WNDCLASSW type{};
     type.hInstance = GetModuleHandleW(nullptr);
     type.lpfnWndProc = PatternProc;
-    type.lpszClassName = L"LumeNotesPreviewPattern";
+    type.lpszClassName = L"SilluneNotesPreviewPattern";
     Require(RegisterClassW(&type) != 0, "pattern window class");
     POINT cursor{};
     GetCursorPos(&cursor);
@@ -126,7 +126,7 @@ HWND FindMaterialSurface(HWND owner) {
     struct Context { HWND owner, found = nullptr; } context{owner};
     EnumWindows([](HWND window, LPARAM value) -> BOOL {
         auto &data = *reinterpret_cast<Context *>(value);
-        if (reinterpret_cast<HWND>(GetPropW(window, L"LumeGlassSurfaceOwner")) == data.owner) {
+        if (reinterpret_cast<HWND>(GetPropW(window, L"SilluneGlassSurfaceOwner")) == data.owner) {
             data.found = window;
             return FALSE;
         }
@@ -139,7 +139,7 @@ HWND FindNotesWindow() {
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
         wchar_t name[64]{};
         GetClassNameW(window, name, static_cast<int>(std::size(name)));
-        if (std::wstring(name) == L"LumeNotesWindow") {
+        if (std::wstring(name) == L"SilluneNotesWindow") {
             *reinterpret_cast<HWND *>(value) = window;
             return FALSE;
         }
@@ -151,7 +151,7 @@ std::vector<HWND> StickyWindows() {
     std::vector<HWND> result;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
         wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (std::wstring(name) == L"LumeStickyNoteWindow") reinterpret_cast<std::vector<HWND> *>(value)->push_back(window);
+        if (std::wstring(name) == L"SilluneStickyNoteWindow") reinterpret_cast<std::vector<HWND> *>(value)->push_back(window);
         return TRUE;
     }, reinterpret_cast<LPARAM>(&result));
     return result;
@@ -185,7 +185,7 @@ void CALLBACK SelectNoteMenu(HWND, UINT, UINT_PTR, DWORD) {
     HWND menu = nullptr;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value) -> BOOL {
         wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (std::wstring(name) == L"LumeWidgetMenuWindow" && IsWindowVisible(window)) {
+        if (std::wstring(name) == L"SilluneWidgetMenuWindow" && IsWindowVisible(window)) {
             *reinterpret_cast<HWND *>(value) = window; return FALSE;
         }
         return TRUE;
@@ -287,19 +287,19 @@ int wmain(int argc, wchar_t **argv) {
                << u8R"({"id":"n-2","title":"Markdown 示例","body":"# 标题\n\n**粗体** 与 *斜体*\n\n- [x] 已完成\n- [ ] 待办","createdAt":1780000000000,"updatedAt":1789000000000},)"
                << u8R"({"id":"n-3","title":"keyi","body":"keyi","createdAt":1780000000000,"updatedAt":1788000000000}]})";
     }
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::shell::NotesSessionOptions options;
+    sillune::platform::windows::LocalSettingsFileStore files;
+    sillune::shell::NotesSessionOptions options;
     options.notesPath = notesFile;
     options.widgetPath = (data / L"notes-widget.json").u8string();
     options.files = &files;
     options.webviewProfile = (output / L"webview").wstring();
-    const auto module = fallback ? nullptr : LoadLibraryW(L"LumeGlass.dll");
+    const auto module = fallback ? nullptr : LoadLibraryW(L"SilluneGlass.dll");
     Require(fallback || module, "production material module");
-    const auto statistics = module ? Resolve<LumeMaterialStatisticsFn>(module, "LumeMaterialStatistics") : nullptr;
+    const auto statistics = module ? Resolve<SilluneMaterialStatisticsFn>(module, "SilluneMaterialStatistics") : nullptr;
     Require(fallback || statistics, "material statistics export");
     const auto assertReleased = [&] {
         if (!statistics) return;
-        LumeMaterialStatisticsData stats{};
+        SilluneMaterialStatisticsData stats{};
         stats.size = sizeof(stats);
         Require(statistics(&stats) && !stats.users && !stats.devices && !stats.captures, "closed notes release all material resources");
     };
@@ -308,7 +308,7 @@ int wmain(int argc, wchar_t **argv) {
     Pump(300);
     Capture(pattern, output / L"pattern.bmp");
     {
-        lume::shell::NotesSession session(GetModuleHandleW(nullptr), options);
+        sillune::shell::NotesSession session(GetModuleHandleW(nullptr), options);
         Require(session.Restore(), "sample notes load");
         Require(session.OpenWindow(), "notes window opens");
         HWND window = FindNotesWindow();
@@ -326,7 +326,7 @@ int wmain(int argc, wchar_t **argv) {
         GetWindowRect(window, &bounds);
         Require(SendMessageW(window, WM_NCHITTEST, 0, MAKELPARAM(bounds.left + 2, (bounds.top + bounds.bottom) / 2)) == HTLEFT,
                 "component left edge retains native resizing");
-        Require((GetPropW(window, L"LumeGlassOwner") != nullptr) == !fallback, "notes window material ownership matches availability");
+        Require((GetPropW(window, L"SilluneGlassOwner") != nullptr) == !fallback, "notes window material ownership matches availability");
         Require((FindMaterialSurface(window) != nullptr) == !fallback, "notes material surface matches availability");
         SetForegroundWindow(window);
         Pump(800);
@@ -357,7 +357,7 @@ int wmain(int argc, wchar_t **argv) {
         Pump(2000);
         Require(session.Active(), "reopened notes stays open");
         reopened = FindNotesWindow();
-        Require(reopened != nullptr && (GetPropW(reopened, L"LumeGlassOwner") != nullptr) == !fallback,
+        Require(reopened != nullptr && (GetPropW(reopened, L"SilluneGlassOwner") != nullptr) == !fallback,
                 "reopened notes material ownership matches availability");
         PostMessageW(reopened, WM_CLOSE, 0, 0);
         for (int i = 0; i < 300 && session.Active(); ++i)
@@ -383,12 +383,12 @@ int wmain(int argc, wchar_t **argv) {
         Capture(stickyWindow, output / L"sticky-typed.bmp");
         Key(VK_CONTROL); Key(VK_RETURN); Key(VK_RETURN, true); Key(VK_CONTROL, true);
         Pump(1200);
-        std::cout << "compact_body=" << lume::notes::Find(session.Snapshot(), "n-1")->body << '\n';
-        Require(lume::notes::Find(session.Snapshot(), "n-1")->body == "Edited directly in the desktop note", "double click edits and persists within the compact window");
+        std::cout << "compact_body=" << sillune::notes::Find(session.Snapshot(), "n-1")->body << '\n';
+        Require(sillune::notes::Find(session.Snapshot(), "n-1")->body == "Edited directly in the desktop note", "double click edits and persists within the compact window");
         GetWindowRect(stickyWindow, &smallAfter);
         Require(EqualRect(&smallBefore, &smallAfter) && !FindNotesWindow(), "editing preserves HWND bounds without opening manager");
         Capture(stickyWindow, output / L"sticky-edited.bmp");
-        Require((GetPropW(stickyWindow, L"LumeGlassOwner") != nullptr) == !fallback, "compact note uses production glass material");
+        Require((GetPropW(stickyWindow, L"SilluneGlassOwner") != nullptr) == !fallback, "compact note uses production glass material");
         ChooseNoteMenu(stickyWindow, 0);
         Pump(2000);
         Require(StickyWindows().size() == 2 && !FindNotesWindow(), "new desktop note coexists with the existing note");

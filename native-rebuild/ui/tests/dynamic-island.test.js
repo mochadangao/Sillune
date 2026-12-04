@@ -84,7 +84,7 @@ test('island shows expanded widgets and style choices without a live or compact 
       assert.doesNotMatch(home,new RegExp(`data-tab="${key}"`),'unfinished module tabs stay out of navigation');
       assert.match(islandPage(state,key),/island-editor__empty/,'a direct route keeps its pending state');
     }
-    assert.match(home,/assets\/icons\/lume-rounded-v1\/home-selected-24.png/);
+    assert.match(home,/assets\/icons\/sillune-rounded-v1\/home-selected-24.png/);
     assert.match(home,/data-island-home/);
     assert.match(home,/data-island-shape="standard"/);
     assert.match(home,/data-island-shape="capsule"/);

@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // A server lease exposes one already-approved media object. It never resolves
 // URL paths on disk and never receives a cache key or arbitrary filename.
 struct WallpaperMediaSource {
@@ -18,7 +18,7 @@ struct WallpaperMediaSource {
 };
 class WallpaperMediaServer final {
 public:
-    // Empty disables CORS. Otherwise only https://lume.localhost or an explicitly
+    // Empty disables CORS. Otherwise only https://sillune.localhost or an explicitly
     // injected http://127.0.0.1:<port> test origin is accepted; invalid values throw.
     explicit WallpaperMediaServer(std::string allowedOrigin={});
     ~WallpaperMediaServer();

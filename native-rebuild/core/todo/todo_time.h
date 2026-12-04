@@ -1,7 +1,7 @@
 #pragma once
 #include "core/todo/todo_types.h"
 
-namespace lume::todo {
+namespace sillune::todo {
 bool ValidLocal(const LocalDateTime &value) noexcept;
 std::optional<Millis> ResolveLocal(const LocalDateTime &value, const ILocalTimePort &port);
 bool ValidTimestamp(Millis value, const ILocalTimePort &port);
@@ -12,4 +12,4 @@ std::optional<calendar::Date> GroupDay(const TaskView &task, const ILocalTimePor
 ReminderDraft ReminderFor(const TaskView &task);
 std::optional<Millis> NextOccurrence(Millis value, Recurrence recurrence, const ILocalTimePort &port);
 std::optional<Millis> CheckedAdd(Millis value, Millis delta) noexcept;
-} // namespace lume::todo
+} // namespace sillune::todo

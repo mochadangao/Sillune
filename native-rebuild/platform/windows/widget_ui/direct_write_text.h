@@ -4,7 +4,7 @@
 #include <gdiplus.h>
 #include <string>
 
-namespace lume::platform::windows::direct_write {
+namespace sillune::platform::windows::direct_write {
 // Font size and bounds use the host's current coordinate system.
 struct Style {
     float size = 13;

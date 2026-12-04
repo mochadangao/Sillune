@@ -11,7 +11,7 @@
 #include <thread>
 #include <utility>
 
-namespace lume::platform::windows::control_center {
+namespace sillune::platform::windows::control_center {
 // Shared across window generations. A slow system API may finish after its
 // panel closes, but it cannot overlap another backend call or publish to the
 // next panel. Unbind never waits for that system API on the UI thread.

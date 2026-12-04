@@ -37,11 +37,11 @@ true. No new font asset or replacement visual parameter is introduced.
 
 ## Source And Licenses
 
-Read-only reference: `H:/refactor/history/lume1.0.1/third_party/folia-major/upstream`.
+Read-only reference: `H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream`.
 
 - Folia Major: <https://github.com/chthollyphile/folia-major>, recorded reviewed
   revision `fa057895f916d0c2482785a150dce51ad6fc928c`, AGPL-3.0. The historical
-  checkout includes Lume modifications; exact input hashes, rather than the
+  checkout includes Sillune modifications; exact input hashes, rather than the
   upstream revision alone, identify this migration's source.
 - Original stage: `src/components/visualizer/mineradio3d/stageRuntime.ts`.
   Its source SHA-256 is
@@ -60,7 +60,7 @@ Read-only reference: `H:/refactor/history/lume1.0.1/third_party/folia-major/upst
 
 `vendor/licenses/` retains the historical Folia notice, full AGPL-3.0 and GPL-3.0
 texts, and Three/esbuild MIT notices. The GPL text is copied from the historical
-Lume root license. Original authorship/license comments in retained sources are
+Sillune root license. Original authorship/license comments in retained sources are
 unchanged. `vendor/manifest.json` records every original input hash and every
 generated source, runtime and license hash. `vendor/.gitattributes` disables
 newline conversion so these byte hashes survive Git checkout.
@@ -69,7 +69,7 @@ newline conversion so these byte hashes survive Git checkout.
 
 The extractor applies exact, counted substitutions and saves the reviewable
 result at `vendor/source/stageRuntime.native.ts`. It fails if a patch no longer
-matches. Lume native rebuild modifications made on 2026-10-02:
+matches. Sillune native rebuild modifications made on 2026-10-02:
 
 - Gate scheduling, rendering, resize and interaction on visibility. Hiding
   cancels RAF and releases pointer capture. Showing resizes, resets elapsed frame
@@ -102,8 +102,8 @@ Canvas font rasterization remains OS/browser dependent, as in the original.
 From the repository root, using the existing historical dependency read-only:
 
 ```powershell
-node native-rebuild/ui/tools/extract-music-3d.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream
-node native-rebuild/ui/tools/extract-music-3d.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream --check
+node native-rebuild/ui/tools/extract-music-3d.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream
+node native-rebuild/ui/tools/extract-music-3d.mjs H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream --check
 ```
 
 The tool auto-discovers esbuild 0.25.12 in that reference's direct or pnpm
@@ -111,7 +111,7 @@ dependencies. It runs no package manager or installer. To rebuild solely from
 the included source snapshot, point to any existing esbuild 0.25.12 package:
 
 ```powershell
-$env:LUME_ESBUILD_PATH='H:/refactor/history/lume1.0.1/third_party/folia-major/upstream/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild'
+$env:SILLUNE_ESBUILD_PATH='H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild'
 node native-rebuild/ui/tools/extract-music-3d.mjs --check
 ```
 
@@ -122,7 +122,7 @@ differences between the reference checkout and saved source snapshot.
 
 ```powershell
 node --test native-rebuild/ui/tests/music-3d*.test.js
-$env:LUME_3D_BROWSER_TESTS='1'
+$env:SILLUNE_3D_BROWSER_TESTS='1'
 node --test native-rebuild/ui/tests/music-3d-browser.test.js
 ```
 
@@ -134,12 +134,12 @@ original math/timing values. Provenance tests check the local static import
 graph and byte hashes.
 
 The optional browser test uses an existing Playwright installation (override
-`LUME_PLAYWRIGHT_DIR`) and Microsoft Edge, serves only the 3D fixture on an
+`SILLUNE_PLAYWRIGHT_DIR`) and Microsoft Edge, serves only the 3D fixture on an
 ephemeral loopback port, then closes browser and server. It verifies nonblank
 canvas pixels, center framing, drag motion and actual WebGL context loss at
 1440x900 and 390x844. Screenshots are under
 `build-artifacts/native-rebuild/music-visual-20261002/three-d-runtime`; these are
-test evidence, not runtime assets. No installed Lume application is started.
+test evidence, not runtime assets. No installed Sillune application is started.
 
 Standalone WebGL verification does not replace the parent task's integrated
 page/WebView2 screenshots. The adapter deliberately exposes no theme/effect

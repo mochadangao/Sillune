@@ -4,7 +4,7 @@
 #include <memory>
 #include <utility>
 
-namespace lume::weather {
+namespace sillune::weather {
 class Cancellation final {
 public:
     void Cancel() noexcept { cancelled_.store(true, std::memory_order_release); }
@@ -53,4 +53,4 @@ private:
     struct State;
     std::unique_ptr<State> state_;
 };
-} // namespace lume::weather
+} // namespace sillune::weather

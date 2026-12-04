@@ -1,6 +1,6 @@
 // Explicit probe (not in ctest): the island with liquid or frosted glass
 // expands and collapses a few times over the real desktop. Run it with
-// LUME_GLASS_LOG=<path> and LUME_GLASS_TIMING=1 to record, per glass worker
+// SILLUNE_GLASS_LOG=<path> and SILLUNE_GLASS_TIMING=1 to record, per glass worker
 // (<path>.<thread id>), each presented frame and when it read the lens size.
 // The probe itself prints, on the same steady clock:
 //   W t=<ms> size=<w>x<h> at=<x>,<y>   the island window after each composed frame
@@ -18,7 +18,7 @@
 #include <iostream>
 #include <thread>
 
-using namespace lume;
+using namespace sillune;
 namespace {
 double Now() {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -61,12 +61,12 @@ int main(int argc, char** argv) {
         }
     });
     Pump(1500);
-    // LUME_PROBE_CAPTURE: one screen row through the expanded capsule, every
+    // SILLUNE_PROBE_CAPTURE: one screen row through the expanded capsule, every
     // presented frame: S t=<present ms> left=<px> right=<px> where it differs
     // from the same row before expanding (the capsule as actually shown).
     ScreenCapture capture;
     RECT row{};
-    const bool capturing = getenv("LUME_PROBE_CAPTURE") != nullptr;
+    const bool capturing = getenv("SILLUNE_PROBE_CAPTURE") != nullptr;
     if (capturing) {
         RECT r{};
         GetWindowRect(window, &r);

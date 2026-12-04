@@ -4,10 +4,10 @@
 #include <cstdlib>
 #include <string>
 #include <thread>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool value,const char* message){if(!value){std::fprintf(stderr,"FAIL: %s\n",message);std::exit(1);}}
-bool SameGeometry(const lume::widget::Preferences& a,const lume::widget::Preferences& b){
+bool SameGeometry(const sillune::widget::Preferences& a,const sillune::widget::Preferences& b){
     return a.placed==b.placed&&a.x==b.x&&a.y==b.y&&a.width==b.width&&a.height==b.height;
 }
 void Scenario(){
@@ -15,8 +15,8 @@ void Scenario(){
     MONITORINFO monitor{sizeof(monitor)};
     Check(GetMonitorInfoW(MonitorFromPoint({0,0},MONITOR_DEFAULTTOPRIMARY),&monitor)!=FALSE,"read test monitor");
     const RECT full=monitor.rcWork;RECT work=full;
-    const lume::widget::Limits limits{320,180,120,100,900,720};
-    unsigned commits=0;auto saved=lume::widget::Defaults(limits);
+    const sillune::widget::Limits limits{320,180,120,100,900,720};
+    unsigned commits=0;auto saved=sillune::widget::Defaults(limits);
     WidgetWindowPorts ports;ports.glass=false;ports.hoverPane=false;
     ports.draw=[](WidgetCanvas& canvas,float w,float h){canvas.Rounded({0,0,w,h},12,0xffffff,.6f);};
     ports.monitorInfo=[&](HMONITOR selected,MONITORINFO& info){
@@ -25,7 +25,7 @@ void Scenario(){
     ports.action=[&](WidgetAction action,const auto& bounds){if(action==WidgetAction::Bounds){++commits;saved=bounds;}};
     {
         NativeWidgetWindow widget(GetModuleHandleW(nullptr),L"Display restore fixture",limits,ports);
-        auto wanted=lume::widget::Defaults(limits);wanted.enabled=wanted.placed=true;
+        auto wanted=sillune::widget::Defaults(limits);wanted.enabled=wanted.placed=true;
         wanted.x=full.right-440;wanted.y=full.bottom-280;
         Check(widget.Configure(wanted)&&widget.Start(),"start placed desktop component");
         const auto original=widget.PreferredBounds();const auto liveOriginal=widget.Bounds();
@@ -73,7 +73,7 @@ void Scenario(){
         Check(recovered.x!=wanted.x&&recovered.y!=wanted.y&&SameGeometry(widget.PreferredBounds(),wanted),
               "missing display recovers a reachable window without losing its remembered position");
         widget.Stop();
-        wanted=lume::widget::Defaults(limits);wanted.enabled=true;
+        wanted=sillune::widget::Defaults(limits);wanted.enabled=true;
         Check(widget.Configure(wanted)&&widget.Start()&&widget.PreferredBounds().placed,"first placement records a stable fitted baseline");
     }
     CoUninitialize();
@@ -81,7 +81,7 @@ void Scenario(){
 }
 int main(){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name=L"LumeWidgetDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"SilluneWidgetDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
     const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     Check(desktop!=nullptr,"create non-input desktop");
     std::thread test([&]{Check(SetThreadDesktop(desktop)!=FALSE,"bind isolated desktop without changing screen modes");Scenario();});

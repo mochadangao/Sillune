@@ -4,7 +4,7 @@
 #include <map>
 #include <set>
 
-namespace lume::account {
+namespace sillune::account {
 namespace {
 std::vector<std::uint32_t> Scalars(std::string_view s) {
     std::vector<std::uint32_t> result;
@@ -210,7 +210,7 @@ std::string Transaction::Begin(std::int64_t now) {
     state = Base64(RandomBytes(32)); nonce = Base64(RandomBytes(32)); verifier = Base64(RandomBytes(32));
     expires = now + LoginTransactionSeconds; active = true;
     return std::string(Issuer) + "/login/oauth/authorize?client_id=" + ClientId +
-        "&response_type=code&redirect_uri=lume%3A%2F%2Flogin&scope=openid%20profile%20email%20phone%20offline_access" +
+        "&response_type=code&redirect_uri=sillune%3A%2F%2Flogin&scope=openid%20profile%20email%20phone%20offline_access" +
         "&state=" + state + "&nonce=" + nonce + "&code_challenge=" + PkceChallenge(verifier) + "&code_challenge_method=S256";
 }
 void Transaction::Cancel() {

@@ -29,7 +29,7 @@ QQ 公开逐行歌词另外参考下述有固定版本的成熟开源实现：
 
 ## 对应关系
 
-历史树只读根目录：`H:/refactor/history/lume1.0.1/third_party/folia-major/upstream`。
+历史树只读根目录：`H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream`。
 Folia 历史版本：`fa057895f916d0c2482785a150dce51ad6fc928c`。
 
 | 平台 | 实际参考模块 |
@@ -38,7 +38,7 @@ Folia 历史版本：`fa057895f916d0c2482785a150dce51ad6fc928c`。
 | QQ | `electron/qqMusicBridge.cjs` 的 catalog/mutation/lyrics，包含 `user-playlists` 的自建与收藏双来源；`electron/qqMusicPlayback.cjs` 的授权设备会话与标准音质 Vkey；`src/services/onlineMusic/qqProtocol.ts` 的字段归一化 |
 | 酷狗 | `search`, `playlist_track_all`, `playlist_track_all_new`, `user_playlist`, `user_history`, `album_songs`, `top_card_youth`, `song_url`, `playlist_add`, `playlist_tracks_add`, `playlist_tracks_del`, `search_lyric`, `lyric`，以及 `util/request.js`、`util/helper.js`；匿名搜索来自 `src/services/onlineMusic/kugouTransport.ts` |
 
-Lume 修改：移植到 C++ 原生传输；固定 HTTPS 主机/路径；拒绝 UI URL 和任意协议参数；
+Sillune 修改：移植到 C++ 原生传输；固定 HTTPS 主机/路径；拒绝 UI URL 和任意协议参数；
 限制页面/响应/元数据缓存大小；凭证只读；播放仅标准音质，不移植解锁及跨源替换；
 仅保留供应商授权地址，不获取、解密或绕过付费保护。
 
@@ -51,7 +51,7 @@ Lume 修改：移植到 C++ 原生传输；固定 HTTPS 主机/路径；拒绝 U
 本批不修改 CMake、UI、music_session、账号 session 或核心类型。
 账号文件只新增 helper 和 `catalog_requests.h` 引用，沿用现有加密及设备构造。
 
-- 调用：`lume::music::online::Execute(provider, action, args, credentials, cancelled, exchange)`。
+- 调用：`sillune::music::online::Execute(provider, action, args, credentials, cancelled, exchange)`。
 - `args._userId` 仅由原生凭证租约注入。输入凭证不会被修改或落盘。
 - 页面返回 `tracks`、`playlists`、`recommendations`、`more`；各数组最多 100。
   曲目包含 `id/title/artist/album/artwork/duration/source`，时长单位秒。

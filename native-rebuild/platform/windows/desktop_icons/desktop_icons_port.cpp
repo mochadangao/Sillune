@@ -4,7 +4,7 @@
 #include <shellapi.h>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr wchar_t ShellViewClass[] = L"SHELLDLL_DefView";
 constexpr wchar_t ListViewClass[] = L"SysListView32";
@@ -146,4 +146,4 @@ DesktopVisibilityResult SetDesktopIconsVisible(const DesktopIconsTarget& target,
     }
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

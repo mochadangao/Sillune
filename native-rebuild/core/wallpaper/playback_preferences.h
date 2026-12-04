@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 struct PlaybackPreference {
     std::uint64_t display=0;
     std::string wallpaperId;

@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <vector>
 
-namespace lume::platform::windows::taskbar_desktop_recovery {
+namespace sillune::platform::windows::taskbar_desktop_recovery {
 // A conservative read-only snapshot. Unknown visibility/identity is never an
 // invitation to show a tray or change the user's taskbar configuration.
 struct Candidate {
@@ -36,4 +36,4 @@ private:
     struct Request { HWND window, desktop; DWORD shell; ULONGLONG at; };
     std::vector<Request> pending_;
 };
-}  // namespace lume::platform::windows::taskbar_desktop_recovery
+}  // namespace sillune::platform::windows::taskbar_desktop_recovery

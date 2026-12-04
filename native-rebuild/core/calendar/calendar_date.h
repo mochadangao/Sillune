@@ -3,7 +3,7 @@
 #include <array>
 #include <optional>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 struct Date {
     int year = 1;
     int month = 1;
@@ -41,4 +41,4 @@ std::optional<Date> AddDays(Date date, int offset) noexcept;
 // Always 42 consecutive cells, with weekStartsOn in [0, 6]. Invalid inputs return
 // an inactive grid. Year 0/10000 padding is retained but never selectable.
 std::array<DayCell, 42> MonthGrid(int year, int month, Date today, int weekStartsOn) noexcept;
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

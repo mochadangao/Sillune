@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Keep the full icon-sized bitmap so drawing preserves its width; the ratio
 // controls only how much of the mirrored image has nontransparent pixels.
 inline WidgetBitmap MakeDockReflection(const WidgetBitmap& source, int ratio, dock::Edge edge = dock::Edge::Bottom){

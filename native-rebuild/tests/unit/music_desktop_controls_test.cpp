@@ -8,10 +8,10 @@
 #include <thread>
 #include <filesystem>
 
-using namespace lume::platform::windows;
-using lume::music::MusicSnapshot;
-using lume::music::PlaybackStatus;
-using lume::ui::MusicAction;
+using namespace sillune::platform::windows;
+using sillune::music::MusicSnapshot;
+using sillune::music::PlaybackStatus;
+using sillune::ui::MusicAction;
 
 namespace {
 void Expect(bool ok, const char* message) {
@@ -21,8 +21,8 @@ MusicSnapshot Sample() {
     MusicSnapshot snapshot;
     snapshot.session = 42; snapshot.revision = 1; snapshot.status = PlaybackStatus::Playing;
     snapshot.playing = true;
-    lume::music::Track track;
-    track.id = "native-track"; track.title = "Lume Music - \xe4\xb8\xad\xe6\x96\x87\xe6\xb5\x8b\xe8\xaf\x95";
+    sillune::music::Track track;
+    track.id = "native-track"; track.title = "Sillune Music - \xe4\xb8\xad\xe6\x96\x87\xe6\xb5\x8b\xe8\xaf\x95";
     track.artist = "Artist"; track.album = "Album"; track.duration = 180;
     track.source = "must-not-open.wav";
     snapshot.current = track; snapshot.queue.push_back(track); snapshot.position = 25;
@@ -32,7 +32,7 @@ HWND OwnedMediaHost() {
     HWND found = nullptr;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND hwnd, LPARAM value) -> BOOL {
         wchar_t name[64]{};
-        if (GetClassNameW(hwnd, name, 64) && std::wstring(name) == L"LumeMusicMediaDispatch" &&
+        if (GetClassNameW(hwnd, name, 64) && std::wstring(name) == L"SilluneMusicMediaDispatch" &&
             GetPropW(hwnd, kMediaOwner)) {
             *reinterpret_cast<HWND*>(value) = hwnd; return FALSE;
         }
@@ -248,7 +248,7 @@ int main(int argc, char** argv) {
             CoUninitialize();
             return 0;
         }
-        std::vector<lume::ui::MusicPageCommand> commands;
+        std::vector<sillune::ui::MusicPageCommand> commands;
         MusicDesktopControls controls(GetModuleHandleW(nullptr),
             [&](const auto& value) { commands.push_back(value); });
         controls.Update(Sample());
@@ -308,9 +308,9 @@ int main(int argc, char** argv) {
         Expect(image && image->width == 1, "内存 PNG 解码失败");
         const auto bytes = ArtworkBytes(png);
         for (const auto& [url, provider] : {
-                 std::pair{"https://p1.music.126.net/song.jpg?param=256y256", lume::music::auth::Provider::Netease},
-                 std::pair{"https://y.gtimg.cn/music/photo_new/cover.jpg", lume::music::auth::Provider::QQ},
-                 std::pair{"https://imgessl.kugou.com/stdmusic/cover.jpg", lume::music::auth::Provider::Kugou}}) {
+                 std::pair{"https://p1.music.126.net/song.jpg?param=256y256", sillune::music::auth::Provider::Netease},
+                 std::pair{"https://y.gtimg.cn/music/photo_new/cover.jpg", sillune::music::auth::Provider::QQ},
+                 std::pair{"https://imgessl.kugou.com/stdmusic/cover.jpg", sillune::music::auth::Provider::Kugou}}) {
             auto track = *Sample().current;
             track.artwork = url;
             bool requested = false;
@@ -318,7 +318,7 @@ int main(int argc, char** argv) {
                 requested = request.provider == provider && request.method == "GET" &&
                     request.url == url && request.headers.empty() &&
                     request.maxResponse <= 1024 * 1024;
-                lume::music::auth::HttpResponse response;
+                sillune::music::auth::HttpResponse response;
                 response.status = 200; response.contentType = "image/png";
                 response.body.assign(bytes.begin(), bytes.end());
                 return response;
@@ -329,7 +329,7 @@ int main(int argc, char** argv) {
             track.artwork.insert(track.artwork.find('/', 8), ".evil.test");
             Expect(FetchCover(track, {}, [&](const auto&, const auto&) {
                 Expect(false, "invalid cover reached transport");
-                return lume::music::auth::HttpResponse{};
+                return sillune::music::auth::HttpResponse{};
             }).empty(), "invalid cover host accepted");
         }
 

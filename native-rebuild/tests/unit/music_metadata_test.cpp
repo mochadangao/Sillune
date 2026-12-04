@@ -82,14 +82,14 @@ void Mp3(const std::filesystem::path& path, const std::string& cover) {
 
 int main() {
     const auto com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const auto root = UniqueTestDirectory(std::filesystem::temp_directory_path(), "lume-metadata-");
+    const auto root = UniqueTestDirectory(std::filesystem::temp_directory_path(), "sillune-metadata-");
     const auto path = root / "tagged.mp3";
     Mp3(path, Png(640, 320));
-    const auto metadata = lume::music::ReadMusicMetadata(path.wstring());
+    const auto metadata = sillune::music::ReadMusicMetadata(path.wstring());
     Check(metadata.title == "Native title" && metadata.artist == "Native artist" &&
         metadata.album == "Native album", "native property handler reads embedded ID3 tags");
     Check(metadata.duration > 0, "native property handler reads audio duration");
-    Check(!metadata.artworkPng.empty() && metadata.artworkPng.size() <= lume::music::kMaxMusicArtworkBytes,
+    Check(!metadata.artworkPng.empty() && metadata.artworkPng.size() <= sillune::music::kMaxMusicArtworkBytes,
         "native embedded artwork is decoded and bounded");
     if (metadata.artworkPng.size() >= 24) {
         const auto& p = metadata.artworkPng;
@@ -98,20 +98,20 @@ int main() {
         Check(width == 256 && height == 128, "cover resized to display dimensions, preserving aspect ratio");
     }
     Mp3(root / "bad-cover.mp3", "not an image");
-    const auto badCover = lume::music::ReadMusicMetadata((root / "bad-cover.mp3").wstring());
+    const auto badCover = sillune::music::ReadMusicMetadata((root / "bad-cover.mp3").wstring());
     Check(badCover.title == "Native title" && badCover.artworkPng.empty(),
         "bad image does not discard valid tags");
     Mp3(root / "large-cover.mp3", Png(8193, 1));
-    const auto largeCover = lume::music::ReadMusicMetadata((root / "large-cover.mp3").wstring());
+    const auto largeCover = sillune::music::ReadMusicMetadata((root / "large-cover.mp3").wstring());
     Check(largeCover.artworkPng.empty(), "oversize image dimensions rejected before decode");
     {
         std::ofstream malformed(root / "broken.mp3", std::ios::binary);
         malformed << "ID3";
     }
-    Check(lume::music::ReadMusicMetadata((root / "broken.mp3").wstring()).artworkPng.empty(),
+    Check(sillune::music::ReadMusicMetadata((root / "broken.mp3").wstring()).artworkPng.empty(),
         "malformed audio safely falls back without invented metadata");
     {
-        lume::shell::MusicLibrarySession session({root / "state"});
+        sillune::shell::MusicLibrarySession session({root / "state"});
         Check(session.Import({path.wstring()}).added == 1, "tagged track imports through session");
         const auto track = session.Tracks().front();
         Check(track.title == metadata.title && track.artist == metadata.artist &&
@@ -125,7 +125,7 @@ int main() {
         }
     }
     {
-        lume::shell::MusicLibrarySession restarted({root / "state"});
+        sillune::shell::MusicLibrarySession restarted({root / "state"});
         Check(restarted.Tracks().size() == 1, "tagged track restores without re-extraction");
         Check(std::distance(std::filesystem::directory_iterator(root / "state" / "artwork"),
             std::filesystem::directory_iterator{}) <= 256, "disk artwork entry limit enforced on restore");

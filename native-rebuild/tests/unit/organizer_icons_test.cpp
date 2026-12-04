@@ -7,7 +7,7 @@
 #include <iostream>
 #include <thread>
 #include "organizer_viewport_test.h"
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok,const char* why){if(!ok){std::cerr<<"FAIL: "<<why<<'\n';std::exit(1);}}
 template<class F>bool Until(F&& condition){

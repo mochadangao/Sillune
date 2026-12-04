@@ -7,18 +7,18 @@
 #include <iostream>
 #include <set>
 
-using lume::music::auth::Json;
-using lume::music::auth::Provider;
-using lume::music::auth::HttpRequest;
-using lume::music::auth::HttpResponse;
-using lume::music::auth::Cancelled;
-using lume::music::auth::Exchange;
-using lume::music::auth::Name;
-using lume::music::auth::Aes;
-using lume::music::auth::HashHex;
-using lume::music::auth::ValidHttpRequest;
-using lume::music::online::Execute;
-using lume::music::ParseOnlineLyrics;
+using sillune::music::auth::Json;
+using sillune::music::auth::Provider;
+using sillune::music::auth::HttpRequest;
+using sillune::music::auth::HttpResponse;
+using sillune::music::auth::Cancelled;
+using sillune::music::auth::Exchange;
+using sillune::music::auth::Name;
+using sillune::music::auth::Aes;
+using sillune::music::auth::HashHex;
+using sillune::music::auth::ValidHttpRequest;
+using sillune::music::online::Execute;
+using sillune::music::ParseOnlineLyrics;
 namespace {
 const std::string lineLyrics = "[00:01.250]First line\n[00:03.750]Second line";
 void Expect(bool condition, const char* label) {
@@ -528,7 +528,7 @@ void QQ() {
                 p["comm"] == Json{{"ct", 24}, {"cv", 0}, {"format", "json"}, {"uin", 0}} &&
                 r.headers.at("cookie").empty(),
                 "QQ historical public LRC request");
-            data = {{"crypt", 0}, {"lyric", lume::music::auth::Base64(lineLyrics)}};
+            data = {{"crypt", 0}, {"lyric", sillune::music::auth::Base64(lineLyrics)}};
         } else {
             Expect(method == "get_song_detail_yqq", "known QQ fixture method");
             data = {{"track_info", TrackQ()}};
@@ -579,7 +579,7 @@ void Kugou() {
         }
         if (r.url.find("lyrics.kugou.com/download") != r.url.npos) {
             Expect(params["fmt"] == "lrc" && params["accesskey"] == "fixture-key", "Kugou historical LRC fallback");
-            return Json{{"status", 200}, {"content", lume::music::auth::Base64(lineLyrics)}, {"contenttype", 1}};
+            return Json{{"status", 200}, {"content", sillune::music::auth::Base64(lineLyrics)}, {"contenttype", 1}};
         }
         if (r.url.find("/v5/url") != r.url.npos) {
             Expect(r.headers.at("x-router") == "trackercdn.kugou.com" && params["IsFreePart"] == "0", "Kugou full authorized playback");
@@ -639,7 +639,7 @@ void Kugou() {
     Expect(f.Run("resolve", {{"id", hash}})["url"] == "http://fs.w.kugou.com/authorized.mp3",
         "Kugou native playback preserves the authorized CDN protocol");
     const auto lyrics = f.Run("lyrics", {{"id", hash}});
-    Expect(lyrics["content"] == lume::music::auth::Base64(lineLyrics) && !lyrics.contains("decodeContent"),
+    Expect(lyrics["content"] == sillune::music::auth::Base64(lineLyrics) && !lyrics.contains("decodeContent"),
         "Kugou preserves actual Base64 LRC payload");
     const auto parsed = ParseOnlineLyrics(f.provider, lyrics, 123);
     Expect(parsed.error.empty() && parsed.lines.size() == 2 &&
@@ -669,8 +669,8 @@ void LyricsFallback() {
         };
         const Json args = {{"id", provider == Provider::QQ ? "songMID" : hash}};
         const auto valid = provider == Provider::QQ ?
-            Json{{"crypt", 0}, {"lyric", lume::music::auth::Base64(lineLyrics)}} :
-            Json{{"status", 200}, {"content", lume::music::auth::Base64(lineLyrics)}, {"contenttype", 1}};
+            Json{{"crypt", 0}, {"lyric", sillune::music::auth::Base64(lineLyrics)}} :
+            Json{{"status", 200}, {"content", sillune::music::auth::Base64(lineLyrics)}, {"contenttype", 1}};
         payload = valid;
         const auto response = f.Run("lyrics", args);
         const auto parsed = ParseOnlineLyrics(provider, response, 123);
@@ -679,7 +679,7 @@ void LyricsFallback() {
             parsed.lines[0].words.empty() && parsed.lines[1].words.empty(),
             "provider-to-core line timing contract");
         payload = provider == Provider::QQ ? Json{{"crypt", 1}, {"lyric", lineLyrics}} :
-            Json{{"status", 200}, {"content", lume::music::auth::Base64("krc1compressed-fixture")}, {"contenttype", 0}};
+            Json{{"status", 200}, {"content", sillune::music::auth::Base64("krc1compressed-fixture")}, {"contenttype", 0}};
         Error([&] { f.Run("lyrics", args); }, "unsupported");
         payload = valid;
         const auto* field = provider == Provider::QQ ? "lyric" : "content";
@@ -687,7 +687,7 @@ void LyricsFallback() {
         Error([&] { f.Run("lyrics", args); }, "unavailable");
         payload[field] = "@@not-base64@@";
         Error([&] { f.Run("lyrics", args); }, "invalid-response");
-        payload[field] = lume::music::auth::Base64("[ar:Fixture]\nNo time markers");
+        payload[field] = sillune::music::auth::Base64("[ar:Fixture]\nNo time markers");
         Error([&] { f.Run("lyrics", args); }, "unavailable");
     }
 }
@@ -703,8 +703,8 @@ void QQPublicLyrics() {
             body["comm"] == Json{{"cv", 0}, {"ct", 24}, {"format", "json"}, {"uin", 0}} &&
             request.headers.at("cookie").empty(), "cold anonymous lyrics need no credentials or detail lookup");
         return Response({{"code", 0}, {"request", {{"code", 0}, {"data", {{"crypt", 0},
-            {"lyric", lume::music::auth::Base64(lineLyrics)},
-            {"trans", lume::music::auth::Base64("[00:01.250]Translation\n[00:03.750]Second translation")}}}}}});
+            {"lyric", sillune::music::auth::Base64(lineLyrics)},
+            {"trans", sillune::music::auth::Base64("[00:01.250]Translation\n[00:03.750]Second translation")}}}}}});
     };
     for (const auto* id : {"freshMID", "qq:freshMID"}) {
         const auto credentials = std::string_view(id) == "freshMID" ? Json::object() : Credentials(Provider::QQ);
@@ -1613,18 +1613,18 @@ void NeteasePlaybackFailures() {
     n.rawAnswer = [](const HttpRequest&) -> HttpResponse { throw std::runtime_error("dropped connection"); };
     Error([&] { n.Run("resolve", {{"id", "42"}}); }, "network");
     const auto compressed = xeapi_fixture::Hex("1f8b080000000000000aab564ace4f4955b2323230a80500540396ea0c000000");
-    Expect(lume::music::auth::DecodeNeteaseXeapiResponse(Aes(compressed, "e82ckenh8dichen8", ""))["code"] == 200,
+    Expect(sillune::music::auth::DecodeNeteaseXeapiResponse(Aes(compressed, "e82ckenh8dichen8", ""))["code"] == 200,
         "bounded gzip payload decrypts");
     auto corrupt = compressed; corrupt[corrupt.size() - 8] ^= 1;
-    Error([&] { lume::music::auth::DecodeNeteaseXeapiResponse(Aes(corrupt, "e82ckenh8dichen8", "")); }, "invalid-response");
+    Error([&] { sillune::music::auth::DecodeNeteaseXeapiResponse(Aes(corrupt, "e82ckenh8dichen8", "")); }, "invalid-response");
     corrupt = compressed; corrupt[corrupt.size() - 1] = 1;
-    Error([&] { lume::music::auth::DecodeNeteaseXeapiResponse(Aes(corrupt, "e82ckenh8dichen8", "")); }, "invalid-response");
+    Error([&] { sillune::music::auth::DecodeNeteaseXeapiResponse(Aes(corrupt, "e82ckenh8dichen8", "")); }, "invalid-response");
     bool collision = false;
     for (int i = 0; i < 4096 && !collision; ++i) {
         const Json value{{"a", i}, {"code", 200}};
         const auto encrypted = Aes(value.dump(), "e82ckenh8dichen8", "");
         if (encrypted.front() == '{') {
-            Expect(lume::music::auth::DecodeNeteaseXeapiResponse(encrypted) == value, "ciphertext prefix cannot impersonate plaintext");
+            Expect(sillune::music::auth::DecodeNeteaseXeapiResponse(encrypted) == value, "ciphertext prefix cannot impersonate plaintext");
             collision = true;
         }
     }
@@ -1729,7 +1729,7 @@ int main(int argc, char** argv) {
                 [&](const HttpRequest& request, const Cancelled& cancelled) {
                     const bool download = request.url.find("https://lyrics.kugou.com/download?") == 0;
                     stage = download ? "download" : "lyric-search";
-                    const auto response = lume::music::auth::SendHttp(request, cancelled);
+                    const auto response = sillune::music::auth::SendHttp(request, cancelled);
                     const auto diagnostic = Json::parse(response.body, nullptr, false);
                     std::cout << stage << " http=" << response.status << ", bytes=" << response.body.size()
                         << ", json=" << diagnostic.type_name() << '\n';
@@ -1767,7 +1767,7 @@ int main(int argc, char** argv) {
         for (auto provider : {Provider::Netease, Provider::QQ, Provider::Kugou}) {
             try {
                 const auto page = Execute(provider, "search", {{"query", "test"}, {"limit", 2}},
-                    Json::object(), {}, lume::music::auth::SendHttp);
+                    Json::object(), {}, sillune::music::auth::SendHttp);
                 std::cout << Name(provider) << ": tracks=" << page.at("tracks").size()
                     << ", more=" << page.at("more") << '\n';
             } catch (const std::exception& e) {

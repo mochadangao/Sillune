@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Executable,
     [Parameter(Mandatory = $true)][string]$Icon
 )
-# Replaces every icon group in a built LumeTaskbarCore.exe with the Lume icon,
+# Replaces every icon group in a built SilluneTaskbarCore.exe with the Sillune icon,
 # so Task Manager, Explorer and (hidden) tray entries no longer show the
 # TranslucentTB artwork. Only RT_GROUP_ICON / RT_ICON resources change; code,
 # version information and other resources are untouched. Run after building

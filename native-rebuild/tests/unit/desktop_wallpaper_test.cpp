@@ -115,7 +115,7 @@ public:
 private:std::vector<Child> children_;
 };
 struct Probe {
-    lume::shell::DesktopApplication* app=nullptr;
+    sillune::shell::DesktopApplication* app=nullptr;
     Children children;
     std::ofstream log;
     Json screen;
@@ -211,21 +211,21 @@ struct Probe {
                 Record("fault-recovery-timeout");app->Exit();
             }
         }else if(stage==3&&GetTickCount64()-at>=dwell) {
-            app->Open(lume::shell::ManagerPage::Home);stage=4;
+            app->Open(sillune::shell::ManagerPage::Home);stage=4;
         }else if(stage==4&&app->ManagerReady()) {
             Check(screen.value("wallpaperId",std::string{})==second&&screen.value("fit",std::string{})=="contain",
                 "reopened manager receives actual persisted wallpaper state");
             Record("manager-reopened-playing");
-            app->Dispatch(lume::ui::PageCommand::ClockEnable);
-            app->Dispatch(lume::ui::PageCommand::CalendarEnable);
-            app->Dispatch(lume::ui::PageCommand::PerformanceEnable);
+            app->Dispatch(sillune::ui::PageCommand::ClockEnable);
+            app->Dispatch(sillune::ui::PageCommand::CalendarEnable);
+            app->Dispatch(sillune::ui::PageCommand::PerformanceEnable);
             app->CloseManager();stage=5;
         }else if(stage==5&&!app->ManagerHandle()&&!children.Live(L"msedgewebview2.exe")) {
             Check(app->ClockRunning()&&app->CalendarRunning()&&children.Live(L"mpv.exe")==1,
                 "wallpaper continues with independent native clock/calendar/performance components");
             Record("components-playing");stage=6;at=GetTickCount64();
         }else if(stage==6&&GetTickCount64()-at>=dwell) {
-            Record("tray-exit");stage=7;app->OnTray(lume::platform::windows::TrayAction::Exit);
+            Record("tray-exit");stage=7;app->OnTray(sillune::platform::windows::TrayAction::Exit);
         }
     }
 };
@@ -247,25 +247,25 @@ void Pump(unsigned milliseconds) {
 }
 int main(int argc,char** argv) {
     if(argc<4||argc>6||(argc==6&&std::string(argv[5])!="--fault-recovery")){
-        std::cerr<<"Usage: lume-desktop-wallpaper-test mpv.exe video-or-protected-library fresh-output-directory [dwell-ms] [--fault-recovery]\n";
+        std::cerr<<"Usage: sillune-desktop-wallpaper-test mpv.exe video-or-protected-library fresh-output-directory [dwell-ms] [--fault-recovery]\n";
         return 2;
     }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto root=fs::absolute(fs::u8path(argv[3]));
     if(fs::exists(root)){std::cerr<<"Output directory must be new\n";return 2;}
     fs::create_directories(root);
-    const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
     if(displays.empty()){Check(false,"actual monitor available");return 1;}
-    lume::wallpaper::Library library((root/"wallpapers").u8string());
+    sillune::wallpaper::Library library((root/"wallpapers").u8string());
     Check(library.Load().ok,"create isolated wallpaper library");
     const auto fixture=fs::absolute(fs::u8path(argv[2]));
-    lume::wallpaper::LibraryResult first,second;
+    sillune::wallpaper::LibraryResult first,second;
     Json fixtureEvidence={{"source",fixture.u8string()},{"offscreen",true}};
     if(fs::is_directory(fixture)) {
-        lume::wallpaper::Library source(fixture.u8string());
+        sillune::wallpaper::Library source(fixture.u8string());
         Check(source.Load().ok,"load verified encrypted official fixture metadata");
         const auto entry=std::find_if(source.Items().begin(),source.Items().end(),[](const auto& item){
-            return item.protectedMedia&&item.item.kind==lume::wallpaper::MediaKind::Video;
+            return item.protectedMedia&&item.item.kind==sillune::wallpaper::MediaKind::Video;
         });
         if(entry==source.Items().end()){Check(false,"official fixture contains an encrypted video");return 1;}
         fs::create_directories(fs::u8path(library.Root())/"media");
@@ -301,7 +301,7 @@ int main(int argc,char** argv) {
     probe.faultRecovery=argc==6;probe.wallpaperParent=parent;
     probe.playerExecutable=fs::absolute(fs::u8path(argv[1]));
     probe.log.open(root/"lifecycle.jsonl");probe.deadline=GetTickCount64()+60000+4*probe.dwell+(probe.faultRecovery?20000:0);
-    lume::shell::DesktopApplicationOptions options;
+    sillune::shell::DesktopApplicationOptions options;
     options.verification=true;
     options.clockPreferencesPath=(root/"clock.json").u8string();
     options.calendarPreferencesPath=(root/"calendar.json").u8string();
@@ -339,10 +339,10 @@ int main(int argc,char** argv) {
       });
       send("snapshot");
     })();)JS");
-    lume::shell::DesktopApplication app(GetModuleHandleW(nullptr),std::move(options));probe.app=&app;
+    sillune::shell::DesktopApplication app(GetModuleHandleW(nullptr),std::move(options));probe.app=&app;
     active=&probe;const auto timer=SetTimer(nullptr,0,50,Tick);
     Check(timer!=0,"start integration observer");
-    app.Open(lume::shell::ManagerPage::Home);
+    app.Open(sillune::shell::ManagerPage::Home);
     const auto result=app.Run();
     KillTimer(nullptr,timer);active=nullptr;
     Check(result==0&&probe.stage==7,"complete WebView playback and native component lifecycle");

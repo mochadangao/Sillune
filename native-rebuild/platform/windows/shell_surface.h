@@ -3,7 +3,7 @@
 #include <cwchar>
 #include <initializer_list>
 
-namespace lume::platform::windows::shell_surface {
+namespace sillune::platform::windows::shell_surface {
 // Shell overlays may cover a monitor without obscuring the desktop behind
 // them. Share their identity between widget protection and wallpaper pausing.
 inline bool ShellSurfaceImage(const wchar_t* path) {
@@ -37,4 +37,4 @@ inline bool ShellSurface(HWND window) {
     CloseHandle(process);
     return known;
 }
-}  // namespace lume::platform::windows::shell_surface
+}  // namespace sillune::platform::windows::shell_surface

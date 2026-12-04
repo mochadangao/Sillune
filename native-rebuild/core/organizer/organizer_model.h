@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace lume::organizer {
+namespace sillune::organizer {
 inline constexpr std::size_t MaxCollections=64,MaxTitleLength=80;
 // Bound serialized input/output resources for damaged data, not item counts.
 inline constexpr std::size_t MaxStateBytes=32*1024*1024;

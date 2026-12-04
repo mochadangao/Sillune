@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('production CSP loads QQ and Kugou covers in desktop and mobile layouts',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:60000},async t=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:60000},async t=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const csp=(await readFile(path.join(ui,'index.html'),'utf8'))
     .match(/<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?>/)[0];
@@ -30,7 +30,7 @@ test('production CSP loads QQ and Kugou covers in desktop and mobile layouts',
   t.after(async()=>{await browser?.close();await new Promise(resolve=>server.close(resolve));});
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require=createRequire(import.meta.url);
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const png=new PNG({width:32,height:32});
   for(let i=0;i<png.data.length;i+=4)png.data.set([40,180,120,255],i);

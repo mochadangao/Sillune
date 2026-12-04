@@ -2,7 +2,7 @@
 #include "core/account/jwt.h"
 #include "tests/unit/support/account_signed_fixture.h"
 #include <cstdlib>
-using namespace lume::account;
+using namespace sillune::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 }

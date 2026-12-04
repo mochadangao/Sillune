@@ -77,10 +77,10 @@ async function operation(page,report,{name,scope,source,kind='button',value,watc
 }
 
 test('saving settings keeps the page, unrelated controls, focus and scroll steady until native acknowledgement',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:45000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:45000,
 },async()=>{
-  const baseline=process.env.LUME_UI_PAYLOAD_ROOT||process.env.LUME_STABILITY_UI_ROOT;
-  const output=process.env.LUME_STABILITY_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/settings-save-stability-20261127'+(baseline?'-baseline':'')+'/',import.meta.url));
+  const baseline=process.env.SILLUNE_UI_PAYLOAD_ROOT||process.env.SILLUNE_STABILITY_UI_ROOT;
+  const output=process.env.SILLUNE_STABILITY_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/settings-save-stability-20261127'+(baseline?'-baseline':'')+'/',import.meta.url));
   const harness=await createBrowserHarness(output),report=[];
   const page=await harness.browser.newPage({viewport:{width:1536,height:1000},reducedMotion:'no-preference'}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));

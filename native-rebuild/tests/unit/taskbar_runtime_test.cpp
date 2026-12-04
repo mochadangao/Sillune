@@ -15,8 +15,8 @@
 #include <mutex>
 #include <thread>
 
-using namespace lume::taskbar;
-using namespace lume::platform::windows;
+using namespace sillune::taskbar;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 struct CrashFixtureState {
@@ -110,7 +110,7 @@ bool AtomicProcessRegression() {
     }
     expect(WaitForSingleObject(retained, 3000) == WAIT_OBJECT_0, "non-graphical fixture is contained by final job close");
     CloseHandle(retained);
-    const auto name = L"Local\\Lume.Taskbar.AtomicFixture." + std::to_wstring(GetCurrentProcessId()) +
+    const auto name = L"Local\\Sillune.Taskbar.AtomicFixture." + std::to_wstring(GetCurrentProcessId()) +
         L"." + std::to_wstring(GetTickCount64());
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(CrashFixtureState), name.c_str());
     Check(mapping != nullptr, "isolated crash fixture mapping");
@@ -148,7 +148,7 @@ bool AtomicProcessRegression() {
     UnmapViewOfFile(state); CloseHandle(mapping);
     return passed;
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     mutable std::mutex mutex;
     std::map<std::string, std::string> data;
@@ -256,7 +256,7 @@ HWND CurrentWatchWindow() {
     EnumWindows([](HWND window, LPARAM out) -> BOOL {
         DWORD process = 0; GetWindowThreadProcessId(window, &process);
         wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (process == GetCurrentProcessId() && !std::wcscmp(name, L"LumeTaskbarWatch")) {
+        if (process == GetCurrentProcessId() && !std::wcscmp(name, L"SilluneTaskbarWatch")) {
             *reinterpret_cast<HWND*>(out) = window; return FALSE;
         }
         return TRUE;
@@ -419,10 +419,10 @@ int RunCoreFixture(bool neverReady, std::filesystem::path statusFile = {}, int e
     fixture.statusFile = std::move(statusFile);
     WNDCLASSEXW type{}; type.cbSize = sizeof(type); type.hInstance = GetModuleHandleW(nullptr);
     type.lpfnWndProc = CoreFixtureWindow;
-    type.lpszClassName = neverReady ? L"LumeNotReadyCoreFixture" : L"TrayWindow";
+    type.lpszClassName = neverReady ? L"SilluneNotReadyCoreFixture" : L"TrayWindow";
     if (!RegisterClassExW(&type)) return 2;
     const auto window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName,
-        L"Lume isolated lifecycle fixture", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, type.hInstance, &fixture);
+        L"Sillune isolated lifecycle fixture", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, type.hInstance, &fixture);
     if (!window || !SetTimer(window, 2, 10000, nullptr)) return 3;
     if (!fixture.statusFile.empty() && !SetTimer(window, 3, 200, nullptr)) return 4;
     MSG message{};
@@ -462,7 +462,7 @@ bool PopupDialogRegression() {
 bool RunPopupRegressionOnPrivateDesktop() {
     wchar_t path[32768]{};
     Check(GetModuleFileNameW(nullptr, path, 32768) != 0, "locate popup regression executable");
-    const std::wstring desktopName = L"LumeTaskbarPopupRegression." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring desktopName = L"SilluneTaskbarPopupRegression." + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(desktopName.c_str(), nullptr, nullptr, 0,
         GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create private popup regression desktop");
@@ -505,7 +505,7 @@ bool ProcessLifecycleRegression() {
            "reported XAML access denial has a distinct error");
     expect(TaskbarCoreDialogError(L"Failed to initialize XAML Diagnostics.\n0X80070005: 拒绝访问。") == Error::CoreAccessDenied,
            "HRESULT classification does not depend on the Windows message language");
-    expect(TaskbarCoreDialogError(L"Lume Taskbar Core 已更新。请重启 Windows 以使用最新版本。") == Error::CoreRestartRequired,
+    expect(TaskbarCoreDialogError(L"Sillune Taskbar Core 已更新。请重启 Windows 以使用最新版本。") == Error::CoreRestartRequired,
            "a loaded old module is distinct from an arbitrary process exit");
     expect(TaskbarCoreDialogError(L"Failed to initialize XAML Diagnostics. 0x80070102: The wait operation timed out.") == Error::CoreAttachTimeout,
            "upstream handshake timeout has its own diagnostic");
@@ -521,7 +521,7 @@ bool ProcessLifecycleRegression() {
         int launches = 0;
         std::atomic<Error> failure{dialogError};
         const auto statusFile = std::filesystem::temp_directory_path() /
-            (L"lume-taskbar-dialog-status-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+            (L"sillune-taskbar-dialog-status-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
              std::to_wstring(static_cast<int>(dialogError)) + L".json");
         TaskbarCoreProcessApi api;
         api.readDialogFailure = [&](DWORD pid) {
@@ -577,7 +577,7 @@ bool ProcessLifecycleRegression() {
         // failure. Otherwise Stop(true) reads that child's still-fresh failed
         // report and silently locks the explicitly requested recovery again.
         const auto statusFile = std::filesystem::temp_directory_path() /
-            (L"lume-taskbar-reset-recovery-" + std::to_wstring(GetCurrentProcessId()) + L".json");
+            (L"sillune-taskbar-reset-recovery-" + std::to_wstring(GetCurrentProcessId()) + L".json");
         int launches = 0; bool healthy = false;
         TaskbarCoreProcessApi api;
         api.readDialogFailure = [&](DWORD pid) {
@@ -701,7 +701,7 @@ bool ProcessLifecycleRegression() {
 }
 bool DiagnosticReportRegression() {
     const auto root = std::filesystem::temp_directory_path() /
-        (L"lume-taskbar-effect-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        (L"sillune-taskbar-effect-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     Check(std::filesystem::create_directory(root), "create isolated effect report directory");
     const auto file = root / L"status.json";
     nlohmann::json sample{{"schemaVersion", 1}, {"pid", 123}, {"explorerPid", 456},
@@ -768,7 +768,7 @@ int main(int count, char** args) {
         wchar_t desktop[256]{}; DWORD bytes = 0;
         Check(GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME,
             desktop, sizeof(desktop), &bytes) &&
-            std::wstring_view(desktop).find(L"LumeTaskbarPopupRegression.") == 0,
+            std::wstring_view(desktop).find(L"SilluneTaskbarPopupRegression.") == 0,
             "real popup fixture runs only on its explicitly created private desktop");
         return PopupDialogRegression() ? 0 : 1;
     }
@@ -778,16 +778,16 @@ int main(int count, char** args) {
         wchar_t desktop[256]{}; DWORD bytes = 0;
         Check(GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME,
             desktop, sizeof(desktop), &bytes) &&
-            std::wstring_view(desktop).find(L"LumeTaskbarPopupRegression.") == 0,
+            std::wstring_view(desktop).find(L"SilluneTaskbarPopupRegression.") == 0,
             "real core error dialog cannot be displayed on the input desktop");
         MessageBoxW(nullptr,
             L"Failed to initialize XAML Diagnostics.\n\n0x800401E3: Operation unavailable",
-            L"Lume Taskbar Core - Error", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+            L"Sillune Taskbar Core - Error", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
         return 0;
     }
-    if (count == 4 && !std::strcmp(args[1], "--taskbar-status-fixture") && !std::strcmp(args[2], "--lume-status-file"))
+    if (count == 4 && !std::strcmp(args[1], "--taskbar-status-fixture") && !std::strcmp(args[2], "--sillune-status-file"))
         return RunCoreFixture(false, std::filesystem::u8path(args[3]));
-    if ((count == 2 || (count == 4 && !std::strcmp(args[2], "--lume-status-file"))) &&
+    if ((count == 2 || (count == 4 && !std::strcmp(args[2], "--sillune-status-file"))) &&
         !std::strcmp(args[1], "--taskbar-synthetic-exit")) { Sleep(900); return 0; }
     if (count == 2 && !std::strcmp(args[1], "--taskbar-kernel-fixture")) { Sleep(15000); return 0; }
     if (count == 3 && !std::strcmp(args[1], "--taskbar-atomic-owner-crash"))
@@ -818,7 +818,7 @@ int main(int count, char** args) {
         // window, registered system setting, or real taskbar port is involved.
         WNDCLASSEXW rejected{}; rejected.cbSize = sizeof(rejected);
         rejected.hInstance = GetModuleHandleW(nullptr);
-        rejected.lpszClassName = L"LumeTaskbarWatch"; rejected.lpfnWndProc = RejectWatchWindow;
+        rejected.lpszClassName = L"SilluneTaskbarWatch"; rejected.lpfnWndProc = RejectWatchWindow;
         Check(RegisterClassExW(&rejected) != 0, "install isolated watcher failure fixture");
         Files recoveryFiles; Shared recoveryState; recoveryState.autoHide = true;
         Record recovery; recovery.ownsAutoHide = true;

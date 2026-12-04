@@ -94,7 +94,7 @@ for(const [source,destination] of [
   track(path.join(reference,source));
   emit(destination,readFileSync(path.join(reference,source)));
 }
-const manifest={schema:1,reference:'lume1.0.1/third_party/folia-major/upstream',
+const manifest={schema:1,reference:'sillune1.0.1/third_party/folia-major/upstream',
   versions:Object.fromEntries(['rolldown','motion-dom','motion-utils','@chenglou/pretext'].map(name=>[name,JSON.parse(readFileSync(path.join(reference,'node_modules',name,'package.json'),'utf8')).version])),
   adaptations:['Only Monet pure model exports; no GalleryLyricsRail or React runtime.',
     'Factory scopes all Pretext/Monet caches per mount; explicit cache/context cleanup added.',

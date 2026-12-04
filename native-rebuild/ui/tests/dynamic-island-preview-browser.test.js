@@ -6,7 +6,7 @@ import {createBrowserHarness} from './component-settings-browser.mjs';
 // The previous live-preview acceptance now guards its removal from the real
 // product entry. Static style thumbnails must stay independent of appearance.
 test('island appearance changes never recreate the removed live preview',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async()=>{
   const harness=await createBrowserHarness(fileURLToPath(new URL('../../../build-artifacts/island-styles-20261109/no-preview-browser',import.meta.url)));
   try {

@@ -28,8 +28,8 @@
 
 namespace {
 using Json=nlohmann::json;
-using Session=lume::shell::WallpaperSession;
-using Action=lume::ui::WallpaperAction;
+using Session=sillune::shell::WallpaperSession;
+using Action=sillune::ui::WallpaperAction;
 namespace fs=std::filesystem;
 int failures=0;
 Json evidence={{"verification_only",true},{"checks",Json::array()}};
@@ -159,7 +159,7 @@ HWND SessionWindow() {
     EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM context)->BOOL {
         wchar_t name[128]{};
         GetClassNameW(window,name,128);
-        if(wcscmp(name,L"LumeNativeWallpaperSession")==0) {
+        if(wcscmp(name,L"SilluneNativeWallpaperSession")==0) {
             *reinterpret_cast<HWND*>(context)=window;return FALSE;
         }
         return TRUE;
@@ -176,7 +176,7 @@ struct Probe {
     bool Open(DWORD pid) {
         Close();
         WIN32_FIND_DATAW entry{};
-        const auto prefix=L"\\\\.\\pipe\\lume-native-mpv-"+std::to_wstring(GetCurrentProcessId())+L"-*";
+        const auto prefix=L"\\\\.\\pipe\\sillune-native-mpv-"+std::to_wstring(GetCurrentProcessId())+L"-*";
         const auto finder=FindFirstFileW(prefix.c_str(),&entry);
         if(finder==INVALID_HANDLE_VALUE)return false;
         do {
@@ -235,21 +235,21 @@ struct Probe {
     Json Property(const char* name) {return Request(Json::array({"get_property",name}));}
 };
 void Send(Session& session,Action action,std::uint64_t display,const std::string& id={},bool flag=false,int volume=0) {
-    lume::ui::WallpaperPageCommand command;
+    sillune::ui::WallpaperPageCommand command;
     command.action=action;command.display=display;command.id=id;command.flag=flag;command.volume=volume;
     session.HandlePage(command);
 }
 bool Setup(const fs::path& root,const fs::path& video,std::uint64_t display,
            std::string& first,std::string& second) {
-    lume::wallpaper::Library library(root.u8string());
+    sillune::wallpaper::Library library(root.u8string());
     if(!library.Load().ok)return false;
     const auto a=library.ImportLocal(video.u8string());
     const auto b=library.ImportLocal(video.u8string());
     if(!a.ok||!b.ok)return false;
     first=a.id;second=b.id;
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::wallpaper::PlaybackPreferencesStore store(files);
-    lume::wallpaper::PlaybackPreferences preferences;
+    sillune::platform::windows::LocalSettingsFileStore files;
+    sillune::wallpaper::PlaybackPreferencesStore store(files);
+    sillune::wallpaper::PlaybackPreferences preferences;
     preferences.displays.push_back({display,first,true,0,true});
     return store.Save((root/L"preferences.json").u8string(),preferences);
 }
@@ -286,7 +286,7 @@ Json BalancedProperties(Probe& probe) {
 bool MatchesBalanced(const Json& state,bool enabled) {
     if(!state.is_object()||!state["vf"].is_array())return false;
     unsigned filters=0;
-    for(const auto& filter:state["vf"])if(filter.value("label","")=="lume-balanced") {
+    for(const auto& filter:state["vf"])if(filter.value("label","")=="sillune-balanced") {
         ++filters;
         if(filter.value("name","")!="fps"||!filter.value("enabled",true)||!filter.contains("params")||
             filter["params"].value("@0",filter["params"].value("fps",""))!="30")return false;
@@ -295,18 +295,18 @@ bool MatchesBalanced(const Json& state,bool enabled) {
         state["dscale"]==(enabled?"bilinear":"mitchell")&&state["tscale"]==(enabled?"linear":"oversample");
 }
 void BalancedRestore(const fs::path& executable,const fs::path& video,const fs::path& output,
-    const std::vector<lume::platform::windows::MpvDisplay>& displays,HWND parent,
+    const std::vector<sillune::platform::windows::MpvDisplay>& displays,HWND parent,
     bool initial,const char* gateName) {
     const std::string name=std::string(initial?"enabled-":"disabled-")+gateName;
     const auto root=output/name;
     fs::create_directories(root);
     std::string first,second;
     if(!Setup(root,video,displays.front().id,first,second)){Expect(false,"seed balanced restore fixture");return;}
-    lume::wallpaper::Library library(root.u8string());
+    sillune::wallpaper::Library library(root.u8string());
     if(!library.Load().ok){Expect(false,"reload the isolated fixture");return;}
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::wallpaper::PlaybackPreferencesStore store(files);
-    lume::wallpaper::PlaybackPreferences preferences;
+    sillune::platform::windows::LocalSettingsFileStore files;
+    sillune::wallpaper::PlaybackPreferencesStore store(files);
+    sillune::wallpaper::PlaybackPreferences preferences;
     preferences.pauseFullscreen=true;
     for(const auto& display:displays)preferences.displays.push_back({display.id,first,true,0,false});
     Expect(store.Save((root/"preferences.json").u8string(),preferences),"seed all displays with independent pause and fit");
@@ -315,7 +315,7 @@ void BalancedRestore(const fs::path& executable,const fs::path& video,const fs::
     std::unique_ptr<ReadGate> gate;
     if(std::string(gateName)=="library")gate=std::make_unique<ReadGate>(root/"library.json");
     if(std::string(gateName)=="media")gate=std::make_unique<ReadGate>(fs::u8path(library.Find(first)->localPath));
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=executable.wstring();
     options.verification=true;options.verificationParent=parent;options.balancedMode=initial;
     Session session(GetModuleHandleW(nullptr),options,[](const auto&){});
@@ -388,7 +388,7 @@ void CoverageResumeStability(const fs::path& executable,const fs::path& video,co
     std::string first,second;
     Expect(Setup(root,video,display,first,second),"seed isolated seamless coverage fixture");
     std::atomic<bool> covered{false};
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=executable.wstring();options.verification=true;
     options.verificationParent=parent;options.balancedMode=true;
     options.verificationFullscreen=[&](std::uint64_t){return covered.load();};
@@ -452,7 +452,7 @@ void CoverageResumeStability(const fs::path& executable,const fs::path& video,co
     Expect(Wait([&]{return EmbeddedPlayers(parent).empty() && OwnedProcesses().empty();},8000),
         "a game on another display releases the real decoder process");
     // Hold only the fixture's imported media unavailable for the first
-    // restart. Restore it without sending any command to Lume.
+    // restart. Restore it without sending any command to Sillune.
     probe.Close();
     const auto media=root/"media"/(first+".mp4");
     const auto held=root/(first+".held");
@@ -497,7 +497,7 @@ void EarlyResumeRecovery(const fs::path& executable,const fs::path& video,const 
         if(first.empty())continue;
         const bool manual=scenario=="early-manual-pause";
         const bool displayPower=scenario=="early-display-off";
-        lume::shell::WallpaperSessionOptions options;
+        sillune::shell::WallpaperSessionOptions options;
         options.root=root.u8string();options.executable=executable.wstring();
         options.verification=true;options.verificationParent=parent;
         Session session(GetModuleHandleW(nullptr),options,[](const auto&){});
@@ -580,7 +580,7 @@ void ResumeRecovery(const fs::path& executable,const fs::path& video,const fs::p
     std::string first,second;
     Expect(Setup(root,video,display,first,second),"seed isolated resume policy fixture");
     std::atomic<bool> covered{false};
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=executable.wstring();options.verification=true;
     options.verificationParent=parent;options.balancedMode=true;
     options.verificationFullscreen=[&](std::uint64_t){return covered.load();};
@@ -601,7 +601,7 @@ void ResumeRecovery(const fs::path& executable,const fs::path& video,const fs::p
     if(players.size()!=1){session.Shutdown();return;}
     Send(session,Action::Resume,display);
     Expect(Wait([&]{return HasScreenState(session,display,"playing")&&probe.Property("pause")==Json(false);}),"manual resume starts the actual timeline");
-    Expect(probe.Request(Json::array({"set_property","pause",true}))==Json(true),"inject player pause drift without changing Lume intent");
+    Expect(probe.Request(Json::array({"set_property","pause",true}))==Json(true),"inject player pause drift without changing Sillune intent");
     SendMessageW(hidden,WM_POWERBROADCAST,PBT_APMPOWERSTATUSCHANGE,0);
     Expect(Wait([&]{return probe.Property("pause")==Json(false);}),"a lost pause acknowledgement cannot strand playback on returning to desktop");
     Send(session,Action::Pause,display);
@@ -692,7 +692,7 @@ void ResumeRecovery(const fs::path& executable,const fs::path& video,const fs::p
     Pump(2200);
     probe.Close();session.Shutdown();
     Expect(Wait([&]{return EmbeddedPlayers(parent).empty()&&OwnedProcesses().empty();},5000),"resume policy fixture leaves no child process or container");
-    const auto history=lume::shell::ReadWallpaperResourceHistory(historyDirectory);
+    const auto history=sillune::shell::ReadWallpaperResourceHistory(historyDirectory);
     bool sampled=false,evented=false,paused=false,parked=false,cpu=false;
     std::set<std::pair<DWORD,std::string>> historicalPlayers;
     const auto runPrefix=std::to_string(GetCurrentProcessId())+'-';
@@ -741,7 +741,7 @@ void WatchdogRecovery(const fs::path& executable,const fs::path& video,const fs:
         Expect(Setup(root,video,display,first,second),"seed isolated watchdog media and preferences");
         if(first.empty())continue;
         std::atomic<bool> armed{false},entered{false},release{false};
-        lume::shell::WallpaperSessionOptions options;
+        sillune::shell::WallpaperSessionOptions options;
         options.root=root.u8string();options.executable=executable.wstring();
         options.verification=true;options.verificationParent=parent;
         options.verificationPrivateBytes=[&](std::uint64_t) -> std::uint64_t {
@@ -837,7 +837,7 @@ int main(int argc,char** argv) {
     }
     const auto root=output/(L"session-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
     fs::create_directories(root);
-    const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(),"enumerated display without modifying Explorer");
     if(displays.empty())return 1;
     const auto display=displays.front().id;
@@ -849,7 +849,7 @@ int main(int argc,char** argv) {
     Expect(parent!=nullptr,"created owned off-screen parent");
     if(!parent)return 1;
     ShowWindow(parent,SW_SHOWNOACTIVATE);
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=executable.wstring();
     options.verification=true;options.verificationParent=parent;
     options.verificationRecoveryMilliseconds=3000;

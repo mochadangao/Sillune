@@ -14,7 +14,7 @@
 #include <fstream>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using namespace application_settings;
 using Clock = std::chrono::steady_clock;
@@ -102,7 +102,7 @@ public:
         if (verification_) return {{}, "update-verification"};
         try {
             const auto deadline = Clock::now() + std::chrono::seconds(15);
-            InternetHandle session(WinHttpOpen(L"LumeNative/1.1.5", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            InternetHandle session(WinHttpOpen(L"SilluneNative/1.1.5", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                 WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
             if (!session.value || !WinHttpSetTimeouts(session.value, 5000, 5000, 5000, 5000))
                 return {{}, "update-network"};
@@ -219,7 +219,7 @@ public:
         std::error_code error;
         if (!directory_.empty()) {
             std::filesystem::remove(directory_ / L"installer.part", error);
-            std::filesystem::remove(directory_ / L"LumeSetup.exe", error);
+            std::filesystem::remove(directory_ / L"SilluneSetup.exe", error);
             std::filesystem::remove(directory_, error);
         }
     }
@@ -239,7 +239,7 @@ public:
                     return {{}, "update-cache"};
                 std::wstring suffix;
                 for (auto c : random) { suffix += L"0123456789abcdef"[c >> 4]; suffix += L"0123456789abcdef"[c & 15]; }
-                directory_ = std::filesystem::path(temporary) / (L"LumeUpdate-" + suffix);
+                directory_ = std::filesystem::path(temporary) / (L"SilluneUpdate-" + suffix);
                 if (!CreateDirectoryW(directory_.c_str(), nullptr)) { directory_.clear(); return {{}, "update-cache"}; }
             }
             const auto partial = directory_ / L"installer.part";
@@ -253,7 +253,7 @@ public:
             const std::wstring host(parts.lpszHostName, parts.dwHostNameLength);
             std::wstring path(parts.lpszUrlPath, parts.dwUrlPathLength);
             if (parts.dwExtraInfoLength) path.append(parts.lpszExtraInfo, parts.dwExtraInfoLength);
-            InternetHandle session(WinHttpOpen(L"LumeNativeUpdate/1.1.5", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            InternetHandle session(WinHttpOpen(L"SilluneNativeUpdate/1.1.5", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                 WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
             if (!session.value || !WinHttpSetTimeouts(session.value, 5000, 10000, 15000, 15000)) return {{}, "update-network"};
             InternetHandle connection(WinHttpConnect(session.value, host.c_str(), parts.nPort, 0));
@@ -302,7 +302,7 @@ public:
             if (received != release.installer.size || hash.Finish() != expected) return {{}, "update-checksum"};
             if (!FlushFileBuffers(file.value)) return {{}, "update-cache"};
             file.Close();
-            prepared_ = directory_ / L"LumeSetup.exe";
+            prepared_ = directory_ / L"SilluneSetup.exe";
             if (!MoveFileExW(partial.c_str(), prepared_.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
                 return {{}, "update-cache"};
             return {prepared_.wstring(), {}};
@@ -317,7 +317,7 @@ public:
         // Deny writes/deletes until ShellExecute has accepted this exact verified file.
         file.value = CreateFileW(prepared_.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file.value == INVALID_HANDLE_VALUE || !CheckFile(file.value, release)) return "update-checksum";
-        const std::wstring arguments = L"/SILENT /NORESTART /LUMEUPDATE=1 /DIR=\"" + installDirectory + L"\"";
+        const std::wstring arguments = L"/SILENT /NORESTART /SILLUNEUPDATE=1 /DIR=\"" + installDirectory + L"\"";
         const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         SHELLEXECUTEINFOW info{}; info.cbSize = sizeof(info); info.fMask = SEE_MASK_NOCLOSEPROCESS;
         info.lpVerb = L"open"; info.lpFile = update.path.c_str(); info.lpParameters = arguments.c_str();

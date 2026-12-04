@@ -1,7 +1,7 @@
 #include "platform/windows/widget_ui/native_widget_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
-#include "platform/windows/lume_window_ids.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/sillune_window_ids.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/widget_snap_controller.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/widget_placement.h"
@@ -14,11 +14,11 @@
 #include <cmath>
 #include <cstring>
 #include <utility>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t ClassName[]=L"LumeNativeDesktopWidget";
+constexpr wchar_t ClassName[]=L"SilluneNativeDesktopWidget";
 // Deliberately outside the desktop class prefix: it is a surface, not a widget.
-constexpr wchar_t DisplayClassName[]=L"LumeWidgetDisplaySurface";
+constexpr wchar_t DisplayClassName[]=L"SilluneWidgetDisplaySurface";
 constexpr UINT_PTR SnapTimer=0x6a41,RemoteSnapTimer=0x6a42;
 void DesktopLevel(HWND window){desktop_level::Place(window,true);}
 }
@@ -101,11 +101,11 @@ struct NativeWidgetWindow::State {
         if(!window_layer::Register(window,window_layer::Kind::Desktop)){configuring=false;Stop();return false;}
         if(ports.canDropFiles){
             DragAcceptFiles(window,TRUE);
-            SetPropW(window,lume::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
+            SetPropW(window,sillune::window_ids::FileDropProp,reinterpret_cast<HANDLE>(1));
         }
-        SetPropW(window,lume::window_ids::DesktopWidgetProp,reinterpret_cast<HANDLE>(1));dpi=GetDpiForWindow(window);if(!dpi)dpi=96;
-        if(ports.bottom)SetPropW(window,lume::window_ids::DesktopBottomProp,reinterpret_cast<HANDLE>(1));
-        if(ports.shelf)SetPropW(window,lume::window_ids::DesktopShelfProp,reinterpret_cast<HANDLE>(1));
+        SetPropW(window,sillune::window_ids::DesktopWidgetProp,reinterpret_cast<HANDLE>(1));dpi=GetDpiForWindow(window);if(!dpi)dpi=96;
+        if(ports.bottom)SetPropW(window,sillune::window_ids::DesktopBottomProp,reinterpret_cast<HANDLE>(1));
+        if(ports.shelf)SetPropW(window,sillune::window_ids::DesktopShelfProp,reinterpret_cast<HANDLE>(1));
         SetPropW(window,widget_snap::Capability,reinterpret_cast<HANDLE>(1));snap.Bind(window);
         if(ports.hitShape&&!CreateDisplay()){configuring=false;Stop();return false;}
         canvas=std::make_unique<WidgetCanvas>();hitDirty=true;
@@ -121,7 +121,7 @@ struct NativeWidgetWindow::State {
     void Stop(){
         stopping=true;PublishVisibility();moveAnchored=false;interacting=false;ClearSnapGuides();material.Detach();
         if(window){auto old=window;window=nullptr;if(GetCapture()==old)ReleaseCapture();DestroyWindow(old);}
-        if(display){RemovePropW(display,lume::window_ids::DesktopCompanionOwnerProp);DestroyWindow(display);display=nullptr;}
+        if(display){RemovePropW(display,sillune::window_ids::DesktopCompanionOwnerProp);DestroyWindow(display);display=nullptr;}
         surface.Release();displaySurface.Release();canvas.reset();bitmap={};hitBitmap={};hover=false;pressed=false;stopping=false;
     }
     // The click-through window that shows a hitShape widget's frames. It is
@@ -136,7 +136,7 @@ struct NativeWidgetWindow::State {
             prefs.x,prefs.y,1,1,nullptr,nullptr,instance,nullptr);
         if(!display)return false;
         window_layer::Register(display,window_layer::Kind::Desktop,window);
-        SetPropW(display,lume::window_ids::DesktopCompanionOwnerProp,window);
+        SetPropW(display,sillune::window_ids::DesktopCompanionOwnerProp,window);
         return true;
     }
     // Follows the widget's position and visibility, directly below it.
@@ -221,7 +221,7 @@ struct NativeWidgetWindow::State {
     void UpdateMaterial(){
         if(!window||stopping)return;
         if(prefs.solid||!ports.glass){if(material.State()!=WidgetMaterialState::Detached)material.Detach();return;}
-        LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window;p.frosted=prefs.frosted?1u:0u;
+        SilluneMaterialParameters p{};p.size=sizeof(p);p.owner=window;p.frosted=prefs.frosted?1u:0u;
         p.opticalProfile=prefs.frosted?1u:6u;p.lightForeground=1;p.studioScope=ports.glassScope;
         p.cornerRadius=CornerRadius(Width(),Height());
         if(ports.revealBounds)if(const auto pane=ports.revealBounds(Width(),Height())){
@@ -268,14 +268,14 @@ struct NativeWidgetWindow::State {
         if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)return;
         menu=true;
         const auto result=ports.menu?ports.menu(window,point,Bounds()):
-            LumeWidgetMenu::ShowActions(window,point,ports.canRefresh,false,false,false,prefs.frosted,ports.glass,prefs.locked,
+            SilluneWidgetMenu::ShowActions(window,point,ports.canRefresh,false,false,false,prefs.frosted,ports.glass,prefs.locked,
                 false,0,false,ports.createLabel.empty()?nullptr:ports.createLabel.c_str());
         menu=false;
         Gdiplus::GdiplusShutdown(token);
         if(stopping||!window)return;
         switch(result){
             case 2:Action(WidgetAction::Refresh);break;
-            case LumeWidgetMenu::CreateCommand:Action(WidgetAction::Create);break;
+            case SilluneWidgetMenu::CreateCommand:Action(WidgetAction::Create);break;
             case 1:Action(WidgetAction::Close);break;case 8:Action(WidgetAction::Liquid);break;case 9:Action(WidgetAction::Frosted);break;
             case 10:Action(WidgetAction::Reset);break;case 11:Action(WidgetAction::Settings);break;case 12:Action(WidgetAction::Lock);break;
             default:if(result&&ports.menu&&ports.command){const auto callback=ports.command;callback(result,Bounds());}break;
@@ -441,7 +441,7 @@ struct NativeWidgetWindow::State {
                 if(!s->stopping&&s->ports.event)s->ports.event(hwnd,message,w,l);
                 return 0;}
             case WM_DISPLAYCHANGE:s->WorkAreaChanged();return 0;
-            case LumeMaterialStatusChangedMessage:
+            case SilluneMaterialStatusChangedMessage:
                 if(!s->stopping){
                     // The first layered foreground may have been submitted
                     // before DWM showed the owner. Refresh it when glass is
@@ -453,8 +453,8 @@ struct NativeWidgetWindow::State {
             case NativeWidgetWindow::UpdateMessage:if(!s->stopping&&s->ports.update)s->ports.update();return 0;
             case WM_CLOSE:s->Action(WidgetAction::Close);return 0;
             case WM_DROPFILES:DragFinish(reinterpret_cast<HDROP>(w));return 0;
-            case WM_NCDESTROY:s->snap.Clear();RemovePropW(hwnd,lume::window_ids::DesktopWidgetProp);RemovePropW(hwnd,lume::window_ids::DesktopBottomProp);
-                RemovePropW(hwnd,lume::window_ids::DesktopShelfProp);RemovePropW(hwnd,lume::window_ids::FileDropProp);RemovePropW(hwnd,widget_snap::Capability);RemovePropW(hwnd,widget_snap::ActiveEdges);
+            case WM_NCDESTROY:s->snap.Clear();RemovePropW(hwnd,sillune::window_ids::DesktopWidgetProp);RemovePropW(hwnd,sillune::window_ids::DesktopBottomProp);
+                RemovePropW(hwnd,sillune::window_ids::DesktopShelfProp);RemovePropW(hwnd,sillune::window_ids::FileDropProp);RemovePropW(hwnd,widget_snap::Capability);RemovePropW(hwnd,widget_snap::ActiveEdges);
                 SetWindowLongPtrW(hwnd,GWLP_USERDATA,0);if(s->window==hwnd)s->window=nullptr;break;
         }
         return DefWindowProcW(hwnd,message,w,l);

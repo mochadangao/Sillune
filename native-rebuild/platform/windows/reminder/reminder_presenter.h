@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct ReminderNotice {
     std::string taskId;
     std::int64_t reminderAt = 0;

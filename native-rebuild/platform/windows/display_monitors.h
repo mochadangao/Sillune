@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct DisplayMonitor {
     std::wstring device;
     RECT bounds{}, work{};
@@ -27,4 +27,4 @@ inline std::vector<DisplayMonitor> ConnectedDisplayMonitors() {
     if(monitors.size()>64)monitors.resize(64);
     return monitors;
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

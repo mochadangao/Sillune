@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using Json = nlohmann::json;
 
 void Expect(bool value, const char* reason) {

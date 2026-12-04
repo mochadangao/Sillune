@@ -3,7 +3,7 @@
 #include <winrt/base.h>
 #include <winrt/Windows.Security.Authorization.AppCapabilityAccess.h>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // CheckAccess never asks for consent. Unknown and unsupported capabilities
 // stay unavailable, so the caller can use its non-sensitive fallback.
 inline bool HasExistingCapabilityAccess(const wchar_t* capability) noexcept {

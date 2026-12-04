@@ -1,16 +1,16 @@
 #pragma once
 #include <windows.h>
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include <cwchar>
 
-namespace lume::platform::windows::desktop_level {
+namespace sillune::platform::windows::desktop_level {
 // Desktop widgets sit directly above Explorer's desktop host. That host can
 // change after a widget was shown: a late desktop during boot, a wallpaper's
 // 0x052C WorkerW split on Win10/early Win11, or an Explorer restart. Widgets
 // restack themselves when they receive Message().
 inline UINT Message() {
-    static const UINT message = RegisterWindowMessageW(L"Lume.DesktopLevel.v1");
+    static const UINT message = RegisterWindowMessageW(L"Sillune.DesktopLevel.v1");
     return message;
 }
 // Explorer's control-message sink. Folder windows and file dialogs parent
@@ -50,26 +50,26 @@ inline HWND Host() {
     return host ? host : GetShellWindow();
 }
 inline bool IsDesktopWidget(HWND window) {
-    if (GetPropW(window, lume::window_ids::DesktopWidgetProp)) return true;
+    if (GetPropW(window, sillune::window_ids::DesktopWidgetProp)) return true;
     wchar_t name[64]{};
-    return GetClassNameW(window, name, 64) && lume::window_ids::HasDesktopClassPrefix(name);
+    return GetClassNameW(window, name, 64) && sillune::window_ids::HasDesktopClassPrefix(name);
 }
 // The widget a glass surface or click-through display window draws for.
 inline HWND SurfaceOwner(HWND window) {
-    if (const auto owner = GetPropW(window, lume::window_ids::GlassSurfaceOwnerProp)) return reinterpret_cast<HWND>(owner);
-    return reinterpret_cast<HWND>(GetPropW(window, lume::window_ids::DesktopCompanionOwnerProp));
+    if (const auto owner = GetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp)) return reinterpret_cast<HWND>(owner);
+    return reinterpret_cast<HWND>(GetPropW(window, sillune::window_ids::DesktopCompanionOwnerProp));
 }
-// Lume's desktop layer: its widgets, their glass surfaces and display
+// Sillune's desktop layer: its widgets, their glass surfaces and display
 // windows, which sit right below each owner. Hidden windows do not separate the layer.
 inline bool InDesktopLayer(HWND window) {
     if (!IsWindowVisible(window)) return true;
-    // Another Lume process counts too: taken for applications, two instances
+    // Another Sillune process counts too: taken for applications, two instances
     // would keep pushing their widgets below each other.
     if (IsDesktopWidget(window)) return true;
     const HWND owner = SurfaceOwner(window);
     return owner && IsDesktopWidget(owner);
 }
-inline bool AtBottom(HWND window) { return GetPropW(window, lume::window_ids::DesktopBottomProp) != nullptr; }
+inline bool AtBottom(HWND window) { return GetPropW(window, sillune::window_ids::DesktopBottomProp) != nullptr; }
 // Fixed bands inside the desktop layer, bottom to top: decorations that only
 // show (the spectrum), ordinary widgets, the icon organizer, the Dock. A click
 // reorders windows within a band only, so a widget never covers the icons or
@@ -78,9 +78,9 @@ enum class Band { Bottom = 0, Widget = 1, Shelf = 2, Dock = 3 };
 inline Band BandOf(HWND window) {
     if (const HWND owner = SurfaceOwner(window)) window = owner;
     if (AtBottom(window)) return Band::Bottom;
-    if (lume::window_ids::IsClass(window, lume::window_ids::DockIconsClass) ||
-        lume::window_ids::IsClass(window, lume::window_ids::DockBarClass)) return Band::Dock;
-    if (GetPropW(window, lume::window_ids::DesktopShelfProp)) return Band::Shelf;
+    if (sillune::window_ids::IsClass(window, sillune::window_ids::DockIconsClass) ||
+        sillune::window_ids::IsClass(window, sillune::window_ids::DockBarClass)) return Band::Dock;
+    if (GetPropW(window, sillune::window_ids::DesktopShelfProp)) return Band::Shelf;
     return Band::Widget;
 }
 // The window itself or one of its own surfaces.
@@ -105,7 +105,7 @@ inline bool BandViolated(HWND window, HWND host) {
         if (IsWindowVisible(above) && !SameFamily(window, above) && BandOf(above) > band) return true;
     return false;
 }
-// An application window (Lume's manager included) lies over part of `window`.
+// An application window (Sillune's manager included) lies over part of `window`.
 inline bool CoveredByApplication(HWND window) {
     RECT bounds{};
     if (!GetWindowRect(window, &bounds)) return false;
@@ -184,7 +184,7 @@ inline bool IsDesktopContextMenu(HWND window) {
          !lstrcmpiW(name, XamlHostClass) || !lstrcmpiW(name, XamlPopupClass));
 }
 // A shell menu owned by the desktop host is part of the desktop interaction
-// even before the first foreground change was observed: Lume may start while
+// even before the first foreground change was observed: Sillune may start while
 // the desktop already has the foreground.
 inline bool IsMenuOwnedByDesktop(HWND window, HWND host) {
     if (!window || !host) return false;
@@ -224,14 +224,14 @@ inline HWND ManagerCeiling() {
         GetWindowThreadProcessId(window, &pid);
         if (pid != GetCurrentProcessId() || !IsWindowVisible(window) || IsIconic(window)) return TRUE;
         wchar_t name[64]{};
-        if (GetClassNameW(window, name, 64) && wcscmp(name, lume::window_ids::ManagerClass) == 0)
+        if (GetClassNameW(window, name, 64) && wcscmp(name, sillune::window_ids::ManagerClass) == 0)
             *reinterpret_cast<HWND*>(out) = window;
         return TRUE;
     }, reinterpret_cast<LPARAM>(&result));
     if (!result) return nullptr;
     const HWND manager = result;
     for (HWND below = GetWindow(manager, GW_HWNDNEXT); below; below = GetWindow(below, GW_HWNDNEXT))
-        if (IsWindowVisible(below) && GetPropW(below, lume::window_ids::GlassSurfaceOwnerProp) == manager) result = below;
+        if (IsWindowVisible(below) && GetPropW(below, sillune::window_ids::GlassSurfaceOwnerProp) == manager) result = below;
     return result;
 }
 // Every normal application is a ceiling, including one Explorer temporarily
@@ -260,8 +260,8 @@ inline void KeepOwnedGlassBelow(HWND owner) {
         DWORD pid = 0;
         GetWindowThreadProcessId(window, &pid);
         if (pid != GetCurrentProcessId()) return TRUE;
-        if (!result.glass && GetPropW(window, lume::window_ids::GlassSurfaceOwnerProp) == result.owner) result.glass = window;
-        if (!result.display && GetPropW(window, lume::window_ids::DesktopCompanionOwnerProp) == result.owner)
+        if (!result.glass && GetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp) == result.owner) result.glass = window;
+        if (!result.display && GetPropW(window, sillune::window_ids::DesktopCompanionOwnerProp) == result.owner)
             result.display = window;
         return !(result.glass && result.display);
     }, reinterpret_cast<LPARAM>(&search));
@@ -275,11 +275,11 @@ inline void KeepOwnedGlassBelow(HWND owner) {
                 // its window procedure here freezes every desktop component.
                 // The worker resolves its current family order when it resumes;
                 // repeated Explorer events leave at most one request queued.
-                if (!GetPropW(surface, lume::window_ids::GlassRestackPendingProp)) {
-                    const bool marked = SetPropW(surface, lume::window_ids::GlassRestackPendingProp,
+                if (!GetPropW(surface, sillune::window_ids::GlassRestackPendingProp)) {
+                    const bool marked = SetPropW(surface, sillune::window_ids::GlassRestackPendingProp,
                         reinterpret_cast<HANDLE>(1)) != FALSE;
-                    if (!PostMessageW(surface, lume::window_ids::GlassRestackMessage, 0, 0) && marked)
-                        RemovePropW(surface, lume::window_ids::GlassRestackPendingProp);
+                    if (!PostMessageW(surface, sillune::window_ids::GlassRestackMessage, 0, 0) && marked)
+                        RemovePropW(surface, sillune::window_ids::GlassRestackPendingProp);
                 }
             } else {
                 SetWindowPos(surface, above, 0, 0, 0, 0,
@@ -323,7 +323,7 @@ inline void Select(HWND window) {
     selectedWidget = window;
     Place(window, false, true);
 }
-// A click on a Lume desktop surface that is not a widget (the Dock): a widget
+// A click on a Sillune desktop surface that is not a widget (the Dock): a widget
 // lifted over an application returns to the desktop layer.
 inline void Deselect() {
     if (!selectedWidget) return;
@@ -357,7 +357,7 @@ public:
         if (!Owned()) {
             Reset();
             window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC",
-                L"Lume desktop placement anchor", WS_POPUP | WS_DISABLED,
+                L"Sillune desktop placement anchor", WS_POPUP | WS_DISABLED,
                 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         }
         // Show Desktop (Win+D) raises Explorer to the top of the normal band,
@@ -433,7 +433,7 @@ inline void Place(HWND window, bool show, bool raise) {
     if (DesktopForeground(host) && Above(host, ceiling)) ceiling = nullptr;
     if (!host) { RequestPlacement(window, HWND_BOTTOM, flags, nullptr); KeepOwnedGlassBelow(window); return; }
     if (AtBottom(window)) {
-        // Right below the lowest of Lume's other desktop windows (Dock, widgets,
+        // Right below the lowest of Sillune's other desktop windows (Dock, widgets,
         // their glass), found walking up from the host. Inserting after one of
         // our own windows cannot be refused; inserting after a foreign window
         // above the host (a wallpaper or overlay) can be, and the usual
@@ -548,7 +548,7 @@ public:
         if (window_) return true;
         if (current_) return false;
         WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-        wc.lpfnWndProc = Procedure; wc.lpszClassName = L"LumeDesktopLevelWatch";
+        wc.lpfnWndProc = Procedure; wc.lpszClassName = L"SilluneLevelWatch";
         if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
         taskbarCreated_ = RegisterWindowMessageW(L"TaskbarCreated");
         // HWND_MESSAGE would not receive Explorer's TaskbarCreated broadcast.
@@ -559,7 +559,7 @@ public:
         window_layer::applicationCeiling=[] { return ApplicationCeiling(Host()); };
         window_layer::desktopForeground=[] { return DesktopForeground(Host()); };
         window_layer::Start(protectFullscreen);
-        // Lume can start while the desktop already has the foreground; the
+        // Sillune can start while the desktop already has the foreground; the
         // next foreground change would then be the desktop's own menu.
         if (const HWND host = Host(); IsDesktopForegroundWindow(GetForegroundWindow(), host)) foregroundDesktop = host;
         SetTimer(window_, PolicyTimer, 250, nullptr);
@@ -719,4 +719,4 @@ private:
     unsigned sweeps_ = 0;
     bool policyPending_ = false, slowPolicy_ = false;
 };
-}  // namespace lume::platform::windows::desktop_level
+}  // namespace sillune::platform::windows::desktop_level

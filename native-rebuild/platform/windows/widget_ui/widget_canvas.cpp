@@ -8,7 +8,7 @@
 #include <cmath>
 #include <map>
 #include <tuple>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 template<class T> struct Com {
     T* value=nullptr;

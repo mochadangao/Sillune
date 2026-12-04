@@ -5,7 +5,7 @@
 #include <vector>
 
 namespace {
-using namespace lume::calendar;
+using namespace sillune::calendar;
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }

@@ -3,7 +3,7 @@
 #include "core/weather/weather_location.h"
 #include <optional>
 #include <filesystem>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class WeatherCacheKind { Display, Provider, Location };
 struct WeatherCachePort {
     std::function<std::optional<std::string>(WeatherCacheKind, std::size_t)> read;

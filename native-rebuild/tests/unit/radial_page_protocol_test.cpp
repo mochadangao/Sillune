@@ -8,9 +8,9 @@
 #include <utility>
 
 namespace {
-using lume::ui::PageCommand;
-using lume::ui::ParsePageCommand;
-using lume::ui::ParsePageJson;
+using sillune::ui::PageCommand;
+using sillune::ui::ParsePageCommand;
+using sillune::ui::ParsePageJson;
 void Expect(bool value, const char* label) {
     if (!value) { std::cerr << "FAIL: " << label << '\n'; std::exit(1); }
 }
@@ -44,7 +44,7 @@ int main() {
     const auto first=static_cast<int>(PageCommand::RadialShortcutFirst);
     for (int code=1;code<=4095;++code) {
         const auto message=L"v1|radial|shortcut|"+std::to_wstring(code);
-        const auto expected=lume::radial::ValidShortcut(static_cast<unsigned>(code))?
+        const auto expected=sillune::radial::ValidShortcut(static_cast<unsigned>(code))?
             static_cast<PageCommand>(first+code-1):PageCommand::Invalid;
         Expect(ParsePageCommand(message)==expected,"all shortcut codes match whitelist and contiguous mapping");
         Expect(ParsePageJson(L"\""+message+L"\"")==expected,"JSON shortcut mapping");

@@ -1,7 +1,7 @@
 #include "apps/shell/todo_session.h"
 #include <objbase.h>
 #include <filesystem>
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 std::string NewId(){
     GUID id{};if(FAILED(CoCreateGuid(&id)))return {};

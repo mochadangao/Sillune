@@ -46,14 +46,14 @@ UI 通知通过私有消息窗口分发。`Restore()` 的返回值表示是否�
 已有 true 但系统入口缺失时，也不主动重建用户可能从系统侧移除的入口。
 
 原生适配器只处理 64 位视图
-`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Lume` 值，不使用计划任务。
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Sillune` 值，不使用计划任务。
 允许管理的入口是带引号的当前可执行文件绝对路径加 ` --tray-only`，以及同安装目录
-下明确的 `lume.exe` 加 ` -tray-only` 旧命令。比较允许路径分隔符和 ASCII 大小写差异，
+下明确的 `sillune.exe` 或更名前的 `lume.exe` 加 ` -tray-only` 旧命令。比较允许路径分隔符和 ASCII 大小写差异，
 不猜测其他参数、注册表类型或目录别名。超过 260 字符限制的 Run 命令会被拒绝。
 
 同目录旧入口在只读快照中也报告开启。正常恢复时，保存的 false 会删除本实例入口，
 保存的 true 或首次默认开启会将同目录旧入口迁移为当前原生命令。
-其他目录的明确 Lume 旧命令或 LumeShell 命令仍报告开启，同时给出
+其他目录的明确 Sillune 旧命令或 SilluneShell 命令仍报告开启，同时给出
 `autostart-conflict`；未知命令也报告冲突，不能把它当作成功关闭。
 上述冲突不会被无关设置保存或更新检查清除。跨目录及未知入口始终保持原样，
 必须由调用方核实归属后另行处理，不能静默覆盖或删除。
@@ -104,7 +104,7 @@ UI 通知通过私有消息窗口分发。`Restore()` 的返回值表示是否�
 先创建唯一临时注册表根，再通过 `RegOverridePredefKey` 仅重定向当前测试进程；
 重定向失败即停止，退出时删除临时根，绝不访问真实 Run。
 
-`cmake/ApplicationSettings.cmake` 定义独立库 `lume-application-settings-session`
+`cmake/ApplicationSettings.cmake` 定义独立库 `sillune-application-settings-session`
 及以下五组测试：
 
 - 协议：重复键、额外字段、非法枚举、错误值类型及输入长度限制。
@@ -128,6 +128,6 @@ UI 通知通过私有消息窗口分发。`Restore()` 的返回值表示是否�
 
 ```powershell
 cmake -S native-rebuild -B build-artifacts/native-rebuild/autostart-validation -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
-cmake --build build-artifacts/native-rebuild/autostart-validation --target lume-application-settings-service-test lume-application-settings-file-test lume-application-settings-session-test lume-application-settings-protocol-test lume-application-settings-update-test --parallel 2
-ctest --test-dir build-artifacts/native-rebuild/autostart-validation -R '^lume-application-settings-(service|file|session|protocol|update)-test$' --output-on-failure
+cmake --build build-artifacts/native-rebuild/autostart-validation --target sillune-application-settings-service-test sillune-application-settings-file-test sillune-application-settings-session-test sillune-application-settings-protocol-test sillune-application-settings-update-test --parallel 2
+ctest --test-dir build-artifacts/native-rebuild/autostart-validation -R '^sillune-application-settings-(service|file|session|protocol|update)-test$' --output-on-failure
 ```

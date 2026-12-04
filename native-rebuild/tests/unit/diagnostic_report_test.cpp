@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-using namespace lume;
+using namespace sillune;
 namespace fs = std::filesystem;
 namespace {
 int failures = 0;
@@ -67,14 +67,14 @@ std::pair<std::size_t,std::uintmax_t> ReportTotals(const fs::path& folder) {
         const auto attributes=GetFileAttributesW(entry.path().c_str());
         const auto name=entry.path().filename().wstring();
         if(attributes==INVALID_FILE_ATTRIBUTES || (attributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) ||
-           name.rfind(L"Lume诊断报告-",0)!=0 || name.size()!=std::wstring(L"Lume诊断报告-").size()+19 || entry.path().extension()!=L".zip")continue;
+           name.rfind(L"Sillune诊断报告-",0)!=0 || name.size()!=std::wstring(L"Sillune诊断报告-").size()+19 || entry.path().extension()!=L".zip")continue;
         ++count;bytes+=entry.file_size();
     }
     return {count,bytes};
 }
 
 // Suspended copies only: these fixtures never execute application code or
-// touch Explorer. A second suspended process represents another Lume owner.
+// touch Explorer. A second suspended process represents another Sillune owner.
 struct ProcessFixture {
     HANDLE process = nullptr;
     ~ProcessFixture() {
@@ -109,8 +109,8 @@ void CoreOwnershipRegression(const fs::path& root) {
     wchar_t executable[32768]{};
     Check(GetModuleFileNameW(nullptr, executable, 32768) != 0, "locate suspended self-check fixture");
     const auto install = root / L"install";
-    const auto cache = root / L"native-taskbar-runtime" / L"2026.1" / L"x64" / L"LumeTaskbarCore.exe";
-    const auto installed = install / L"taskbar-runtime" / L"x64" / L"LumeTaskbarCore.exe";
+    const auto cache = root / L"native-taskbar-runtime" / L"2026.1" / L"x64" / L"SilluneTaskbarCore.exe";
+    const auto installed = install / L"taskbar-runtime" / L"x64" / L"SilluneTaskbarCore.exe";
     for (const auto& path : {cache, installed}) {
         fs::create_directories(path.parent_path());
         fs::copy_file(executable, path, fs::copy_options::overwrite_existing);
@@ -210,24 +210,24 @@ void ReportRetentionRegression(const fs::path& root,const shell::DiagnosticRepor
     const auto folder=root/L"retention";fs::create_directories(folder);
     std::vector<fs::path> oldReports;
     for(unsigned i=1;i<=6;++i) {
-        const auto file=folder/(L"Lume诊断报告-20200101-00000"+std::to_wstring(i)+L".zip");
+        const auto file=folder/(L"Sillune诊断报告-20200101-00000"+std::to_wstring(i)+L".zip");
         Write(file,"OLD-OWN-REPORT");oldReports.push_back(file);
     }
-    const auto other=folder/L"personal.zip",lookalike=folder/L"Lume诊断报告-invalid.zip";
+    const auto other=folder/L"personal.zip",lookalike=folder/L"Sillune诊断报告-invalid.zip";
     Write(other,"KEEP-PERSONAL");Write(lookalike,"KEEP-LOOKALIKE");
-    const auto unpacked=folder/L"Lume诊断报告-20190101-000000.zip";fs::create_directory(unpacked);
+    const auto unpacked=folder/L"Sillune诊断报告-20190101-000000.zip";fs::create_directory(unpacked);
     Write(unpacked/L"keep.txt","KEEP-UNPACKED");
-    const auto stale=folder/L"Lume诊断报告-20200101-000010.zip.partial";
-    const auto recent=folder/L"Lume诊断报告-20200101-000011.zip.partial";
-    const auto active=folder/L"Lume诊断报告-20200101-000012.zip.partial";
+    const auto stale=folder/L"Sillune诊断报告-20200101-000010.zip.partial";
+    const auto recent=folder/L"Sillune诊断报告-20200101-000011.zip.partial";
+    const auto active=folder/L"Sillune诊断报告-20200101-000012.zip.partial";
     const auto unrelatedPartial=folder/L"other.partial";
     for(const auto& path:{stale,recent,active,unrelatedPartial})Write(path,"PARTIAL-FIXTURE");
     for(const auto& path:{stale,active})fs::last_write_time(path,fs::file_time_type::clock::now()-std::chrono::hours(48));
     const auto activeHandle=CreateFileW(active.c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,0,nullptr);
     Check(activeHandle!=INVALID_HANDLE_VALUE,"lock an old partial to simulate an active writer");
-    Write(folder/L"Lume诊断报告-export.partial","CRASHED-FIXED-PARTIAL");
+    Write(folder/L"Sillune诊断报告-export.partial","CRASHED-FIXED-PARTIAL");
     const auto sentinel=root/L"retention-link-target.zip";Write(sentinel,"KEEP-LINK-TARGET");
-    const auto link=folder/L"Lume诊断报告-19990101-000000.zip";
+    const auto link=folder/L"Sillune诊断报告-19990101-000000.zip";
     const bool fileLink=CreateSymbolicLinkW(link.c_str(),sentinel.c_str(),SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)!=FALSE;
     auto input=source;input.outputDirectory=folder;
     const auto result=shell::WriteDiagnosticReport(input);
@@ -239,7 +239,7 @@ void ReportRetentionRegression(const fs::path& root,const shell::DiagnosticRepor
           "retention leaves unrelated files, similar names and unpacked directories intact");
     Check(!fs::exists(stale)&&fs::exists(recent)&&fs::exists(active)&&fs::exists(unrelatedPartial),
           "only expired inactive own partials are cleaned");
-    Check(!fs::exists(folder/L"Lume诊断报告-export.partial"),"a successful export leaves no fixed partial");
+    Check(!fs::exists(folder/L"Sillune诊断报告-export.partial"),"a successful export leaves no fixed partial");
     if(fileLink) {
         const auto attributes=GetFileAttributesW(link.c_str());
         Check(attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_REPARSE_POINT)&&Read(sentinel)=="KEEP-LINK-TARGET",
@@ -250,7 +250,7 @@ void ReportRetentionRegression(const fs::path& root,const shell::DiagnosticRepor
     const auto sizeFolder=root/L"retention-bytes";fs::create_directory(sizeFolder);
     std::vector<fs::path> large;
     for(unsigned i=1;i<=3;++i) {
-        const auto file=sizeFolder/(L"Lume诊断报告-20200102-00000"+std::to_wstring(i)+L".zip");
+        const auto file=sizeFolder/(L"Sillune诊断报告-20200102-00000"+std::to_wstring(i)+L".zip");
         Write(file,"OWN-SIZE-FIXTURE");fs::resize_file(file,60ull<<20);large.push_back(file);
     }
     input.outputDirectory=sizeFolder;
@@ -303,7 +303,7 @@ int main() {
     TaskbarEffectRegression();
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const auto root = fs::path(temp) / (L"lume-diagnostic-report-test-" + std::to_wstring(GetCurrentProcessId()));
+    const auto root = fs::path(temp) / (L"sillune-diagnostic-report-test-" + std::to_wstring(GetCurrentProcessId()));
     fs::remove_all(root);
     const auto data = root / L"Data", logs = data / L"Diagnostics", out = root / L"out";
     fs::create_directories(logs / L"crashes");
@@ -311,9 +311,9 @@ int main() {
     Write(data / L"dock-preferences.json", R"({"enabled":true})");
     Write(data / L"account-session.json", R"({"token":"SECRET-TOKEN"})");
     Write(data / L"weather-location.json", R"({"city":"PRIVATE-CITY"})");
-    Write(logs / L"crashes" / L"LumeShell-1.dmp", "MDMP-fake");
+    Write(logs / L"crashes" / L"SilluneShell-1.dmp", "MDMP-fake");
     Write(data / L"huge-preferences.json", std::string(600 * 1024, 'x'));
-    Write(logs / L"crashes" / L"LumeShell-0.dmp", std::string(17u << 20, 'd'));
+    Write(logs / L"crashes" / L"SilluneShell-0.dmp", std::string(17u << 20, 'd'));
     const auto frameLog = logs / L"launchpad-frames.log";
     Write(frameLog, std::string(1u << 20, 'r'));
     platform::windows::ui_stall::SetLogPath(frameLog.wstring());
@@ -327,10 +327,10 @@ int main() {
     WriteWallpaperHistory(logs);
 
     platform::windows::diag::Initialize(logs);
-    Check(!fs::exists(logs/L"crashes"/L"LumeShell-0.dmp"),"runtime initialization prunes an oversized old dump");
+    Check(!fs::exists(logs/L"crashes"/L"SilluneShell-0.dmp"),"runtime initialization prunes an oversized old dump");
     // Exercise the report's separate import cap with a legacy/external dump
     // arriving after initialization; startup pruning must not remove the fixture first.
-    Write(logs/L"crashes"/L"LumeShell-0.dmp",std::string(17u<<20,'d'));
+    Write(logs/L"crashes"/L"SilluneShell-0.dmp",std::string(17u<<20,'d'));
     Write(logs/L"material.log",std::string((1u<<20)+1,'m'));
     platform::windows::material_diagnostics::Write("WindowCapture",E_ACCESSDENIED,"sources=1 readySources=0");
     Check(Read(logs/L"material.log").find("hr=0x80070005")!=std::string::npos,
@@ -341,7 +341,7 @@ int main() {
     Check(std::count(bounded.begin(),bounded.end(),'\n')<=48,"repeated material failures have a per-minute event budget");
     Write(logs/L"material.1.log","MATERIAL-ROTATED-EVIDENCE");
     platform::windows::diag::Log("test", "wallpaper player exited, code " + platform::windows::diag::ExitCodeText(0xC0000005));
-    Check(Read(logs / L"lume.log").find("0xC0000005 (access violation)") != std::string::npos, "runtime log line and exit code text");
+    Check(Read(logs / L"sillune.log").find("0xC0000005 (access violation)") != std::string::npos, "runtime log line and exit code text");
 
     shell::DiagnosticReportInput input;
     input.dataDirectory = data;
@@ -365,7 +365,7 @@ int main() {
     }
     Check(foundDenied, "self-check includes the actual taskbar access failure");
     const auto environment = shell::DescribeSystem();
-    for (const auto* process : {"lume", "explorer"}) {
+    for (const auto* process : {"sillune", "explorer"}) {
         const auto& security = environment.at("shell").at("processSecurity").at(process);
         Check(security.contains("integrityRid") && security.contains("elevated") && security.contains("uiAccess") &&
               security.contains("session"), "read-only launch security metadata is present");
@@ -376,12 +376,12 @@ int main() {
     Check(result.ok && fs::is_regular_file(result.path), "report written");
     const auto zip = result.ok ? Read(result.path) : std::string{};
     Check(zip.size() > 22 && zip.compare(0, 4, "PK\x03\x04") == 0 && zip.find("PK\x05\x06") != std::string::npos, "zip structure");
-    for (const auto* name : {"system.json", "processes.json", "modules.json", "windows-events.txt", "logs/lume.log",
+    for (const auto* name : {"system.json", "processes.json", "modules.json", "windows-events.txt", "logs/sillune.log",
                              "logs/launchpad-frames.log", "logs/launchpad-frames.1.log", "logs/legacy-extra.log","logs/material.log","logs/material.1.log",
-                             "settings/dock-preferences.json", "crashes/LumeShell-1.dmp", "wallpaper-resources.jsonl",
+                             "settings/dock-preferences.json", "crashes/SilluneShell-1.dmp", "wallpaper-resources.jsonl",
                              "wallpaper-resources.csv", "wallpaper-resource-summary.txt", "wallpaper-resource-summary.json"})
         Check(Has(zip, name), name);
-    Check(Has(zip,"MATERIAL-ROTATED-EVIDENCE")&&Has(zip,"hr=0x80070005")&&Has(zip,"LumeGlass.dll"),
+    Check(Has(zip,"MATERIAL-ROTATED-EVIDENCE")&&Has(zip,"hr=0x80070005")&&Has(zip,"SilluneGlass.dll"),
           "report contains material stages, error codes and installed DLL inventory");
     Check(Has(zip, "README.txt"), "summary entry");
     Check(Has(zip, "TASKBAR-NOTE") && Has(zip, "taskbar-state: error=core-start"), "summary has note and failing module");
@@ -389,7 +389,7 @@ int main() {
     Check(Has(zip,"performance-state: materialStatus=transparent-fallback")&&!Has(zip,"wallpaper-state: "),
           "summary exposes real material fallback without treating normal catalog cache as a fault");
     Check(!Has(zip, std::string(4096, 'x')) && Has(zip, "settings/huge-preferences.json (600 KB)"), "oversized settings file left out and named");
-    Check(!Has(zip, std::string(4096, 'd')) && Has(zip, "crashes/LumeShell-0.dmp (17408 KB)") && zip.size() < (32u << 20), "oversized dump left out, report under the cap");
+    Check(!Has(zip, std::string(4096, 'd')) && Has(zip, "crashes/SilluneShell-0.dmp (17408 KB)") && zip.size() < (32u << 20), "oversized dump left out, report under the cap");
     Check(!Has(zip, "SECRET-TOKEN") && !Has(zip, "PRIVATE-CITY"), "account and location excluded");
     Check(Has(zip, "TRACE-NEW-DATA") && Has(zip, "TRACE-LEGACY-FALLBACK") && !Has(zip, "TRACE-LEGACY-DUPLICATE"),
           "report includes current and rotated drag data plus legacy fallback without duplicate names");
@@ -404,7 +404,7 @@ int main() {
           "report exports both chronological resource samples and CSV values");
     Check(!Has(zip,"PRIVATE-WALLPAPER-URL")&&!Has(zip,"PRIVATE-WALLPAPER-TOKEN")&&!Has(zip,"PRIVATE-WALLPAPER-PATH"),
           "wallpaper history is redacted before any archive entry is written");
-    Check(zip.find("wallpaper-resources.jsonl")<zip.find("logs/lume.log"),
+    Check(zip.find("wallpaper-resources.jsonl")<zip.find("logs/sillune.log"),
           "resource history is added before runtime logs consume the report budget");
     Check(Has(zip,"每分钟")&&Has(zip,"72 小时")&&Has(zip,"8 MiB")&&Has(zip,"旧版本未记录")&&Has(zip,"最多 5 份")&&Has(zip,"160 MiB"),
           "report documents bounded history, absent old history and automatic report retention");
@@ -414,7 +414,7 @@ int main() {
     for (const auto* action : {L"copy", L"self-check", L"open-help"})
         Check(shell::ParseDiagnosticReportCommand(std::wstring(LR"({"version":1,"scope":"diagnostic-report","action":")") + action + L"\"}").has_value(), "diagnostic support commands");
     const auto text = shell::DiagnosticText(input);
-    Check(text.find("Lume 诊断信息") != std::string::npos && text.find("启动自检") != std::string::npos &&
+    Check(text.find("Sillune 诊断信息") != std::string::npos && text.find("启动自检") != std::string::npos &&
           text.find("日志位置") != std::string::npos && text.find("TASKBAR-NOTE") != std::string::npos, "copied text has version, self-check, log path and note");
     const auto checks = shell::RunSelfChecks(root);
     Check(checks.size() == 5, "five self-checks");
@@ -428,10 +428,10 @@ int main() {
     ReportEntryBoundsRegression(root,input);
 
     std::error_code ignored;
-    if (GetEnvironmentVariableW(L"LUME_KEEP_REPORT", nullptr, 0)) std::cout << result.path.u8string() << '\n' << text << '\n';
-    if (GetEnvironmentVariableW(L"LUME_SELF_CHECK_INSTALL", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"SILLUNE_KEEP_REPORT", nullptr, 0)) std::cout << result.path.u8string() << '\n' << text << '\n';
+    if (GetEnvironmentVariableW(L"SILLUNE_SELF_CHECK_INSTALL", nullptr, 0)) {
         wchar_t install[MAX_PATH]{};
-        GetEnvironmentVariableW(L"LUME_SELF_CHECK_INSTALL", install, MAX_PATH);
+        GetEnvironmentVariableW(L"SILLUNE_SELF_CHECK_INSTALL", install, MAX_PATH);
         for (const auto& check : shell::RunSelfChecks(install))
             std::cout << shell::CheckStatusName(check.status) << " " << check.id << ": " << check.detail << " | " << check.fix << '\n';
     }

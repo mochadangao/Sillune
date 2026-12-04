@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::application_settings::detail {
+namespace sillune::application_settings::detail {
 inline nlohmann::json ParseObject(std::string_view text) {
     if (text.empty() || text.size() > 65536) throw std::runtime_error("size");
     using Json = nlohmann::json;

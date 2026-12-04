@@ -2,7 +2,7 @@
 #include <utility>
 #include <algorithm>
 
-namespace lume::application_settings {
+namespace sillune::application_settings {
 Service::Service(IPreferencesFile& file, IStartupRegistration& startup, std::wstring executable,
                  std::function<bool(bool)> apply, const Cancellation* cancellation, bool restoreStartup)
     : file_(file), startup_(startup), executable_(std::move(executable)), command_(StartupCommand(executable_)),

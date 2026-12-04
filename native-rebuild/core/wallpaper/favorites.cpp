@@ -9,7 +9,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 namespace {
 using Json = nlohmann::json;
 constexpr std::size_t MaxBytes = 2u * 1024u * 1024u;
@@ -147,4 +147,4 @@ bool FavoritesStore::Save(const std::string& path, const std::vector<std::string
         return true;
     } catch (...) { return fail(); }
 }
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

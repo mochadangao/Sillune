@@ -2,7 +2,7 @@
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/organizer/organizer_view.h"
 #include "platform/windows/organizer/organizer_icons.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/material/material_api.h"
 #include "composed_corners_test.h"
 #include "unique_test_directory.h"
@@ -20,8 +20,8 @@
 #include <iostream>
 #include <thread>
 namespace {
-using namespace lume;
-void Expect(bool ok,const char* why){if(std::getenv("LUME_ORGANIZER_TRACE"))std::cout<<why<<std::endl;if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
+using namespace sillune;
+void Expect(bool ok,const char* why){if(std::getenv("SILLUNE_ORGANIZER_TRACE"))std::cout<<why<<std::endl;if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
 struct Files:settings::IFileStore{
     std::map<std::string,std::string> data;bool fail=false;unsigned writes=0,commits=0;
     bool Read(const std::string& path,std::string& out)const override{const auto found=data.find(path);if(found==data.end())return false;out=found->second;return true;}
@@ -75,7 +75,7 @@ HWND Editor(HWND owner){
     struct Search{HWND owner,result;};Search search{owner,nullptr};
     EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
         auto& search=*reinterpret_cast<Search*>(data);
-        if(GetWindow(hwnd,GW_OWNER)==search.owner&&GetPropW(hwnd,L"LumeOrganizerEditor")){
+        if(GetWindow(hwnd,GW_OWNER)==search.owner&&GetPropW(hwnd,L"SilluneOrganizerEditor")){
             search.result=hwnd;return FALSE;
         }
         return TRUE;
@@ -124,11 +124,11 @@ int MaterialUnavailable(){
 }
 int MaterialFeedback(){
     using ui::PageCommand;using namespace platform::windows;
-    const auto module=LoadLibraryW(L"LumeGlass.dll");Expect(module!=nullptr,"isolated material fixture loads");
-    using SetStatus=int (__cdecl*)(HWND,const LumeMaterialStatus*);
-    const auto setStatus=Resolve<SetStatus>(module,"LumeOrganizerMaterialFixtureSetStatus");
-    const auto statistics=Resolve<LumeMaterialStatisticsFn>(module,"LumeMaterialStatistics");
-    const auto users=[&]{LumeMaterialStatisticsData stats{};stats.size=sizeof(stats);
+    const auto module=LoadLibraryW(L"SilluneGlass.dll");Expect(module!=nullptr,"isolated material fixture loads");
+    using SetStatus=int (__cdecl*)(HWND,const SilluneMaterialStatus*);
+    const auto setStatus=Resolve<SetStatus>(module,"SilluneOrganizerMaterialFixtureSetStatus");
+    const auto statistics=Resolve<SilluneMaterialStatisticsFn>(module,"SilluneMaterialStatistics");
+    const auto users=[&]{SilluneMaterialStatisticsData stats{};stats.size=sizeof(stats);
         Expect(statistics(&stats)!=0,"fixture material statistics");return stats.users;};
     {
         Files files;std::wstring notification;unsigned notices=0;
@@ -144,7 +144,7 @@ int MaterialFeedback(){
         ExpectMaterial(notification,"native-starting",true,"startup notification preserves starting");
         const auto root=session.Handle();Expect(root!=nullptr&&users()==1,"one material lease for default collection");
         const auto transition=[&](HWND owner,bool initialized,bool frameReady,bool failed,const char* expected,const char* why){
-            LumeMaterialStatus status{};status.size=sizeof(status);status.initialized=initialized;
+            SilluneMaterialStatus status{};status.size=sizeof(status);status.initialized=initialized;
             status.frameReady=frameReady;status.failed=failed;status.frames=frameReady?1u:0u;
             status.lastError=failed?static_cast<int32_t>(E_FAIL):0;
             const auto before=notices;Expect(setStatus(owner,&status)!=0,"fixture status transition accepted");
@@ -209,7 +209,7 @@ int MaterialFeedback(){
 }
 void ExpectEditorGlass(HWND editor,double minimumAlpha,double maximumAlpha,const char* label){
     const bool placeholder=GetWindowTextLengthW(editor)==0;
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumeOrganizerEditorBackdrop";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"SilluneOrganizerEditorBackdrop";
     wc.lpfnWndProc=[](HWND window,UINT message,WPARAM wp,LPARAM lp)->LRESULT{
         if(message==WM_ERASEBKGND){
             RECT rect{};GetClientRect(window,&rect);
@@ -260,7 +260,7 @@ void ExpectEditorGlass(HWND editor,double minimumAlpha,double maximumAlpha,const
         GdiFlush();
         const auto first=static_cast<const std::uint32_t*>(pixels);
         (pass?white:black).assign(first,first+static_cast<std::size_t>(width)*height);
-        if(const auto directory=std::getenv("LUME_ORGANIZER_EDITOR_DIAGNOSTICS")){
+        if(const auto directory=std::getenv("SILLUNE_ORGANIZER_EDITOR_DIAGNOSTICS")){
             const auto output=std::filesystem::path(directory);
             std::filesystem::create_directories(output);
             BITMAPFILEHEADER header{};header.bfType=0x4d42;
@@ -402,7 +402,7 @@ int GroupedClose(){
 }
 int BatchDrop(){
     using ui::PageCommand;using namespace platform::windows;
-    const auto directory=std::filesystem::temp_directory_path()/("lume-batch-import-"+std::to_string(GetCurrentProcessId()));
+    const auto directory=std::filesystem::temp_directory_path()/("sillune-batch-import-"+std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(directory);
     struct Cleanup{std::filesystem::path directory;~Cleanup(){std::error_code error;std::filesystem::remove_all(directory,error);}}cleanup{directory};
     Files batchFiles;unsigned failures=0;
@@ -477,7 +477,7 @@ void LargeIconRequests(organizer::Collection collection){
 }
 int LargeCollection(){
     using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"lume-organizer-large-");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"sillune-organizer-large-");
     struct Cleanup{std::filesystem::path directory;~Cleanup(){std::error_code error;std::filesystem::remove_all(directory,error);}}cleanup{directory};
     std::vector<std::string> paths;std::vector<std::wstring> widePaths;
     auto seed=organizer::Defaults();auto& collection=seed.collections.front();
@@ -588,13 +588,13 @@ int SelectionDismiss(){
     struct DragProbe {
         WNDPROC previous=nullptr;bool moved=false;
         static LRESULT CALLBACK Procedure(HWND hwnd,UINT message,WPARAM w,LPARAM l){
-            auto& probe=*reinterpret_cast<DragProbe*>(GetPropW(hwnd,L"LumeDismissDragProbe"));
+            auto& probe=*reinterpret_cast<DragProbe*>(GetPropW(hwnd,L"SilluneDismissDragProbe"));
             // Observe entry into the real move path without moving the user's desktop.
             if(message==WM_NCLBUTTONDOWN&&w==HTCAPTION){probe.moved=true;return 0;}
             return CallWindowProcW(probe.previous,hwnd,message,w,l);
         }
     } probe;
-    SetPropW(hwnd,L"LumeDismissDragProbe",&probe);
+    SetPropW(hwnd,L"SilluneDismissDragProbe",&probe);
     probe.previous=reinterpret_cast<WNDPROC>(SetWindowLongPtrW(hwnd,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(DragProbe::Procedure)));
     // Covers the header, title, gap, body, footer and both draggable side margins.
     for(const auto area:{WidgetRect{230,12,0,0},WidgetRect{20,35,0,0},layout.title,
@@ -621,7 +621,7 @@ int SelectionDismiss(){
         expectCleared();
     }
     SetWindowLongPtrW(hwnd,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(probe.previous));
-    RemovePropW(hwnd,L"LumeDismissDragProbe");
+    RemovePropW(hwnd,L"SilluneDismissDragProbe");
     select();Click(hwnd,layout.search);Pump();
     auto editor=Editor(hwnd);Expect(editor!=nullptr,"internal focus opens search");
     SendMessageW(editor,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(8,8));
@@ -645,7 +645,7 @@ int SelectionDismiss(){
 }
 int DeleteConfirmation(){
     using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"LumeOrganizerDelete");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"SilluneOrganizerDelete");
     const auto first=directory/L"first.txt",second=directory/L"second.txt";
     std::ofstream(first)<<"first";std::ofstream(second)<<"second";
     Files files;
@@ -684,7 +684,7 @@ int DeleteConfirmation(){
             }
             Expect(false,"expected the owned deletion confirmation dialog");
         });
-        SendMessageW(hwnd,WM_COMMAND,LumeWidgetMenu::OrganizerDeleteIcon,0);
+        SendMessageW(hwnd,WM_COMMAND,SilluneWidgetMenu::OrganizerDeleteIcon,0);
         driver.join();
     };
     Click(hwnd,layout.cells.at(0).bounds);
@@ -739,7 +739,7 @@ int DisplayPreferencesRegression(){
 int main(int argc,char** argv){
     using ui::PageCommand;using namespace platform::windows;
     if(argc==2&&std::string(argv[1])=="--display-restore"){
-        const auto name=L"LumeOrganizerDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"SilluneOrganizerDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
         const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"create isolated organizer desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind non-input organizer desktop");Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"isolated organizer COM");result=DisplayPreferencesRegression();CoUninitialize();});
         run.join();CloseDesktop(desktop);return result;
@@ -759,7 +759,7 @@ int main(int argc,char** argv){
     if(argc==2&&std::string(argv[1])=="--grouped-close"){const auto result=GroupedClose();CoUninitialize();return result;}
     if(argc==2&&std::string(argv[1])=="--batch-drop"){const auto result=BatchDrop();CoUninitialize();return result;}
     if(argc==2&&std::string(argv[1])=="--large-collection"){const auto result=LargeCollection();CoUninitialize();return result;}
-    Expect(argc==1,"Usage: lume-organizer-session-test [--material-unavailable|--material-feedback|--editor-material|--grouped-close|--batch-drop|--large-collection|--selection-dismiss|--delete-confirmation]");
+    Expect(argc==1,"Usage: sillune-organizer-session-test [--material-unavailable|--material-feedback|--editor-material|--grouped-close|--batch-drop|--large-collection|--selection-dismiss|--delete-confirmation]");
     Expect(OrganizerPathKey(u8"C:\\ÉCOLE.TXT")==OrganizerPathKey(u8"c:\\école.txt"),"Unicode path identity");
     Expect(OrganizerSearchKey(u8"ＡＢＣ　报告")=="abc "+std::string(u8"报告"),"NFKC search matching");
     {
@@ -884,7 +884,7 @@ int main(int argc,char** argv){
         unsigned count=0;
         EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
             DWORD process=0;GetWindowThreadProcessId(hwnd,&process);
-            if(process==GetCurrentProcessId()&&GetPropW(hwnd,L"LumeDesktopWidget"))
+            if(process==GetCurrentProcessId()&&GetPropW(hwnd,L"SilluneWidget"))
                 ++*reinterpret_cast<unsigned*>(data);
             return TRUE;
         },reinterpret_cast<LPARAM>(&count));
@@ -1030,12 +1030,12 @@ int main(int argc,char** argv){
         SendMessageW(hwnd,WM_LBUTTONDOWN,MK_LBUTTON,Point(hwnd,layout.cells[2].bounds));
         SendMessageW(hwnd,WM_MOUSEMOVE,MK_LBUTTON,Point(hwnd,layout.cells[3].bounds));
         SendMessageW(hwnd,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(-40,-40));
-        const auto ghost=FindWindowW(L"LumeOrganizerDragIcon",nullptr);
+        const auto ghost=FindWindowW(L"SilluneOrganizerDragIcon",nullptr);
         Expect(ghost&&IsWindowVisible(ghost)&&exported.empty()&&order().size()==6,"over the desktop the icon follows the pointer without a shell drag");
         SendMessageW(hwnd,WM_LBUTTONUP,0,MAKELPARAM(-40,-40));
         const auto afterGhost=order();
         Expect(afterGhost.size()==5&&std::find(afterGhost.begin(),afterGhost.end(),ghostId)==afterGhost.end()&&
-            !FindWindowW(L"LumeOrganizerDragIcon",nullptr),"releasing over the desktop removes the icon and its ghost");
+            !FindWindowW(L"SilluneOrganizerDragIcon",nullptr),"releasing over the desktop removes the icon and its ghost");
         overDesktop=false;
         Expect(session.AddPaths({ghostPath}),"the second icon can be put back");
         layout=LayoutOrganizer(420,392,session.Snapshot().collections.front());

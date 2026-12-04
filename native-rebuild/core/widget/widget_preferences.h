@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-namespace lume::widget {
+namespace sillune::widget {
 // Only geometry and common appearance; each feature owns its own file/lifecycle.
 struct Preferences {
     bool enabled=false,locked=false,frosted=false,placed=false;  // New widgets start on liquid glass.

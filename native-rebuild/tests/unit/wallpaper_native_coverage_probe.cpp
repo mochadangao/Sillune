@@ -24,8 +24,8 @@
 
 namespace {
 using Json = nlohmann::json;
-using Session = lume::shell::WallpaperSession;
-using Action = lume::ui::WallpaperAction;
+using Session = sillune::shell::WallpaperSession;
+using Action = sillune::ui::WallpaperAction;
 namespace fs = std::filesystem;
 constexpr UINT CoverCommand = WM_APP + 37;
 Json evidence{{"checks", Json::array()}, {"cursor_observations", Json::array()}};
@@ -71,7 +71,7 @@ Json CursorObservation(const char* phase) {
         CloseHandle(snapshot);
     }
     return {{"phase", phase}, {"available", available}, {"error", error}, {"flags", cursor.flags},
-        {"input_desktop", lume::text::Utf8(InputDesktopName())}, {"own_gui_threads", threads},
+        {"input_desktop", sillune::text::Utf8(InputDesktopName())}, {"own_gui_threads", threads},
         {"note", "Read-only observation; an inactive desktop cannot establish game cursor visibility."}};
 }
 Json ConsoleObservation() {
@@ -126,7 +126,7 @@ struct Child {
 };
 LRESULT CALLBACK CoverProcedure(HWND window, UINT message, WPARAM w, LPARAM l) {
     if (message == CoverCommand) {
-        const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+        const auto displays = sillune::platform::windows::EnumerateMpvDisplays();
         if (w >= displays.size()) return 0;
         if (l == SW_HIDE || l == SW_MINIMIZE) ShowWindow(window, static_cast<int>(l));
         else {
@@ -142,7 +142,7 @@ LRESULT CALLBACK CoverProcedure(HWND window, UINT message, WPARAM w, LPARAM l) {
 }
 int CoverFixture() {
     WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = CoverProcedure;
-    type.lpszClassName = L"LumeWallpaperCoverageFixture";
+    type.lpszClassName = L"SilluneWallpaperCoverageFixture";
     if (!RegisterClassW(&type)) return 2;
     if (!CreateWindowExW(0, type.lpszClassName, L"Private wallpaper coverage fixture", WS_POPUP,
         0, 0, 640, 360, nullptr, nullptr, type.hInstance, nullptr)) return 3;
@@ -182,7 +182,7 @@ std::vector<DWORD> Descendants() {
         // inaccessible descendants as failures rather than assuming cleanup.
         const bool alive = handle ? state != WAIT_OBJECT_0 : error != ERROR_INVALID_PARAMETER;
         if (alive) running.push_back(pid);
-        observations.push_back({{"pid", pid}, {"parent", entry->parent}, {"image", lume::text::Utf8(entry->name)},
+        observations.push_back({{"pid", pid}, {"parent", entry->parent}, {"image", sillune::text::Utf8(entry->name)},
             {"wait_state", state}, {"open_error", error}, {"running_or_unverified", alive}});
     }
     evidence["descendant_observations"] = std::move(observations);
@@ -196,7 +196,7 @@ struct Probe {
         const auto children = Players(parent); if (children.size() != 1) return false;
         if (pid == children.front() && pipe != INVALID_HANDLE_VALUE) return true;
         Close(); WIN32_FIND_DATAW entry{};
-        const auto pattern = L"\\\\.\\pipe\\lume-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-*";
+        const auto pattern = L"\\\\.\\pipe\\sillune-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-*";
         const auto finder = FindFirstFileW(pattern.c_str(), &entry); if (finder == INVALID_HANDLE_VALUE) return false;
         do {
             const auto name = L"\\\\.\\pipe\\" + std::wstring(entry.cFileName);
@@ -241,22 +241,22 @@ struct Probe {
 struct Playback {
     HWND parent = nullptr; std::unique_ptr<Session> session; Probe probe; std::uint64_t display = 0;
     Playback(const fs::path& executable, const fs::path& video, const fs::path& root,
-        const lume::platform::windows::MpvDisplay& monitor) : display(monitor.id) {
-        fs::create_directories(root); lume::wallpaper::Library library(root.u8string());
+        const sillune::platform::windows::MpvDisplay& monitor) : display(monitor.id) {
+        fs::create_directories(root); sillune::wallpaper::Library library(root.u8string());
         Check(library.Load().ok, "load isolated coverage library"); const auto imported = library.ImportLocal(video.u8string());
         Check(imported.ok, "import only the supplied local fixture");
-        lume::platform::windows::LocalSettingsFileStore files; lume::wallpaper::PlaybackPreferencesStore store(files);
-        lume::wallpaper::PlaybackPreferences preferences; preferences.pauseFullscreen = true;
+        sillune::platform::windows::LocalSettingsFileStore files; sillune::wallpaper::PlaybackPreferencesStore store(files);
+        sillune::wallpaper::PlaybackPreferences preferences; preferences.pauseFullscreen = true;
         preferences.displays.push_back({monitor.id, imported.id, false, 0, true});
         Check(store.Save((root / "preferences.json").u8string(), preferences), "save isolated per-display preferences");
         parent = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"Private wallpaper mpv parent",
             WS_POPUP, -30000, -30000, 640, 360, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         Check(parent != nullptr, "create owned off-screen playback parent"); ShowWindow(parent, SW_SHOWNOACTIVATE);
         try {
-            lume::shell::WallpaperSessionOptions options; options.root = root.u8string(); options.executable = executable.wstring();
+            sillune::shell::WallpaperSessionOptions options; options.root = root.u8string(); options.executable = executable.wstring();
             options.verification = true; options.verificationParent = parent; options.verificationRecoveryMilliseconds = 6000;
             options.verificationFullscreen = [monitor](std::uint64_t id) {
-                return id == monitor.id && lume::shell::detail::WallpaperDisplayCoveredNative(monitor.bounds);
+                return id == monitor.id && sillune::shell::detail::WallpaperDisplayCoveredNative(monitor.bounds);
             };
             session = std::make_unique<Session>(GetModuleHandleW(nullptr), std::move(options), [](const auto&) {});
             if (!session->Restore()) throw std::runtime_error("restore coverage session");
@@ -267,7 +267,7 @@ struct Playback {
     ~Playback() { Stop(); if (parent) DestroyWindow(parent); }
     void Stop() { probe.Close(); if (session) session->Shutdown(); }
     bool Paused(bool expected) { return probe.Follow(parent) && probe.Property("pause") == Json(expected); }
-    void Send(Action action) { lume::ui::WallpaperPageCommand command; command.action = action; command.display = display; session->HandlePage(command); }
+    void Send(Action action) { sillune::ui::WallpaperPageCommand command; command.action = action; command.display = display; session->HandlePage(command); }
     bool Advancing() {
         if (!Paused(false)) return false;
         const auto first = probe.Property("time-pos"); Pump(317); const auto last = probe.Property("time-pos");
@@ -281,7 +281,7 @@ int Scenario(const fs::path& executable, const fs::path& video, const fs::path& 
     Check(!inputBefore.empty(), "read the input desktop before the scenario");
     const auto desktop = DesktopName(GetThreadDesktop(GetCurrentThreadId()));
     Check(!desktop.empty() && desktop != inputBefore, "scenario belongs to an inactive private desktop");
-    const auto monitors = lume::platform::windows::EnumerateMpvDisplays(); Check(!monitors.empty(), "enumerate physical monitor bounds");
+    const auto monitors = sillune::platform::windows::EnumerateMpvDisplays(); Check(!monitors.empty(), "enumerate physical monitor bounds");
     evidence["displays_tested"] = (std::min)(std::size_t{2}, monitors.size());
     evidence["multi_display_skipped"] = monitors.size() < 2;
     std::vector<std::unique_ptr<Playback>> playback;
@@ -295,7 +295,7 @@ int Scenario(const fs::path& executable, const fs::path& video, const fs::path& 
             EnumWindows([](HWND candidate, LPARAM value)->BOOL {
                 auto& result = *reinterpret_cast<Search*>(value); DWORD pid = 0; GetWindowThreadProcessId(candidate, &pid);
                 wchar_t name[64]{}; GetClassNameW(candidate, name, 64);
-                if (pid == result.pid && wcscmp(name, L"LumeWallpaperCoverageFixture") == 0) { result.window = candidate; return FALSE; }
+                if (pid == result.pid && wcscmp(name, L"SilluneWallpaperCoverageFixture") == 0) { result.window = candidate; return FALSE; }
                 return TRUE;
             }, reinterpret_cast<LPARAM>(&search)); window = search.window; return window != nullptr;
         }), "find the ordinary covering window from a different process");
@@ -306,13 +306,13 @@ int Scenario(const fs::path& executable, const fs::path& video, const fs::path& 
         };
         for (std::size_t i = 0; i < playback.size(); ++i) {
             const auto original = Players(playback[i]->parent); command(i, SW_SHOW);
-            Check(Wait([&] { return lume::shell::detail::WallpaperDisplayCoveredNative(monitors[i].bounds); }), "production enumeration sees external full-monitor coverage");
+            Check(Wait([&] { return sillune::shell::detail::WallpaperDisplayCoveredNative(monitors[i].bounds); }), "production enumeration sees external full-monitor coverage");
             Check(Wait([&] { return playback[i]->Paused(true); }), "actual mpv pauses behind the covering window");
             for (std::size_t other = 0; other < playback.size(); ++other) if (other != i)
-                Check(!lume::shell::detail::WallpaperDisplayCoveredNative(monitors[other].bounds) && playback[other]->Paused(false),
+                Check(!sillune::shell::detail::WallpaperDisplayCoveredNative(monitors[other].bounds) && playback[other]->Paused(false),
                     "the other physical display remains uncovered and playing");
             command(i, SW_MINIMIZE);
-            Check(Wait([&] { return !lume::shell::detail::WallpaperDisplayCoveredNative(monitors[i].bounds) && playback[i]->Paused(false); }),
+            Check(Wait([&] { return !sillune::shell::detail::WallpaperDisplayCoveredNative(monitors[i].bounds) && playback[i]->Paused(false); }),
                 "minimizing the external window restores playback through native enumeration");
             Check(Players(playback[i]->parent) == original && playback[i]->Advancing(), "short coverage preserves PID and the returned timeline advances");
             command(i, SW_HIDE);
@@ -356,7 +356,7 @@ int wmain(int argc, wchar_t** argv) {
         else {
             const auto inputBefore = InputDesktopName(); evidence["cursor_observations"].push_back(CursorObservation("runner-before"));
             Check(!inputBefore.empty(), "read the input desktop before the runner");
-            const auto name = L"LumeWallpaperCoverage-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+            const auto name = L"SilluneWallpaperCoverage-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
             desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr); Check(desktop != nullptr, "create private non-input desktop");
             {
                 Child child({L"--scenario", executable.wstring(), video.wstring(), output.wstring()}, L"WinSta0\\" + name);

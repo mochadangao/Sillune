@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 unsigned WeatherIconResource(int code,bool day){
     if(code<0)return 0;
     if(code==0)return day?6201:6202;

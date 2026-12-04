@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class MinimizeAnimationError {
     None, InvalidSettings, MissingHost, AlreadyRunning, Mapping, StartProcess, HookInstall,
     StopTimeout, HostExited, UnsupportedArchitecture

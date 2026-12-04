@@ -3,7 +3,7 @@
 #include <iostream>
 
 namespace {
-lume::platform::windows::WebViewPageWindow* active = nullptr;
+sillune::platform::windows::WebViewPageWindow* active = nullptr;
 bool timedOut = false;
 void CALLBACK Deadline(HWND, UINT, UINT_PTR timer, DWORD) {
     KillTimer(nullptr, timer);
@@ -13,7 +13,7 @@ void CALLBACK Deadline(HWND, UINT, UINT_PTR timer, DWORD) {
 }
 
 int main() {
-    using namespace lume;
+    using namespace sillune;
     platform::windows::WebViewPageWindow window;
     active = &window;
     int settings = 0, account = 0;

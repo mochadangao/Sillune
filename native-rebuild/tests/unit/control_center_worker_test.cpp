@@ -3,7 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <thread>
-using lume::platform::windows::control_center::PanelWorker;
+using sillune::platform::windows::control_center::PanelWorker;
 using namespace std::chrono_literals;
 namespace {
 int failures=0;

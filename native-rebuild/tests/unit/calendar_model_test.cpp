@@ -6,7 +6,7 @@
 #include <limits>
 #include <type_traits>
 
-using namespace lume::calendar;
+using namespace sillune::calendar;
 
 namespace {
 void Expect(bool value, const char* description) {

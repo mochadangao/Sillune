@@ -14,7 +14,7 @@ void Check(bool value, const char* what) {
     if (!value) { ++failures; std::cerr << "FAIL: " << what << '\n'; }
 }
 std::vector<Json> Rows(const fs::path& directory) {
-    const auto history = lume::shell::ReadWallpaperResourceHistory(directory);
+    const auto history = sillune::shell::ReadWallpaperResourceHistory(directory);
     std::istringstream in(history.records);
     std::vector<Json> rows;
     std::string line;
@@ -36,7 +36,7 @@ template<class Test> bool Wait(Test test) {
 }
 }
 int main() {
-    const auto root = fs::temp_directory_path() / (L"LumeResourceMonitor-" + std::to_wstring(GetCurrentProcessId()) +
+    const auto root = fs::temp_directory_path() / (L"SilluneResourceMonitor-" + std::to_wstring(GetCurrentProcessId()) +
         L"-" + std::to_wstring(GetTickCount64()));
     fs::create_directories(root);
     FILETIME created{}, exited{}, kernel{}, user{};
@@ -46,7 +46,7 @@ int main() {
         {"createdFileTime", std::to_string(creation)}, {"state", "playing"}, {"manualPaused", false},
         {"systemPaused", false}, {"parked", false}, {"error", ""}}});
     {
-        lume::shell::WallpaperResourceMonitor monitor(root / "minute", 60000);
+        sillune::shell::WallpaperResourceMonitor monitor(root / "minute", 60000);
         monitor.Update(context);
         Check(Wait([&] { return Samples(root / "minute") == 1; }), "first sample is persisted without waiting a minute");
         for (int i = 0; i < 100; ++i) monitor.Update(context);
@@ -66,7 +66,7 @@ int main() {
         monitor.Update(Json::array());
     }
     {
-        lume::shell::WallpaperResourceMonitor monitor(root / "periodic", 100);
+        sillune::shell::WallpaperResourceMonitor monitor(root / "periodic", 100);
         monitor.Update(context);
         Check(Wait([&] { return Samples(root / "periodic") >= 2; }), "worker records interval samples with a stable process identity");
     }

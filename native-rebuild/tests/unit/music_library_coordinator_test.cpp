@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using Coordinator = shell::MusicLibraryCoordinator;
 using Result = shell::MusicLibraryWorkerResult;
 using Action = shell::MusicLibraryPlaybackAction;

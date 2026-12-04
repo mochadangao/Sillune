@@ -3,7 +3,7 @@ import { qqProvider } from '../vendor/folia/src/services/onlineMusic/qq/qqProvid
 import { kugouProvider } from '../vendor/folia/src/services/onlineMusic/kugou/kugouProvider';
 import { qishuiProvider } from '../vendor/folia/src/services/onlineMusic/qishui/qishuiProvider';
 
-// Folia's four adapters, with Lume display metadata retention documented in vendor/SOURCES.md.
+// Folia's four adapters, with Sillune display metadata retention documented in vendor/SOURCES.md.
 export const providers = Object.freeze({
     netease: neteaseProvider,
     qq: qqProvider,

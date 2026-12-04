@@ -7,7 +7,7 @@
 #include <utility>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 bool passed = true;
 void Check(bool value, const char* message) {
     if (!value) { passed = false; std::cerr << "FAIL: " << message << '\n'; }
@@ -39,7 +39,7 @@ HWND originalForeground = nullptr;
 void CALLBACK Poll(HWND, UINT, UINT_PTR, DWORD) {
     if (!active) return;
     Check(!active->ManagerHandle(), "background checks never create or restore the manager");
-    Check(!FindWindowW(L"LumeNativeUpdateNotice", nullptr), "background checks never create native update popups");
+    Check(!FindWindowW(L"SilluneNativeUpdateNotice", nullptr), "background checks never create native update popups");
     Check(GetForegroundWindow() == originalForeground, "background checks preserve the foreground application");
     if (activeLedger && activeLedger->writes && !completedAt) completedAt = GetTickCount64();
     // Keep pumping after completion to catch delayed page-ready or presenter work.
@@ -71,7 +71,7 @@ template<class Options> void Verify(const std::filesystem::path& root, bool inAp
         settings->value = {application_settings::ReadStatus::Loaded,
             application_settings::EncodePreferences({"en", false, false})};
         auto transport = std::make_shared<Transport>();
-        options.applicationSettings.testPorts = {settings, std::make_shared<Startup>(), transport, L"C:\\Lume\\LumeShell.exe"};
+        options.applicationSettings.testPorts = {settings, std::make_shared<Startup>(), transport, L"C:\\Sillune\\SilluneShell.exe"};
         auto ledger = std::make_shared<File>();
         options.updateNotification.statePath = (root / "never-write-production.json").u8string();
         options.updateNotification.testPorts.file = ledger;

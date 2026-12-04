@@ -8,36 +8,36 @@
 #include <cmath>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json=nlohmann::json;
 namespace glass_scope=platform::windows::glass_scope;
 
 struct Field {
     const char* key;
-    float LumeStudioSettings::*member;
+    float SilluneStudioSettings::*member;
 };
 // The page and the file use these names; blurEdge, a switch, is handled apart.
 constexpr Field Fields[]={
-    {"refThickness",&LumeStudioSettings::refThickness},{"refFactor",&LumeStudioSettings::refFactor},
-    {"refDistance",&LumeStudioSettings::refDistance},{"refDispersion",&LumeStudioSettings::refDispersion},
-    {"tintRed",&LumeStudioSettings::tintRed},{"tintGreen",&LumeStudioSettings::tintGreen},
-    {"tintBlue",&LumeStudioSettings::tintBlue},{"tintAlpha",&LumeStudioSettings::tintAlpha},
-    {"blurRadius",&LumeStudioSettings::blurRadius},
-    {"glareAngle",&LumeStudioSettings::glareAngle},{"glareFactor",&LumeStudioSettings::glareFactor},
-    {"glareRange",&LumeStudioSettings::glareRange},{"glareHardness",&LumeStudioSettings::glareHardness},
-    {"glareConvergence",&LumeStudioSettings::glareConvergence},
-    {"glareOppositeFactor",&LumeStudioSettings::glareOppositeFactor},
-    {"fresnelFactor",&LumeStudioSettings::fresnelFactor},{"fresnelRange",&LumeStudioSettings::fresnelRange},
-    {"fresnelHardness",&LumeStudioSettings::fresnelHardness},
-    {"darkEdgeFactor",&LumeStudioSettings::darkEdgeFactor},{"darkEdgeWidth",&LumeStudioSettings::darkEdgeWidth},
-    {"darkEdgeRange",&LumeStudioSettings::darkEdgeRange},{"darkEdgeFade",&LumeStudioSettings::darkEdgeFade},
-    {"darkEdgeSoftness",&LumeStudioSettings::darkEdgeSoftness},
-    {"darkEdgeLighting",&LumeStudioSettings::darkEdgeLighting},
-    {"shadowFactor",&LumeStudioSettings::shadowFactor},{"shadowExpand",&LumeStudioSettings::shadowExpand},
-    {"shadowX",&LumeStudioSettings::shadowX},{"shadowY",&LumeStudioSettings::shadowY},
-    {"frostTint",&LumeStudioSettings::frostTint},{"frostBlur",&LumeStudioSettings::frostBlur},
-    {"frostBrightness",&LumeStudioSettings::frostBrightness},
+    {"refThickness",&SilluneStudioSettings::refThickness},{"refFactor",&SilluneStudioSettings::refFactor},
+    {"refDistance",&SilluneStudioSettings::refDistance},{"refDispersion",&SilluneStudioSettings::refDispersion},
+    {"tintRed",&SilluneStudioSettings::tintRed},{"tintGreen",&SilluneStudioSettings::tintGreen},
+    {"tintBlue",&SilluneStudioSettings::tintBlue},{"tintAlpha",&SilluneStudioSettings::tintAlpha},
+    {"blurRadius",&SilluneStudioSettings::blurRadius},
+    {"glareAngle",&SilluneStudioSettings::glareAngle},{"glareFactor",&SilluneStudioSettings::glareFactor},
+    {"glareRange",&SilluneStudioSettings::glareRange},{"glareHardness",&SilluneStudioSettings::glareHardness},
+    {"glareConvergence",&SilluneStudioSettings::glareConvergence},
+    {"glareOppositeFactor",&SilluneStudioSettings::glareOppositeFactor},
+    {"fresnelFactor",&SilluneStudioSettings::fresnelFactor},{"fresnelRange",&SilluneStudioSettings::fresnelRange},
+    {"fresnelHardness",&SilluneStudioSettings::fresnelHardness},
+    {"darkEdgeFactor",&SilluneStudioSettings::darkEdgeFactor},{"darkEdgeWidth",&SilluneStudioSettings::darkEdgeWidth},
+    {"darkEdgeRange",&SilluneStudioSettings::darkEdgeRange},{"darkEdgeFade",&SilluneStudioSettings::darkEdgeFade},
+    {"darkEdgeSoftness",&SilluneStudioSettings::darkEdgeSoftness},
+    {"darkEdgeLighting",&SilluneStudioSettings::darkEdgeLighting},
+    {"shadowFactor",&SilluneStudioSettings::shadowFactor},{"shadowExpand",&SilluneStudioSettings::shadowExpand},
+    {"shadowX",&SilluneStudioSettings::shadowX},{"shadowY",&SilluneStudioSettings::shadowY},
+    {"frostTint",&SilluneStudioSettings::frostTint},{"frostBlur",&SilluneStudioSettings::frostBlur},
+    {"frostBrightness",&SilluneStudioSettings::frostBrightness},
 };
 constexpr const char* BlurEdge="blurEdge";
 // The widget's corner radius (DIP) is no glass value: it also shapes a solid
@@ -50,7 +50,7 @@ constexpr std::size_t FileLimit=64*1024;
 // Three decimals: the finest control step, without float noise in the text.
 double Rounded(float value) {return std::round(static_cast<double>(value)*1000.0)/1000.0;}
 
-Json Encode(const LumeStudioSettings& settings,float corner) {
+Json Encode(const SilluneStudioSettings& settings,float corner) {
     Json result=Json::object();
     for(const auto& field:Fields)result[field.key]=Rounded(settings.*field.member);
     result[BlurEdge]=settings.blurEdge!=0;
@@ -67,8 +67,8 @@ std::optional<float> DecodeCorner(const Json& value) {
 }
 // Unknown or mistyped entries keep the default, so an old or damaged file
 // still loads what it can.
-LumeStudioSettings Decode(const Json& value) {
-    LumeStudioSettings settings=LumeStudioSettingsDefaults;
+SilluneStudioSettings Decode(const Json& value) {
+    SilluneStudioSettings settings=SilluneStudioSettingsDefaults;
     if(!value.is_object())return settings;
     for(const auto& field:Fields) {
         const auto found=value.find(field.key);
@@ -76,16 +76,16 @@ LumeStudioSettings Decode(const Json& value) {
     }
     const auto edge=value.find(BlurEdge);
     if(edge!=value.end()&&edge->is_boolean())settings.blurEdge=edge->get<bool>()?1u:0u;
-    return lume_studio_shape::Sanitized(settings);
+    return sillune_studio_shape::Sanitized(settings);
 }
-bool SetValue(LumeStudioSettings& settings,const std::string& key,const Json& value) {
+bool SetValue(SilluneStudioSettings& settings,const std::string& key,const Json& value) {
     if(key==BlurEdge) {
         if(!value.is_boolean())return false;
         settings.blurEdge=value.get<bool>()?1u:0u;return true;
     }
     if(!value.is_number())return false;
     for(const auto& field:Fields)if(key==field.key) {
-        settings.*field.member=value.get<float>();settings=lume_studio_shape::Sanitized(settings);return true;
+        settings.*field.member=value.get<float>();settings=sillune_studio_shape::Sanitized(settings);return true;
     }
     return false;
 }
@@ -112,9 +112,9 @@ uint32_t ScopeOfKey(const std::string& key) {
 
 GlassSettingsSession::GlassSettingsSession(std::string path):path_(std::move(path)) {Restore();}
 
-LumeStudioSettings GlassSettingsSession::Current(uint32_t scope) const {
+SilluneStudioSettings GlassSettingsSession::Current(uint32_t scope) const {
     const auto found=settings_.find(scope);
-    return found==settings_.end()?LumeStudioSettingsDefaults:found->second;
+    return found==settings_.end()?SilluneStudioSettingsDefaults:found->second;
 }
 
 float GlassSettingsSession::Corner(uint32_t scope) const {
@@ -184,7 +184,7 @@ bool GlassSettingsSession::Flush() {
         const auto found=settings_.find(scope);
         const auto corner=corners_.find(scope);
         // An entry holds the glass values in full; the radius only when chosen.
-        auto entry=Encode(found==settings_.end()?LumeStudioSettingsDefaults:found->second,0);
+        auto entry=Encode(found==settings_.end()?SilluneStudioSettingsDefaults:found->second,0);
         if(corner==corners_.end())entry.erase(CornerRadius);else entry[CornerRadius]=Rounded(corner->second);
         components[key]=std::move(entry);
     }
@@ -244,4 +244,4 @@ std::optional<std::wstring> GlassSettingsSession::Handle(std::wstring_view raw) 
     return State();
 }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

@@ -16,7 +16,7 @@
 #include "vendor/dr-flac/0.13.3/dr_flac.h"
 #pragma warning(pop)
 
-namespace lume::music {
+namespace sillune::music {
 using Microsoft::WRL::ComPtr;
 struct HttpFlacDecoder::Impl {
     ComPtr<IStream> stream;

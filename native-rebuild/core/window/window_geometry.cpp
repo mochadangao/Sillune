@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::window {
+namespace sillune::window {
 namespace {
 
 unsigned int NormalizeDpi(unsigned int dpi) noexcept {
@@ -57,4 +57,4 @@ bool Contains(const LogicalRect& bounds, int x, int y) noexcept {
     return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
 }
 
-}  // namespace lume::window
+}  // namespace sillune::window

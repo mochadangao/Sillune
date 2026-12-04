@@ -7,7 +7,7 @@ import {homedir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const enabled = process.env.LUME_UI_BROWSER_TESTS === '1';
+const enabled = process.env.SILLUNE_UI_BROWSER_TESTS === '1';
 test('music reference geometry, materials and overflow in home, list and guest states', {skip:!enabled}, async () => {
   const ui = fileURLToPath(new URL('..', import.meta.url));
   const evidence = path.resolve(ui, `../../build-artifacts/native-rebuild/music-visual-${new Date().toISOString().replace(/[:.]/g,'-')}`);
@@ -22,7 +22,7 @@ test('music reference geometry, materials and overflow in home, list and guest s
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {chromium} = createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR || path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+  const {chromium} = createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   let browser;
   const measurements = [];
   try {

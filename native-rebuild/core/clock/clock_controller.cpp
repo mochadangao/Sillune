@@ -1,6 +1,6 @@
 #include "core/clock/clock_controller.h"
 #include <utility>
-namespace lume::clock {
+namespace sillune::clock {
 ClockController::ClockController(settings::ClockSettings initial, IClockRuntime& runtime, Save save)
     : state_(std::move(initial)), runtime_(runtime), save_(std::move(save)) {
     // A clock still set to a retired style shows its replacement from now on.

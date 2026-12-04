@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::shell {
+namespace sillune::shell {
 class DesktopIconsSession final {
 public:
     using Notify = std::function<void(const std::wstring&, bool)>;

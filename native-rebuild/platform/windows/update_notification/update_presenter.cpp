@@ -1,5 +1,5 @@
 #include "platform/windows/update_notification/update_presenter.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/material/widget_material_runtime.h"
 #include <objidl.h>
@@ -11,10 +11,10 @@
 #include <cstring>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t kClass[] = L"LumeNativeUpdateNotice";
-constexpr wchar_t kGlass[] = L"LumeUpdateGlassActive";
+constexpr wchar_t kClass[] = L"SilluneNativeUpdateNotice";
+constexpr wchar_t kGlass[] = L"SilluneUpdateGlassActive";
 constexpr UINT kAction = WM_APP + 0x3a1;
 int Px(float value, UINT dpi) { return static_cast<int>(std::lround(value * dpi / 96.f)); }
 UINT MonitorDpi(HMONITOR monitor) {
@@ -115,8 +115,8 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
         if (notice.detail.empty() && notice.version.empty())
             return english ? L"Visit the official website for update information." :
                 L"\u8bf7\u524d\u5f80\u5b98\u7f51\u67e5\u770b\u66f4\u65b0\u4fe1\u606f\u3002";
-        return notice.detail.empty() ? (english ? L"A new version of Lume is available." :
-               L"Lume \u65b0\u7248\u672c\u5df2\u53ef\u7528\u3002") : notice.detail;
+        return notice.detail.empty() ? (english ? L"A new version of Sillune is available." :
+               L"Sillune \u65b0\u7248\u672c\u5df2\u53ef\u7528\u3002") : notice.detail;
     }
     RECT WorkArea(UINT& selectedDpi) const {
         if (testEnvironment) { selectedDpi = testDpi; return testWork; }
@@ -187,7 +187,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
                 style.flags = DT_NOPREFIX | (centered ? DT_SINGLELINE | DT_CENTER | DT_VCENTER : DT_WORDBREAK);
                 direct_write::Draw(g, value, rect, Gdiplus::Color(alpha, 255, 255, 255), style);
             };
-            text(L"Lume", false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
+            text(L"Sillune", false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
             text(Title(), true, titleRect, 255);
             const auto clip = g.Save();
             g.SetClip(detailRect);
@@ -260,7 +260,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             auto& search = *reinterpret_cast<Search*>(data);
             DWORD process = 0; GetWindowThreadProcessId(candidate, &process);
             if (process == GetCurrentProcessId() &&
-                reinterpret_cast<HWND>(GetPropW(candidate, lume::window_ids::GlassSurfaceOwnerProp)) == search.owner) {
+                reinterpret_cast<HWND>(GetPropW(candidate, sillune::window_ids::GlassSurfaceOwnerProp)) == search.owner) {
                 search.surface = candidate; return FALSE;
             }
             return TRUE;
@@ -320,7 +320,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
     }
     void AttachMaterial() {
         if (!window || stopped || closing || attached) return;
-        LumeMaterialParameters p{}; p.size = sizeof(p); p.owner = window;
+        SilluneMaterialParameters p{}; p.size = sizeof(p); p.owner = window;
         p.frosted = 2; p.opticalProfile = 1; p.lightForeground = 1; p.cornerRadius = 8.f;
         BOOL animation = TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animation, 0);
         p.reducedMotion = !animation;
@@ -347,7 +347,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             }
         }
         if (!window || stopped || !Layout() || !Render()) { Close(); return false; }
-        SetWindowTextW(window, (L"Lume - " + Title()).c_str());
+        SetWindowTextW(window, (L"Sillune - " + Title()).c_str());
         if (dismissTimer) KillTimer(window, dismissTimer);
         dismissAt = GetTickCount64() + lifetimeMs;
         dismissTimer = SetTimer(window, ++nextTimer, lifetimeMs, nullptr);
@@ -431,7 +431,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
                 if (self->window && !self->Render()) self->Close();
             }
             return 0;
-        case LumeMaterialStatusChangedMessage: self->RefreshMaterial(); return 0;
+        case SilluneMaterialStatusChangedMessage: self->RefreshMaterial(); return 0;
         case kAction:
             if (self->actionPending && static_cast<std::uint64_t>(lp) == self->generation) {
                 self->actionPending = false; self->Act(static_cast<unsigned>(wp));
@@ -497,7 +497,7 @@ void UpdatePresenter::SetLanguage(bool english) {
     if (!self->OnThread() || self->stopped || self->english == english) return;
     self->english = english;
     if (self->window && (!self->Layout() || !self->Render())) self->Close();
-    if (self->window) SetWindowTextW(self->window, (L"Lume - " + self->Title()).c_str());
+    if (self->window) SetWindowTextW(self->window, (L"Sillune - " + self->Title()).c_str());
 }
 bool UpdatePresenterTestAccess::Environment(UpdatePresenter& presenter, RECT work, UINT dpi, UINT lifetime, UINT materialTimeout) {
     const auto self = presenter.impl_;

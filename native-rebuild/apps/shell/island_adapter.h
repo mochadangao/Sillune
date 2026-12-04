@@ -10,7 +10,7 @@
 
 // What the dynamic island shows from other components: the shared todo store
 // and the weather component's latest reading. Callers check for shutdown.
-namespace lume::shell {
+namespace sillune::shell {
 
 class IslandTodoAdapter final {
 public:
@@ -31,4 +31,4 @@ private:
 // A bounded projection of the weather component's current reading.
 dynamic_island::Weather IslandWeather(const platform::windows::WeatherReading& reading);
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

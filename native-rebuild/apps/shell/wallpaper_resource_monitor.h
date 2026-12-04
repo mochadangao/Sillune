@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace lume::shell {
+namespace sillune::shell {
 // Owns a low-frequency worker. Updates contain only actor-owned identities and
 // redacted state; no player IPC, PDH query or disk write runs on the actor.
 class WallpaperResourceMonitor final {

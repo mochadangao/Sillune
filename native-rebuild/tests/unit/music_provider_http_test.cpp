@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace lume::music::auth;
+using namespace sillune::music::auth;
 namespace {
 void Expect(bool ok, const char* message) {
     if (!ok) { std::cerr << message << '\n'; std::exit(1); }

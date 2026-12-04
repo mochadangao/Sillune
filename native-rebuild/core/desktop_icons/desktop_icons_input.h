@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace lume::desktop_icons {
+namespace sillune::desktop_icons {
 // Input coordinates are physical pixels, including negative monitor coordinates.
 // The transport supplies Windows' double-click time and half-rectangle tolerances.
 class DoubleClick final {

@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace lume::glass {
+namespace sillune::glass {
 
 GlassService::GlassService(std::unique_ptr<IBackgroundSource> source,
                            std::unique_ptr<IGlassBackend> backend)
@@ -153,4 +153,4 @@ void GlassService::Dispose() {
     backend_.reset();
 }
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

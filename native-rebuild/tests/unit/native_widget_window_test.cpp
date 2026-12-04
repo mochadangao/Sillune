@@ -12,7 +12,7 @@
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "widget_snap_message_probe.h"
 #include "material_release_wait.h"
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* text){if(!ok){std::cerr<<text<<'\n';std::exit(1);}}
 namespace {
 WNDPROC originalProcedure=nullptr;
@@ -143,12 +143,12 @@ LRESULT CALLBACK ObserveSystemMove(HWND window,UINT message,WPARAM w,LPARAM l){
 int SystemMoveReleaseRegression(bool horizontal){
     CursorRestore cursor;
     constexpr UINT_PTR timer=0x7519;
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     unsigned ticks=0,boundsEvents=0,movesAtLastTick=0,preludeSteps=0;POINT start{};
     // Exercise Windows' actual modal move loop with input messages addressed
     // only to our HWND. Raw injected clicks are an optional desktop diagnostic,
     // since another application's/user's input can intercept their drag start.
-    const bool systemCommand=std::getenv("LUME_WIDGET_DRAG_MOUSE_INPUT")==nullptr;
+    const bool systemCommand=std::getenv("SILLUNE_WIDGET_DRAG_MOUSE_INPUT")==nullptr;
     OwnedDragInput* input=nullptr;
     bool cursorFailed=false;
     WidgetWindowPorts ports;
@@ -196,7 +196,7 @@ int SystemMoveReleaseRegression(bool horizontal){
     };
     NativeWidgetWindow source(GetModuleHandleW(nullptr),L"System drag source",limits,ports);
     NativeWidgetWindow target(GetModuleHandleW(nullptr),L"System drag target",limits,{});
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=700;preferences.y=240;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=700;preferences.y=240;
     Expect(target.Configure(preferences)&&target.Start(),"system drag target starts");
     RECT neighbor{};GetWindowRect(target.Handle(),&neighbor);
     MONITORINFO monitor{};monitor.cbSize=sizeof(monitor);
@@ -211,7 +211,7 @@ int SystemMoveReleaseRegression(bool horizontal){
     RECT origin{};GetWindowRect(source.Handle(),&origin);start={origin.left+60,origin.top+70};
     systemMoveEntries=0;systemMoveMessages=0;systemMoveExits=0;systemCaptureChanges=0;systemMoveOriginValid=false;
     systemMoveHorizontal=horizontal;systemMoveGeometryValid=true;
-    systemMoveTracing=std::getenv("LUME_WIDGET_DRAG_TRACE")!=nullptr;
+    systemMoveTracing=std::getenv("SILLUNE_WIDGET_DRAG_TRACE")!=nullptr;
     systemMoveTick=0;systemMoveLastTraceTick=~0u;systemMoveTrace.clear();
     systemMoveProcedure=reinterpret_cast<WNDPROC>(SetWindowLongPtrW(source.Handle(),GWLP_WNDPROC,
         reinterpret_cast<LONG_PTR>(ObserveSystemMove)));
@@ -266,9 +266,9 @@ int SystemMoveReleaseRegression(bool horizontal){
 }
 int DpiDragAnchorRegression(){
     CursorRestore cursor;
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     NativeWidgetWindow source(GetModuleHandleW(nullptr),L"DPI drag anchor",limits,{});
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=160;preferences.y=240;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=160;preferences.y=240;
     Expect(source.Configure(preferences)&&source.Start(),"DPI drag source starts");
     RECT origin{};GetWindowRect(source.Handle(),&origin);
     POINT start{origin.left+60,origin.top+70};
@@ -302,12 +302,12 @@ int DpiDragAnchorRegression(){
 // must still escape once total pointer movement exceeds the release distance.
 int SnapReleaseRegression(){
     CursorRestore cursor;
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     WidgetWindowPorts ports;
     ports.draw=[](WidgetCanvas& canvas,float,float){canvas.Text(L"drag release",{20,20,140,20},12);};
     NativeWidgetWindow source(GetModuleHandleW(nullptr),L"Snap release source",limits,ports);
     NativeWidgetWindow target(GetModuleHandleW(nullptr),L"Snap release target",limits,ports);
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=700;preferences.y=240;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=700;preferences.y=240;
     Expect(target.Configure(preferences)&&target.Start(),"snap release target starts");
     RECT neighbor{};GetWindowRect(target.Handle(),&neighbor);
     const auto dpi=static_cast<int>(GetDpiForWindow(target.Handle()));
@@ -374,7 +374,7 @@ int SnapReleaseRegression(){
     return failures?1:0;
 }
 int SnapRegression(bool handoff){
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     unsigned sourcePaints=0,targetPaints=0,failures=0;
     const auto verify=[&](bool valid,const char* text){
         if(!valid){++failures;std::cerr<<"FAIL: "<<text<<'\n';}
@@ -384,11 +384,11 @@ int SnapRegression(bool handoff){
     targetPorts.draw=[&](WidgetCanvas& canvas,float,float){++targetPaints;canvas.Text(L"target",{20,20,100,20},12);};
     NativeWidgetWindow source(GetModuleHandleW(nullptr),L"Snap source regression",limits,sourcePorts);
     NativeWidgetWindow target(GetModuleHandleW(nullptr),L"Snap target regression",limits,targetPorts);
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=60;preferences.y=80;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=60;preferences.y=80;
     Expect(source.Configure(preferences)&&source.Start(),"snap regression source starts");
     preferences.x=560;
     Expect(target.Configure(preferences)&&target.Start(),"snap regression target starts");
-    lume::test::WidgetSnapMessageProbe messages(target.Handle());
+    sillune::test::WidgetSnapMessageProbe messages(target.Handle());
     Expect(messages.Attached(),"observe real peer snap message delivery");
     RECT sourceBounds{},targetBounds{};GetWindowRect(source.Handle(),&sourceBounds);GetWindowRect(target.Handle(),&targetBounds);
     const auto width=sourceBounds.right-sourceBounds.left,height=sourceBounds.bottom-sourceBounds.top;
@@ -445,22 +445,22 @@ bool Below(HWND window,HWND other){
 // The host is a hidden in-process stand-in; Explorer is never touched.
 int DesktopLevelRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=L"LumeTestDesktopHost";Expect(RegisterClassExW(&type)!=0,"register stand-in host");
+    type.lpszClassName=L"SilluneTestDesktopHost";Expect(RegisterClassExW(&type)!=0,"register stand-in host");
     type.lpszClassName=L"SHELLDLL_DefView";Expect(RegisterClassExW(&type)!=0,"register stand-in icon view");
-    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"LumeTestDesktopHost",L"",WS_POPUP,
+    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"SilluneTestDesktopHost",L"",WS_POPUP,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(host&&CreateWindowExW(0,L"SHELLDLL_DefView",L"",WS_CHILD,0,0,1,1,host,nullptr,type.hInstance,nullptr),
         "create stand-in desktop host");
     ShowWindow(host,SW_SHOWNOACTIVATE);
     Expect(desktop_level::Host()==host,"stand-in is the topmost desktop host");
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     NativeWidgetWindow widget(GetModuleHandleW(nullptr),L"Desktop level",limits,{});
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
     Expect(widget.Configure(preferences)&&widget.Start(),"desktop level widget starts");
     Expect(Below(host,widget.Handle()),"started widget sits above the desktop host");
     // A glass surface right below its owner and above the host: restacking must
     // not insert the widget below its own surface (that showed as flicker).
-    type.lpszClassName=L"LumeSharedMaterialSurfaceTest";Expect(RegisterClassExW(&type)!=0,"register stand-in glass");
+    type.lpszClassName=L"SilluneSharedMaterialSurfaceTest";Expect(RegisterClassExW(&type)!=0,"register stand-in glass");
     const HWND glass=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(glass&&SetWindowPos(glass,widget.Handle(),0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE),
@@ -486,7 +486,7 @@ int DesktopLevelRegression(){
     if(restored){
         // Activation (a click, its menu or search box) asks to lift the widget
         // to the top; it must stay right above the host, under other windows.
-        const HWND cover=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"LumeTestDesktopHost",L"",WS_POPUP|WS_VISIBLE,
+        const HWND cover=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"SilluneTestDesktopHost",L"",WS_POPUP|WS_VISIBLE,
             0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
         Expect(cover&&Below(widget.Handle(),cover),"stand-in application window covers the widget");
         SetWindowPos(widget.Handle(),HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE);
@@ -505,39 +505,39 @@ int DesktopLevelRegression(){
 }
 int GlassPairRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=L"LumeGlassPairOwnerTest";Expect(RegisterClassExW(&type)!=0,"register pair owner");
+    type.lpszClassName=L"SilluneGlassPairOwnerTest";Expect(RegisterClassExW(&type)!=0,"register pair owner");
     const HWND owner=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP|WS_VISIBLE,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
-    Expect(owner&&SetPropW(owner,L"LumeDesktopWidget",reinterpret_cast<HANDLE>(1)),"create pair owner");
-    type.lpszClassName=L"LumeSharedGlassPairTest";Expect(RegisterClassExW(&type)!=0,"register pair glass");
+    Expect(owner&&SetPropW(owner,L"SilluneWidget",reinterpret_cast<HANDLE>(1)),"create pair owner");
+    type.lpszClassName=L"SilluneSharedGlassPairTest";Expect(RegisterClassExW(&type)!=0,"register pair glass");
     const HWND glass=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP|WS_VISIBLE,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
-    Expect(glass&&SetPropW(glass,L"LumeGlassSurfaceOwner",owner),"create owned glass stand-in");
+    Expect(glass&&SetPropW(glass,L"SilluneGlassSurfaceOwner",owner),"create owned glass stand-in");
     desktop_level::Place(owner,false);
     const bool initial=Below(glass,owner);
     SetWindowPos(glass,HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
     const bool displaced=Below(owner,glass);
     desktop_level::Place(owner,false);
     const bool repaired=Below(glass,owner);
-    RemovePropW(glass,L"LumeGlassSurfaceOwner");DestroyWindow(glass);
-    RemovePropW(owner,L"LumeDesktopWidget");DestroyWindow(owner);
+    RemovePropW(glass,L"SilluneGlassSurfaceOwner");DestroyWindow(glass);
+    RemovePropW(owner,L"SilluneWidget");DestroyWindow(owner);
     if(!initial||!displaced||!repaired)std::cerr<<"FAIL: desktop restack repairs an inverted foreground/glass pair\n";
     return initial&&displaced&&repaired?0:1;
 }
 int ManagerCeilingRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=L"LumeOriginalPageWindow";Expect(RegisterClassExW(&type)!=0,"register stand-in manager");
+    type.lpszClassName=L"SilluneOriginalPageWindow";Expect(RegisterClassExW(&type)!=0,"register stand-in manager");
     const HWND manager=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP|WS_VISIBLE,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(manager!=nullptr,"create stand-in manager");
-    type.lpszClassName=L"LumeTestDesktopHost";
+    type.lpszClassName=L"SilluneTestDesktopHost";
     const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(host&&CreateWindowExW(0,L"SHELLDLL_DefView",L"",WS_CHILD,0,0,1,1,host,nullptr,type.hInstance,nullptr),
         "create replacement host above manager");
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     NativeWidgetWindow widget(type.hInstance,L"Manager ceiling",limits,{});
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
     Expect(widget.Configure(preferences)&&widget.Start(),"ceiling widget starts");
     Expect(Below(widget.Handle(),manager),"showing widget never crosses the manager even with a raised desktop host");
     for(int i=0;i<12;++i){
@@ -546,10 +546,10 @@ int ManagerCeilingRegression(){
         MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE))DispatchMessageW(&message);
         Expect(Below(widget.Handle(),manager),"automatic restacks stay below manager without clicking any widget");
     }
-    type.lpszClassName=L"LumeSharedManagerSurfaceTest";Expect(RegisterClassExW(&type)!=0,"register manager glass");
+    type.lpszClassName=L"SilluneSharedManagerSurfaceTest";Expect(RegisterClassExW(&type)!=0,"register manager glass");
     const HWND glass=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP|WS_VISIBLE,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
-    Expect(glass&&SetPropW(glass,L"LumeGlassSurfaceOwner",manager),"create manager glass");
+    Expect(glass&&SetPropW(glass,L"SilluneGlassSurfaceOwner",manager),"create manager glass");
     Expect(!desktop_level::InDesktopLayer(glass),"manager glass is not a desktop widget surface");
     SetWindowPos(glass,manager,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
     desktop_level::Place(widget.Handle(),false);
@@ -562,17 +562,17 @@ int ManagerCeilingRegression(){
 // not reveal the widget over the user's work.
 int DeselectRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=L"LumeTestWorkApplication";Expect(RegisterClassExW(&type)!=0,"register stand-in application");
-    type.lpszClassName=L"LumeTestDesktopHost";
+    type.lpszClassName=L"SilluneTestWorkApplication";Expect(RegisterClassExW(&type)!=0,"register stand-in application");
+    type.lpszClassName=L"SilluneTestDesktopHost";
     const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP,0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(host&&CreateWindowExW(0,L"SHELLDLL_DefView",L"",WS_CHILD,0,0,1,1,host,nullptr,type.hInstance,nullptr),"create stand-in host");
     SetWindowPos(host,HWND_BOTTOM,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
-    const HWND work=CreateWindowExW(0,L"LumeTestWorkApplication",L"Work",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,300,200,nullptr,nullptr,type.hInstance,nullptr);
-    const HWND other=CreateWindowExW(0,L"LumeTestWorkApplication",L"Other",WS_OVERLAPPEDWINDOW,60,60,300,200,nullptr,nullptr,type.hInstance,nullptr);
+    const HWND work=CreateWindowExW(0,L"SilluneTestWorkApplication",L"Work",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,300,200,nullptr,nullptr,type.hInstance,nullptr);
+    const HWND other=CreateWindowExW(0,L"SilluneTestWorkApplication",L"Other",WS_OVERLAPPEDWINDOW,60,60,300,200,nullptr,nullptr,type.hInstance,nullptr);
     Expect(work&&other,"create stand-in applications");
-    const lume::widget::Limits limits{340,216,320,204,720,720};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
     NativeWidgetWindow widget(type.hInstance,L"Deselect",limits,{});
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=120;preferences.y=160;
     Expect(widget.Configure(preferences)&&widget.Start(),"deselect widget starts");
     desktop_level::Watcher watcher;Expect(watcher.Start(type.hInstance),"watcher starts");
     MSG message{};
@@ -594,26 +594,26 @@ int DeselectRegression(){
 // widget must never put it over the organizer or the Dock it overlaps.
 int BandRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=lume::window_ids::DockIconsClass;Expect(RegisterClassExW(&type)!=0,"register stand-in Dock");
+    type.lpszClassName=sillune::window_ids::DockIconsClass;Expect(RegisterClassExW(&type)!=0,"register stand-in Dock");
     // The previous regression minimizes a window; let Windows finish
     // activating the next one first, or it lands inside this fixture's layer.
     MSG message{};
     for(const auto end=GetTickCount64()+400;GetTickCount64()<end;Sleep(10))
         while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE))DispatchMessageW(&message);
-    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"LumeTestDesktopHost",L"",WS_POPUP,
+    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"SilluneTestDesktopHost",L"",WS_POPUP,
         0,0,1,1,nullptr,nullptr,type.hInstance,nullptr);
     Expect(host&&CreateWindowExW(0,L"SHELLDLL_DefView",L"",WS_CHILD,0,0,1,1,host,nullptr,type.hInstance,nullptr),
         "create band stand-in host");
     Expect(desktop_level::Host()==host,"band stand-in is the topmost desktop host");
-    const lume::widget::Limits limits{340,216,320,204,720,720};
-    auto at=[&](int x,int y){auto p=lume::widget::Defaults(limits);p.placed=true;p.x=x;p.y=y;return p;};
+    const sillune::widget::Limits limits{340,216,320,204,720,720};
+    auto at=[&](int x,int y){auto p=sillune::widget::Defaults(limits);p.placed=true;p.x=x;p.y=y;return p;};
     NativeWidgetWindow widget(type.hInstance,L"Band widget",limits,{});
     WidgetWindowPorts shelfPorts;shelfPorts.shelf=true;
     NativeWidgetWindow shelf(type.hInstance,L"Band shelf",limits,shelfPorts);
     NativeWidgetWindow later(type.hInstance,L"Band later widget",limits,{});
     Expect(widget.Configure(at(120,160))&&widget.Start(),"band widget starts");
     Expect(shelf.Configure(at(200,200))&&shelf.Start(),"band shelf starts");
-    const HWND dock=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,lume::window_ids::DockIconsClass,L"",WS_POPUP|WS_VISIBLE,
+    const HWND dock=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,sillune::window_ids::DockIconsClass,L"",WS_POPUP|WS_VISIBLE,
         100,300,400,80,nullptr,nullptr,type.hInstance,nullptr);
     Expect(dock&&SetWindowPos(dock,HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE),"stand-in Dock above the layer");
     const auto ordered=[&](HWND w){return Below(host,w)&&Below(w,shelf.Handle())&&Below(w,dock)&&Below(shelf.Handle(),dock);};
@@ -641,24 +641,24 @@ int BandRegression(){
 // fixed hit shape; its frames show through a click-through display window
 // that stays directly below it and follows it.
 int SplitHitRegression(){
-    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"LumeTestDesktopHost",L"",WS_POPUP,
+    const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"SilluneTestDesktopHost",L"",WS_POPUP,
         0,0,1,1,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     Expect(host&&CreateWindowExW(0,L"SHELLDLL_DefView",L"",WS_CHILD,0,0,1,1,host,nullptr,GetModuleHandleW(nullptr),nullptr),
         "create split stand-in host");
-    const lume::widget::Limits limits{400,200,200,60,800,400};
+    const sillune::widget::Limits limits{400,200,200,60,800,400};
     WidgetWindowPorts ports;ports.glass=false;ports.hoverPane=false;ports.bottom=true;ports.showCloseButton=false;
     std::vector<bool> visibility;
     ports.contentVisibilityChanged=[&](bool value){visibility.push_back(value);};
     ports.draw=[](WidgetCanvas& canvas,float w,float h){canvas.Rounded({0,0,w,h},0,0xff3366,1);};
     ports.hitShape=[](float w,float h){return std::vector<WidgetRect>{{20,h-30,w-40,20}};};
     NativeWidgetWindow widget(GetModuleHandleW(nullptr),L"Split hit",limits,ports);
-    auto preferences=lume::widget::Defaults(limits);preferences.placed=true;preferences.x=160;preferences.y=180;
+    auto preferences=sillune::widget::Defaults(limits);preferences.placed=true;preferences.x=160;preferences.y=180;
     Expect(widget.Configure(preferences)&&widget.Start(),"split widget starts");
     Expect(!visibility.empty()&&visibility.back()&&widget.ContentVisible(),"initial visible content starts its sampler");
     MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE))DispatchMessageW(&message);
     HWND display=nullptr;
-    for(HWND w=FindWindowExW(nullptr,nullptr,L"LumeWidgetDisplaySurface",nullptr);w;w=FindWindowExW(nullptr,w,L"LumeWidgetDisplaySurface",nullptr))
-        if(GetPropW(w,lume::window_ids::DesktopCompanionOwnerProp)==widget.Handle())display=w;
+    for(HWND w=FindWindowExW(nullptr,nullptr,L"SilluneWidgetDisplaySurface",nullptr);w;w=FindWindowExW(nullptr,w,L"SilluneWidgetDisplaySurface",nullptr))
+        if(GetPropW(w,sillune::window_ids::DesktopCompanionOwnerProp)==widget.Handle())display=w;
     Expect(display!=nullptr,"split widget creates its display window");
     const auto matches=[&]{RECT a{},b{};GetWindowRect(widget.Handle(),&a);GetWindowRect(display,&b);return EqualRect(&a,&b)!=FALSE;};
     RECT r{};GetWindowRect(widget.Handle(),&r);
@@ -700,7 +700,7 @@ int SplitHitRegression(){
 // show. A refused anchor must not leave a desktop widget invisible.
 int PlacementRefusalRegression(){
     WNDCLASSEXW type{};type.cbSize=sizeof(type);type.hInstance=GetModuleHandleW(nullptr);type.lpfnWndProc=DefWindowProcW;
-    type.lpszClassName=L"LumeTestRefusedAnchor";Expect(RegisterClassExW(&type)!=0,"register refused-anchor class");
+    type.lpszClassName=L"SilluneTestRefusedAnchor";Expect(RegisterClassExW(&type)!=0,"register refused-anchor class");
     const HWND widget=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP,
         200,200,120,80,nullptr,nullptr,type.hInstance,nullptr);
     const HWND host=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,type.lpszClassName,L"",WS_POPUP,
@@ -725,25 +725,25 @@ int main(int argc,char** argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     Expect(AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(),DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2),
         "shared widget tests use the shell's per-monitor DPI context");
-    if(std::getenv("LUME_WIDGET_DRAG_TRACE"))
+    if(std::getenv("SILLUNE_WIDGET_DRAG_TRACE"))
         std::cout<<"widget DPI awareness before="<<initialAwareness
             <<" after="<<GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext())<<'\n';
     if(argc==2&&std::string(argv[1])=="--compatible-fallback"){
-        Expect(!GetModuleHandleW(L"LumeGlass.dll"),"fallback probe starts without material DLL");
+        Expect(!GetModuleHandleW(L"SilluneGlass.dll"),"fallback probe starts without material DLL");
         const auto previous=GetThreadDesktop(GetCurrentThreadId());
-        const auto name=L"LumeFallbackTest-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"SilluneFallbackTest-"+std::to_wstring(GetCurrentProcessId());
         const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
         Expect(desktop&&SetThreadDesktop(desktop),"bind fallback probe to isolated desktop");
         Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"fallback COM");
         window_layer::contextReader=[] { return window_layer::Context{}; };
         {
-            lume::widget::Limits limits{220,160,220,160,220,160};
+            sillune::widget::Limits limits{220,160,220,160,220,160};
             WidgetWindowPorts ports;ports.materialBottomInset=[](float,float){return 20u;};ports.showCloseButton=false;
             NativeWidgetWindow window(GetModuleHandleW(nullptr),L"Transparent fallback test",limits,ports);
-            auto prefs=lume::widget::Defaults(limits);prefs.enabled=true;
+            auto prefs=sillune::widget::Defaults(limits);prefs.enabled=true;
             Expect(window.Configure(prefs)&&window.Start(),"real widget starts when capture backend is unavailable");
             for(int i=0;i<30;++i){MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}Sleep(5);}
-            Expect(window.MaterialState()==WidgetMaterialState::TransparentFallback&&!GetModuleHandleW(L"LumeGlass.dll"),"missing backend reports transparent fallback");
+            Expect(window.MaterialState()==WidgetMaterialState::TransparentFallback&&!GetModuleHandleW(L"SilluneGlass.dll"),"missing backend reports transparent fallback");
             RECT size{};GetClientRect(window.Handle(),&size);BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
             info.bmiHeader.biWidth=size.right;info.bmiHeader.biHeight=-size.bottom;info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;
             void* bits=nullptr;const auto dc=CreateCompatibleDC(nullptr);const auto dib=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);const auto old=SelectObject(dc,dib);
@@ -764,7 +764,7 @@ int main(int argc,char** argv){
     }
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     if(argc==2&&std::string(argv[1])=="--desktop-level"){
-        const auto name=L"LumeWidgetLayerTest-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"SilluneWidgetLayerTest-"+std::to_wstring(GetCurrentProcessId());
         HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"isolated layer desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind isolated layer desktop");
             CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
@@ -803,14 +803,14 @@ int main(int argc,char** argv){
     if(argc==2&&std::string(argv[1])=="--snap-dpi-anchor"){
         const int result=DpiDragAnchorRegression();CoUninitialize();return result;
     }
-    Expect(argc==1,"Usage: lume-native-widget-window-test [--snap-dedup|--snap-handoff|--snap-release|--snap-system-release|--snap-dpi-anchor|--capture-presentation <directory>]");
+    Expect(argc==1,"Usage: sillune-native-widget-window-test [--snap-dedup|--snap-handoff|--snap-release|--snap-system-release|--snap-dpi-anchor|--capture-presentation <directory>]");
     Expect(SnapRegression(false)==0&&SnapRegression(true)==0,"snap redraw and interaction handoff regressions");
-    HMODULE glass=LoadLibraryW(L"LumeGlass.dll");Expect(glass!=nullptr,"shared glass library");
-    auto address=GetProcAddress(glass,"LumeMaterialStatistics");LumeMaterialStatisticsFn statistics=nullptr;
+    HMODULE glass=LoadLibraryW(L"SilluneGlass.dll");Expect(glass!=nullptr,"shared glass library");
+    auto address=GetProcAddress(glass,"SilluneMaterialStatistics");SilluneMaterialStatisticsFn statistics=nullptr;
     std::memcpy(&statistics,&address,sizeof(statistics));Expect(statistics!=nullptr,"statistics export");
-    const auto stats=[&]{LumeMaterialStatisticsData s{};s.size=sizeof(s);Expect(statistics(&s)!=0,"material statistics");return s;};
+    const auto stats=[&]{SilluneMaterialStatisticsData s{};s.size=sizeof(s);Expect(statistics(&s)!=0,"material statistics");return s;};
     {
-        const lume::widget::Limits limits{340,216,320,204,720,720};
+        const sillune::widget::Limits limits{340,216,320,204,720,720};
         unsigned actions=0,events=0,panelRequests=0,inputEvents=0,geometryEvents=0,paints=0;
         WidgetWindowPorts ports;
         ports.draw=[&](WidgetCanvas& c,float,float){++paints;c.Text(L"CPU",{20,20,100,20},12);};
@@ -824,19 +824,19 @@ int main(int argc,char** argv){
             return {};
         };
         ports.panels=[&](float,float){
-            ++panelRequests;return std::vector<LumeMaterialPanel>{{20,40,100,40,8},{20,90,100,40,8}};
+            ++panelRequests;return std::vector<SilluneMaterialPanel>{{20,40,100,40,8},{20,90,100,40,8}};
         };
         NativeWidgetWindow first(GetModuleHandleW(nullptr),L"Performance verification",limits,ports);
         ports.showCloseButton=false;
         ports.materialBottomInset=[](float,float){return 36u;};
         NativeWidgetWindow second(GetModuleHandleW(nullptr),L"Shared material verification",limits,ports);
         Expect(!first.Handle()&&stats().users==0,"no resources before enable");
-        auto p=lume::widget::Defaults(limits);p.placed=true;p.x=60;p.y=80;
+        auto p=sillune::widget::Defaults(limits);p.placed=true;p.x=60;p.y=80;
         Expect(first.Configure(p)&&first.Start(),"first native window starts");
         p.x=460;
         Expect(second.Configure(p)&&second.Start(),"second native window starts");
         const auto beforeMaterialReady=paints;
-        SendMessageW(second.Handle(),LumeMaterialStatusChangedMessage,0,0);
+        SendMessageW(second.Handle(),SilluneMaterialStatusChangedMessage,0,0);
         Expect(paints==beforeMaterialReady+1,"material readiness refreshes the layered foreground");
         auto shared=stats();
         Expect(shared.users==2&&shared.devices==1,"two material leases share one GPU device");

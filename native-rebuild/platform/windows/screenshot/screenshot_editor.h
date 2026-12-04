@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 struct EditorPorts {
     std::function<bool(Image&,POINT&)> capture;
     std::function<bool(HWND,const Image&)> copy;

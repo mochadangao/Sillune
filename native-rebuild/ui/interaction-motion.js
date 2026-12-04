@@ -12,7 +12,7 @@ const groups=[
   {selector:'.MusicPlaylistTabs',items:'button[data-music-playlist-group]',selected:'[aria-pressed="true"]',name:'music-playlist',line:true,duration:190},
 ];
 const groupSelector=groups.map(group=>group.selector).join(',');
-const menuSelector='.setting-select-options,.wallpaper-select-menu,.settings-choice-popup,.cc-menu,.lume-titlebar__account-menu,'+
+const menuSelector='.setting-select-options,.wallpaper-select-menu,.settings-choice-popup,.cc-menu,.sillune-titlebar__account-menu,'+
   '.wallpaper-detail-target-menu,.MusicVisualizerMenu,.MusicBackgroundSourceMenu,.MusicAudioQualityMenu,.MusicVolumePopover';
 const selectionKeys=['view','tab','settingsSection','value','islandShape','islandScreen','islandExpansion','islandPreviewMode',
   'musicNav','musicPanelTab','musicRailTab','musicPlaylistGroup'];
@@ -48,9 +48,9 @@ export function mountInteractionMotion(root){
   }
   function releaseGroup(state){
     cancel(state);state.indicator.remove();
-    state.group.removeAttribute('data-lume-motion-group');state.group.removeAttribute('data-lume-motion-static');
-    state.group.querySelectorAll('[data-lume-motion-item]').forEach(item=>{
-      item.removeAttribute('data-lume-motion-item');item.removeAttribute('data-lume-motion-selected');
+    state.group.removeAttribute('data-sillune-motion-group');state.group.removeAttribute('data-sillune-motion-static');
+    state.group.querySelectorAll('[data-sillune-motion-item]').forEach(item=>{
+      item.removeAttribute('data-sillune-motion-item');item.removeAttribute('data-sillune-motion-selected');
     });
   }
   function syncGroups(motion){
@@ -67,16 +67,16 @@ export function mountInteractionMotion(root){
       if(state?.group!==group||!state.indicator.isConnected){
         if(state)releaseGroup(state);
         const paint=window.getComputedStyle((spec.paint&&group.querySelector(spec.paint))||selected);
-        const indicator=document.createElement('span');indicator.dataset.lumeMotionIndicator='';indicator.setAttribute('aria-hidden','true');
+        const indicator=document.createElement('span');indicator.dataset.silluneMotionIndicator='';indicator.setAttribute('aria-hidden','true');
         Object.assign(indicator.style,{background:spec.line?paint.borderBottomColor:(spec.fill||paint.backgroundColor),
           borderRadius:spec.line?'1px':paint.borderRadius,boxShadow:spec.line?'none':paint.boxShadow,
           border:spec.paint?`${paint.borderTopWidth} solid ${paint.borderTopColor}`:'none'});
         state={group,indicator,selected:selectedId,box:next,animation:null};states.set(key,state);
-        group.toggleAttribute('data-lume-motion-static',window.getComputedStyle(group).position==='static');
-        group.append(indicator);group.dataset.lumeMotionGroup=spec.line?'underline':'fill';
+        group.toggleAttribute('data-sillune-motion-static',window.getComputedStyle(group).position==='static');
+        group.append(indicator);group.dataset.silluneMotionGroup=spec.line?'underline':'fill';
       }
       items.forEach(item=>{
-        item.setAttribute('data-lume-motion-item','');item.toggleAttribute('data-lume-motion-selected',item===selected);
+        item.setAttribute('data-sillune-motion-item','');item.toggleAttribute('data-sillune-motion-selected',item===selected);
       });
       // Host polling and busy-state updates must not restart a running slide.
       if(!changed&&state.animation&&motion)return;
@@ -108,7 +108,7 @@ export function mountInteractionMotion(root){
   }
   function restoreMenu(state){
     const menu=state.menu;
-    menu.removeAttribute('data-lume-motion-closing');menu.inert=state.inert;
+    menu.removeAttribute('data-sillune-motion-closing');menu.inert=state.inert;
     if(state.ariaHidden===null)menu.removeAttribute('aria-hidden');else menu.setAttribute('aria-hidden',state.ariaHidden);
   }
   function syncMenus(motion){
@@ -125,18 +125,18 @@ export function mountInteractionMotion(root){
       if(open===state.open)continue;
       state.open=open;
       if(open){
-        const reversing=menu.hasAttribute('data-lume-motion-closing'),current=window.getComputedStyle(menu);
+        const reversing=menu.hasAttribute('data-sillune-motion-closing'),current=window.getComputedStyle(menu);
         const from=reversing?{opacity:current.opacity,translate:current.translate,clipPath:current.clipPath}:null;
         cancel(state);restoreMenu(state);
         const style=window.getComputedStyle(menu);state.display=style.display;
         state.entrance=entrance(menu);menu.style.transformOrigin=state.entrance.origin;
-        menu.setAttribute('data-lume-motion-menu','');
+        menu.setAttribute('data-sillune-motion-menu','');
         if(motion&&canAnimate())animate(state,menu,[from||{opacity:0,translate:state.entrance.translate,clipPath:state.entrance.clip},
           {opacity:1,translate:'0 0',clipPath:'inset(0 0 0 0)'}],{duration:240,easing});
       }else if(menu.hidden&&motion&&canAnimate()&&state.entrance){
         // Preserve only the closing pixels. Business visibility is already
         // hidden; inert and aria-hidden keep the outgoing menu non-interactive.
-        menu.style.setProperty('--lume-menu-display',state.display);menu.setAttribute('data-lume-motion-closing','');
+        menu.style.setProperty('--sillune-menu-display',state.display);menu.setAttribute('data-sillune-motion-closing','');
         menu.inert=true;menu.setAttribute('aria-hidden','true');
         const current=window.getComputedStyle(menu),from={opacity:current.opacity,translate:current.translate,clipPath:current.clipPath};
         cancel(state);
@@ -153,7 +153,7 @@ export function mountInteractionMotion(root){
     if(records.some(record=>record.type==='attributes'?
       record.oldValue!==record.target.getAttribute(record.attributeName)&&
         (record.target.matches(menuSelector+',.application-settings,.MusicRoot,.settings')||!!record.target.closest(groupSelector)):
-      [...record.addedNodes,...record.removedNodes].some(node=>node.nodeType===1&&!node.hasAttribute('data-lume-motion-indicator')&&
+      [...record.addedNodes,...record.removedNodes].some(node=>node.nodeType===1&&!node.hasAttribute('data-sillune-motion-indicator')&&
         (record.target.closest(groupSelector)||node.matches(groupSelector+','+menuSelector)||node.querySelector(groupSelector+','+menuSelector)))))schedule();
   });
   observer.observe(root,{subtree:true,childList:true,attributes:true,
@@ -169,7 +169,7 @@ export function mountInteractionMotion(root){
     if(!state||!state.open||!canAnimate())return;
     event.preventDefault();state.removeAfterClose=true;menu.hidden=true;schedule();
   };
-  document.addEventListener('lume-menu-close',closePortal);
+  document.addEventListener('sillune-menu-close',closePortal);
   const resize=()=>sync(false);
   const preference=()=>{
     if(reduced.matches){for(const state of states.values())cancel(state);for(const state of menus.values()){
@@ -183,12 +183,12 @@ export function mountInteractionMotion(root){
   sync(false);
   return {capture,sync,dispose(){
     if(disposed)return;disposed=true;observer.disconnect();portalObserver.disconnect();
-    document.removeEventListener('lume-menu-close',closePortal);
+    document.removeEventListener('sillune-menu-close',closePortal);
     root.removeEventListener('click',capture,true);root.removeEventListener('keydown',capture,true);
     window.removeEventListener('resize',resize);reduced.removeEventListener('change',preference);
     document.fonts?.removeEventListener('loadingdone',resize);
     for(const state of states.values())releaseGroup(state);states.clear();
-    for(const state of menus.values()){cancel(state);restoreMenu(state);if(state.removeAfterClose)state.menu.remove();state.menu.removeAttribute('data-lume-motion-menu');
-      state.menu.style.removeProperty('--lume-menu-display');state.menu.style.removeProperty('transform-origin');}menus.clear();
+    for(const state of menus.values()){cancel(state);restoreMenu(state);if(state.removeAfterClose)state.menu.remove();state.menu.removeAttribute('data-sillune-motion-menu');
+      state.menu.style.removeProperty('--sillune-menu-display');state.menu.style.removeProperty('transform-origin');}menus.clear();
   }};
 }

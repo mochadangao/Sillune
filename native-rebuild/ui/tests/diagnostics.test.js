@@ -42,7 +42,7 @@ test("诊断报告包含环境、问题描述和运行事件但不带敏感字�
     health:{"taskbar-state":{at:1700000000000,enabled:true,running:false,transparentTaskbar:true,autoHideTaskbar:true,error:"core-exited"}},
     userAgent:"Windows test",platform:"Win32",generatedAt:"2023-11-14T22:13:20.000Z",
   });
-  assert.equal(report.format,"lume-diagnostic-v1");
+  assert.equal(report.format,"sillune-diagnostic-v1");
   assert.equal(report.issue.summary,"动态壁纸不显示");
   assert.equal(report.recentEvents[0].details.error,"WALLPAPER_CATALOG_OFFLINE");
   assert.equal(report.health["taskbar-state"].error,"core-exited");
@@ -193,7 +193,7 @@ test("诊断报告合并原生快照且不泄漏未白名单字段", () => {
 test("用户描述和环境字段在导出时移除凭据、URL 与本机路径", () => {
   const report=buildDiagnosticReport({
     note:{summary:"Authorization: Bearer abcdefghijkl https://private.invalid/C:/Users/admin/file.log C:\\Users\\admin\\secret.txt"},
-    userAgent:"Lume token=private-value",platform:"Win32",
+    userAgent:"Sillune token=private-value",platform:"Win32",
   });
   const exported=diagnosticReportText(report);
   assert.doesNotMatch(exported,/abcdefghijkl|private\.invalid|Users\\admin|private-value/i);

@@ -5,7 +5,7 @@
 #include <functional>
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Modeless native editor. Host bounds are physical screen pixels; all form geometry is DIP.
 // The time port must outlive the editor. No repository or persistence dependency enters this UI.
 class CalendarTodoEditor final {
@@ -27,4 +27,4 @@ class CalendarTodoEditor final {
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

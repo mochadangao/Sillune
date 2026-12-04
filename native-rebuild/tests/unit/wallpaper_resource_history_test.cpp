@@ -14,8 +14,8 @@
 namespace {
 namespace fs=std::filesystem;
 using Json=nlohmann::json;
-using lume::shell::WallpaperResourceHistory;
-using lume::shell::ReadWallpaperResourceHistory;
+using sillune::shell::WallpaperResourceHistory;
+using sillune::shell::ReadWallpaperResourceHistory;
 bool passed=true;
 void Check(bool condition,const char* label){if(!condition){passed=false;std::cerr<<"FAIL: "<<label<<'\n';}}
 std::uint64_t Now(){return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -167,7 +167,7 @@ void Concurrent(const fs::path& root){
 } // namespace
 
 int main(){
-    const auto root=fs::temp_directory_path()/("lume-wallpaper-history-test-"+std::to_string(GetCurrentProcessId())+'-'+std::to_string(Now()));
+    const auto root=fs::temp_directory_path()/("sillune-wallpaper-history-test-"+std::to_string(GetCurrentProcessId())+'-'+std::to_string(Now()));
     fs::create_directories(root);
     const auto disabled=ReadWallpaperResourceHistory({});Check(disabled.summaryState["status"]=="disabled"&&disabled.records.empty(),"unconfigured history is normal and explicit");
     Check(!WallpaperResourceHistory({}).Append(Sample(Now())),"disabled writer performs no I/O");

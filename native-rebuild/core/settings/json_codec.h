@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace lume::settings {
+namespace sillune::settings {
 
 class ISettingsCodec {
 public:
@@ -13,4 +13,4 @@ public:
     virtual bool Encode(const SettingsSnapshot& value, std::string& out) const = 0;
 };
 
-}  // namespace lume::settings
+}  // namespace sillune::settings

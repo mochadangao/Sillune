@@ -6,9 +6,9 @@
 #include <iostream>
 #include <vector>
 
-using lume::platform::windows::icon_art::Draw;
-using lume::platform::windows::icon_art::Icon;
-using lume::platform::windows::icon_art::IconCount;
+using sillune::platform::windows::icon_art::Draw;
+using sillune::platform::windows::icon_art::Icon;
+using sillune::platform::windows::icon_art::IconCount;
 
 namespace {
 void Check(bool ok, const char* message) {

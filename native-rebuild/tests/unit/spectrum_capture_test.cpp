@@ -221,7 +221,7 @@ HRESULT FakeCoCreateInstance(REFCLSID clsid,LPUNKNOWN outer,DWORD,REFIID iid,LPV
 #undef CoCreateInstance
 
 namespace spectrum_capture_test {
-using Capture=lume::platform::windows::SpectrumCapture;
+using Capture=sillune::platform::windows::SpectrumCapture;
 struct Peak {float value=0;std::size_t bin=0;};
 Peak ReadPeak(const Capture& capture){
     const auto frame=capture.Latest();Peak result;

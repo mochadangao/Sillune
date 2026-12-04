@@ -49,8 +49,8 @@ int main() {
         SendMessageW(tooltip, TTM_SETTIPBKCOLOR, RGB(0,0,0), 0);
         SendMessageW(tooltip, TTM_SETTIPTEXTCOLOR, RGB(255,255,255), 0);
         SendMessageW(tooltip, TTM_SETMAXTIPWIDTH, 0, 160);
-        Check(lume::platform::windows::direct_write_tooltip::Attach(tooltip), "attach shared DirectWrite tooltip adapter");
-        Check(lume::platform::windows::direct_write_tooltip::Attach(tooltip), "tooltip attach is idempotent");
+        Check(sillune::platform::windows::direct_write_tooltip::Attach(tooltip), "attach shared DirectWrite tooltip adapter");
+        Check(sillune::platform::windows::direct_write_tooltip::Attach(tooltip), "tooltip attach is idempotent");
         std::wstring text = L"DirectWrite 提示\n第二行文字";
         TTTOOLINFOW tool{}; tool.cbSize = TTTOOLINFOW_V2_SIZE; tool.hwnd = owner; tool.uId = 1;
         tool.uFlags = TTF_TRACK | TTF_ABSOLUTE; tool.lpszText = text.data();

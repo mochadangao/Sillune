@@ -14,7 +14,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 namespace {
 
 // Protocol adapted from Folia Major's electron/qqMusicAuth.cjs and
@@ -1114,4 +1114,4 @@ Reply RunQQ(Operation operation, Json& secrets, const Cancelled& cancelled, cons
     }
 }
 
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

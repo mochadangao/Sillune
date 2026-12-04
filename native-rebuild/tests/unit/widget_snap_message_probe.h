@@ -1,7 +1,7 @@
 #pragma once
 #include "platform/windows/widget_ui/widget_snap_protocol.h"
 
-namespace lume::test {
+namespace sillune::test {
 // Observe delivery to an owned real window without replacing its behavior.
 class WidgetSnapMessageProbe final {
 public:
@@ -27,7 +27,7 @@ private:
         if(message==platform::windows::widget_snap::Message)++self->messages_;
         return CallWindowProcW(self->original_,window,message,w,l);
     }
-    static constexpr wchar_t Property[]=L"LumeSnapRegressionMessageProbe";
+    static constexpr wchar_t Property[]=L"SilluneSnapRegressionMessageProbe";
     HWND window_=nullptr;WNDPROC original_=nullptr;unsigned messages_=0;
 };
 }

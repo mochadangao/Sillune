@@ -52,7 +52,7 @@ for index,(name,label) in enumerate(zip(NAMES,LABELS)):
             art.resize((size,size),Image.Resampling.LANCZOS).save(target,optimize=True)
     records.append({'id':name,'label':label,'master':f'{name}-default-256.png',
                     'selected':f'{name}-selected-256.png','sourceBox':bbox})
-(out/'manifest.json').write_text(json.dumps({'version':1,'style':'Lume Rounded Soft Fill',
+(out/'manifest.json').write_text(json.dumps({'version':1,'style':'Sillune Rounded Soft Fill',
     'displaySize':24,'hitArea':44,'variants':['default','selected'],
     'sizes':[24,48,72,256],'icons':records},ensure_ascii=False,indent=2),encoding='utf-8')
 
@@ -61,7 +61,7 @@ font_path='C:/Windows/Fonts/msyh.ttc'
 font=lambda s:ImageFont.truetype(font_path,s)
 preview=Image.new('RGB',(1400,640),'#101114')
 d=ImageDraw.Draw(preview)
-d.text((38,26),'Lume · 统一 UI 图标 / v1',font=font(26),fill='#EEF2F8')
+d.text((38,26),'Sillune · 统一 UI 图标 / v1',font=font(26),fill='#EEF2F8')
 d.text((38,72),'圆润面形 · 蓝灰默认态 · 浅蓝选中态 · 24 px 导航尺寸',font=font(16),fill='#91A0B2')
 for index,(name,label) in enumerate(zip(NAMES,LABELS)):
     x=40+index*190

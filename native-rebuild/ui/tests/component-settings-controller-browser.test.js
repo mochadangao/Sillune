@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness,createFixturePage,checkCardNotices,viewports} from './component-settings-browser.mjs';
 
 test('real app routes registered component pages, native feedback and repeated DOM replacements',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/decoupling-20261108-round2/ui/browser-controller/',import.meta.url));
   const harness=await createBrowserHarness(output);

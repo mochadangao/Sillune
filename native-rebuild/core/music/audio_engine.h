@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace lume::music {
+namespace sillune::music {
 
 // Playback contract shared by the host runtime and platform implementations.
 // It carries no host process, wire protocol or Windows ownership.
@@ -28,4 +28,4 @@ public:
     virtual AudioAnalysis Analysis() const = 0;
 };
 
-}  // namespace lume::music
+}  // namespace sillune::music

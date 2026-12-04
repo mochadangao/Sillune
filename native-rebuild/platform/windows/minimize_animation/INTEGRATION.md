@@ -8,7 +8,7 @@ Dock 设置在材质下方提供动画开关，默认关闭。时长默认 400 �
 
 固定在 Dock 的收纳组会为成员发布快捷方式解析后的程序及已打开的窗口。同一个应用出现在运行区时，优先使用运行区的实际图标或预览位置。直接点击应用时，Dock 会记住当时可见的落点。对应窗口可以在三秒内使用一次，即使置前时盖住了图标也能展开。已在后台的窗口置前、从托盘重新显示共用「首次打开」开关。点击前台应用的图标最小化时，Dock 将标准最小化命令交给目标窗口处理。
 
-dock_genie_renderer.cpp 在 Lume 的动画宿主内上传一次窗口快照，以 Direct3D 11 绘制 96 段连续纹理网格，通过 DirectComposition 合成。DwmFlush 配合墙钟进度驱动活动帧。关闭窗口后宿主继续播放，适配器在还原完成、中断或宿主退出时释放窗口遮盖。动画表面允许鼠标穿透。运行期回归入口为 lume-minimize-animation-runtime-test --dock，可加 --payload-directory 指向解包目录。
+dock_genie_renderer.cpp 在 Sillune 的动画宿主内上传一次窗口快照，以 Direct3D 11 绘制 96 段连续纹理网格，通过 DirectComposition 合成。DwmFlush 配合墙钟进度驱动活动帧。关闭窗口后宿主继续播放，适配器在还原完成、中断或宿主退出时释放窗口遮盖。动画表面允许鼠标穿透。运行期回归入口为 sillune-minimize-animation-runtime-test --dock，可加 --payload-directory 指向解包目录。
 
 ## 独立旧动画模块
 
@@ -36,7 +36,7 @@ SetWindowPlacement 和 WM_SYSCOMMAND 的覆盖，不能仅据 API 文档宣称�
   宿主可将自己的枚举映射为 Preferences 后调用 Apply；另有
   `HandleMessage(std::wstring_view)` 解析独立测试使用的专属规范协议。
 - 本目录 `CMakeLists.txt`：可 `add_subdirectory`，也可独立配置验证。产物为
-  `LumeMinimizeHost64.exe` 与 `LumeMinimizeHook64.dll`（32 位构建对应 32 后缀）。
+  `SilluneMinimizeHost64.exe` 与 `SilluneMinimizeHook64.dll`（32 位构建对应 32 后缀）。
 
 默认值以 `core/minimize_animation/minimize_animation.h` 为准：450ms，restore=true，
 launch=true（"展开动画"，1.0.6 起默认开启；已有配置文件保持原值），multiMonitor=false，
@@ -51,7 +51,7 @@ unhideTaskbar=true，unhideDuration=450ms，engine=modern；功能启用默认 f
 
 Host 使用 `STARTUPINFOEX + PROC_THREAD_ATTRIBUTE_JOB_LIST` 在内核创建阶段归入
 独立的 kill-on-close Job；没有“先创建、后分配”的崩溃空档，DLL 初始化卡住时
-父进程退出也不会遗留 Host。Job 只包含 Lume 自有 Host，绝不分配或终止被注入的
+父进程退出也不会遗留 Host。Job 只包含 Sillune 自有 Host，绝不分配或终止被注入的
 用户进程。Hook 临时线程独立持有目标 DLL、共享区、停止事件以及父进程／Host
 句柄，因而 Host 退出后仍能恢复自己的 cloak。对于 transitions，Hook 只有成功
 读取原值后才修改并恢复；当前系统该设置属性不可读时保持原样，不宣称读回验收。
@@ -90,10 +90,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File native-rebuild/platform/wind
 主项目已自己构建 Host64/Hook64 时，用 `-Architecture 32` 只补 x86，避免并行
 覆盖同名 x64 产物。脚本使用已安装的 MSVC x86/x64 工具链，不安装任何运行时。
 `-IncludeVerification` 额外输出对应位数的静态运行期测试程序；省略则只构建产品载荷。
-主项目需将 `lume-minimize-animation-session` 链入宿主，并让产品目标依赖
-`lume-minimize-animation-payload`。本模块已定义这个 `ALL` 目标，并让会话库
+主项目需将 `sillune-minimize-animation-session` 链入宿主，并让产品目标依赖
+`sillune-minimize-animation-payload`。本模块已定义这个 `ALL` 目标，并让会话库
 依赖它；它包含原生 Host/DLL、另一位数配套和两份许可／来源文件。顶层可以
-显式添加 `add_dependencies(LumeShell lume-minimize-animation-payload)`，无须再
+显式添加 `add_dependencies(SilluneShell sillune-minimize-animation-payload)`，无须再
 定义一份 x86 构建规则。独立子构建不创建这个双位数目标，避免递归构建。
 
 本轮复用了临时 GNU x64 `minimize-animation-verification/mingw` 和 MSVC x86
@@ -104,7 +104,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File native-rebuild/platform/wind
 
 ## 解包目录的双位数验证
 
-`lume-minimize-animation-runtime-test` 已接受 `--payload-directory <解包目录>`，
+`sillune-minimize-animation-runtime-test` 已接受 `--payload-directory <解包目录>`，
 直接从该目录启动对应位数的 Host/DLL。测试自身同时充当独立 GUI fixture 和
 模拟崩溃的 owner，不需要额外 fixture 程序。每次只装入该测试程序对应位数的
 钩子，且严格限定其专用子进程线程；因此需要分别运行 x86、x64 测试程序。
@@ -113,8 +113,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File native-rebuild/platform/wind
 仅复制两个测试程序到 verification 目录，不将它们放入产品安装包：
 
 ```powershell
-Copy-Item <msvc32构建目录>\lume-minimize-animation-runtime-test.exe <verification目录>\minimize-runtime-test32.exe
-Copy-Item <mingw构建目录>\lume-minimize-animation-runtime-test.exe <verification目录>\minimize-runtime-test64.exe
+Copy-Item <msvc32构建目录>\sillune-minimize-animation-runtime-test.exe <verification目录>\minimize-runtime-test32.exe
+Copy-Item <mingw构建目录>\sillune-minimize-animation-runtime-test.exe <verification目录>\minimize-runtime-test64.exe
 $savedPath = $env:PATH
 try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"

@@ -13,7 +13,7 @@ function fixture(){
     heroThumbnail:`https://static.lumedesktop.com/hero-thumbnails/warm-${i}.jpg`,
     width:1920,height:1080,bytes:1000,libraryId:''}));
   if(!sessionStorage.getItem('warm-fixture-started')){
-    localStorage.setItem('lume.home.hero',JSON.stringify({...catalog[3],source:catalog[3].heroThumbnail,url:catalog[3].heroThumbnail}));
+    localStorage.setItem('sillune.home.hero',JSON.stringify({...catalog[3],source:catalog[3].heroThumbnail,url:catalog[3].heroThumbnail}));
     sessionStorage.setItem('warm-fixture-started','1');
   }
   let current={version:1,type:'wallpaper-state',revision:0,status:'idle',error:'',loadStatus:'loaded',
@@ -36,7 +36,7 @@ function fixture(){
 }
 
 test('home retains loaded cover nodes, restores the remembered slide and preheats only ten images',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:45000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:45000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/page-warmup-dock-20261105/home-browser',import.meta.url));
   const harness=await createBrowserHarness(output);

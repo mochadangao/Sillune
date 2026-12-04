@@ -12,7 +12,7 @@
 #include <cwchar>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -137,4 +137,4 @@ MusicMetadata ReadMusicMetadata(const std::wstring& path) noexcept {
     return result;
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

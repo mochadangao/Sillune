@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::dock {
+namespace sillune::dock {
 // The control center at the Dock's right end (Kind::SystemTray), shown while
 // Preferences::controlCenter is on. Paired with systemTrayAvailable in ui/dock.js.
 inline constexpr bool SystemTrayAvailable = true;
@@ -46,7 +46,7 @@ bool ValidPositionOffset(int);
 bool ValidBottomOffset(int);
 bool ValidIconSpacing(int);
 bool ValidSummonShortcut(unsigned) noexcept;
-bool ValidLumePosition(int, std::size_t pinnedCount);
+bool ValidSillunePosition(int, std::size_t pinnedCount);
 struct Collection {
     std::string id, title;
     std::vector<std::string> paths;  // normalized local paths; hidden from the flat launchpad
@@ -59,7 +59,7 @@ struct Preferences {
     int reflectionRatio = DefaultReflectionRatio;
     int reflectionTransparency = DefaultReflectionTransparency;
     bool systemTray = false;   // retired status strip; kept only so old files round-trip
-    bool controlCenter = true; // Lume control center at the right edge
+    bool controlCenter = true; // Sillune control center at the right edge
     bool showRunning = true;   // separate running-app section; pinned running state is retained
     bool runningPreview = false;
     bool animation = false, animateRestore = true, animateLaunch = true, animateClose = true;
@@ -79,9 +79,9 @@ struct Preferences {
     int launchpadScale=DefaultLaunchpadScale;
     int launchpadIconScale=DefaultLaunchpadIconScale;
     bool launchpadMaximized = false;      // the launchpad fills the work area above the Dock
-    bool lumeVisible = true;              // whether the Lume manager icon is shown
-    int lumePosition = 0;                 // insertion slot among pinned items (0 = first)
-    std::vector<std::string> pinned;  // Dock order around the optional Lume item.
+    bool silluneVisible = true;              // whether the Sillune manager icon is shown
+    int sillunePosition = 0;                 // insertion slot among pinned items (0 = first)
+    std::vector<std::string> pinned;  // Dock order around the optional Sillune item.
     std::vector<std::string> added;   // Launchpad items besides the desktop.
     std::vector<std::string> order;   // Launchpad arrangement; unlisted items follow by name.
     std::vector<std::string> removed; // Desktop paths the user removed from the launchpad.
@@ -120,7 +120,7 @@ std::vector<Entry> Filter(const std::vector<Entry>&, std::string_view query, con
 int PageCount(std::size_t items);
 std::vector<Entry> PageItems(const std::vector<Entry>&, int page);
 
-enum class Kind { Launchpad, Lume, Pinned, Running, Separator, Collection, Window, SystemTray, StartMenu };
+enum class Kind { Launchpad, Sillune, Pinned, Running, Separator, Collection, Window, SystemTray, StartMenu };
 struct RunningApp {
     std::string executable, name;
     bool asWindows = false;  // shown as its window thumbnails instead of a running icon
@@ -138,7 +138,7 @@ struct Item {
     Kind kind = Kind::Pinned;
     std::string path, name;
     bool running = false;
-    // Pinned items carry their index in Preferences::pinned. The Lume item
+    // Pinned items carry their index in Preferences::pinned. The Sillune item
     // carries its insertion slot among those pinned items. This keeps
     // activation and drag commits independent of the visible item index.
     std::size_t orderIndex = static_cast<std::size_t>(-1);
@@ -166,12 +166,12 @@ void AppendWindows(std::vector<Item>&, const std::vector<ProgramWindow>&);
 // when showRunning is on; pinned running dots and activation targets are always kept.
 std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::vector<std::string>& targets,
                             const std::vector<RunningApp>& running, const TextKey& pathKey,
-                            bool lumeVisible = true, int lumePosition = 0,
-                            std::string_view lumePath = {}, bool systemTray = false, bool showRunning = true,
+                            bool silluneVisible = true, int sillunePosition = 0,
+                            std::string_view sillunePath = {}, bool systemTray = false, bool showRunning = true,
                             bool runningPreview = false);
 std::vector<Item> DockItemsFor(const Preferences&, const std::vector<std::string>& targets,
                             const std::vector<RunningApp>& running, const TextKey& pathKey,
-                            std::string_view lumePath = {}, bool managerOpen = false,
+                            std::string_view sillunePath = {}, bool managerOpen = false,
                             const std::map<std::string, std::vector<std::string>>& collectionTargets = {});
 
 enum class Change { Invalid, Unchanged, Changed, Limit };
@@ -202,4 +202,4 @@ Change PinCollection(Preferences&, std::string_view id, const TextKey& pathKey);
 Change MoveToDockCollection(Preferences&, std::string_view id, const std::vector<std::string>& paths, const TextKey& pathKey);
 Change MoveFromDockCollection(Preferences&, std::string_view id, std::string_view path,
                               std::size_t slot, const TextKey& pathKey);
-}  // namespace lume::dock
+}  // namespace sillune::dock

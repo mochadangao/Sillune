@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-using lume::organizer::Interaction;
+using sillune::organizer::Interaction;
 
 namespace {
 

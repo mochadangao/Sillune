@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mountTodoBoards,todoBoardMarkup} from '../todo-board.js';
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 test('large task snapshots coalesce, retain unchanged cards, and create sub-steps only when opened',
   {skip:!jsdomPath},async t=>{

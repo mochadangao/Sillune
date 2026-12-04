@@ -5,7 +5,7 @@
 #include <vector>
 #include "core/settings/clock_settings.h"
 
-namespace lume::settings {
+namespace sillune::settings {
 
 constexpr std::uint32_t kCurrentSchemaVersion = 3;
 
@@ -25,4 +25,4 @@ struct SettingsSnapshot {
     std::vector<WidgetLayout> widgets;
 };
 
-}  // namespace lume::settings
+}  // namespace sillune::settings

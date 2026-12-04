@@ -9,7 +9,7 @@
 // One value per component, keyed like its glass settings (glass_scope.h) and
 // stored with them. A component without a choice keeps the radius its layout
 // gives it.
-namespace lume::platform::windows::widget_corner {
+namespace sillune::platform::windows::widget_corner {
 inline constexpr float Minimum=0,Maximum=48,Default=22;  // DIP
 // Room for every kind's added widgets (glass_scope::ForInstance).
 inline constexpr std::size_t Scopes=256;
@@ -21,7 +21,7 @@ inline std::array<std::atomic<float>,Scopes>& Stored() {
 }
 // Sent to every window of the thread that changed a radius: repaint with it.
 inline UINT Message() {
-    static const UINT message=RegisterWindowMessageW(L"Lume.WidgetCorner.v1");
+    static const UINT message=RegisterWindowMessageW(L"Sillune.WidgetCorner.v1");
     return message;
 }
 // natural: the radius at 100% size when nothing was chosen. scale: the
@@ -41,4 +41,4 @@ inline void Set(uint32_t scope,const float* radius) {
         return TRUE;
     },0);
 }
-}  // namespace lume::platform::windows::widget_corner
+}  // namespace sillune::platform::windows::widget_corner

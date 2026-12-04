@@ -1,6 +1,6 @@
 #include "platform/windows/material/material_api.h"
 #include "platform/windows/material/widget_material_runtime.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "material_release_wait.h"
 #include <algorithm>
 #include <cmath>
@@ -17,13 +17,13 @@
 template<class T> T Resolve(HMODULE module,const char* name){const FARPROC address=GetProcAddress(module,name);T result=nullptr;static_assert(sizeof(result)==sizeof(address));std::memcpy(&result,&address,sizeof(result));return result;}
 void Expect(bool b,const char* text){if(!b){std::cerr<<"FAIL: "<<text<<" error="<<GetLastError()<<'\n';std::exit(1);}}
 unsigned statusEvents=0;
-void Pump(DWORD ms){const auto end=GetTickCount64()+ms;while(GetTickCount64()<end){MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){if(m.message==LumeMaterialStatusChangedMessage)++statusEvents;TranslateMessage(&m);DispatchMessageW(&m);}Sleep(10);}}
+void Pump(DWORD ms){const auto end=GetTickCount64()+ms;while(GetTickCount64()<end){MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){if(m.message==SilluneMaterialStatusChangedMessage)++statusEvents;TranslateMessage(&m);DispatchMessageW(&m);}Sleep(10);}}
 HWND SurfaceFor(HWND owner){
  struct Search{HWND owner,surface;};Search search{owner,nullptr};
  EnumWindows([](HWND window,LPARAM context)->BOOL{
    auto& search=*reinterpret_cast<Search*>(context);
    DWORD pid=0;GetWindowThreadProcessId(window,&pid);
-   if(pid==GetCurrentProcessId()&&GetPropW(window,lume::window_ids::GlassSurfaceOwnerProp)==search.owner){search.surface=window;return FALSE;}
+   if(pid==GetCurrentProcessId()&&GetPropW(window,sillune::window_ids::GlassSurfaceOwnerProp)==search.owner){search.surface=window;return FALSE;}
    return TRUE;
  },reinterpret_cast<LPARAM>(&search));
  return search.surface;
@@ -54,18 +54,18 @@ void ExpectShellSafeSurface(HWND owner,unsigned bottomInset=0){
           bounds.right>=monitor.rcMonitor.right&&bounds.bottom>=monitor.rcMonitor.bottom),
         "small material HWND never covers a complete physical monitor");
  // Liquid glass keeps room for its shadow on every side: at most 160 DIP
- // (lume_studio_shape::kMaxShadowReach).
+ // (sillune_studio_shape::kMaxShadowReach).
  const int room=128+2*MulDiv(160,GetDpiForWindow(owner),96);
  Expect(bounds.right-bounds.left<=body.right-body.left+room&&bounds.bottom-bounds.top<=body.bottom-body.top+room,
         "native canvas bounds follow the lens instead of spanning the virtual desktop");
 }
-void ContinuousMoveScenario(HWND owner, LumeMaterialHandle handle, LumeMaterialInspectFn inspect, const char* material) {
+void ContinuousMoveScenario(HWND owner, SilluneMaterialHandle handle, SilluneMaterialInspectFn inspect, const char* material) {
  const HWND surface=SurfaceFor(owner);
  RECT original{}, initialCanvas{};
  Expect(surface&&GetWindowRect(owner,&original)&&GetWindowRect(surface,&initialCanvas),
         "read continuous move fixture geometry");
  const int direction=initialCanvas.right-original.right >= original.left-initialCanvas.left ? 1 : -1;
- LumeMaterialStatus status{};status.size=sizeof(status);
+ SilluneMaterialStatus status{};status.size=sizeof(status);
  Expect(inspect(handle,&status)&&status.frameReady,"continuous move starts with visible glass");
  const auto before=status.frames;
  unsigned canvasMoves=0, handoffs=0, visibleMoves=0;
@@ -128,8 +128,8 @@ void ContinuousMoveScenario(HWND owner, LumeMaterialHandle handle, LumeMaterialI
  Expect(samples>=32&&exposed==0,"glass continuously covers the common screen point during fast drag");
  Expect(canvasMoves>=4&&visibleMoves==0,"fast drag crosses multiple boundaries without moving the visible canvas");
 }
-void ExplicitCanvasScenario(LumeMaterialAttachFn attach,LumeMaterialUpdateFn update,
-                           LumeMaterialDetachFn detach,LumeMaterialInspectFn inspect,const std::vector<RECT>& screens){
+void ExplicitCanvasScenario(SilluneMaterialAttachFn attach,SilluneMaterialUpdateFn update,
+                           SilluneMaterialDetachFn detach,SilluneMaterialInspectFn inspect,const std::vector<RECT>& screens){
  Expect(!screens.empty(),"explicit material has a display fixture");
  const RECT screen=screens.front(),desktop=VirtualDesktopBounds();
  const int left=screen.left+(screen.right-screen.left-220)/2;
@@ -139,12 +139,12 @@ void ExplicitCanvasScenario(LumeMaterialAttachFn attach,LumeMaterialUpdateFn upd
  Expect(owner!=nullptr,"explicit material owner created");
  SetLayeredWindowAttributes(owner,0,1,LWA_ALPHA);ShowWindow(owner,SW_SHOWNOACTIVATE);
  const uint32_t pixels[4]={0xffff0000u,0xff00ff00u,0xff0000ffu,0xffffffffu};
- LumeMaterialParameters p{};p.size=sizeof(p);p.owner=owner;p.opticalProfile=1;p.lightForeground=1;p.cornerRadius=8;
+ SilluneMaterialParameters p{};p.size=sizeof(p);p.owner=owner;p.opticalProfile=1;p.lightForeground=1;p.cornerRadius=8;
  p.lensOverride=1;p.lensX=-40;p.lensY=10;p.lensWidth=260;p.lensHeight=110;
  p.contentEnabled=1;p.contentX=20;p.contentY=0;p.contentWidth=260;p.contentHeight=110;
  p.contentPixels=pixels;p.contentPixelWidth=p.contentPixelHeight=2;p.contentGeneration=1;
  const auto handle=attach(&p);Expect(handle!=0,"V7 lens and foreground attach");
- LumeMaterialStatus status{};status.size=sizeof(status);
+ SilluneMaterialStatus status{};status.size=sizeof(status);
  const auto waitCanvas=[&](unsigned after,auto ready){
    RECT canvas{};bool complete=false;
    for(int n=0;n<100;++n){
@@ -173,20 +173,20 @@ void ExplicitCanvasScenario(LumeMaterialAttachFn attach,LumeMaterialUpdateFn upd
      left,top,220,160,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
  Expect(display!=nullptr,"V7 foreground companion created");
  SetLayeredWindowAttributes(display,0,1,LWA_ALPHA);
- SetPropW(display,lume::window_ids::DesktopCompanionOwnerProp,owner);
+ SetPropW(display,sillune::window_ids::DesktopCompanionOwnerProp,owner);
  Expect(SetWindowPos(display,owner,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER|SWP_SHOWWINDOW)!=FALSE,
         "foreground companion placed directly below its owner");
- PostMessageW(SurfaceFor(owner),lume::window_ids::GlassRestackMessage,0,0);
+ PostMessageW(SurfaceFor(owner),sillune::window_ids::GlassRestackMessage,0,0);
  waitCanvas(status.frames,[&](const RECT&){return GetWindow(owner,GW_HWNDNEXT)==display&&GetWindow(display,GW_HWNDNEXT)==SurfaceFor(owner);});
  Pump(100);
  Expect(GetWindow(display,GW_HWNDNEXT)==SurfaceFor(owner),"normal material frames preserve foreground companion order");
  DestroyWindow(display);
- PostMessageW(SurfaceFor(owner),lume::window_ids::GlassRestackMessage,0,0);
+ PostMessageW(SurfaceFor(owner),sillune::window_ids::GlassRestackMessage,0,0);
  waitCanvas(status.frames,[&](const RECT&){return GetWindow(owner,GW_HWNDNEXT)==SurfaceFor(owner);});
 
  // The future endpoint lies outside the owner. It must be reserved before
  // playback begins, and the same canvas must survive the complete trajectory.
- LumeMaterialKeyframe frames[9]{};
+ SilluneMaterialKeyframe frames[9]{};
  for(int n=0;n<9;++n){
    const float mix=n/8.f;auto& frame=frames[n];
    frame.lensX=-60+260*mix;frame.lensY=10;frame.lensWidth=160+20*mix;frame.lensHeight=110;
@@ -254,19 +254,19 @@ void ExplicitCanvasScenario(LumeMaterialAttachFn attach,LumeMaterialUpdateFn upd
 }
 int main(int argc,char**argv){
  wchar_t temp[32768]{};GetTempPathW(32768,temp);
- const auto diagnosticRoot=std::filesystem::path(temp)/(L"lume-material-诊断-"+std::to_wstring(GetCurrentProcessId()));
+ const auto diagnosticRoot=std::filesystem::path(temp)/(L"sillune-material-诊断-"+std::to_wstring(GetCurrentProcessId()));
  std::filesystem::create_directories(diagnosticRoot);
  const auto diagnosticLog=diagnosticRoot/L"material.log";
- wchar_t priorLog[32768]{};const auto priorLength=GetEnvironmentVariableW(L"LUME_MATERIAL_DIAGNOSTIC_LOG",priorLog,32768);
- SetEnvironmentVariableW(L"LUME_MATERIAL_DIAGNOSTIC_LOG",diagnosticLog.c_str());
+ wchar_t priorLog[32768]{};const auto priorLength=GetEnvironmentVariableW(L"SILLUNE_MATERIAL_DIAGNOSTIC_LOG",priorLog,32768);
+ SetEnvironmentVariableW(L"SILLUNE_MATERIAL_DIAGNOSTIC_LOG",diagnosticLog.c_str());
  Expect(argc==2,"DLL path supplied");HMODULE module=LoadLibraryA(argv[1]);Expect(module!=nullptr,"shared native material module loads");
- const auto attach=Resolve<LumeMaterialAttachFn>(module,"LumeMaterialAttach");
- const auto update=Resolve<LumeMaterialUpdateFn>(module,"LumeMaterialUpdate");
- const auto detach=Resolve<LumeMaterialDetachFn>(module,"LumeMaterialDetach");
- const auto inspect=Resolve<LumeMaterialInspectFn>(module,"LumeMaterialInspect");
- const auto statistics=Resolve<LumeMaterialStatisticsFn>(module,"LumeMaterialStatistics");
+ const auto attach=Resolve<SilluneMaterialAttachFn>(module,"SilluneMaterialAttach");
+ const auto update=Resolve<SilluneMaterialUpdateFn>(module,"SilluneMaterialUpdate");
+ const auto detach=Resolve<SilluneMaterialDetachFn>(module,"SilluneMaterialDetach");
+ const auto inspect=Resolve<SilluneMaterialInspectFn>(module,"SilluneMaterialInspect");
+ const auto statistics=Resolve<SilluneMaterialStatisticsFn>(module,"SilluneMaterialStatistics");
  Expect(attach&&update&&detach&&inspect&&statistics,"all ABI symbols present");
- LumeMaterialParameters p{};p.size=sizeof(p);Expect(attach(&p)==0,"invalid HWND rejected");
+ SilluneMaterialParameters p{};p.size=sizeof(p);Expect(attach(&p)==0,"invalid HWND rejected");
  HWND background=CreateWindowExW(WS_EX_TOOLWINDOW,L"STATIC",L"Native material isolated verification",WS_POPUP|WS_VISIBLE|SS_BLACKRECT,50,50,800,520,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
  HWND owner=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,L"STATIC",L"",WS_POPUP,120,120,380,320,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
  HWND owner2=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,L"STATIC",L"",WS_POPUP,510,130,320,320,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
@@ -284,7 +284,7 @@ int main(int argc,char**argv){
  for(int n=0;n<100&&!SurfaceFor(owner2);++n)Pump(20);
  ExpectShellSafeSurface(owner2);
  Expect(!IsWindowVisible(SurfaceFor(owner2)),"prewarmed composition surface remains hidden");
- LumeMaterialStatus hidden{};hidden.size=sizeof(hidden);
+ SilluneMaterialStatus hidden{};hidden.size=sizeof(hidden);
  for(int n=0;n<100;++n){
    Pump(20);Expect(inspect(b,&hidden)&&!hidden.failed,"hidden prewarm remains healthy");
    if(hidden.frameReady&&hidden.frames>=2)break;
@@ -312,18 +312,18 @@ int main(int argc,char**argv){
  Expect(inspect(b,&hidden)&&!hidden.failed&&hidden.frames==updatedHiddenFrames,
         "updated hidden prewarm resumes idling after its explicit submission");
  ShowWindow(owner2,SW_SHOWNOACTIVATE);
- LumeMaterialStatus sa{},sb{};sa.size=sizeof(sa);sb.size=sizeof(sb);
+ SilluneMaterialStatus sa{},sb{};sa.size=sizeof(sa);sb.size=sizeof(sb);
  for(int n=0;n<100;++n){Pump(50);Expect(inspect(a,&sa)&&inspect(b,&sb),"inspect active handles");if(sa.failed||sb.failed||(sa.frameReady&&sb.frameReady&&sb.frames>updatedHiddenFrames))break;}
  Expect(sb.frameReady&&!sb.failed&&sb.frames>updatedHiddenFrames&&IsWindowVisible(SurfaceFor(owner2)),
         "showing a prewarmed owner resumes visible material presentation");
  std::cout<<"liquid frames="<<sa.frames<<" ready="<<sa.frameReady<<" hr="<<std::hex<<sa.lastError<<std::dec<<"; frosted frames="<<sb.frames<<" ready="<<sb.frameReady<<" hr="<<std::hex<<sb.lastError<<std::dec<<'\n';
- LumeMaterialStatisticsData s{};s.size=sizeof(s);Expect(statistics(&s)&&s.users==2&&s.devices==1,"two windows share one GPU device");
+ SilluneMaterialStatisticsData s{};s.size=sizeof(s);Expect(statistics(&s)&&s.users==2&&s.devices==1,"two windows share one GPU device");
  Expect(sa.frameReady&&sb.frameReady&&sa.frames&&sb.frames,"liquid and frosted present actual captured frames");
  ExpectShellSafeSurface(owner);ExpectShellSafeSurface(owner2);
  // Ordinary foreground coverage pauses work without rebuilding the surface
  // or capture leases, so minimizing the covering application cannot flash.
  const HWND coveredSurface=SurfaceFor(owner2);
- Expect(SetPropW(owner2,lume::window_ids::ContentOccludedProp,reinterpret_cast<HANDLE>(1))!=FALSE,
+ Expect(SetPropW(owner2,sillune::window_ids::ContentOccludedProp,reinterpret_cast<HANDLE>(1))!=FALSE,
         "publish complete desktop coverage");
  PostMessageW(coveredSurface,WM_NULL,0,0);Pump(100);
  Expect(inspect(b,&sb)&&!sb.failed,"covered material remains healthy");
@@ -334,7 +334,7 @@ int main(int argc,char**argv){
  }
  Expect(inspect(b,&sb)&&sb.frames==coveredFrames&&SurfaceFor(owner2)==coveredSurface&&IsWindowVisible(coveredSurface),
         "covered background changes do not present or replace committed material");
- RemovePropW(owner2,lume::window_ids::ContentOccludedProp);PostMessageW(coveredSurface,WM_NULL,0,0);
+ RemovePropW(owner2,sillune::window_ids::ContentOccludedProp);PostMessageW(coveredSurface,WM_NULL,0,0);
  p.owner=owner2;Expect(update(b,&p)!=0,"uncovered material accepts fresh content");
  for(int n=0;n<100;++n){Pump(20);Expect(inspect(b,&sb)&&!sb.failed,"uncovered material stays healthy");if(sb.frames>coveredFrames)break;}
  Expect(sb.frames>coveredFrames&&SurfaceFor(owner2)==coveredSurface,"uncovered material resumes on the same surface");
@@ -366,7 +366,7 @@ int main(int argc,char**argv){
  std::cout<<"PASS same-monitor display, settings and resume timing invalidation\n";
  // Layer policy can suppress a still-visible owner before its UI hides it.
  // Retire once, then await restoration instead of repeatedly rebuilding.
- Expect(SetPropW(owner2,lume::window_ids::LayerSuppressedProp,reinterpret_cast<HANDLE>(1))!=FALSE,
+ Expect(SetPropW(owner2,sillune::window_ids::LayerSuppressedProp,reinterpret_cast<HANDLE>(1))!=FALSE,
         "suppress a visible owner without changing its HWND visibility");
  for(int n=0;n<100&&SurfaceFor(owner2);++n)Pump(20);
  Expect(IsWindowVisible(owner2)&&!SurfaceFor(owner2),"suppression retires the material even before owner hide");
@@ -377,7 +377,7 @@ int main(int argc,char**argv){
    Expect(!SurfaceFor(owner2)&&inspect(b,&sb)&&!sb.failed&&sb.frames==suppressedFrames,
           "suppressed visible owner does not rebuild or submit hidden frames");
  }
- RemovePropW(owner2,lume::window_ids::LayerSuppressedProp);
+ RemovePropW(owner2,sillune::window_ids::LayerSuppressedProp);
  for(int n=0;n<100;++n){
    Pump(20);Expect(inspect(b,&sb),"inspect material after suppression clears");
    if(sb.failed||(sb.frameReady&&sb.frames>suppressedFrames&&IsWindowVisible(SurfaceFor(owner2))))break;
@@ -434,11 +434,11 @@ int main(int argc,char**argv){
  for(int n=0;n<100;++n){Pump(20);Expect(inspect(b,&sb),"inspect detached panel");if(sb.failed||sb.frames>beforePanel)break;}
  Expect(!sb.failed&&sb.frameReady&&sb.frames>beforePanel,"detached original panel presents a new captured frame");
  p.frosted=0;Expect(update(b,&p)!=0,"live material update");Pump(80);
- p.size=LumeMaterialParametersV1Size;Expect(update(b,&p)!=0,"previous ABI remains supported");
- p.size=LumeMaterialParametersV2Size;Expect(update(b,&p)!=0,"corner-radius ABI remains supported");
- p.size=LumeMaterialParametersV3Size;Expect(update(b,&p)!=0,"scene-anchor ABI remains supported");
- p.size=LumeMaterialParametersV4Size;Expect(update(b,&p)!=0,"body-inset ABI remains supported");
- p.size=LumeMaterialParametersV5Size;p.innerRadius=76;Expect(update(b,&p)!=0,"annulus ABI remains supported");p.innerRadius=0;
+ p.size=SilluneMaterialParametersV1Size;Expect(update(b,&p)!=0,"previous ABI remains supported");
+ p.size=SilluneMaterialParametersV2Size;Expect(update(b,&p)!=0,"corner-radius ABI remains supported");
+ p.size=SilluneMaterialParametersV3Size;Expect(update(b,&p)!=0,"scene-anchor ABI remains supported");
+ p.size=SilluneMaterialParametersV4Size;Expect(update(b,&p)!=0,"body-inset ABI remains supported");
+ p.size=SilluneMaterialParametersV5Size;p.innerRadius=76;Expect(update(b,&p)!=0,"annulus ABI remains supported");p.innerRadius=0;
  p.size=sizeof(p);p.innerRadius=std::numeric_limits<double>::quiet_NaN();
  Expect(update(b,&p)==0,"invalid annulus radius rejected");
  p.innerRadius=-1;Expect(update(b,&p)==0,"negative annulus radius rejected");
@@ -468,7 +468,7 @@ int main(int argc,char**argv){
    Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)),"temporary rendering apartment initializes");
    CoUninitialize();
    const auto restarted=attach(&p);Expect(restarted!=0,"material restarts with DLL still loaded");
-   LumeMaterialStatus status{};status.size=sizeof(status);
+   SilluneMaterialStatus status{};status.size=sizeof(status);
    for(int n=0;n<100;++n){Pump(50);Expect(inspect(restarted,&status),"inspect restarted material");if(status.failed||status.frameReady)break;}
    Expect(!status.failed&&status.frameReady&&status.frames>0,"restarted material presents after apartment shutdown");
    ExpectShellSafeSurface(owner2,p.bottomInset);
@@ -480,9 +480,9 @@ int main(int argc,char**argv){
  // Close never returns. Reacquiring a lease must still work after all users stop.
  module=LoadLibraryA(argv[1]);Expect(module!=nullptr,"material DLL remains loadable after final detach");FreeLibrary(module);
  {
-   lume::platform::windows::WidgetMaterialRuntime rejected;
-   LumeMaterialParameters invalid{};invalid.size=sizeof(invalid);
-   Expect(!rejected.Attach(invalid)&&rejected.State()==lume::platform::windows::WidgetMaterialState::TransparentFallback,
+   sillune::platform::windows::WidgetMaterialRuntime rejected;
+   SilluneMaterialParameters invalid{};invalid.size=sizeof(invalid);
+   Expect(!rejected.Attach(invalid)&&rejected.State()==sillune::platform::windows::WidgetMaterialState::TransparentFallback,
           "invalid owner remains a visible fallback failure rather than a fake ready material");
    const auto failure=rejected.Status();Expect(failure.failed&&failure.lastError<0,"material failure preserves its diagnostic HRESULT");
    std::ifstream input(diagnosticLog,std::ios::binary);
@@ -496,7 +496,7 @@ int main(int argc,char**argv){
    Expect(std::filesystem::file_size(diagnosticLog)==bytes,"unchanged fallback state does not log every polling frame");
    Expect(log.find("T ")==std::string::npos,"persistent diagnostics do not enable per-frame timing");
  }
- SetEnvironmentVariableW(L"LUME_MATERIAL_DIAGNOSTIC_LOG",priorLength&&priorLength<32768?priorLog:nullptr);
+ SetEnvironmentVariableW(L"SILLUNE_MATERIAL_DIAGNOSTIC_LOG",priorLength&&priorLength<32768?priorLog:nullptr);
  std::filesystem::remove_all(diagnosticRoot);
  Expect(statusEvents>0,"material state changes notify the owner without polling");std::cout<<"PASS shared material lifecycle and native presentation\n";
 }

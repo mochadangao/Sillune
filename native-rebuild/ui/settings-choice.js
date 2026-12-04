@@ -21,7 +21,7 @@ export function mountSettingsChoice(root) {
     entry.trigger.setAttribute('aria-expanded','false');
     // The shared motion controller keeps outgoing pixels until its collapse
     // finishes. Without that controller (or with reduced motion), remove now.
-    const closing=new view.CustomEvent('lume-menu-close',{bubbles:true,cancelable:true});
+    const closing=new view.CustomEvent('sillune-menu-close',{bubbles:true,cancelable:true});
     if(popup.dispatchEvent(closing))popup.remove();
     if(restore&&visible(entry.source))entry.trigger.focus({preventScroll:true});
   }

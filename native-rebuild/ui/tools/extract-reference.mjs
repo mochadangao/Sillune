@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-const history = "H:/refactor/history/lume1.0.1";
+const history = "H:/refactor/history/sillune1.0.1";
 const panel =
   history + "/src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel";
 const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,7 +80,7 @@ css +=
 fs.writeFileSync(output + "/reference.css", css);
 const titlebar = read(
   history +
-    "/third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts",
+    "/third_party/folia-major/upstream/shared/sillune-titlebar/titlebar.ts",
 );
 const titleCss = titlebar
   .match(/const TITLEBAR_CSS = `([\s\S]*?)`;/)[1]

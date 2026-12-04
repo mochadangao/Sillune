@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline constexpr wchar_t WindowsSettingsAppId[] =
     L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
 

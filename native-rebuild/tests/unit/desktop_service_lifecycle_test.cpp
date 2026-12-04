@@ -11,7 +11,7 @@ void Check(bool value, const char* why) {
 }
 }
 int main() {
-    using lume::shell::DesktopServiceLifecycle;
+    using sillune::shell::DesktopServiceLifecycle;
     {
         DesktopServiceLifecycle lifecycle;
         std::vector<std::string> calls;

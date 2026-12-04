@@ -5,7 +5,7 @@ import {copySongInfo} from '../music-cover-actions.js';
 import {musicPlayerPanel,updateMusicPlayerPanel} from '../music-player-panel.js';
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preference-values.js';
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 
 const track={
@@ -19,7 +19,7 @@ const track={
 };
 
 function domFixture(html='<main></main>') {
-  const dom=new JSDOM(html,{url:'https://lume.localhost/',pretendToBeVisual:true});
+  const dom=new JSDOM(html,{url:'https://sillune.localhost/',pretendToBeVisual:true});
   return {dom,document:dom.window.document};
 }
 

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lume::desktop_icons {
+namespace sillune::desktop_icons {
 
 // Automatic idle hiding is opt-in; double-click toggling works independently.
 struct Preferences {
@@ -55,4 +55,4 @@ private:
     int mouseYAtHide_ = 0;
 };
 
-}  // namespace lume::desktop_icons
+}  // namespace sillune::desktop_icons

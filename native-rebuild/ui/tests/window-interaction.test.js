@@ -8,16 +8,16 @@ import { initialState } from "../state.js";
 import { settingsFrame } from "../settings-frame.js";
 
 // Like dom-integration.mjs, reuse an external development dependency, never a
-// shipped one. Set LUME_JSDOM_PATH to the absolute path to jsdom/lib/api.js.
-const jsdomPath = process.env.LUME_JSDOM_PATH;
+// shipped one. Set SILLUNE_JSDOM_PATH to the absolute path to jsdom/lib/api.js.
+const jsdomPath = process.env.SILLUNE_JSDOM_PATH;
 const JSDOM = jsdomPath ? createRequire(import.meta.url)(jsdomPath).JSDOM : null;
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const domTest = (name, run) => test(name, {
-  skip: !JSDOM && "Set LUME_JSDOM_PATH to run the real DOM hit tests",
+  skip: !JSDOM && "Set SILLUNE_JSDOM_PATH to run the real DOM hit tests",
 }, run);
 
 function mount(t, markup) {
-  const dom = new JSDOM(indexHtml, { url: "https://lume.localhost/" });
+  const dom = new JSDOM(indexHtml, { url: "https://sillune.localhost/" });
   const previousElement = Object.getOwnPropertyDescriptor(globalThis, "Element");
   globalThis.Element = dom.window.Element;
   t.after(() => {
@@ -174,7 +174,7 @@ const blockedRegions = [
   "Card", "wallpaper-card", "CardGrid", "wallpaper-grid", "settings",
   "wallpaper-detail-media", "wallpaper-detail-bar", "wallpaper-info-sidebar",
   "wallpaper-info-meta", "wallpaper-select", "wallpaper-select-menu",
-  "wallpaper-pagination", "wallpaper-detail-target-menu", "lume-titlebar__controls",
+  "wallpaper-pagination", "wallpaper-detail-target-menu", "sillune-titlebar__controls",
 ];
 domTest("interaction regions override allowed classes on both the target and its ancestors", (t) => {
   const { root } = mount(t, blockedRegions.map(name => `

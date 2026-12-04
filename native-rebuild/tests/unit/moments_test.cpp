@@ -9,10 +9,10 @@
 #include <map>
 #include <objbase.h>
 namespace {
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 bool Has(const std::wstring& text,const wchar_t* part){return text.find(part)!=std::wstring::npos;}
-class Files:public lume::settings::IFileStore{
+class Files:public sillune::settings::IFileStore{
 public:
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p)const override{return values.count(p)!=0;}
@@ -21,7 +21,7 @@ public:
     bool Remove(const std::string& p)override{values.erase(p);return true;}
     std::map<std::string,std::string> values;
 };
-lume::ui::PageCommand Plus(lume::ui::PageCommand first,int offset){return static_cast<lume::ui::PageCommand>(static_cast<int>(first)+offset);}
+sillune::ui::PageCommand Plus(sillune::ui::PageCommand first,int offset){return static_cast<sillune::ui::PageCommand>(static_cast<int>(first)+offset);}
 void Pump(unsigned ms){
     const auto end=GetTickCount64()+ms;
     while(GetTickCount64()<end){MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}
@@ -66,16 +66,16 @@ void Geometry(){
 }
 }
 int main(){
-    using lume::ui::PageCommand;
+    using sillune::ui::PageCommand;
     Geometry();
-    Expect(lume::ui::ParsePageCommand(L"v1|moments|add")==PageCommand::MomentsAdd&&
-        lume::ui::ParsePageCommand(L"v1|moments|remove|60")==PageCommand::MomentsRemoveLast&&
-        lume::ui::ParsePageCommand(L"v1|moments|remove|61")==PageCommand::Invalid&&
-        lume::ui::ParsePageCommand(L"v1|moments|interval|3")==PageCommand::MomentsIntervalFirst&&
-        lume::ui::ParsePageCommand(L"v1|moments|style|2")==PageCommand::MomentsStyleLast&&
-        lume::ui::ParsePageCommand(L"v1|moments|shuffle|true")==PageCommand::MomentsShuffleOn,"the page's commands");
+    Expect(sillune::ui::ParsePageCommand(L"v1|moments|add")==PageCommand::MomentsAdd&&
+        sillune::ui::ParsePageCommand(L"v1|moments|remove|60")==PageCommand::MomentsRemoveLast&&
+        sillune::ui::ParsePageCommand(L"v1|moments|remove|61")==PageCommand::Invalid&&
+        sillune::ui::ParsePageCommand(L"v1|moments|interval|3")==PageCommand::MomentsIntervalFirst&&
+        sillune::ui::ParsePageCommand(L"v1|moments|style|2")==PageCommand::MomentsStyleLast&&
+        sillune::ui::ParsePageCommand(L"v1|moments|shuffle|true")==PageCommand::MomentsShuffleOn,"the page's commands");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
-    const auto folder=std::filesystem::temp_directory_path()/L"lume-moments-test";
+    const auto folder=std::filesystem::temp_directory_path()/L"sillune-moments-test";
     std::error_code error;std::filesystem::remove_all(folder,error);std::filesystem::create_directories(folder);
     const auto first=folder/L"海边.bmp",second=folder/L"second.bmp";
     WriteBmp(first,255,0,0);WriteBmp(second,0,0,255);
@@ -102,7 +102,7 @@ int main(){
     const auto instance=GetModuleHandleW(nullptr);
     Files files;
     {
-        lume::shell::MomentsSession session(instance,"moments.json",{},[]{},&files);
+        sillune::shell::MomentsSession session(instance,"moments.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running()&&session.Items().empty(),"a widget that is off opens no window and has no files");
         auto reply=session.HandlePage(PageCommand::MomentsEnable,nullptr);
         Expect(reply&&session.Running()&&Has(*reply,L"\"type\":\"moments-state\"")&&Has(*reply,L"\"items\":[]")&&
@@ -128,7 +128,7 @@ int main(){
         session.Shutdown();
     }
     {
-        lume::shell::MomentsSession again(instance,"moments.json",{},[]{},&files);
+        sillune::shell::MomentsSession again(instance,"moments.json",{},[]{},&files);
         Expect(again.Restore()&&again.Running()&&again.Items().size()==1&&Has(again.State(),L"\"style\":\"2\"")&&
             Has(again.State(),L"\"shuffle\":true")&&Has(again.State(),L"\"interval\":3"),"the files and the settings survive a restart");
         auto reply=again.HandlePage(PageCommand::MomentsReset,nullptr);

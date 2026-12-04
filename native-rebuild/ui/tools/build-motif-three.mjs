@@ -8,7 +8,7 @@ import path from 'node:path';
 // 音符律动 uses into one local ESM file; the lyric styles' stripped build
 // has no render targets, so bloom and depth of field cannot run on it.
 // node build-motif-three.mjs <dir containing node_modules/three> [--check]
-// Set LUME_ESBUILD_PATH to an esbuild 0.25.12 package directory.
+// Set SILLUNE_ESBUILD_PATH (or legacy LUME_ESBUILD_PATH) to an esbuild 0.25.12 package directory.
 const ui = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(ui, 'music-visualizers/motif-vendor');
 const args = process.argv.slice(2);
@@ -17,7 +17,7 @@ const reference = path.resolve(args.find(arg => !arg.startsWith('--')) ?? '.');
 const threeRoot = path.join(reference, 'node_modules/three');
 const require = createRequire(import.meta.url);
 const sha256 = value => createHash('sha256').update(value).digest('hex');
-const esbuild = require(process.env.LUME_ESBUILD_PATH || 'esbuild');
+const esbuild = require(process.env.SILLUNE_ESBUILD_PATH || process.env.LUME_ESBUILD_PATH || 'esbuild');
 if (esbuild.version !== '0.25.12') throw new Error(`Expected esbuild 0.25.12; found ${esbuild.version}`);
 const threePackage = JSON.parse(readFileSync(path.join(threeRoot, 'package.json'), 'utf8'));
 if (threePackage.version !== '0.185.1') throw new Error(`Expected three 0.185.1; found ${threePackage.version}`);

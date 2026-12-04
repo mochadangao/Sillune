@@ -20,7 +20,7 @@
 #include <utility>
 #include <windows.h>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Clock = std::chrono::steady_clock;
 using Action = MusicLibraryPlaybackAction;
@@ -96,9 +96,9 @@ bool Compact(music::MusicSnapshot& snapshot) {
     return true;
 }
 
-using lume::text::Utf8;
+using sillune::text::Utf8;
 
-using lume::text::Wide;
+using sillune::text::Wide;
 
 std::wstring StateError(std::wstring_view state, std::string_view error, bool clearArtwork,
     const std::set<std::string>* allowed = nullptr) {
@@ -242,7 +242,7 @@ struct MusicLibraryWorker::Impl {
             return {};
         }
         if (!media) media = std::make_unique<platform::windows::WallpaperMediaServer>(
-            "https://lume.localhost");
+            "https://sillune.localhost");
         const auto bytes = std::make_shared<const std::string>(*png);
         const auto epoch = artworkEpoch;
         platform::windows::WallpaperMediaSource source;
@@ -679,4 +679,4 @@ void MusicLibraryWorker::Shutdown() {
     impl_->liveArtwork.clear();
     impl_->active = impl_->revokeArtwork = false;
 }
-}  // namespace lume::shell
+}  // namespace sillune::shell

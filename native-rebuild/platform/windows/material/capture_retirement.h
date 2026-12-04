@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <cstddef>
 
-namespace lume_glass {
+namespace sillune_glass {
 // A slot is reserved before creating a capture, and remains occupied until its
 // final cleanup returns. A stalled OS Close therefore bounds both the queue
 // and all live captures, without blocking render/UI callers or adding threads.
@@ -15,7 +15,7 @@ public:
     using Destroy = void (*)(void*) noexcept;
     struct Statistics { unsigned total=0,active=0,pending=0,cleaning=0;bool ready=false; };
 
-    // The production callbacks pin only LumeGlass.dll and establish the same
+    // The production callbacks pin only SilluneGlass.dll and establish the same
     // process-lifetime MTA lease used by material workers. Tests supply their
     // own callbacks, rather than treating an EXE as a pinnable material DLL.
     CaptureRetirementQueue(Prepare pinModule,Prepare initializeWorker)

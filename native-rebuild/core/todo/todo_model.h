@@ -1,7 +1,7 @@
 #pragma once
 #include "core/todo/todo_state.h"
 
-namespace lume::todo {
+namespace sillune::todo {
 Error ApplyPatch(TaskRecord &task, const TaskPatch &patch, bool creating, const ILocalTimePort &port);
 Error CompleteTask(TaskRecord &task, Millis now, const std::string &nextId, std::optional<TaskRecord> &next,
                    const ILocalTimePort &port);
@@ -19,4 +19,4 @@ std::vector<TaskView> ProjectOccurrencesForDays(const TaskView &task, const std:
 void AppendReminderOccurrences(std::vector<TaskView> &tasks, Millis now, const ILocalTimePort &port);
 bool ValidUtf8Length(const std::string &text, std::size_t maximumUtf16Units) noexcept;
 std::string Trim(const std::string &text);
-} // namespace lume::todo
+} // namespace sillune::todo

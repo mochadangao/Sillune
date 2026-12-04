@@ -12,7 +12,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
@@ -504,4 +504,4 @@ std::uint64_t MusicFontAssetSession::AssetSize(std::wstring_view filename) const
 }
 void MusicFontAssetSession::Cancel() noexcept { impl_->Cancel(); }
 void MusicFontAssetSession::Shutdown() noexcept { impl_->stopped = true; impl_->Cancel(); }
-}  // namespace lume::shell
+}  // namespace sillune::shell

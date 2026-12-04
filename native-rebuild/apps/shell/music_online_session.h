@@ -5,7 +5,7 @@
 #include "core/music/music_lyrics.h"
 #include <memory>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 struct MusicOnlineCommand {
     std::string action;
@@ -47,4 +47,4 @@ private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-} // namespace lume::shell
+} // namespace sillune::shell

@@ -1,7 +1,7 @@
 #include "core/screenshot/editor_model.h"
 #include <cstdlib>
 #include <iostream>
-using namespace lume::screenshot;
+using namespace sillune::screenshot;
 void Check(bool ok,const char* what){if(!ok){std::cerr<<what<<'\n';std::exit(1);}}
 int main(){
     Annotation options;

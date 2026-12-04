@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <algorithm>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 inline RECT SpaceInsideDock(RECT work, const RECT& anchor, dock::Edge edge, LONG gap) {
     if (IsRectEmpty(&anchor)) return work;
     switch (edge) {

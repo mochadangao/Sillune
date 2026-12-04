@@ -3,7 +3,7 @@
 #include "core/settings/file_store.h"
 #include <string>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 enum class PreferencesSource { Main, Backup, Defaults };
 enum class LoadStatus { Loaded, Fresh, RecoveredBackup, Failed };
 enum class LoadError { None, InvalidPath, MainRead, MainInvalid, BackupRead, BackupInvalid, Isolation };
@@ -24,4 +24,4 @@ private:
     settings::IFileStore& files_;
     CalendarPreferencesCodec codec_;
 };
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

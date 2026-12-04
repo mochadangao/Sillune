@@ -8,10 +8,10 @@
 
 namespace {
 
-using lume::diagnostics::Collector;
-using lume::diagnostics::Event;
-using lume::diagnostics::Action;
-using Json = lume::diagnostics::Json;
+using sillune::diagnostics::Collector;
+using sillune::diagnostics::Event;
+using sillune::diagnostics::Action;
+using Json = sillune::diagnostics::Json;
 
 bool passed = true;
 
@@ -25,7 +25,7 @@ void Check(bool condition, const char* message) {
 std::filesystem::path TestPath() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto root = std::filesystem::temp_directory_path() /
-        ("lume-diagnostics-test-" + std::to_string(stamp));
+        ("sillune-diagnostics-test-" + std::to_string(stamp));
     std::error_code error;
     std::filesystem::remove_all(root, error);
     std::filesystem::create_directories(root, error);
@@ -35,11 +35,11 @@ std::filesystem::path TestPath() {
 }  // namespace
 
 int main() {
-    Check(lume::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"snapshot"})") == Action::Snapshot,
+    Check(sillune::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"snapshot"})") == Action::Snapshot,
           "strict snapshot command is accepted");
-    Check(lume::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","path":"C:\\private"})") == std::nullopt,
+    Check(sillune::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","path":"C:\\private"})") == std::nullopt,
           "diagnostics commands reject unknown fields");
-    Check(lume::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","action":"snapshot"})") == std::nullopt,
+    Check(sillune::diagnostics::ParseCommand(LR"({"version":1,"scope":"diagnostics","action":"clear","action":"snapshot"})") == std::nullopt,
           "diagnostics commands reject duplicate keys");
 
     const auto path = TestPath();

@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace lume::platform::windows::icon_art {
+namespace sillune::platform::windows::icon_art {
 void Draw(Gdiplus::Graphics& graphics, Icon icon, float x, float y, float size,
           Gdiplus::Color ink) {
     const int index = static_cast<int>(icon);

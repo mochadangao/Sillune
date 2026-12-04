@@ -8,7 +8,7 @@
 #include <locale>
 #include <sstream>
 #include <stdexcept>
-namespace lume::weather {
+namespace sillune::weather {
 namespace {
 using Json = nlohmann::json;
 constexpr Millis Minute = 60000;
@@ -109,7 +109,7 @@ std::string Upper(std::string text) {
 Json Request(const HttpTransport& transport, std::string url, const Cancellation& cancel, bool direct = false) {
     Check(cancel);
     HttpRequest request{std::move(url),
-        {{"Accept", "application/json"}, {"User-Agent", "Lume/1.1.5 (desktop weather)"}},
+        {{"Accept", "application/json"}, {"User-Agent", "Sillune/1.1.5 (desktop weather)"}},
         direct ? 4000u : 6000u, LocationMaxBytes};
     request.direct = direct;
     auto reply = transport(request, cancel);

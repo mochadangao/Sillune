@@ -7,8 +7,8 @@
 #include <string_view>
 
 namespace {
-using lume::ui::PageCommand;
-using lume::ui::ParsePageCommand;
+using sillune::ui::PageCommand;
+using sillune::ui::ParsePageCommand;
 
 void Expect(bool value, const char* message) {
     if (!value) {
@@ -58,32 +58,32 @@ void TestExactVersionedCommands() {
         Expect(ParsePageCommand(message)==PageCommand::Invalid,"system feature rejects invalid and noncanonical settings");
     for(const int duration:{50,450,2000}) {
         const auto command=ParsePageCommand(L"v1|minimize|durationMs|"+std::to_wstring(duration));
-        const auto next=lume::ui::MinimizePreferencesForPage(command,{});
+        const auto next=sillune::ui::MinimizePreferencesForPage(command,{});
         Expect(next&&next->durationMs==duration,"bounded duration reaches only its own settings field");
-        Expect(!lume::ui::TaskbarPreferencesForPage(command,{}),"animation command cannot mutate taskbar");
+        Expect(!sillune::ui::TaskbarPreferencesForPage(command,{}),"animation command cannot mutate taskbar");
     }
     for(const int duration:{0,450,5000}) {
         const auto command=ParsePageCommand(L"v1|minimize|unhideDurationMs|"+std::to_wstring(duration));
-        const auto next=lume::ui::MinimizePreferencesForPage(command,{});
+        const auto next=sillune::ui::MinimizePreferencesForPage(command,{});
         Expect(next&&next->unhideDurationMs==duration&&next->durationMs==450,"unhide and animation durations remain independent");
     }
-    lume::minimize_animation::Preferences animation;
+    sillune::minimize_animation::Preferences animation;
     animation.enabled=true;
-    animation.engine=lume::minimize_animation::Engine::Classic;
+    animation.engine=sillune::minimize_animation::Engine::Classic;
     animation.durationMs=780;
     animation.restore=false;
-    const auto animationReset=lume::ui::MinimizePreferencesForPage(ParsePageCommand(L"v1|minimize|reset"),animation);
+    const auto animationReset=sillune::ui::MinimizePreferencesForPage(ParsePageCommand(L"v1|minimize|reset"),animation);
     Expect(animationReset&&animationReset->enabled&&animationReset->engine==animation.engine&&
            animationReset->durationMs==450&&animationReset->restore,
            "animation reset keeps the selected engine and restores its parameters");
-    const auto taskbar=lume::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|transparent|false"),{});
+    const auto taskbar=sillune::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|transparent|false"),{});
     Expect(taskbar&&!taskbar->transparentTaskbar&&!taskbar->autoHideTaskbar&&!taskbar->enabled,
            "taskbar appearance setting does not implicitly enable the module or alter auto-hide");
-    const auto hidden=lume::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|hideBehavior|fully-hidden"),*taskbar);
-    Expect(hidden&&hidden->hideBehavior==lume::taskbar::HideBehavior::FullyHidden&&!hidden->enabled&&
+    const auto hidden=sillune::ui::TaskbarPreferencesForPage(ParsePageCommand(L"v1|taskbar|hideBehavior|fully-hidden"),*taskbar);
+    Expect(hidden&&hidden->hideBehavior==sillune::taskbar::HideBehavior::FullyHidden&&!hidden->enabled&&
            !hidden->transparentTaskbar&&!hidden->autoHideTaskbar,"hide behavior changes only its own preference");
-    const auto reset=lume::ui::TaskbarPreferencesForPage(PageCommand::TaskbarReset,*hidden);
-    Expect(reset&&reset->hideBehavior==lume::taskbar::HideBehavior::AutoHide&&!reset->enabled&&
+    const auto reset=sillune::ui::TaskbarPreferencesForPage(PageCommand::TaskbarReset,*hidden);
+    Expect(reset&&reset->hideBehavior==sillune::taskbar::HideBehavior::AutoHide&&!reset->enabled&&
            reset->transparentTaskbar&&!reset->autoHideTaskbar,"reset enables transparency and disables auto-hide");
     for (int delay = 3; delay <= 60; ++delay) {
         const auto message = L"v1|icons|delay|" + std::to_wstring(delay);
@@ -116,10 +116,10 @@ void TestExactVersionedCommands() {
     };
     for (const auto message : calendarCommands) {
         Expect(ParsePageCommand(message) != PageCommand::Invalid, "calendar exact allowlist accepts command");
-        Expect(lume::ui::ParsePageJson(L"\"" + std::wstring(message) + L"\"") == ParsePageCommand(message), "calendar canonical JSON accepted");
+        Expect(sillune::ui::ParsePageJson(L"\"" + std::wstring(message) + L"\"") == ParsePageCommand(message), "calendar canonical JSON accepted");
         Expect(ParsePageCommand(std::wstring(message) + L"|extra") == PageCommand::Invalid, "calendar extra field rejected");
         Expect(ParsePageCommand(std::wstring(message) + std::wstring(1,L'\0')) == PageCommand::Invalid, "calendar NUL rejected");
-        Expect(lume::ui::ParsePageJson(L" \"" + std::wstring(message) + L"\"") == PageCommand::Invalid, "calendar noncanonical JSON rejected");
+        Expect(sillune::ui::ParsePageJson(L" \"" + std::wstring(message) + L"\"") == PageCommand::Invalid, "calendar noncanonical JSON rejected");
     }
     const std::pair<std::wstring_view, PageCommand> islandMaterials[] = {
         {L"v1|dynamicIsland|material|none", PageCommand::IslandMaterialNone},
@@ -146,7 +146,7 @@ void TestExactVersionedCommands() {
     };
     for (const auto& item : islandMaterials) {
         Expect(ParsePageCommand(item.first) == item.second, "dynamic island material command fits protocol bounds");
-        Expect(lume::ui::ParsePageJson(L"\"" + std::wstring(item.first) + L"\"") == item.second,
+        Expect(sillune::ui::ParsePageJson(L"\"" + std::wstring(item.first) + L"\"") == item.second,
                "dynamic island material command is accepted from canonical WebView JSON");
         Expect(ParsePageCommand(std::wstring(item.first) + L"|extra") == PageCommand::Invalid,
                "dynamic island material command still rejects trailing fields");
@@ -155,8 +155,8 @@ void TestExactVersionedCommands() {
         L"v1|dynamicIsland|hoverDelayMs|0100",L"v1|dynamicIsland|hoverDelayMs|100.0",L"v1|dynamicIsland|hoverDelayMs|+100",
         L"v1|dynamicIsland|hoverDelayMs|-100",L"v1|dynamicIsland|animationSpeed|Slow",L"v1|dynamicIsland|bounce|large"})
         Expect(ParsePageCommand(message)==PageCommand::Invalid,"invalid island animation preferences rejected");
-    Expect(lume::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|true\"")==PageCommand::IslandAutoPopupOn &&
-           lume::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|false\"")==PageCommand::IslandAutoPopupOff,
+    Expect(sillune::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|true\"")==PageCommand::IslandAutoPopupOn &&
+           sillune::ui::ParsePageJson(L"\"v1|dynamicIsland|autoPopupEnabled|false\"")==PageCommand::IslandAutoPopupOff,
            "automatic popup accepts both exact boolean commands from WebView JSON");
     for(const auto* message:{L"v1|dynamicIsland|autoPopupEnabled",L"v1|dynamicIsland|autoPopupEnabled|0",
         L"v1|dynamicIsland|autoPopupEnabled|False",L"v1|dynamicIsland|autoPopupEnabled|true|extra"})
@@ -244,7 +244,7 @@ void TestCanonicalJsonMessages() {
     };
     for (const auto command : commands) {
         const std::wstring json = L"\"" + std::wstring(command) + L"\"";
-        Expect(lume::ui::ParsePageJson(json) == ParsePageCommand(command),
+        Expect(sillune::ui::ParsePageJson(json) == ParsePageCommand(command),
                "canonical JSON string maps to the exact protocol enum");
     }
     const std::wstring_view invalid[] = {
@@ -255,15 +255,15 @@ void TestCanonicalJsonMessages() {
         L"\"v1|ready\\n\"", L"\"v1|ready\\\"\"", L"\"v2|ready\"",
     };
     for (const auto json : invalid) {
-        Expect(lume::ui::ParsePageJson(json) == PageCommand::Invalid,
+        Expect(sillune::ui::ParsePageJson(json) == PageCommand::Invalid,
                "noncanonical JSON, unknown commands, and escapes are rejected");
     }
     std::wstring embeddedNull = L"\"v1|window|close";
     embeddedNull.push_back(L'\0');
     embeddedNull += L"extra\"";
-    Expect(lume::ui::ParsePageJson(embeddedNull) == PageCommand::Invalid,
+    Expect(sillune::ui::ParsePageJson(embeddedNull) == PageCommand::Invalid,
            "JSON with a real embedded NUL is rejected");
-    Expect(lume::ui::ParsePageJson(L"\"" + std::wstring(100000, L'x') + L"\"") == PageCommand::Invalid,
+    Expect(sillune::ui::ParsePageJson(L"\"" + std::wstring(100000, L'x') + L"\"") == PageCommand::Invalid,
            "oversized JSON string is rejected");
 }
 }  // namespace

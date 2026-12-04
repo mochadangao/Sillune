@@ -6,7 +6,7 @@
 #include <memory>
 
 namespace {
-class RecordingWidget final : public lume::widget::IWidget {
+class RecordingWidget final : public sillune::widget::IWidget {
 public:
     bool Start() override { ++starts; return true; }
     void Stop() override { ++stops; }
@@ -18,10 +18,10 @@ public:
 void Expect(bool value, const char* message) { if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
 
 void TestHiddenWidgetDoesNotStart() {
-    lume::widget::WidgetRegistry registry;
+    sillune::widget::WidgetRegistry registry;
     RecordingWidget* recording = nullptr;
     Expect(registry.Register("clock", [&recording] { auto item = std::make_unique<RecordingWidget>(); recording = item.get(); return item; }), "register clock");
-    lume::widget::WidgetService service(registry);
+    sillune::widget::WidgetService service(registry);
     Expect(service.Show("clock"), "show clock");
     Expect(recording->starts == 1, "start once");
     Expect(service.Hide("clock"), "hide clock");
@@ -31,7 +31,7 @@ void TestHiddenWidgetDoesNotStart() {
 }
 
 void TestUnknownWidgetIsIgnored() {
-    lume::widget::WidgetService service;
+    sillune::widget::WidgetService service;
     Expect(!service.Show("missing"), "unknown widget rejected");
 }
 }

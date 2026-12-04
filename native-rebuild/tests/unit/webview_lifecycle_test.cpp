@@ -12,7 +12,7 @@ void Expect(bool condition, const char* message) {
 }
 
 void TestVisibilityLifecycle() {
-    using lume::ui::WebViewLifecycle;
+    using sillune::ui::WebViewLifecycle;
     using Action = WebViewLifecycle::Action;
     WebViewLifecycle lifecycle;
 
@@ -51,7 +51,7 @@ void TestVisibilityLifecycle() {
         trimmed.front().generation == 5, "successful suspension requests one working-set trim");
 }
 void TestDeferredSuspend() {
-    using L=lume::ui::WebViewLifecycle;
+    using L=sillune::ui::WebViewLifecycle;
     L lifecycle;lifecycle.OnReady();lifecycle.OnHidden();lifecycle.OnCleanupAcknowledged(1);
     lifecycle.OnVisible();lifecycle.OnHidden();
     Expect(lifecycle.OnCleanupAcknowledged(3).empty(),"new hide defers while older suspension is in flight");
@@ -69,7 +69,7 @@ void TestDeferredSuspend() {
 }
 
 void TestCloseInvalidatesCallbacks() {
-    lume::ui::WebViewLifecycle lifecycle;
+    sillune::ui::WebViewLifecycle lifecycle;
     lifecycle.OnReady();
     lifecycle.OnHidden();
     lifecycle.OnCleanupAcknowledged(1);
@@ -80,8 +80,8 @@ void TestCloseInvalidatesCallbacks() {
 }
 
 void TestLifecycleProtocol() {
-    using lume::ui::LifecycleAction;
-    const auto command = lume::ui::ParseLifecyclePageJson(
+    using sillune::ui::LifecycleAction;
+    const auto command = sillune::ui::ParseLifecyclePageJson(
         L"{\"version\":1,\"scope\":\"lifecycle\",\"action\":\"cleanup\",\"generation\":42}");
     Expect(command.has_value() && command->action == LifecycleAction::Cleanup && command->generation == 42,
         "cleanup protocol parses");
@@ -90,7 +90,7 @@ void TestLifecycleProtocol() {
         L"{\"version\":1,\"scope\":\"lifecycle\",\"action\":\"cleanup\",\"generation\":-1}",
         L"{\"version\":1,\"scope\":\"lifecycle\",\"action\":\"cleanup\",\"generation\":42,\"extra\":true}",
         L"{\"version\":1,\"scope\":\"other\",\"action\":\"cleanup\",\"generation\":42}",
-    }) Expect(!lume::ui::ParseLifecyclePageJson(invalid).has_value(), "invalid lifecycle protocol rejected");
+    }) Expect(!sillune::ui::ParseLifecyclePageJson(invalid).has_value(), "invalid lifecycle protocol rejected");
 }
 }
 

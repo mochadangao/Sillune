@@ -1,6 +1,6 @@
 # Shared native widget material
 
-`WidgetMaterialRuntime` is a per-window lease on `LumeGlass.dll`. It loads the DLL
+`WidgetMaterialRuntime` is a per-window lease on `SilluneGlass.dll`. It loads the DLL
 from the executable directory on Attach, updates the material and overlay geometry,
 joins the render worker on Detach, and unloads its DLL reference. The DLL shares a
 D3D11 device and per-HWND Windows Graphics Capture sessions between leases. Removing
@@ -11,7 +11,7 @@ Electron, Node, helper process or cloud dependency.
 frames, and transparent fallback. A loaded DLL or successful Attach does not prove
 material readiness. `NativeCalendarWindow::MaterialStatus()` exposes these values
 to the host. Missing/unsupported capture leaves the existing foreground usable.
-`LumeMaterialStatusChangedMessage` notifies the owner when state changes; the host
+`SilluneMaterialStatusChangedMessage` notifies the owner when state changes; the host
 can bind `SetMaterialChanged` to refresh settings without a polling timer.
 
 Decorative capture requires the system's `IsBorderRequired` API (Windows build
@@ -33,8 +33,8 @@ Tools and Windows SDK C++/WinRT. The boundary is the versioned POD C ABI in
 Run `build-material.ps1 -OutputDirectory <absolute-output-directory>` with
 PowerShell. Build-time tools are discovered with vswhere; the build does not
 download dependencies. Add `widget_material_runtime.cpp` to the application
-library that owns native widgets. Stage **LumeGlass.dll and LumeGlass.NOTICE**
-beside LumeShell.exe; do not stage the `.obj`, `.exp`, or MSVC import `.lib`.
+library that owns native widgets. Stage **SilluneGlass.dll and SilluneGlass.NOTICE**
+beside SilluneShell.exe; do not stage the `.obj`, `.exp`, or MSVC import `.lib`.
 
 `compile-material-shaders.cpp` compiles the liquid/frosted and scene blit/clear
 shaders during the build with the original `D3DCOMPILE_OPTIMIZATION_LEVEL3` flags.
@@ -73,16 +73,16 @@ month-picker frosted panel geometry.
 | 4 | (reserved) | scene downsampled 4x, then the same kernel |
 | 6 | liquid desktop widgets | profile 1 appearance with a small blend of size-scaled bevel refraction |
 
-液态玻璃 (`LumeMaterialParameters::frosted = 0` or `3`, `materials/liquid-glass-studio.h`) is a
+液态玻璃 (`SilluneMaterialParameters::frosted = 0` or `3`, `materials/liquid-glass-studio.h`) is a
 separate pixel shader, not an optical profile: a port of the final render path of
 iyinchao/liquid-glass-studio (`fragment-main.glsl`, `fragment-bg.glsl`). The earlier liquid
 shader is reachable only through the hidden value `frosted = 4`. The outline and its
 constants come from `studio-shape.h` (rounded rectangle, island, annulus); the constant
 buffer is 2368 bytes for this shader.
 
-Its controls are `LumeStudioSettings` (`material_api.h`; defaults are the reference
-defaults). Every component has its own set: `LumeMaterialParameters::studioScope` names the
-set a surface uses (`glass_scope.h`), and `LumeMaterialSetStudioSettings(scope, settings)`
+Its controls are `SilluneStudioSettings` (`material_api.h`; defaults are the reference
+defaults). Every component has its own set: `SilluneMaterialParameters::studioScope` names the
+set a surface uses (`glass_scope.h`), and `SilluneMaterialSetStudioSettings(scope, settings)`
 replaces one set while surfaces are live (null restores the defaults). The shell keeps the
 sets in `apps/shell/glass_settings_session.cpp` and passes them through
 `WidgetMaterialRuntime::SetStudioSettings`, which also replays them when the DLL attaches.
@@ -92,7 +92,7 @@ The engine widens the window region, swap chain, scissor and capture margin to t
 shadow's reach (`SurfaceExtent` in `material_engine.cpp`, at most 160 DIP; 24 px for the
 other materials) and makes the surface window layered, so the wide margin does not take
 mouse clicks. Overlay discs and panels on such a widget keep the frosted shader.
-`lume-material-studio-shader-test` renders the shader on WARP; `--dump <directory>
+`sillune-material-studio-shader-test` renders the shader on WARP; `--dump <directory>
 [background.bmp]` writes composited bitmaps.
 
 The shared Direct3D immediate context is guarded by `context_mutex.h`: a glass thread
@@ -154,8 +154,8 @@ it has no real texture output and must not be treated as material readiness.
 
 ## Source and license
 
-Adapted from the read-only original Lume 1.0.1 native renderer at
-`src/lume-electron-shell/native/liquid-glass-window.cc`. N-API entrypoints were
+Adapted from the read-only original Sillune 1.0.1 native renderer at
+`src/sillune-electron-shell/native/liquid-glass-window.cc`. N-API entrypoints were
 removed and replaced by Attach/Update/Detach/Inspect/Statistics C functions. The
 surface window class uses the DLL module identity and is unregistered on final
 detach, allowing reload. Failed-device retirement and retry handling were added;
@@ -163,7 +163,7 @@ the swap-chain latency handle now has exception-safe lifetime. `glass-capture.h`
 `glass-interaction.h`, `desktop-window.h`, and `materials/*.h` retain the original
 native implementation. Original file hashes are in `SOURCE-SHA256.txt`.
 
-The original complete material notices are preserved in `LumeGlass.NOTICE`,
+The original complete material notices are preserved in `SilluneGlass.NOTICE`,
 including ybouane/liquidglass, iyinchao/liquid-glass-studio (MIT), and
 Kyant0/AndroidLiquidGlass (Apache-2.0) attributions and license text. The notice must
 accompany distributed binaries.

@@ -4,7 +4,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 using Json = nlohmann::json;
 using platform::windows::WindowsLocalTime;
@@ -82,4 +82,4 @@ std::optional<std::wstring> TodoBoard::Handle(std::wstring_view raw) {
     if (!result.ok) return State("error", todo::SheetErrorName(result.error));
     return State("applied");
 }
-}  // namespace lume::shell
+}  // namespace sillune::shell

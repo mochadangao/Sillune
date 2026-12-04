@@ -3,7 +3,7 @@
 #include "tests/unit/support/account_signed_fixture.h"
 #include <mutex>
 #include <thread>
-namespace lume::account::testing {
+namespace sillune::account::testing {
 inline Bytes Png() { return Unbase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8_x8AAwMCAO-aXx8AAAAASUVORK5CYII"); }
 class MemoryCredentials final : public ICredentials {
 public:

@@ -3,7 +3,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // QUNS_BUSY/APP describe global application activity. The caller separately
 // determines fullscreen protection on the island's target display and checks
 // the input desktop before showing content.
@@ -20,4 +20,4 @@ inline bool AllowIslandNotificationState(QUERY_USER_NOTIFICATION_STATE state, bo
         return false;
     }
 }
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

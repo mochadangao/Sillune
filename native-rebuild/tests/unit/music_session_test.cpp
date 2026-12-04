@@ -21,8 +21,8 @@
 #include <windows.h>
 
 namespace {
-using namespace lume;
-using namespace lume::shell;
+using namespace sillune;
+using namespace sillune::shell;
 
 bool passed = true;
 
@@ -397,7 +397,7 @@ void TestHostFailureDoesNotLeakIntoOtherFeatures() {
 }
 
 void TestLocalLyricsAreOnDemandAndScopedToImportedCurrentTrack() {
-    const auto root = std::filesystem::temp_directory_path() / "lume-session-lyrics-test";
+    const auto root = std::filesystem::temp_directory_path() / "sillune-session-lyrics-test";
     std::filesystem::create_directories(root);
     const auto audio = root / "first.wav";
     const auto second = root / "second.wav";
@@ -460,7 +460,7 @@ void TestLocalLyricsAreOnDemandAndScopedToImportedCurrentTrack() {
 }
 
 void TestInFlightLyricsCancelOnTrackChangeVisibilityAndShutdown() {
-    const auto root = std::filesystem::temp_directory_path() / "lume-session-lyrics-flight-test";
+    const auto root = std::filesystem::temp_directory_path() / "sillune-session-lyrics-flight-test";
     std::filesystem::create_directories(root);
     const auto audio = root / "first.wav", second = root / "second.wav";
     { std::ofstream file(audio); file << "audio fixture"; }
@@ -515,7 +515,7 @@ void TestInFlightLyricsCancelOnTrackChangeVisibilityAndShutdown() {
 }
 
 struct LyricsFixture {
-    std::filesystem::path root = std::filesystem::temp_directory_path() / "lume-lyrics-race-test";
+    std::filesystem::path root = std::filesystem::temp_directory_path() / "sillune-lyrics-race-test";
     music::Track track;
     LyricsFixture() {
         std::filesystem::create_directories(root);
@@ -1300,11 +1300,11 @@ void WriteSilence(const std::filesystem::path& path, std::uint32_t milliseconds)
 void TestRealHostQueueAndEof() {
     wchar_t module[32768]{};
     const auto length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    const auto executable = std::filesystem::path(std::wstring(module, length)).parent_path() / L"LumeMusicHost.exe";
-    Check(std::filesystem::exists(executable), "real queue integration requires sibling LumeMusicHost.exe");
+    const auto executable = std::filesystem::path(std::wstring(module, length)).parent_path() / L"SilluneMusicHost.exe";
+    Check(std::filesystem::exists(executable), "real queue integration requires sibling SilluneMusicHost.exe");
     if (!std::filesystem::exists(executable)) return;
     const auto root = std::filesystem::temp_directory_path() /
-        ("lume-queue-" + std::to_string(GetCurrentProcessId()));
+        ("sillune-queue-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(root);
     const auto first = root / "first.wav", second = root / "second.wav";
     WriteSilence(first, 600);

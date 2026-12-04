@@ -42,9 +42,9 @@ function fixture({language}){
 }
 
 test('expanded widgets and static styles preserve ordering, acknowledgements and navigation',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000,
 },async t=>{
-  const output=process.env.LUME_ISLAND_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-clock-styles-20261109/browser',import.meta.url));
+  const output=process.env.SILLUNE_ISLAND_BROWSER_OUTPUT||fileURLToPath(new URL('../../../build-artifacts/island-clock-styles-20261109/browser',import.meta.url));
   const harness=await createBrowserHarness(output);
   try{
     for(const width of [1536,680])for(const language of ['zh-CN','en'])await t.test(`${width}px ${language}`,async()=>{

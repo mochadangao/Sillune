@@ -10,7 +10,7 @@ import { organizerStatus } from "./organizer.js";
 // The first home paint must not wait for the native catalog snapshot. The last
 // hero is remembered as a small URL record and rendered from the WebView disk
 // cache until the real state arrives: no extra request, no extra memory.
-const HOME_HERO_KEY = "lume.home.hero";
+const HOME_HERO_KEY = "sillune.home.hero";
 function readHomeHero() {
   try {
     const raw = globalThis.localStorage?.getItem(HOME_HERO_KEY) || "";
@@ -105,12 +105,12 @@ export function syncMusicDesktopControls(root,state,action='music-toggle') {
   });
 }
 /*
- * Original Lume detail icons, copied without path changes from the historical
+ * Original Sillune detail icons, copied without path changes from the historical
  * @fortawesome/free-solid-svg-icons 7.1.0 package (fa*.js).
  * Font Awesome Free by Fonticons, Inc. — SVG icons: CC BY 4.0.
  * https://fontawesome.com/license/free
  * https://creativecommons.org/licenses/by/4.0/
- * CSS presentation is adapted to the original Lume detail controls.
+ * CSS presentation is adapted to the original Sillune detail controls.
  *
  * Settings2 / Plus: lucide-react 1.37.0, settings-2.mjs / plus.mjs, ISC License.
  * Copyright (c) 2026 Lucide Icons and Contributors.
@@ -308,7 +308,7 @@ function wallpaperDetailControls(state) {
   const engagement=selectedWallpaperEngagement(state,item);
   const liked=engagement?.status==="ready" && !engagement.error && engagement.liked;
   const likeTitle=engagement?.canLike ? liked?t("取消喜欢","Unlike"):t("喜欢","Like") :
-    state.wallpaperAccount.status!=="signed-in" ? t("登录 Lume 后可喜欢壁纸","Sign in to Lume to like wallpapers") :
+    state.wallpaperAccount.status!=="signed-in" ? t("登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers") :
     t("喜欢状态暂不可用","Like status is unavailable");
   const settingsOpen=state.wallpaperPanel==="settings";
   const applied=state.wallpaper.displays.some(display=>wallpaperDisplayApplied(display,item));

@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
-using namespace lume::application_settings;
-using namespace lume::shell;
+using namespace sillune::application_settings;
+using namespace sillune::shell;
 namespace {
 void Check(bool ok, const char* message) {
     if (!ok) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
@@ -64,7 +64,7 @@ template<class Session> void Verify() {
               "future manifest fixture is newer than the compiled project version");
         ApplicationSettingsOptions options;
         options.verification = true;
-        options.testPorts = {std::make_shared<File>(), std::make_shared<Startup>(), transport, L"C:\\Lume\\LumeShell.exe"};
+        options.testPorts = {std::make_shared<File>(), std::make_shared<Startup>(), transport, L"C:\\Sillune\\SilluneShell.exe"};
         std::vector<std::pair<bool, ManifestResult>> observed;
         const auto owner = GetCurrentThreadId();
         Session session(GetModuleHandleW(nullptr), options, {}, [](bool) { return false; });
@@ -92,7 +92,7 @@ template<class Session> void Verify() {
         Check(observed.size() == 2 && !observed[1].first && observed[1].second.update.status == "current" &&
               observed[1].second.error.empty(), "background result is independent of global settings errors");
         transport->offline = true;
-        Check(session.HandlePage({lume::ui::ApplicationSettingsAction::CheckUpdate}).has_value() &&
+        Check(session.HandlePage({sillune::ui::ApplicationSettingsAction::CheckUpdate}).has_value() &&
               Pump([&] { return !session.HasWork(); }), "existing manual page route still works");
         Check(observed.size() == 3 && observed.back().first &&
               observed.back().second.error == "update-offline", "manual page results use the same observer");

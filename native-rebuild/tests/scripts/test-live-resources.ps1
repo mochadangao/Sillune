@@ -39,7 +39,7 @@ function New-ProcessRow([int]$ProcessId, [int]$ParentPid, [datetime]$Created, [s
 $rootCreated = [datetime]'2026-01-01T00:00:00Z'
 $childCreated = $rootCreated.AddSeconds(1)
 $grandchildCreated = $rootCreated.AddSeconds(2)
-$root = New-ProcessRow 100 1 $rootCreated 'Lume.exe'
+$root = New-ProcessRow 100 1 $rootCreated 'Sillune.exe'
 $child = New-ProcessRow 200 100 $childCreated 'worker.exe'
 $grandchild = New-ProcessRow 300 200 $grandchildCreated 'worker.exe'
 $unrelated = New-ProcessRow 400 1 $childCreated 'unrelated.exe'

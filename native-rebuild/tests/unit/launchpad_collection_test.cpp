@@ -11,8 +11,8 @@
 #include <set>
 #include <chrono>
 
-using namespace lume::platform::windows;
-using lume::dock::Entry;
+using namespace sillune::platform::windows;
+using sillune::dock::Entry;
 namespace {
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
 void Pump(DWORD ms=0){
@@ -55,7 +55,7 @@ void Drag(LaunchpadWindow& pad,WidgetRect from,WidgetRect to,bool release=true){
 }
 void SaveFrame(LaunchpadWindow& pad,const wchar_t* name){
     wchar_t directory[32768]{};
-    if(!GetEnvironmentVariableW(L"LUME_COLLECTION_PREVIEW",directory,32768))return;
+    if(!GetEnvironmentVariableW(L"SILLUNE_COLLECTION_PREVIEW",directory,32768))return;
     // Retained production foreground, with premultiplied BGRA and alpha intact.
     // This is an offscreen content image, not a capture of desktop glass.
     const auto frame=pad.ContentSnapshot();

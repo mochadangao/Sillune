@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Draws only supplied readings. Unknown counters remain unknown; the caller
 // owns the existing shared performance sampler and power-status snapshot.
 inline void DrawIslandPerformanceCard(WidgetCanvas& canvas,WidgetRect card,

@@ -2,7 +2,7 @@
 #include "core/taskbar/taskbar_state.h"
 #include <windows.h>
 
-namespace lume::platform::windows::taskbar_visibility {
+namespace sillune::platform::windows::taskbar_visibility {
 // The port validates Explorer identity and journals Capture before calling Hide.
 bool Capture(HWND, taskbar::Visibility&);
 bool Hide(HWND);

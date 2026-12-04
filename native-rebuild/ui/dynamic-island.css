@@ -148,7 +148,7 @@
 .island-expanded-chip[data-island-reorderable] { touch-action: none; user-select: none; }
 .island-expanded-chip[data-island-reorderable] > button { cursor: grab; touch-action: none; }
 .island-expanded-chip .island-widget-enable { cursor: pointer; }
-.island-widget-enable { position: absolute; top: -4px; right: -1px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 2px solid #394b5b; border-radius: 50%; background: #151e27; box-shadow: 0 0 0 2px var(--lume-page-background); transition: background-color .18s,border-color .18s; }
+.island-widget-enable { position: absolute; top: -4px; right: -1px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 2px solid #394b5b; border-radius: 50%; background: #151e27; box-shadow: 0 0 0 2px var(--sillune-page-background); transition: background-color .18s,border-color .18s; }
 .island-widget-enable > span { width: 8px; height: 8px; border-radius: 50%; background: #74889a; transform: scale(.75); transition: transform .18s,background-color .18s; }
 .island-expanded-chip.is-enabled .island-widget-enable { border-color: color-mix(in srgb,var(--beauty-accent) 50%,white); background: var(--beauty-accent); }
 .island-expanded-chip.is-enabled .island-widget-enable > span { transform: scale(1); background: #fff; }

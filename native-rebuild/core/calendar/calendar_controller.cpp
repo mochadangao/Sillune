@@ -1,6 +1,6 @@
 #include "core/calendar/calendar_controller.h"
 #include <utility>
-namespace lume::calendar {
+namespace sillune::calendar {
 CalendarController::CalendarController(Preferences initial, ICalendarRuntime& runtime, Save save)
     : state_(std::move(initial)), runtime_(runtime), save_(std::move(save)) {}
 bool CalendarController::Restore() {

@@ -5,13 +5,13 @@
 #include <iostream>
 #include <limits>
 #include <map>
-using namespace lume::minimize_animation;
+using namespace sillune::minimize_animation;
 namespace {
 void Check(bool value, const char* reason) {
     if (!value) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
 }
 bool Near(float a, float b) { return std::abs(a - b) < .01f; }
-struct Files final : lume::settings::IFileStore {
+struct Files final : sillune::settings::IFileStore {
     std::map<std::string, std::string> data;
     std::string fail;
     bool Exists(const std::string& p) const override { return data.count(p) != 0; }

@@ -14,7 +14,7 @@ const substitutions = new Map([
     ['/src/utils/lyrics/workerClient', 'lyrics-worker.ts'],
 ]);
 const hostPlugin = {
-    name: 'lume-provider-host',
+    name: 'sillune-provider-host',
     setup(builder) {
         // Provider labels need no React/i18next runtime or unrelated application text.
         builder.onLoad({ filter: /[\\/]i18n[\\/]locales[\\/](?:zh-CN|en)\.ts$/ }, async args => {

@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class ShellLaunchKind { Interactive, TrayOnly, LoginCallback, Invalid };
 struct ShellLaunch {
     ShellLaunchKind kind = ShellLaunchKind::Invalid;

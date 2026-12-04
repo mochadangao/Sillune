@@ -4,14 +4,14 @@
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* text){if(!ok){std::cerr<<text<<'\n';std::exit(1);}}
 void SectorCoverage(unsigned dpi){
     WidgetCanvas canvas;WidgetBitmap baseline,selected;
     Expect(canvas.Begin(320,320,dpi),"sector baseline begins");
     RadialWindow::Draw(canvas,-1);Expect(canvas.Finish(baseline),"sector baseline finishes");
     for(int slot=0;slot<10;++slot){
-        const auto point=lume::radial::SlotPosition(slot);
+        const auto point=sillune::radial::SlotPosition(slot);
         unsigned visible=0,bright=0;
         for(unsigned y=0;y<baseline.height;++y)for(unsigned x=0;x<baseline.width;++x){
             const float px=(x+.5f)*96/dpi,py=(y+.5f)*96/dpi;
@@ -32,7 +32,7 @@ void SectorCoverage(unsigned dpi){
             const auto index=static_cast<std::size_t>(y)*selected.width+x;
             const float radius=std::hypot(px-160,py-160);
             if(radius<79||radius>149||(baseline.pixels[index]>>24)>4)continue;
-            const int hit=lume::radial::HitSlot(px,py);
+            const int hit=sillune::radial::HitSlot(px,py);
             const float angle=std::atan2(px-160,160-py)*180/3.14159265f;
             const float offset=std::remainder(angle-slot*36.f,360.f);
             const auto pixel=selected.pixels[index];
@@ -49,8 +49,8 @@ void SectorCoverage(unsigned dpi){
     }
 }
 int main(){
-    Expect(lume::radial::ScreenshotSlot==6,"core screenshot slot stays at lower-left slot 6");
-    const auto screenshot=lume::radial::SlotPosition(6);
+    Expect(sillune::radial::ScreenshotSlot==6,"core screenshot slot stays at lower-left slot 6");
+    const auto screenshot=sillune::radial::SlotPosition(6);
     Expect(screenshot.x<160&&screenshot.y>160,"slot 6 is in the lower-left quadrant");
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     for(unsigned dpi:{96u,120u,144u,192u}){
@@ -74,7 +74,7 @@ int main(){
     Expect(!PtInRegion(region,(r.right-r.left)/2,(r.bottom-r.top)/2),"center is excluded from input region");
     DeleteObject(region);
     const auto slotPoint=[&](int slot){
-        const auto position=lume::radial::SlotPosition(slot);
+        const auto position=sillune::radial::SlotPosition(slot);
         const auto dpi=GetDpiForWindow(window.Handle());
         return MAKELPARAM(static_cast<int>(std::lround(position.x*dpi/96)),
                          static_cast<int>(std::lround(position.y*dpi/96)));

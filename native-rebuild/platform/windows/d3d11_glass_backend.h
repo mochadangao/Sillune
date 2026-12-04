@@ -8,7 +8,7 @@
 
 #include <unordered_map>
 
-namespace lume::glass {
+namespace sillune::glass {
 
 class D3D11GlassBackend final : public IGlassBackend {
 public:
@@ -37,4 +37,4 @@ private:
     bool started_ = false;
 };
 
-}  // namespace lume::glass
+}  // namespace sillune::glass

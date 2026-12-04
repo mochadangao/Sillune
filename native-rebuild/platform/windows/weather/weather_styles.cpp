@@ -6,7 +6,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 // s is the scale; floor is the lower edge of the content block.
 struct Frame { float s,left,right,top,bottom,floor; };

@@ -13,8 +13,8 @@
 // reports what the pointer and the keyboard operate, shows what the host
 // answers, and closes on its close box and on Escape.
 namespace {
-using namespace lume::settings_panel;
-using lume::platform::windows::SettingsPanelWindow;
+using namespace sillune::settings_panel;
+using sillune::platform::windows::SettingsPanelWindow;
 bool passed = true;
 void Check(bool ok, const char* reason) {
     if (ok) return;

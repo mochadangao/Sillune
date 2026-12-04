@@ -13,8 +13,8 @@
 #include <thread>
 #include <iostream>
 #include <cstring>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 constexpr const char* LongPlaceName=u8"黄区 (堪萨斯州里诺县)";
 void Expect(bool ok,const char* why){if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
@@ -60,11 +60,11 @@ int main(){
     Expect(ui::ParsePageCommand(L"v1|weather|city|shanghai")==PageCommand::WeatherCityShanghai,"city protocol");
     Expect(ui::ParsePageCommand(L"v1|weather|city|other")==PageCommand::Invalid,"unknown city rejected");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
-    HMODULE glass=LoadLibraryW(L"LumeGlass.dll");Expect(glass!=nullptr,"shared material library");
-    auto address=GetProcAddress(glass,"LumeMaterialStatistics");LumeMaterialStatisticsFn statistics=nullptr;
+    HMODULE glass=LoadLibraryW(L"SilluneGlass.dll");Expect(glass!=nullptr,"shared material library");
+    auto address=GetProcAddress(glass,"SilluneMaterialStatistics");SilluneMaterialStatisticsFn statistics=nullptr;
     std::memcpy(&statistics,&address,sizeof(statistics));Expect(statistics!=nullptr,"material diagnostics");
-    const auto stats=[&]{LumeMaterialStatisticsData value{};value.size=sizeof(value);Expect(statistics(&value)!=0,"read material diagnostics");return value;};
-    const auto released=[&]{LumeMaterialStatisticsData value{};value.size=sizeof(value);return material_test::Released(statistics,value,Pump);};
+    const auto stats=[&]{SilluneMaterialStatisticsData value{};value.size=sizeof(value);Expect(statistics(&value)!=0,"read material diagnostics");return value;};
+    const auto released=[&]{SilluneMaterialStatisticsData value{};value.size=sizeof(value);return material_test::Released(statistics,value,Pump);};
     const auto waitDevices=[&](unsigned expected){
         const auto deadline=GetTickCount64()+2000;
         while(stats().devices!=expected&&GetTickCount64()<deadline)Pump(5);

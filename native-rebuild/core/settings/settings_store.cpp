@@ -1,7 +1,7 @@
 #include "core/settings/settings_store.h"
 #include "core/settings/config_migrator.h"
 
-namespace lume::settings {
+namespace sillune::settings {
 
 SettingsSnapshot SettingsStore::Defaults() { return {}; }
 
@@ -33,4 +33,4 @@ bool SettingsStore::Save(const std::string& path, const SettingsSnapshot& value)
     return true;
 }
 
-}  // namespace lume::settings
+}  // namespace sillune::settings

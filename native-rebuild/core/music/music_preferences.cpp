@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Json = nlohmann::json;
 
@@ -178,4 +178,4 @@ Json ParseMusicPreferencesJson(std::wstring_view value) {
     return Parse(value);
 }
 }
-}  // namespace lume::music
+}  // namespace sillune::music

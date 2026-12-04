@@ -33,8 +33,8 @@ export async function modules() {
     assert.ok(existsSync(url), `missing migrated runtime: ${url.pathname}`);
   }
   if (!hook) {
-    globalThis[Symbol.for('lume.music3d.testRenderer')] = Renderer;
-    const source = `export * from ${JSON.stringify(threeUrl.href)};\nexport const WebGLRenderer = globalThis[Symbol.for('lume.music3d.testRenderer')];`;
+    globalThis[Symbol.for('sillune.music3d.testRenderer')] = Renderer;
+    const source = `export * from ${JSON.stringify(threeUrl.href)};\nexport const WebGLRenderer = globalThis[Symbol.for('sillune.music3d.testRenderer')];`;
     const url = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
     hook = registerHooks({resolve(specifier, context, next) {
       if (context.parentURL === stageUrl.href && specifier === './three.module.js') return {url, shortCircuit: true};
@@ -85,7 +85,7 @@ export function environment(t) {
     canvases.push(canvas);
     return canvas;
   };
-  const document = {...eventTarget(), hidden: false, baseURI: 'https://lume.localhost/', createElement: makeCanvas,
+  const document = {...eventTarget(), hidden: false, baseURI: 'https://sillune.localhost/', createElement: makeCanvas,
     createElementNS(namespace, tag) {
       assert.equal(tag, 'img');
       const image = {...eventTarget(), removeAttribute(name) { delete this[name]; }};

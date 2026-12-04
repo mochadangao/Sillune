@@ -1,10 +1,10 @@
-// Build-time only. Bundles the Folia 0.7 lyric renderers Lume adds on top of the
+// Build-time only. Bundles the Folia 0.7 lyric renderers Sillune adds on top of the
 // historical reference bundle (cappella, diorama, pendolo) into
 // music-visualizers/reference-next. The upstream checkout is read-only.
 //
 //   node tools/extract-music-modes-next.mjs <folia-major checkout with node_modules>
 //
-// esbuild comes from the checkout, or LUME_ESBUILD (path to esbuild/lib/main.js).
+// esbuild comes from the checkout, or SILLUNE_ESBUILD (legacy LUME_ESBUILD; path to esbuild/lib/main.js).
 import {createRequire} from 'node:module';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync,unlinkSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -15,14 +15,15 @@ if(!process.argv[2])throw new Error('Usage: node tools/extract-music-modes-next.
 const upstream=path.resolve(process.argv[2]);
 const output=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../music-visualizers/reference-next');
 const snapshot=process.argv.includes('--snapshot');
-const dependencyRoot=path.resolve(process.env.LUME_LYRIC_BUILD_DEPS||upstream);
-const latest=path.resolve(process.env.LUME_FOLIA_NEW_SOURCE||upstream);
+const dependencyRoot=path.resolve(process.env.SILLUNE_LYRIC_BUILD_DEPS||upstream);
+const latest=path.resolve(process.env.SILLUNE_FOLIA_NEW_SOURCE||upstream);
 const previous=JSON.parse(readFileSync(path.join(output,'manifest.json'),'utf8'));
 const require=createRequire(path.join(dependencyRoot,'package.json'));
 let esbuild;
 try{esbuild=require('esbuild');}catch{
-  if(!process.env.LUME_ESBUILD)throw new Error('Set LUME_ESBUILD to esbuild/lib/main.js');
-  esbuild=createRequire(import.meta.url)(process.env.LUME_ESBUILD);
+  const configuredEsbuild=process.env.SILLUNE_ESBUILD||process.env.LUME_ESBUILD;
+  if(!configuredEsbuild)throw new Error('Set SILLUNE_ESBUILD to esbuild/lib/main.js');
+  esbuild=createRequire(import.meta.url)(configuredEsbuild);
 }
 const {parse}=require('@babel/parser');
 const {compile}=require('tailwindcss');
@@ -57,7 +58,7 @@ function declaration(relative,name) {
   return source.slice(statement.start,statement.end);
 }
 
-// Lume-side replacements for app modules the renderers reach. Each keeps the
+// Sillune-side replacements for app modules the renderers reach. Each keeps the
 // imported names; behaviour that needs the Folia app (track decoding, i18n,
 // remote settings) is absent rather than emulated.
 const virtual=new Map();
@@ -66,17 +67,17 @@ virtual.set('next:parser',`${declaration(parser,'INTERLUDE_FULL_TEXT')}
 ${declaration(parser,'buildTimedWords')}
 export const isInterludeLine = line => line.fullText === INTERLUDE_FULL_TEXT;
 export {INTERLUDE_FULL_TEXT, buildTimedWords};`);
-virtual.set('next:drum-hits',`// No separated drum stem exists in Lume: every track reports no drum hits,
+virtual.set('next:drum-hits',`// No separated drum stem exists in Sillune: every track reports no drum hits,
 // which is the upstream path for a track without drums.
 export const DRUM_KICK = 0, DRUM_SNARE = 1, DRUM_HAT = 2;
 export const getDrumHits = () => null;`);
 virtual.set('next:visualizer-settings',`import {DEFAULT_SMART_BEAT_SETTINGS} from '${slash(upstreamFile('src/types.ts'))}';
-// Lume has no Folia visualizer settings store; renderers see the default settings.
+// Sillune has no Folia visualizer settings store; renderers see the default settings.
 const state = {smartBeat: DEFAULT_SMART_BEAT_SETTINGS, lyricRenderQuality:{scale:1,antialias:'auto'}};
 export const useVisualizerSettingsStore = selector => selector ? selector(state) : state;
 useVisualizerSettingsStore.getState = () => state;
 useVisualizerSettingsStore.subscribe = () => () => {};`);
-virtual.set('next:tempera-images',`// Tempera's canvas image pool lives in Folia's IndexedDB; Lume has none, so the pool is empty.
+virtual.set('next:tempera-images',`// Tempera's canvas image pool lives in Folia's IndexedDB; Sillune has none, so the pool is empty.
 export const loadTemperaLayerImageBlobs = async () => new Map();`);
 virtual.set('next:i18n',`const i18n = {language: 'zh-CN', t: key => key, on() {}, off() {}, use() { return i18n; }, init() {}};
 export default i18n;`);
@@ -94,7 +95,7 @@ export function prepareLines(lines) {
       referenceTiming:authored?'authored-words':'estimated-from-line',isWordByWord:authored};
   }));
 }`);
-// Same colour mapping the historical reference bundle uses for Lume's lyric
+// Same colour mapping the historical reference bundle uses for Sillune's lyric
 // preferences, applied to the current upstream default theme.
 virtual.set('reference:preference-theme',`
 import {DEFAULT_THEME} from '${slash(upstreamFile('src/services/baseThemes.ts'))}';
@@ -135,9 +136,9 @@ const adaptations=[
   'react-i18next and src/i18n/config resolve to a key-returning translator; on-stage text uses the reference stage labels.',
   'stores/useVisualizerSettingsStore is replaced by the upstream default settings (smart beat off); the Folia settings registry is not bundled.',
   'services/temperaLayerImages is replaced by an empty image pool (Folia stores user canvas images in IndexedDB).',
-  'services/analysis/drumHits is replaced by a module reporting no drum hits (Lume has no separated drum stem); Pendolo beat effects use the smart beat path or stay idle.',
+  'services/analysis/drumHits is replaced by a module reporting no drum hits (Sillune has no separated drum stem); Pendolo beat effects use the smart beat path or stay idle.',
   'parserCore is reduced to INTERLUDE_FULL_TEXT, buildTimedWords (exact AST declarations) and isInterludeLine; line-timed words are marked estimated-from-line.',
-  'The lyric theme is the upstream DEFAULT_THEME (secondary colour kept) with Lume lyric colour as primary and accent, karaoke colour, font family and animation intensity preferences, using the reference bundle mapping.',
+  'The lyric theme is the upstream DEFAULT_THEME (secondary colour kept) with Sillune lyric colour as primary and accent, karaoke colour, font family and animation intensity preferences, using the reference bundle mapping.',
   'Vite import.meta.glob for Cappella avatars and emoji is expanded at build time into static imports of the same files.',
 ];
 
@@ -157,7 +158,7 @@ let globImports=[];
 
 // Small source edits, each checked to apply exactly once.
 const patches={
-  // Lume shows no upcoming-line strip under any lyric style; translations stay.
+  // Sillune shows no upcoming-line strip under any lyric style; translations stay.
   'src/components/visualizer/VisualizerSubtitleOverlay.tsx':[
     ['        recentCompletedLine,\n        nextLines,\n        hideTranslationSubtitle,',
      '        recentCompletedLine,\n        nextLines: [],\n        hideTranslationSubtitle,'],
@@ -170,13 +171,13 @@ const patches={
   // advance song handover and scene work twice per frame.
   'src/components/visualizer/tempera/createTemperaPixiRuntime.ts':[
     ["        this.options.host.appendChild(this.app.canvas);",
-     "        this.app.canvas.setAttribute('data-lumenic-liquid-glass-scene-effect', 'true');\n        (this.app.canvas as HTMLCanvasElement & { lumeMaterialSceneRefresh?: () => void }).lumeMaterialSceneRefresh = () => { if (this.lumeRefreshed || this.destroyed || !this.app.canvas.isConnected) return; this.lumeRefreshed = true; requestAnimationFrame(() => { this.lumeRefreshed = false; }); this.app.renderer.render(this.app.stage); };\n        this.options.host.appendChild(this.app.canvas);"],
+     "        this.app.canvas.setAttribute('data-lumenic-liquid-glass-scene-effect', 'true');\n        (this.app.canvas as HTMLCanvasElement & { silluneMaterialSceneRefresh?: () => void }).silluneMaterialSceneRefresh = () => { if (this.silluneRefreshed || this.destroyed || !this.app.canvas.isConnected) return; this.silluneRefreshed = true; requestAnimationFrame(() => { this.silluneRefreshed = false; }); this.app.renderer.render(this.app.stage); };\n        this.options.host.appendChild(this.app.canvas);"],
     // At most one extra render per animation frame, whoever asks for it (the glass
     // and the stage keep-alive in reference-host.js). The guard clears on the next
     // animation frame, not in the frame step: a paused Tempera stops its ticker,
     // and the glass must still get a fresh picture of the paused stage.
     ["    private renderFrame = () => {\n        if (this.destroyed) return;",
-     "    private lumeRefreshed = false;\n    private renderFrame = () => {\n        this.lumeRefreshed = false;\n        if (this.destroyed) return;"],
+     "    private silluneRefreshed = false;\n    private renderFrame = () => {\n        this.silluneRefreshed = false;\n        if (this.destroyed) return;"],
   ],
 };
 // The glass reads these canvases after presentation, including while paused.
@@ -231,13 +232,13 @@ const newStagePatches={
   'src/components/visualizer/nebbia/createNebbiaRuntime.ts':[
     ['input.host.appendChild(this.canvas);',`this.canvas.${sceneMark}; input.host.appendChild(this.canvas);`],
     ['this.gl.onSpriteReady = () => this.requestFrame();',`this.gl.onSpriteReady = () => this.requestFrame();
-            parent.document.querySelector('canvas[data-music-background]')?.addEventListener('lume-glass-media-frame',this.paperFrame);`],
+            parent.document.querySelector('canvas[data-music-background]')?.addEventListener('sillune-glass-media-frame',this.paperFrame);`],
     ['    destroy() {',`    private paperFrame = () => { if(this.paused) this.requestFrame(); };
     destroy() {
-        parent.document.querySelector('canvas[data-music-background]')?.removeEventListener('lume-glass-media-frame',this.paperFrame);`],
+        parent.document.querySelector('canvas[data-music-background]')?.removeEventListener('sillune-glass-media-frame',this.paperFrame);`],
   ],
   'src/components/visualizer/hanabi/createHanabiPixiRuntime.ts':[
-    ['this.options.host.appendChild(this.app.canvas);',`this.app.canvas.${sceneMark}; this.app.canvas.lumeMaterialSceneRefresh = () => this.app.renderer.render(this.app.stage); this.options.host.appendChild(this.app.canvas);`],
+    ['this.options.host.appendChild(this.app.canvas);',`this.app.canvas.${sceneMark}; this.app.canvas.silluneMaterialSceneRefresh = () => this.app.renderer.render(this.app.stage); this.options.host.appendChild(this.app.canvas);`],
   ],
 };
 
@@ -255,7 +256,7 @@ const plugin={name:'reference-next-boundary',setup(build){
     if(args.path==='reference:fonts')return {path:upstreamFile('src/utils/fontStacks.ts')};
     if(args.path==='react-i18next')return {path:path.join(referenceSrc,'bridges.js')};
     if(/(?:^|\/)VisualizerShell$/.test(args.path))return {path:path.join(referenceSrc,'Shell.tsx')};
-    if(/(?:lumeTopVisualCompositor|LiquidGlassWebGLSceneBridge)$/.test(args.path))return {path:path.join(referenceSrc,'bridges.js')};
+    if(/(?:silluneTopVisualCompositor|LiquidGlassWebGLSceneBridge)$/.test(args.path))return {path:path.join(referenceSrc,'bridges.js')};
     if(/i18n\/config$/.test(args.path))return {path:'next:i18n',namespace:'reference'};
     if(/services\/temperaLayerImages$/.test(args.path))return {path:'next:tempera-images',namespace:'reference'};
     if(/stores\/useVisualizerSettingsStore$/.test(args.path))return {path:'next:visualizer-settings',namespace:'reference'};

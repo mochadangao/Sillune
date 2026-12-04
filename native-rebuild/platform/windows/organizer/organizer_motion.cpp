@@ -3,7 +3,7 @@
 #include <cmath>
 #include <unordered_set>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 bool Inside(WidgetRect r,OrganizerPoint p){
     return p.x>=r.x&&p.x<r.x+r.width&&p.y>=r.y&&p.y<r.y+r.height;

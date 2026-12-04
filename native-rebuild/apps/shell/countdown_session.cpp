@@ -2,11 +2,11 @@
 #include "apps/shell/picker_graphics.h"
 #include "apps/shell/widget_shell.h"
 #include "platform/windows/countdown/countdown_view.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "vendor/nlohmann/json.hpp"
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 constexpr UINT_PTR kTick=0x7102;
@@ -67,7 +67,7 @@ struct CountdownSession::Impl{
         filePath(shell.Path().empty()?std::string{}:shell.Path()+".event"),stored(Load(shell.Files(),filePath)){}
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="countdown";ports.windowTitle=L"Lume 倒数日";
+        ports.type="countdown";ports.windowTitle=L"Sillune 倒数日";
         ports.enable=ui::PageCommand::CountdownEnable;ports.disable=ui::PageCommand::CountdownDisable;
         ports.liquid=ui::PageCommand::CountdownLiquidGlass;ports.frosted=ui::PageCommand::CountdownFrostedGlass;
         ports.reset=ui::PageCommand::CountdownReset;
@@ -76,12 +76,12 @@ struct CountdownSession::Impl{
         };
         ports.menu=[this](HWND owner,POINT point,bool frosted,bool locked,bool canCreate){
             // The event is edited on the settings page.
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"倒数日样式",kStyleNames,
+            return SilluneWidgetMenu::ShowPanel(owner,point,{},L"倒数日样式",kStyleNames,
                 stored.look.style,frosted,locked,canCreate?L"新建倒数日":nullptr);
         };
         ports.command=[this](UINT command){
-            if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kCountdownStyles){
-                const bool ok=ApplyStyle(static_cast<int>(command-LumeWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
+            if(command>=SilluneWidgetMenu::PanelStyleCommand&&command<SilluneWidgetMenu::PanelStyleCommand+kCountdownStyles){
+                const bool ok=ApplyStyle(static_cast<int>(command-SilluneWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
             }
         };
         ports.square=[this]{return CountdownIsSquare(stored.look.style);};
@@ -148,8 +148,8 @@ struct CountdownSession::Impl{
         if(shell.Busy()||!owner||!IsWindow(owner))return shell.State();
         PickerGraphics graphics;
         int& rgb=accent?stored.look.accent:stored.look.color;int& alpha=accent?stored.look.accentAlpha:stored.look.alpha;
-        LumeWidgetColor color{static_cast<BYTE>((rgb>>16)&255),static_cast<BYTE>((rgb>>8)&255),static_cast<BYTE>(rgb&255),static_cast<BYTE>(alpha)};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(255,255,255))||shell.Busy())return shell.State();
+        SilluneWidgetColor color{static_cast<BYTE>((rgb>>16)&255),static_cast<BYTE>((rgb>>8)&255),static_cast<BYTE>(rgb&255),static_cast<BYTE>(alpha)};
+        if(!graphics.Ready()||!SilluneWidgetColorPicker::Show(owner,color,RGB(255,255,255))||shell.Busy())return shell.State();
         auto next=stored;
         (accent?next.look.accent:next.look.color)=(color.red<<16)|(color.green<<8)|color.blue;
         (accent?next.look.accentAlpha:next.look.alpha)=color.alpha;

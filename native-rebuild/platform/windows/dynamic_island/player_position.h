@@ -4,7 +4,7 @@
 #include <string>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 // Playback position of players that do not report one to Windows: QQ Music
 // publishes title and artist only, but its window shows "mm:ss" elapsed and
@@ -29,4 +29,4 @@ private:
     std::thread worker_;
 };
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

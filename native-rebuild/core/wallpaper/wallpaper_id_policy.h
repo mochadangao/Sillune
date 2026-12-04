@@ -3,7 +3,7 @@
 #include <cctype>
 #include <string_view>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 
 // Wallpaper IDs are used in JSON, filenames, loopback lease paths and
 // playback preferences. Keep one policy at this boundary so UI and storage
@@ -44,4 +44,4 @@ inline bool IsSafeWallpaperId(std::string_view value) noexcept {
     return true;
 }
 
-}  // namespace lume::wallpaper
+}  // namespace sillune::wallpaper

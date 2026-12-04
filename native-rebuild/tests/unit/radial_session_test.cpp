@@ -16,7 +16,7 @@ SHORT WINAPI TestGetAsyncKeyState(int key){return testKeys.at(static_cast<unsign
 ULONGLONG WINAPI TestGetTickCount64(){return testTick;}
 bool TestIsRadialDesktopPoint(POINT){return testDesktop;}
 }
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace capture {
 class TestScreenshotEditor final {
 public:
@@ -54,7 +54,7 @@ private:
 #undef GetAsyncKeyState
 #undef RadialShortcut
 
-using namespace lume;
+using namespace sillune;
 void Expect(bool value,const char* message){if(!value){std::cerr<<message<<'\n';std::exit(1);}}
 struct Files final:settings::IFileStore {
     std::map<std::string,std::string> values;bool fail=false;

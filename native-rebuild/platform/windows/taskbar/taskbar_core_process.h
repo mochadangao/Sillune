@@ -7,7 +7,7 @@
 #include <memory>
 #include <string_view>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 taskbar::Error TaskbarCoreDialogError(std::wstring_view);
 struct TaskbarCoreLaunch {
     std::filesystem::path executable;
@@ -62,4 +62,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

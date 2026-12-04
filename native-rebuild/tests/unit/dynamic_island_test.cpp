@@ -22,7 +22,7 @@
 #include <shlobj.h>
 #include "platform/windows/dynamic_island/compact_widgets.h"
 
-using namespace lume;
+using namespace sillune;
 using ui::PageCommand;
 namespace {
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
@@ -63,7 +63,7 @@ void CALLBACK SelectSettings(HWND,UINT,UINT_PTR timer,DWORD){
     HWND menu=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM value)->BOOL{
         wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-        if(std::wstring(name)==L"LumeWidgetMenuWindow"&&GetWindow(hwnd,GW_OWNER)==menuOwner){
+        if(std::wstring(name)==L"SilluneWidgetMenuWindow"&&GetWindow(hwnd,GW_OWNER)==menuOwner){
             *reinterpret_cast<HWND*>(value)=hwnd;return FALSE;
         }
         return TRUE;
@@ -79,7 +79,7 @@ std::vector<HWND> IslandWindows(){
     std::vector<HWND> result;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
         wchar_t name[80]{};GetClassNameW(hwnd,name,80);
-        if(std::wstring_view(name)==L"LumeWindowsDynamicIsland")reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
+        if(std::wstring_view(name)==L"SilluneWindowsDynamicIsland")reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
         return TRUE;
     },reinterpret_cast<LPARAM>(&result));
     return result;
@@ -116,9 +116,9 @@ void AutoPopupScenario() {
         Pump(3200);window.Settle();
         Check(tucked(),"idle island starts tucked");
         IslandPresentation view;
-        view.media.id="lume-song-1";view.media.available=true;view.media.playing=true;view.media.title=L"First song";
+        view.media.id="sillune-song-1";view.media.available=true;view.media.playing=true;view.media.title=L"First song";
         window.Update(view);window.Settle();
-        Check(tucked()&&!window.Expanded(),"starting a Lume song does not bring out the disabled capsule");
+        Check(tucked()&&!window.Expanded(),"starting a Sillune song does not bring out the disabled capsule");
         view.media.app="BrowserVideo";view.media.id="system:7:clip-1";view.media.title=L"First video";
         window.Update(view);window.Settle();
         Check(tucked(),"switching to external video keeps the island tucked");
@@ -1930,7 +1930,7 @@ void Scenario(){
         Click(window.Handle(),82,14);window.Settle();
         Check(window.Page()==IslandPage::Files&&window.Expanded(),"file staging has its own navigation entry");
         Click(window.Handle(),26,14);window.Settle();
-        Check(window.Page()==IslandPage::Music,"the Lume mark returns to the components page");
+        Check(window.Page()==IslandPage::Music,"the Sillune mark returns to the components page");
         window.Expand(false);window.Settle();
         auto playing=media;playing.spectrum.fill(.5f);playing.spectrum[2]=.9f;playing.energy=.6f;
         window.Update({playing,L"",L"",0,false,false,false});window.Settle();SaveFrame(window.Frame(),L"compact.png");
@@ -2058,11 +2058,11 @@ void Scenario(){
             SaveFrame(paused,L"shape-standard-paused.png");
             IslandPreviewRenderer renderer;
             wchar_t samplePath[32768]{};
-            const DWORD sampleLength=GetEnvironmentVariableW(L"LUME_ISLAND_PREVIEW_SAMPLES",samplePath,32768);
+            const DWORD sampleLength=GetEnvironmentVariableW(L"SILLUNE_ISLAND_PREVIEW_SAMPLES",samplePath,32768);
             const auto sampleDirectory=sampleLength&&sampleLength<32768?std::filesystem::path(samplePath):std::filesystem::path{};
             if(!sampleDirectory.empty())std::filesystem::create_directories(sampleDirectory);
             wchar_t wallpaperPath[32768]{};
-            const DWORD wallpaperLength=GetEnvironmentVariableW(L"LUME_ISLAND_PREVIEW_WALLPAPER",wallpaperPath,32768);
+            const DWORD wallpaperLength=GetEnvironmentVariableW(L"SILLUNE_ISLAND_PREVIEW_WALLPAPER",wallpaperPath,32768);
             const auto sampleWallpaper=wallpaperLength&&wallpaperLength<32768?std::filesystem::path(wallpaperPath):std::filesystem::path{};
             const auto same=window.Handle();
             for(const auto shape:{IslandShape::Standard,IslandShape::Capsule})
@@ -2240,7 +2240,7 @@ int main(int argc,char** argv){
     const bool autoPopupOnly=argc==2&&std::strcmp(argv[1],"--auto-popup-only")==0;
     if(argc!=1&&!browserOnly&&!autoPopupOnly)return 2;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name=L"LumeIslandTest-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"SilluneIslandTest-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Check(desktop!=nullptr,"create isolated desktop");
     std::thread runner([&]{Check(SetThreadDesktop(desktop)!=FALSE,"bind isolated desktop");
         Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;Check(Gdiplus::GdiplusStartup(&token,&input,nullptr)==Gdiplus::Ok,"PNG encoder");

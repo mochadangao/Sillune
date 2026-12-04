@@ -1,7 +1,7 @@
 #include "platform/windows/calendar/calendar_todo_ui.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/text_util.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/ui_font.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/direct_write_edit.h"
@@ -17,9 +17,9 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
-namespace lume::platform::windows::todo_ui {
+namespace sillune::platform::windows::todo_ui {
 namespace {
-constexpr wchar_t kComposing[]=L"LumeTodoImeComposing";
+constexpr wchar_t kComposing[]=L"SilluneTodoImeComposing";
 constexpr UINT kPresentSurface=WM_APP+542;
 constexpr UINT_PTR kMaterialSubclass=0x544f444f,kCaretTimer=0x544f444f;
 constexpr UINT_PTR kFirstFrameTimer=0x544f4450;
@@ -112,12 +112,12 @@ struct Surface::MaterialLayer {
         window=owner;
         if(!SetWindowSubclass(window,Proc,kMaterialSubclass,reinterpret_cast<DWORD_PTR>(this))){failed=true;return;}
         if(surface.opaque_)return;
-        LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window;
+        SilluneMaterialParameters p{};p.size=sizeof(p);p.owner=window;
         for(HWND ancestor=GetWindow(window,GW_OWNER);ancestor;ancestor=GetWindow(ancestor,GW_OWNER))
-            if(GetPropW(ancestor,lume::window_ids::GlassOwnerProp))p.sceneAnchor=ancestor;
+            if(GetPropW(ancestor,sillune::window_ids::GlassOwnerProp))p.sceneAnchor=ancestor;
         // Popups use the calendar's own material, liquid or frosted.
         p.frosted=surface.preferences_.MaterialChoice()!=calendar::Material::LiquidGlass;  // Solid uses frosted popups.
-        p.opticalProfile=1;p.cornerRadius=8.f;p.studioScope=lume::platform::windows::glass_scope::Calendar;
+        p.opticalProfile=1;p.cornerRadius=8.f;p.studioScope=sillune::platform::windows::glass_scope::Calendar;
         const auto rgb=surface.preferences_.TextColor().rgb;
         p.lightForeground=299*((rgb>>16)&255)+587*((rgb>>8)&255)+114*(rgb&255)>=128000;
         BOOL animation=TRUE;SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&animation,0);
@@ -144,7 +144,7 @@ struct Surface::MaterialLayer {
     }
     void Detach() {
         if(shadow){DestroyWindow(shadow);shadow=nullptr;}
-        if(window){KillTimer(window,kCaretTimer);KillTimer(window,kFirstFrameTimer);RemovePropW(window,L"LumeTodoGlassActive");RemoveWindowSubclass(window,Proc,kMaterialSubclass);}
+        if(window){KillTimer(window,kCaretTimer);KillTimer(window,kFirstFrameTimer);RemovePropW(window,L"SilluneTodoGlassActive");RemoveWindowSubclass(window,Proc,kMaterialSubclass);}
         window=nullptr;showRequested=false;initialFocus=nullptr;runtime.Detach();
     }
     void Request(bool resetCaret=false) {
@@ -167,7 +167,7 @@ struct Surface::MaterialLayer {
     void Fallback() {
         if(shadow)ShowWindow(shadow,SW_HIDE);
         glass=false;KillTimer(window,kCaretTimer);caretInterval=0;
-        RemovePropW(window,L"LumeTodoGlassActive");
+        RemovePropW(window,L"SilluneTodoGlassActive");
         const auto style=GetWindowLongPtrW(window,GWL_EXSTYLE);
         if(style&WS_EX_LAYERED) {
             SetWindowLongPtrW(window,GWL_EXSTYLE,style&~WS_EX_LAYERED);
@@ -300,7 +300,7 @@ struct Surface::MaterialLayer {
         const int width=rect.right-rect.left,height=rect.bottom-rect.top;
         if(!shadow) {
             WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);
-            wc.lpfnWndProc=ShadowProc;wc.lpszClassName=L"LumeTodoCssShadow";
+            wc.lpfnWndProc=ShadowProc;wc.lpszClassName=L"SilluneTodoCssShadow";
             RegisterClassW(&wc);
             // Both flags also exclude this helper from GlassScene capture.
             shadow=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,
@@ -338,7 +338,7 @@ struct Surface::MaterialLayer {
         }
         glass=true;Caret();
         if(Present()){
-            SetPropW(window,L"LumeTodoGlassActive",reinterpret_cast<HANDLE>(1));
+            SetPropW(window,L"SilluneTodoGlassActive",reinterpret_cast<HANDLE>(1));
             if(IsWindowVisible(window))UpdateShadow();
             Reveal();
         }
@@ -349,7 +349,7 @@ struct Surface::MaterialLayer {
         if(m==WM_NCDESTROY){RemoveWindowSubclass(w,Proc,id);self.Detach();return DefSubclassProc(w,m,wp,lp);}
         if(m==kPresentSurface){self.Refresh();return 0;}
         if(m==SurfaceChangedMessage){self.Request(wp!=WM_PAINT);return 0;}
-        if(m==LumeMaterialStatusChangedMessage){self.Request();return 0;}
+        if(m==SilluneMaterialStatusChangedMessage){self.Request();return 0;}
         if(m==WM_TIMER&&wp==kCaretTimer){self.caretVisible=!self.caretVisible;self.Request();return 0;}
         if(m==WM_TIMER&&wp==kFirstFrameTimer){
             KillTimer(w,kFirstFrameTimer);
@@ -371,8 +371,8 @@ struct Surface::MaterialLayer {
     }
 };
 int Px(float x,unsigned dpi) noexcept{return static_cast<int>(std::lround(x*static_cast<float>(dpi)/96.f));}
-std::wstring Wide(const std::string &x) { return lume::text::Wide(x); }
-std::string Utf8(const std::wstring &x) { return lume::text::Utf8(x); }
+std::wstring Wide(const std::string &x) { return sillune::text::Wide(x); }
+std::string Utf8(const std::wstring &x) { return sillune::text::Utf8(x); }
 std::wstring Text(HWND w) {
     const int n=GetWindowTextLengthW(w);
     std::wstring text(static_cast<std::size_t>(n)+1,0);

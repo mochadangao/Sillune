@@ -13,13 +13,13 @@
 #include <mutex>
 #include <thread>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace account;
 namespace native = platform::windows::account;
 namespace {
 constexpr UINT ResultMessage = WM_APP + 0x3a1;
 constexpr UINT_PTR TickTimer = 1;
-constexpr wchar_t WindowClass[] = L"Lume.Native.AccountSession.v1";
+constexpr wchar_t WindowClass[] = L"Sillune.Native.AccountSession.v1";
 enum class Operation { Restore, Login, Refresh, Name, Avatar, Device, Logout, WallpaperStats, WallpaperLike, WallpaperDownload, WallpaperAuthorize };
 bool SelectedOperation(Operation operation) {
     return operation == Operation::WallpaperStats || operation == Operation::WallpaperLike;

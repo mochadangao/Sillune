@@ -10,10 +10,10 @@ import {installMusicPreferencesHarness} from './music-preferences-harness.js';
 
 const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-const enabled=process.env.LUME_UI_BROWSER_TESTS==='1';
+const enabled=process.env.SILLUNE_UI_BROWSER_TESTS==='1';
 
 async function setup(t) {
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
     if(pathname==='/tests/music-online-fixture.html') {
@@ -120,7 +120,7 @@ async function openPlatforms(page) {
 test('真实浏览器 DOM：活动账户恢复、写锁、歌单刷新、弹窗失效与本地库接线',
   {skip:!enabled,timeout:120000},async t=>{
   const {context,origin,errors,external}=await setup(t);
-  const evidence=path.join(tmpdir(),'lume-music-online-'+Date.now());
+  const evidence=path.join(tmpdir(),'sillune-music-online-'+Date.now());
   await mkdir(evidence,{recursive:true});
   for(const width of [1440,390]) {
     const page=await context.newPage();
@@ -445,7 +445,7 @@ test('桌面 DPI 与原版缩放下底栏不重叠，390 仅作窄窗口保险�
       timeline:{position:15,duration:120}});
   });
   await page.locator('[data-music-action="open-player"]').click();
-  const evidence=path.join(tmpdir(),'lume-music-player-controls-'+Date.now());
+  const evidence=path.join(tmpdir(),'sillune-music-player-controls-'+Date.now());
   await mkdir(evidence,{recursive:true});
   // Mirrors webview_page_window.cpp Layout / CalculateOriginalZoom, without mobile emulation.
   const sizes=[1.25,1.5,2].flatMap(dpi=>[[900,700],[1440,900],[1920,1080]].map(([pixels,heightPixels])=>{
@@ -640,7 +640,7 @@ test('原版桌面控件：独立设置、账户平台、沉浸/点击音量/歌
   assert.equal(await page.evaluate(()=>chromeFixture.updates.slice(clockCount).some(([, , options])=>options?.syncClock)),false,
     '控件与 rail 操作只允许非校时更新');
   assert.equal(await page.evaluate(()=>chromeFixture.view.snapshot().timeline.position),18);
-  const evidence=path.join(tmpdir(),'lume-music-original-controls-'+Date.now());
+  const evidence=path.join(tmpdir(),'sillune-music-original-controls-'+Date.now());
   await mkdir(evidence,{recursive:true});
   await page.screenshot({path:path.join(evidence,'1536-rail.png')});
   await page.locator('[data-music-rail] [data-music-action="close-panel"]').click();

@@ -22,8 +22,8 @@
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using lume::platform::windows::WebViewPageWindow;
-using lume::platform::windows::webview_detail::ComPtr;
+using sillune::platform::windows::WebViewPageWindow;
+using sillune::platform::windows::webview_detail::ComPtr;
 constexpr ULONGLONG kDeadlineMs = 60000;
 constexpr unsigned kFileStages = 4;
 constexpr UINT_PTR kMotionSubclass = 0x4d4f544e;
@@ -341,7 +341,7 @@ struct Probe {
     }
 
     void Snapshot(unsigned revision, bool scrolling = false) {
-        const auto media = "https://lume-wallpaper.localhost/first%20space.png";
+        const auto media = "https://sillune-wallpaper.localhost/first%20space.png";
         Json state = {
             {"version",1},{"type","wallpaper-state"},{"revision",revision},{"status","idle"},
             {"error",""},{"loadStatus","fresh"},{"playerAvailable",false},
@@ -363,8 +363,8 @@ struct Probe {
         window.Post(WideJson(state));
     }
 
-    void OnWallpaper(const lume::ui::WallpaperPageCommand& command) {
-        if (command.action != lume::ui::WallpaperAction::Like ||
+    void OnWallpaper(const sillune::ui::WallpaperPageCommand& command) {
+        if (command.action != sillune::ui::WallpaperAction::Like ||
             command.id.rfind("probe-", 0) != 0) return;
         std::cout << "DOM " << command.id << '\n';
         if (closing) {
@@ -762,13 +762,13 @@ int main() {
     try {
         if (probe.Prepare()) {
             probe.window.ConfigureWallpaper(
-                [&](const lume::ui::WallpaperPageCommand& command) { probe.OnWallpaper(command); },
+                [&](const sillune::ui::WallpaperPageCommand& command) { probe.OnWallpaper(command); },
                 probe.root.wstring(),
                 [&](std::vector<std::wstring> paths) { probe.OnFiles(std::move(paths)); });
             probe.timer = SetTimer(nullptr,0,30,TickProbe);
             if (!probe.timer) probe.Fail("cannot install acceptance deadline timer");
-            else result = probe.window.Run(GetModuleHandleW(nullptr), [&](lume::ui::PageCommand command) {
-                if (command == lume::ui::PageCommand::Ready) {
+            else result = probe.window.Run(GetModuleHandleW(nullptr), [&](sillune::ui::PageCommand command) {
+                if (command == sillune::ui::PageCommand::Ready) {
                     ++probe.ready;
                     probe.Snapshot(0);
                 }

@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 namespace {
 void Expect(bool condition, const char *why) { if (!condition) { std::cerr << "FAIL: " << why << '\n'; std::exit(1); } }
 bool Eq(float a, float b) { return std::abs(a-b) < .01f; }

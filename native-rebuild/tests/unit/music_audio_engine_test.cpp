@@ -106,7 +106,7 @@ DWORD LargestSample(const std::filesystem::path& path) {
 }
 
 int main(int argc, char** argv) {
-    lume::music::WindowsAudioEngine audio;
+    sillune::music::WindowsAudioEngine audio;
     Expect(!audio.Load(""), "an empty source is rejected");
     Expect(!audio.Load("bad\"path.mp3"), "a quoted source is rejected");
     Expect(!audio.Play(), "play before load is rejected");
@@ -119,7 +119,7 @@ int main(int argc, char** argv) {
     Expect(!audio.SetVolume(-1) && !audio.SetVolume(2) &&
         !audio.SetVolume(std::numeric_limits<double>::quiet_NaN()), "invalid volume is rejected");
     const auto directory = std::filesystem::temp_directory_path() /
-        ("lume-decoded-audio-" + std::to_string(GetCurrentProcessId()));
+        ("sillune-decoded-audio-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(directory);
     const auto source = directory / "tone.wav";
     WriteWave(source, false);

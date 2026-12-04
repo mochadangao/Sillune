@@ -6,9 +6,9 @@
 
 namespace {
 using Json = nlohmann::json;
-using lume::shell::IslandNotificationPreferences;
+using sillune::shell::IslandNotificationPreferences;
 void Check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
-struct Files final : lume::settings::IFileStore {
+struct Files final : sillune::settings::IFileStore {
     std::map<std::string, std::string> values;
     bool failWrite = false, failRename = false;
     unsigned writes = 0;

@@ -97,7 +97,7 @@ function installEntryProbe() {
 }
 
 test('production Edge music effects entry: pixels, ownership, controls and wallpaper recovery',
-  {skip: process.env.LUME_UI_BROWSER_TESTS !== '1', timeout: 240000}, async t => {
+  {skip: process.env.SILLUNE_UI_BROWSER_TESTS !== '1', timeout: 240000}, async t => {
   const ui = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
   const artifacts = path.resolve(ui, '../../build-artifacts/native-rebuild');
   await mkdir(artifacts, {recursive: true});
@@ -105,7 +105,7 @@ test('production Edge music effects entry: pixels, ownership, controls and wallp
     `music-effects-entry-${new Date().toISOString().replace(/[:.]/g, '-')}-`));
   const runtime = path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
   const require = createRequire(import.meta.url);
-  const {chromium} = require(process.env.LUME_PLAYWRIGHT_DIR || path.join(runtime, 'playwright'));
+  const {chromium} = require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(runtime, 'playwright'));
   const {PNG} = require(path.join(runtime, 'pngjs'));
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -290,7 +290,7 @@ test('production Edge music effects entry: pixels, ownership, controls and wallp
             const {initialMusicState} = await import('./music.js');
             const {query, nav, lyrics, score, ...native} = initialMusicState();
             const {validHostMessage} = await import('./bridge.js');
-            const track = {id: 'effects-entry', title: 'Effects entry', artist: 'Lume', album: 'Fixture',
+            const track = {id: 'effects-entry', title: 'Effects entry', artist: 'Sillune', album: 'Fixture',
               source: 'C:/fixture/effects-entry.wav', artwork: '', duration: 180};
             window.effectSnapshot = {...native, version: 1, type: 'music-state', session: 36, revision: 1,
               pageOpen: true, pageVisible: true, status: 'playing', playing: true, current: track, queue: [track],

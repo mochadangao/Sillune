@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::ui {
+namespace sillune::ui {
 struct MusicLibraryCommand {
     std::string action;
     std::string id;
@@ -15,4 +15,4 @@ struct MusicLibraryCommand {
 };
 
 std::optional<MusicLibraryCommand> ParseMusicLibraryCommand(std::wstring_view) noexcept;
-} // namespace lume::ui
+} // namespace sillune::ui

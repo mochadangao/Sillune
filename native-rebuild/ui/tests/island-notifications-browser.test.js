@@ -54,7 +54,7 @@ function installNotificationFixture({defaults,language}){
     }}};
 }
 
-test('notification page: direct switches, off-work style acknowledgements, migration and persistence',{skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000},async t=>{
+test('notification page: direct switches, off-work style acknowledgements, migration and persistence',{skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000},async t=>{
   const harness=await createBrowserHarness(fileURLToPath(new URL('../../../build-artifacts/island-direct-switches-squidward-20261110/ui/final',import.meta.url)));
   try{
     for(const [width,height,language] of [[1536,864,'zh-CN'],[1280,864,'en'],[680,960,'zh-CN'],[680,960,'en']])await t.test(width+'px '+language,async()=>{

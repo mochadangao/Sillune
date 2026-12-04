@@ -5,7 +5,7 @@
 #include <functional>
 #include <utility>
 
-namespace lume::platform::windows::webview_detail {
+namespace sillune::platform::windows::webview_detail {
 template<class T> class ComPtr {
 public:
     ComPtr() = default;

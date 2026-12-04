@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kMusicBackgroundMaxRecordBytes = 16384;
 inline constexpr std::size_t kMusicBackgroundMaxNameBytes = 512;
@@ -44,4 +44,4 @@ nlohmann::json Parse(std::string_view);
 nlohmann::json Parse(std::wstring_view);
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <string>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 
 struct Handle {
@@ -164,4 +164,4 @@ LocalLyricsResult LoadLocalLyrics(const Track& track, const std::function<bool()
     }
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

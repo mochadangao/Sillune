@@ -7,11 +7,11 @@
 #include <vector>
 
 namespace {
-using namespace lume::calendar;
+using namespace sillune::calendar;
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     bool ReadBounded(const std::string& path,std::size_t limit,std::string& out) const override {
         Expect(limit==8192,"calendar settings bound is applied before reading");

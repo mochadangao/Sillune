@@ -1,7 +1,7 @@
 #pragma once
 #include "core/performance/performance_metrics.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 std::wstring PerformancePercent(std::optional<double>);
 std::wstring PerformanceSpeed(std::optional<double>);
 std::wstring PerformanceMemory(const performance::Snapshot&);

@@ -1,6 +1,6 @@
 #include "platform/windows/organizer/organizer_text.h"
 #include <windows.h>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 std::wstring OrganizerWide(std::string_view input){
     if(input.empty()||input.size()>1024*1024)return {};
     const int size=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,input.data(),static_cast<int>(input.size()),nullptr,0);

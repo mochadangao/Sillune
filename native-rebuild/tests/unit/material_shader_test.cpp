@@ -79,10 +79,10 @@ public:
         Check(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
             nullptr,0,D3D11_SDK_VERSION,device_.Out(),nullptr,context_.Out()),"create WARP device");
         Com<ID3DBlob> vs,ps,fs;
-        Compile(lume_materials::kLiquidGlassVertexShader,"vs_5_0",vs);
-        Compile(lume_materials::kLiquidGlassPixelShader,"ps_5_0",ps);
-        Compile(lume_materials::kFrostedGlassMaterial.pixelShader,"ps_5_0",fs);
-        namespace shaders=lume_material_bytecode;
+        Compile(sillune_materials::kLiquidGlassVertexShader,"vs_5_0",vs);
+        Compile(sillune_materials::kLiquidGlassPixelShader,"ps_5_0",ps);
+        Compile(sillune_materials::kFrostedGlassMaterial.pixelShader,"ps_5_0",fs);
+        namespace shaders=sillune_material_bytecode;
         const auto matches=[](Com<ID3DBlob>& code,const auto& bytes) {
             return code->GetBufferSize()==sizeof(bytes)&&
                 std::memcmp(code->GetBufferPointer(),bytes,sizeof(bytes))==0;
@@ -326,7 +326,7 @@ int main(){
             const float w=c.lensSize[0],h=c.lensSize[1],radius=std::min(30*dpi,h/2);
             unsigned opaque=0,clear=0;int errors=0;
             for(int y=kOrigin;y<kOrigin+static_cast<int>(h);++y)for(int x=kOrigin;x<kOrigin+static_cast<int>(w);++x){
-                const float d=lume::dynamic_island::MorphShapeDistance(x-kOrigin+.5f,y-kOrigin+.5f,w,h,radius,mix,dpi);
+                const float d=sillune::dynamic_island::MorphShapeDistance(x-kOrigin+.5f,y-kOrigin+.5f,w,h,radius,mix,dpi);
                 const auto a=At(image,x,y).alpha;
                 if(d>1){++clear;if(a>0)++errors;}
                 else if(d<-1){++opaque;if(a<250)++errors;}

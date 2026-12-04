@@ -7,7 +7,7 @@
 
 namespace {
 namespace fs=std::filesystem;
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Check(bool value,const char* message){if(!value){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 void Zero(const fs::path& root,const UiIntegrityEntry& entry){
     std::ofstream output(root/entry.relative,std::ios::binary|std::ios::trunc);

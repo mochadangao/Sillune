@@ -1,6 +1,6 @@
 #pragma once
 
-namespace lume::ui {
+namespace sillune::ui {
 
 struct PageBounds {
     int x;
@@ -25,4 +25,4 @@ PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedW
                                       PageBounds currentWorkAreaPixels, int savedDpi,
                                       int currentDpi) noexcept;
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

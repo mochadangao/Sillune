@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::shell {
+namespace sillune::shell {
 struct ApplicationSettingsTestPorts {
     std::shared_ptr<application_settings::IPreferencesFile> preferencesFile;
     std::shared_ptr<application_settings::IStartupRegistration> startup;

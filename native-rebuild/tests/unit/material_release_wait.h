@@ -6,7 +6,7 @@ namespace material_test {
 // Detach retires captures asynchronously so a stalled Windows Close cannot
 // block the UI. Still require actual resource release, within a fixed deadline.
 template<class Pump>
-bool Released(LumeMaterialStatisticsFn statistics,LumeMaterialStatisticsData& status,Pump&& pump) {
+bool Released(SilluneMaterialStatisticsFn statistics,SilluneMaterialStatisticsData& status,Pump&& pump) {
     const auto deadline=GetTickCount64()+3000;
     do {
         if(!statistics(&status))return false;

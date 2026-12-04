@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Per-owner icon working-set budget, shared as an implementation by the Dock,
 // launchpad and organizer. Large organizers request a viewport-sized subset;
 // this is a bitmap/queue budget, never a collection item limit.

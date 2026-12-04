@@ -1,6 +1,6 @@
 #include "core/webview/webview_host.h"
 
-namespace lume::webview {
+namespace sillune::webview {
 
 bool WebViewHost::Start() {
     if (state_ == State::Running) return true;
@@ -19,4 +19,4 @@ void WebViewHost::Dispose() {
     Stop(); runtime_.reset(); state_ = State::Disposed;
 }
 
-}  // namespace lume::webview
+}  // namespace sillune::webview

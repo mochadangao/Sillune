@@ -1,7 +1,7 @@
 #include "platform/windows/taskbar/taskbar_watch.h"
 #include <cwchar>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 thread_local TaskbarWatch* TaskbarWatch::current_ = nullptr;
 TaskbarWatch::~TaskbarWatch() { Stop(); }
 bool TaskbarWatch::Start() {
@@ -9,7 +9,7 @@ bool TaskbarWatch::Start() {
     if (current_) return false;
     const auto instance = GetModuleHandleW(nullptr);
     WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = instance;
-    wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"LumeTaskbarWatch";
+    wc.lpfnWndProc = WindowProc; wc.lpszClassName = L"SilluneTaskbarWatch";
     if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
     taskbarCreated_ = RegisterWindowMessageW(L"TaskbarCreated");
     if (!taskbarCreated_) return false;
@@ -64,4 +64,4 @@ void CALLBACK TaskbarWatch::EventProc(HWINEVENTHOOK, DWORD event, HWND window, L
         (!wcscmp(name, L"Shell_TrayWnd") || !wcscmp(name, L"Shell_SecondaryTrayWnd")))
         changed();
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

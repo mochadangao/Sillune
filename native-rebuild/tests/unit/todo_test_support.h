@@ -13,17 +13,17 @@ inline void Expect(bool value, const char *message) {
         std::exit(1);
     }
 }
-class Utc final : public lume::todo::ILocalTimePort {
+class Utc final : public sillune::todo::ILocalTimePort {
   public:
-    std::optional<lume::todo::Millis> FromLocal(const lume::todo::LocalDateTime &x) const override {
-        if (!lume::todo::ValidLocal(x))
+    std::optional<sillune::todo::Millis> FromLocal(const sillune::todo::LocalDateTime &x) const override {
+        if (!sillune::todo::ValidLocal(x))
             return {};
-        const auto y = static_cast<lume::todo::Millis>(x.date.year - 1);
-        lume::todo::Millis days =
-            365 * y + y / 4 - y / 100 + y / 400 + lume::calendar::DayOfYear(x.date) - 1 - 719162;
+        const auto y = static_cast<sillune::todo::Millis>(x.date.year - 1);
+        sillune::todo::Millis days =
+            365 * y + y / 4 - y / 100 + y / 400 + sillune::calendar::DayOfYear(x.date) - 1 - 719162;
         return days * 86400000 + x.hour * 3600000 + x.minute * 60000 + x.second * 1000 + x.millisecond;
     }
-    std::optional<lume::todo::LocalDateTime> ToLocal(lume::todo::Millis x) const override {
+    std::optional<sillune::todo::LocalDateTime> ToLocal(sillune::todo::Millis x) const override {
         auto days = x / 86400000;
         auto rest = x % 86400000;
         if (rest < 0) {
@@ -32,20 +32,20 @@ class Utc final : public lume::todo::ILocalTimePort {
         }
         if (days < -719162 || days > 2932896)
             return {};
-        auto date = lume::calendar::AddDays({1970, 1, 1}, static_cast<int>(days));
+        auto date = sillune::calendar::AddDays({1970, 1, 1}, static_cast<int>(days));
         if (!date)
             return {};
-        return lume::todo::LocalDateTime{*date, static_cast<int>(rest / 3600000),
+        return sillune::todo::LocalDateTime{*date, static_cast<int>(rest / 3600000),
                                          static_cast<int>(rest / 60000 % 60),
                                          static_cast<int>(rest / 1000 % 60), static_cast<int>(rest % 1000)};
     }
 };
-inline lume::todo::Millis At(int year, int month, int day, int hour = 0, int minute = 0, int second = 0,
+inline sillune::todo::Millis At(int year, int month, int day, int hour = 0, int minute = 0, int second = 0,
                              int ms = 0) {
     Utc utc;
     return *utc.FromLocal({{year, month, day}, hour, minute, second, ms});
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
   public:
     std::map<std::string, std::string> data;
     mutable std::vector<std::string> calls;
@@ -88,11 +88,11 @@ class Files final : public lume::settings::IFileStore {
         return true;
     }
 };
-inline lume::todo::Command Add(lume::todo::Scope scope) {
-    lume::todo::Command c;
+inline sillune::todo::Command Add(sillune::todo::Scope scope) {
+    sillune::todo::Command c;
     c.scope = std::move(scope);
     c.patch.title = "  task  ";
-    c.patch.schedule = lume::todo::Schedule{At(2026, 9, 25, 9), At(2026, 9, 25, 10)};
+    c.patch.schedule = sillune::todo::Schedule{At(2026, 9, 25, 9), At(2026, 9, 25, 10)};
     return c;
 }
 } // namespace todo_test

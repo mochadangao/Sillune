@@ -32,7 +32,7 @@ test('background loopback media is exact, typed, bounded, and never an arbitrary
     lease.replace('127.0.0.1','user@127.0.0.1'),'file:///C:/secret.png','data:image/png;base64,eA=='])
     assert.equal(validMusicBackgroundMedia({...media,url}),false,url);
   assert.equal(validMusicBackgroundMedia({...media,url:lease.replace('.png','.mp4')}),false);
-  assert.equal(validMusicBackgroundMedia({...media,url:'https://lume-music.localhost/music-owned.png'}),true);
+  assert.equal(validMusicBackgroundMedia({...media,url:'https://sillune-music.localhost/music-owned.png'}),true);
 });
 
 test('catalog validates exact native fields, IDs, status, page bounds and thumbnail allowlist',()=>{
@@ -112,12 +112,12 @@ test('superseded state and disposed selection do not claim a successful wallpape
   assert.equal(await third,false,'unchanged media after native cancellation is not a successful select');
 });
 
-const jsdomPath=process.env.LUME_JSDOM_PATH;
+const jsdomPath=process.env.SILLUNE_JSDOM_PATH;
 const {JSDOM}=jsdomPath?createRequire(import.meta.url)(jsdomPath):{};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function domFixture(t) {
   const dom=new JSDOM('<button id="opener">Background</button><main id="stage"></main>',
-    {url:'https://lume.localhost/',pretendToBeVisual:true});
+    {url:'https://sillune.localhost/',pretendToBeVisual:true});
   const {document}=dom.window,queries=[],selections=[];
   const view=createMusicWallpaperGallery({document,
     query:fields=>new Promise((resolve,reject)=>queries.push({fields,resolve,reject})),

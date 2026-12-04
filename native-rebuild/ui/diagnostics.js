@@ -1,8 +1,8 @@
-const STORAGE_KEY = "lume-diagnostics-v1";
+const STORAGE_KEY = "sillune-diagnostics-v1";
 export const DIAGNOSTICS_ENABLED = false;
-const NOTE_KEY = "lume-diagnostic-note-v1";
-const HEALTH_KEY = "lume-diagnostic-health-v1";
-const NATIVE_KEY = "lume-diagnostic-native-v1";
+const NOTE_KEY = "sillune-diagnostic-note-v1";
+const HEALTH_KEY = "sillune-diagnostic-health-v1";
+const NATIVE_KEY = "sillune-diagnostic-native-v1";
 const MAX_EVENTS = 80;
 const MAX_NATIVE_EVENTS = 80;
 const MAX_COMPONENTS = 64;
@@ -492,9 +492,9 @@ export function buildDiagnosticReport({
     }))
     .filter((item, index, items) => index === items.findIndex(other => mismatchKey(other) === mismatchKey(item)));
   return {
-    format: "lume-diagnostic-v1",
+    format: "sillune-diagnostic-v1",
     generatedAt: text(generatedAt, 40),
-    app: {name: "LumeDesktop", version: text(version, 64), language: ["zh-CN", "zh-TW", "en"].includes(language) ? language : "zh-CN", view: text(view, 64)},
+    app: {name: "Sillune", version: text(version, 64), language: ["zh-CN", "zh-TW", "en"].includes(language) ? language : "zh-CN", view: text(view, 64)},
     environment: {
       platform: text(platform),
       userAgent: text(userAgent),

@@ -2,7 +2,7 @@
 #include "platform/windows/calendar/calendar_todo_view.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <algorithm>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 enum class TodayTodoAction { None, Toggle };
 // A day-filtered value view. It owns no repository, preference file or window.
 class TodayTodoView final {

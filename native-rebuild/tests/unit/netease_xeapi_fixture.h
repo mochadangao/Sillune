@@ -5,7 +5,7 @@
 #include <cstring>
 
 namespace xeapi_fixture {
-using namespace lume::music::auth;
+using namespace sillune::music::auth;
 inline void Check(bool value, const char* step = "check") { if (!value) throw std::runtime_error(std::string("xeapi fixture: ") + step); }
 inline std::string Hex(std::string_view value) {
     std::string result;

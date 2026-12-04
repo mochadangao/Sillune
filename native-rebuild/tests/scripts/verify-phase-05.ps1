@@ -22,7 +22,7 @@ try {
     Invoke-Checked 'ctest' @('--preset', 'windows-release', '--output-on-failure')
 } finally { Pop-Location }
 foreach ($configuration in @('debug', 'release')) {
-    $shellPath = Join-Path $repoRoot "build-artifacts\native-rebuild\$configuration\LumeShell.exe"
+    $shellPath = Join-Path $repoRoot "build-artifacts\native-rebuild\$configuration\SilluneShell.exe"
     if (-not (Test-Path -LiteralPath $shellPath -PathType Leaf)) { throw "Missing Shell executable: $shellPath" }
     $process = Start-Process -FilePath $shellPath -Wait -PassThru -WindowStyle Hidden
     if ($process.ExitCode -ne 0) { throw "$shellPath failed with exit code $($process.ExitCode)" }

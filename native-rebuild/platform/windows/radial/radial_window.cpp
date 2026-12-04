@@ -1,8 +1,8 @@
 #include "platform/windows/radial/radial_window.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/radial/radial_shortcut.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/material/annular_region.h"
 #include "platform/windows/widget_ui/layered_surface.h"
 #include <windowsx.h>
@@ -13,9 +13,9 @@
 #include <cstring>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
-constexpr wchar_t ClassName[]=L"LumeRadialMenu";
+constexpr wchar_t ClassName[]=L"SilluneRadialMenu";
 constexpr float Center=radial::Diameter/2,Inner=radial::InnerRadius,Outer=radial::OuterRadius;
 void ScreenshotIcon(WidgetCanvas& canvas,float x,float y){
     constexpr float size=9,tip=5;
@@ -57,7 +57,7 @@ struct RadialWindow::Impl {
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpfnWndProc=Procedure;
         wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=ClassName;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
-        window=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,ClassName,L"Lume \u8f6e\u76d8\u83dc\u5355",
+        window=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,ClassName,L"Sillune \u8f6e\u76d8\u83dc\u5355",
             WS_POPUP,0,0,320,320,nullptr,nullptr,instance,this);
         if(window)window_layer::Register(window,window_layer::Kind::Popup);
         return window!=nullptr;
@@ -91,8 +91,8 @@ struct RadialWindow::Impl {
         RadialWindow::Draw(*canvas,hover);
         if(!canvas->Finish(bitmap))return false;
         if(!surface.Present(window,bitmap))return false;
-        LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window;p.frosted=frosted;p.opticalProfile=1;p.lightForeground=1;
-        p.cornerRadius=160;p.innerRadius=76;p.studioScope=lume::platform::windows::glass_scope::Radial;
+        SilluneMaterialParameters p{};p.size=sizeof(p);p.owner=window;p.frosted=frosted;p.opticalProfile=1;p.lightForeground=1;
+        p.cornerRadius=160;p.innerRadius=76;p.studioScope=sillune::platform::windows::glass_scope::Radial;
         BOOL animate=TRUE;SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&animate,0);p.reducedMotion=!animate;
         if(material.State()==WidgetMaterialState::Detached)material.Attach(p);else material.Update(p);
         return true;
@@ -103,7 +103,7 @@ struct RadialWindow::Impl {
             // submenu. Hiding the owner alone leaves its modal capture alive.
             EnumThreadWindows(GetCurrentThreadId(),[](HWND popup,LPARAM owner)->BOOL{
                 wchar_t name[64]{};
-                if(!GetClassNameW(popup,name,64)||wcscmp(name,lume::window_ids::WidgetMenuClass))return TRUE;
+                if(!GetClassNameW(popup,name,64)||wcscmp(name,sillune::window_ids::WidgetMenuClass))return TRUE;
                 for(HWND parent=GetWindow(popup,GW_OWNER);parent;parent=GetWindow(parent,GW_OWNER)){
                     if(parent==reinterpret_cast<HWND>(owner)){PostMessageW(popup,WM_CLOSE,0,0);break;}
                 }
@@ -118,9 +118,9 @@ struct RadialWindow::Impl {
         if(menu)return;
         Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
         if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok)return;
-        menu=true;SetPropW(window,L"LumeRadialMenuActive",reinterpret_cast<HANDLE>(1));
-        const UINT result=LumeWidgetMenu::ShowRadial(window,point,frosted);
-        RemovePropW(window,L"LumeRadialMenuActive");menu=false;Gdiplus::GdiplusShutdown(token);
+        menu=true;SetPropW(window,L"SilluneRadialMenuActive",reinterpret_cast<HANDLE>(1));
+        const UINT result=SilluneWidgetMenu::ShowRadial(window,point,frosted);
+        RemovePropW(window,L"SilluneRadialMenuActive");menu=false;Gdiplus::GdiplusShutdown(token);
         if(result&&action)action(result);
     }
     int Hit(LPARAM data)const{return radial::HitSlot(static_cast<float>(GET_X_LPARAM(data))*96/dpi,static_cast<float>(GET_Y_LPARAM(data))*96/dpi);}
@@ -148,7 +148,7 @@ struct RadialWindow::Impl {
             case RadialShortcut::ReleaseMessage:if(self->action)self->action(Dismiss);return 0;
             case WM_DISPLAYCHANGE:if(self->action)self->action(Dismiss);return 0;
             case WM_TIMER:if(w==101&&self->action)self->action(101);return 0;
-            case LumeMaterialStatusChangedMessage:self->Notify();return 0;
+            case SilluneMaterialStatusChangedMessage:self->Notify();return 0;
             case WM_NCDESTROY:SetWindowLongPtrW(hwnd,GWLP_USERDATA,0);if(self->window==hwnd)self->window=nullptr;break;
         }
         return DefWindowProcW(hwnd,message,w,l);

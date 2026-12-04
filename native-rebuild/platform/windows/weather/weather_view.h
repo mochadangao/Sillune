@@ -2,7 +2,7 @@
 #include <array>
 #include "platform/windows/weather/weather_worker.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // The kinds of icon. 6201 to 6208 keep the numbers of the retired PNG artwork;
 // the icons themselves are drawn as shapes.
 inline constexpr unsigned kWeatherIconCloudyNight=6220;

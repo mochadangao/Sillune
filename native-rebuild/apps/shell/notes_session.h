@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 struct NotesSessionOptions {
     // Explicit UTF-8 filenames: the notes document and the desktop widget preferences.
     std::string notesPath, widgetPath;
@@ -51,4 +51,4 @@ class NotesSession final {
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-} // namespace lume::shell
+} // namespace sillune::shell

@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace lume::music::fonts {
+namespace sillune::music::fonts {
 namespace {
 
 using Json = nlohmann::json;
@@ -148,4 +148,4 @@ std::optional<std::wstring> HandleMusicSystemFonts(std::wstring_view message) {
     }
 }
 
-}  // namespace lume::music::fonts
+}  // namespace sillune::music::fonts

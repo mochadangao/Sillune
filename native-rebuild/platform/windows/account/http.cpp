@@ -5,8 +5,8 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace lume::platform::windows::account {
-using namespace lume::account;
+namespace sillune::platform::windows::account {
+using namespace sillune::account;
 namespace {
 struct Internet {
     HINTERNET h = nullptr;
@@ -59,7 +59,7 @@ std::string Header(HINTERNET request, DWORD query) {
 HttpResponse Attempt(const HttpRequest& request, const Cancellation& cancel, bool direct) {
     cancel.Check();
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
-    Internet session{WinHttpOpen(L"LumeNativeAccount/1", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    Internet session{WinHttpOpen(L"SilluneNativeAccount/1", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
     if (!session.h) throw NativeFailure{GetLastError()};
     WinCheck(WinHttpSetTimeouts(session.h, 3000, 3000, 3000, 3000));
@@ -150,7 +150,7 @@ HttpResponse WinHttpTransport::Send(const HttpRequest& request, const Cancellati
         request.bearer.size() > 16384 || request.bearer.find_first_of("\r\n") != request.bearer.npos ||
         request.bearer.find('\0') != request.bearer.npos) throw Failure(Error::InvalidTarget);
     for (const auto& [key, value] : request.headers) {
-        if ((key != "content-type" && key != "x-lume-device-id") || value.size() > 256 ||
+        if ((key != "content-type" && key != "x-sillune-device-id") || value.size() > 256 ||
             value.find_first_of("\r\n") != value.npos || value.find('\0') != value.npos) throw Failure(Error::InvalidTarget);
     }
     try { return Attempt(request, cancel, false); }

@@ -6,7 +6,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 bool InputReleased(unsigned trigger){

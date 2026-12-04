@@ -2,7 +2,7 @@
 #include "core/weather/weather_provider.h"
 #include <chrono>
 #include <memory>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct WeatherReading {
     std::optional<weather::Snapshot> snapshot;
     weather::ProviderError error = weather::ProviderError::None;

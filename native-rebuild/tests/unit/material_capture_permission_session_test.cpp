@@ -6,13 +6,13 @@
 #include <vector>
 
 namespace {
-using Session = lume::shell::MaterialCapturePermissionSession;
-using C = lume::ui::PageCommand;
+using Session = sillune::shell::MaterialCapturePermissionSession;
+using C = sillune::ui::PageCommand;
 void Expect(bool value, const char* why) {
     if (!value) { std::cerr << "FAIL: " << why << '\n'; std::exit(1); }
 }
 struct Fake {
-    std::optional<int> access = lume::shell::MaterialCaptureAccessPromptRequired;
+    std::optional<int> access = sillune::shell::MaterialCaptureAccessPromptRequired;
     int reads = 0, requests = 0, cancels = 0;
     bool fail = false, failRead = false, synchronous = false, completeOnCancel = false;
     std::vector<Session::Completion> completions;
@@ -27,7 +27,7 @@ struct Fake {
                 ++requests;
                 if (fail) throw std::runtime_error("injected request failure");
                 completions.push_back(completed);
-                if (synchronous) completed(lume::shell::MaterialCaptureAccessAllowed);
+                if (synchronous) completed(sillune::shell::MaterialCaptureAccessAllowed);
                 return [this, completed] { ++cancels; if (completeOnCancel) completed(-1); };
             }
         };
@@ -148,8 +148,8 @@ int main() {
             "retiring an obsolete source does not clear the current owner's generation");
     }
     {
-        using lume::shell::NativeMaterialRequest;
-        using lume::shell::NativeMaterialTarget;
+        using sillune::shell::NativeMaterialRequest;
+        using sillune::shell::NativeMaterialTarget;
         Fake fake; Session session(fake.Ports());
         NativeMaterialRequest note{NativeMaterialTarget::Note,true,"exact-note-id",source};
         Expect(session.Defer(note,thread,false), "a typed note selection owns its own consent request");

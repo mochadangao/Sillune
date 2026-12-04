@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct CalendarBitmap { unsigned width=0,height=0; std::vector<std::uint32_t> pixels; };
 struct CalendarWeather {
     bool available=false,failed=false,isDay=true,hasRange=false;
@@ -51,4 +51,4 @@ private:
     struct State;
     std::unique_ptr<State> state_;
 };
-} // namespace lume::platform::windows
+} // namespace sillune::platform::windows

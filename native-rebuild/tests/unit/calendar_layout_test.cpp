@@ -5,8 +5,8 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace lume::platform::windows;
-using lume::calendar::Theme;
+using namespace sillune::platform::windows;
+using sillune::calendar::Theme;
 namespace {
 void Check(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
 bool Near(float a, float b) { return std::abs(a-b)<0.002f; }
@@ -49,7 +49,7 @@ int main() {
         }
         // Themes that hide other months divide the grid into the month's weeks.
         for(int rows:{4,5,6}) {
-            const auto l=CalculateCalendarLayout(theme,820,500,0,false,lume::calendar::BoardView::All,rows);
+            const auto l=CalculateCalendarLayout(theme,820,500,0,false,sillune::calendar::BoardView::All,rows);
             const int visible=theme==Theme::Split?rows:6;
             Check(Near(l.cells[0].height*static_cast<float>(visible),l.days.height),"rows fill the grid");
             Check(Near(l.cells[static_cast<std::size_t>(visible*7-1)].Bottom(),l.days.Bottom()),"last row ends at the grid bottom");
@@ -80,8 +80,8 @@ int main() {
     // The Todo board has a different header and body geometry from the two
     // original calendar themes. Keep its four views bounded independently so
     // a narrow window cannot move controls or month cells outside the widget.
-    for(auto view:{lume::calendar::BoardView::All,lume::calendar::BoardView::Day,
-                   lume::calendar::BoardView::Week,lume::calendar::BoardView::Month})
+    for(auto view:{sillune::calendar::BoardView::All,sillune::calendar::BoardView::Day,
+                   sillune::calendar::BoardView::Week,sillune::calendar::BoardView::Month})
       for(int w:{320,380,440,480,600,820,1440}) for(int h:{240,280,320,360,390,420,500,720}) {
         const auto l=CalculateCalendarLayout(Theme::Todo,static_cast<float>(w),static_cast<float>(h),0,false,view);
         for(auto r:{l.content,l.boardHeading,l.boardToday,l.boardNext,l.boardDay,l.boardUpcoming,
@@ -94,11 +94,11 @@ int main() {
         Check(l.HitTest(l.boardViews[static_cast<std::size_t>(view)].x+1,
                         l.boardViews[static_cast<std::size_t>(view)].y+1).kind==CalendarHitKind::View,
               "todo view switcher hit test");
-        if(view==lume::calendar::BoardView::Month) {
+        if(view==sillune::calendar::BoardView::Month) {
             Check(l.weekdays.width>0&&l.days.height>0,"todo month grid remains visible");
             Check(l.HitTest(l.cells[17].x+l.cells[17].width/2,l.cells[17].y+l.cells[17].height/2).kind==CalendarHitKind::Day,
                   "todo month cell hit test");
-        } else if(view!=lume::calendar::BoardView::All) {
+        } else if(view!=sillune::calendar::BoardView::All) {
             Check(l.boardBody.width>0&&l.boardBody.height>0,"todo time view body remains visible");
         } else {
             Check(l.boardNext.width>0&&l.boardDay.width>0,"todo all view schedule panes remain visible");

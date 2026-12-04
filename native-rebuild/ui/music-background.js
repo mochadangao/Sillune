@@ -36,7 +36,7 @@ export function validMusicBackgroundMedia(media) {
     !name(media.name) || typeof media.url!=='string')return false;
   return Object.entries(FORMATS).some(([extension,[kind,mimeType]])=>
     media.kind===kind && media.mimeType===mimeType &&
-    (media.url===`https://lume-music.localhost/${media.id}.${extension}` ||
+    (media.url===`https://sillune-music.localhost/${media.id}.${extension}` ||
       validMusicBackgroundLoopbackUrl(media.url) && media.url.endsWith(`.${extension}`)));
 }
 

@@ -1,7 +1,7 @@
 #include "apps/shell/music_library_coordinator.h"
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 MusicLibraryCoordinator::MusicLibraryCoordinator(bool available, LibraryPort library, PlaybackPort playback, Post post)
     : available_(available), library_(std::move(library)), playback_(std::move(playback)), post_(std::move(post)) {}
 

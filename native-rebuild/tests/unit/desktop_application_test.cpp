@@ -3,7 +3,7 @@
 #include "core/settings/settings_store.h"
 #include "core/settings/json_settings_codec.h"
 #include "platform/windows/local_settings_file_store.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/resource.h"
 #include <tlhelp32.h>
 #include <psapi.h>
@@ -16,8 +16,8 @@
 #include <cmath>
 
 namespace {
-using namespace lume;
-using namespace lume::shell;
+using namespace sillune;
+using namespace sillune::shell;
 using P=ui::PageCommand;
 bool passed=true;
 void Check(bool ok,const char* reason) {if(!ok){passed=false;std::cerr<<"FAIL: "<<reason<<std::endl;}}
@@ -143,7 +143,7 @@ struct Probe {
         if(menuBusy)return;
         if(mode==6||mode==7){
             if(stage==0&&(mode==7||app->ManagerReady())){
-                const auto tray=OwnWindow(L"LumeNativeApplicationTray");
+                const auto tray=OwnWindow(L"SilluneNativeApplicationTray");
                 Check(tray!=nullptr,"installer exit targets only this application tray");
                 if(!tray){app->Exit();return;}
                 Check(mode!=7||!app->ManagerHandle(),"hidden installer exit never opens the manager");
@@ -156,13 +156,13 @@ struct Probe {
             return;
         }
         if(mode==4){
-            const auto owner=OwnWindow(L"LumeNativeDesktopClock");
+            const auto owner=OwnWindow(L"SilluneNativeDesktopClock");
             if(stage==0&&app->ManagerReady()){
                 stage=1;Record("clock-menu-opening");PostMessageW(owner,WM_CONTEXTMENU,0,MAKELPARAM(80,80));
             }else if(stage==1){
-                const auto picker=OwnWindow(L"LumeWidgetColorPickerWindow",owner);
+                const auto picker=OwnWindow(L"SilluneWidgetColorPickerWindow",owner);
                 if(picker){stage=3;Record("clock-native-editor");app->OnTray(platform::windows::TrayAction::Exit);}
-                else if(!menuDriver)BeginMenuDriver(menuAction,owner,IDM_LUME_WIDGET_COLOR,false,3);
+                else if(!menuDriver)BeginMenuDriver(menuAction,owner,IDM_SILLUNE_WIDGET_COLOR,false,3);
             }
             return;
         }
@@ -171,7 +171,7 @@ struct Probe {
             return;
         }
         if(mode>=2){
-            const auto picker=OwnWindow(L"LumeWidgetColorPickerWindow",app->ManagerHandle());
+            const auto picker=OwnWindow(L"SilluneWidgetColorPickerWindow",app->ManagerHandle());
             if(stage==0&&picker){stage=1;Record("native-editor");if(mode==2)app->CloseManager();else app->OnTray(platform::windows::TrayAction::Exit);at=GetTickCount64();}
             if(mode==2&&stage==1&&!app->ManagerHandle()){
                 Check(app->CalendarRunning(),"owner close during page callback keeps calendar");stage=2;Record("editor-owner-closed");app->Dispatch(P::CalendarDisable);
@@ -180,7 +180,7 @@ struct Probe {
         }
         if(stage==0 && app->ManagerReady() && GetTickCount64()-at>=150){
             Check(sawClock&&sawCalendar&&sawNavigation,"real ready produces independent snapshots and queued navigation");
-            if(!calendar){calendar=app->CalendarHandle();clock=OwnWindow(L"LumeNativeDesktopClock");}
+            if(!calendar){calendar=app->CalendarHandle();clock=OwnWindow(L"SilluneNativeDesktopClock");}
             Check(calendar&&app->CalendarHandle()==calendar&&app->CalendarRunning(),"same native calendar survives manager lifetimes");
             Check(app->ClockRunning()==(mode==1),"expected independent clock runtime");
             if(mode==1&&ready==1){
@@ -203,7 +203,7 @@ struct Probe {
             if(ready<3){
                 stage=0;sawClock=sawCalendar=sawNavigation=false;
                 expectedPage=mode==1&&ready==1?ManagerPage::Clock:ManagerPage::Calendar;
-                menuBusy=true;SettingsMenu(expectedPage==ManagerPage::Calendar?app->CalendarHandle():OwnWindow(L"LumeNativeDesktopClock"),expectedPage==ManagerPage::Calendar);menuBusy=false;
+                menuBusy=true;SettingsMenu(expectedPage==ManagerPage::Calendar?app->CalendarHandle():OwnWindow(L"SilluneNativeDesktopClock"),expectedPage==ManagerPage::Calendar);menuBusy=false;
                 return;
             }
             stage=2;

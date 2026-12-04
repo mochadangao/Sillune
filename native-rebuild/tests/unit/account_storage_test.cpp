@@ -3,13 +3,13 @@
 #include "unique_test_directory.h"
 #include <fstream>
 #include <cstdlib>
-using namespace lume::account;
-using namespace lume::platform::windows::account;
+using namespace sillune::account;
+using namespace sillune::platform::windows::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 }
 int main() {
-    const auto root = UniqueTestDirectory(std::filesystem::path(LUME_ACCOUNT_TEST_ARTIFACTS), "lume-account-test-");
+    const auto root = UniqueTestDirectory(std::filesystem::path(SILLUNE_ACCOUNT_TEST_ARTIFACTS), "sillune-account-test-");
     DpapiCredentials first((root / "one").u8string()), second((root / "two").u8string());
     Expect(!first.Load() && !second.Load(), "empty isolated stores");
     Credentials saved{"fixture-refresh-secret", "fixture-subject", "fixture-nonce"};

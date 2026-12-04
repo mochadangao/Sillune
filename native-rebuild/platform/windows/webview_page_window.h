@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Owns only the presentation window and WebView lifetime. Business state stays in Shell.
 class WebViewPageWindow final {
 public:

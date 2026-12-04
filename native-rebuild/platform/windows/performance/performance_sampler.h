@@ -2,7 +2,7 @@
 #include "core/performance/performance_metrics.h"
 #include <memory>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Owns one lazy PDH query. Construct/read/destroy on the sampling thread.
 class PerformanceSampler final {
 public:

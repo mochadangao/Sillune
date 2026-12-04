@@ -2,7 +2,7 @@
 #include "core/settings/clock_settings.h"
 #include <functional>
 
-namespace lume::clock {
+namespace sillune::clock {
 class IClockRuntime {
 public:
     virtual ~IClockRuntime() = default;

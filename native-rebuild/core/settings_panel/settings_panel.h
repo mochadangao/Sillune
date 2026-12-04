@@ -9,7 +9,7 @@
 // are, where they sit and what a pointer position means. Drawing and windows
 // belong to platform/windows/settings_panel; what a row changes belongs to the
 // shell, which answers every change with the content to show next.
-namespace lume::settings_panel {
+namespace sillune::settings_panel {
 
 enum class RowKind {
     Section,  // A caption above the rows that follow; takes no input.
@@ -90,4 +90,4 @@ float SliderFraction(const Row& row);
 // around. Nothing when no row takes input.
 std::optional<std::size_t> NextFocus(const Content& content, std::optional<std::size_t> current, bool backwards);
 
-}  // namespace lume::settings_panel
+}  // namespace sillune::settings_panel

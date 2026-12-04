@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::account {
+namespace sillune::account {
 inline constexpr char Issuer[] = "https://auth.lumedesktop.com";
 inline constexpr char ClientId[] = "0530ff0ec79045ccac38";
 inline constexpr char CallbackUri[] = "lume://login";

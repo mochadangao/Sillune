@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool value,const char* text){if(!value){std::cerr<<text<<'\n';std::exit(1);}}
 int main(){
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");

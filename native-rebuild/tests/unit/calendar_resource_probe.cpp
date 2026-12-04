@@ -13,7 +13,7 @@
 #include <string>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 void Check(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
 }
@@ -50,7 +50,7 @@ HWND OwnPicker(HWND owner) {
         wchar_t name[80]{};
         GetClassNameW(window, name, 80);
         if (GetWindow(window, GW_OWNER) == search.owner &&
-            std::wstring(name) == L"LumeNativeCalendarMonthPicker") {
+            std::wstring(name) == L"SilluneNativeCalendarMonthPicker") {
             search.found = window;
             return FALSE;
         }

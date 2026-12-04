@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 void DesktopServiceLifecycle::Add(Service service) {
     if (restored_ || shutdownRequested_) throw std::logic_error("desktop lifecycle registration is closed");
     if (service.name.empty() || std::any_of(services_.begin(), services_.end(), [&](const auto& item) {

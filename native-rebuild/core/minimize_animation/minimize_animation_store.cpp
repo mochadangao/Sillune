@@ -1,7 +1,7 @@
 #include "core/minimize_animation/minimize_animation_store.h"
 #include "core/settings/fixed_json_reader.h"
 
-namespace lume::minimize_animation {
+namespace sillune::minimize_animation {
 bool Encode(const Preferences& p, std::string& output) {
     if (!Valid(p)) return false;
     const auto b = [](bool v) { return v ? "true" : "false"; };

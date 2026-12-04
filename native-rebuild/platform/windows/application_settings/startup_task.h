@@ -1,8 +1,8 @@
 #pragma once
 #include <string>
 
-namespace lume::platform::windows {
-// A Task Scheduler task that starts Lume when this user signs in. Windows
+namespace sillune::platform::windows {
+// A Task Scheduler task that starts Sillune when this user signs in. Windows
 // holds back programs in the Run key for several seconds after sign-in and
 // starts them one after another; a logon task starts at once, as Wallpaper
 // Engine's high-priority startup does. The Run key entry stays as the

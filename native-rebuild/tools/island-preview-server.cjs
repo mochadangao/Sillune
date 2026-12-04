@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../..');
 const ui = path.join(root, 'native-rebuild/ui');
 const artifacts = path.join(root, 'build-artifacts');
 const cache = path.join(artifacts, 'island-preview-server');
-const renderer = path.join(artifacts, 'native-rebuild/release/lume-island-preview-demo.exe');
+const renderer = path.join(artifacts, 'native-rebuild/release/sillune-island-preview-demo.exe');
 const jobs = new Map();
 const choices = {
   shape: ['standard', 'capsule'],
@@ -95,5 +95,5 @@ const server = http.createServer(async (request, response) => {
   if (!file.startsWith(ui + path.sep)) { response.writeHead(403).end(); return; }
   sendFile(response, file, mime[path.extname(file)] || 'application/octet-stream');
 });
-const port = Number(process.env.LUME_ISLAND_PREVIEW_PORT || 8876);
+const port = Number(process.env.SILLUNE_ISLAND_PREVIEW_PORT || 8876);
 server.listen(port, '127.0.0.1');

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace lume::music {
+namespace sillune::music {
 
 MusicResourceCache::MusicResourceCache(std::size_t maxEntries,
                                        std::size_t maxArtworkBytes,
@@ -58,4 +58,4 @@ std::optional<std::vector<std::string>> MusicResourceCache::Lyrics(const std::st
     return entries_.front().lyrics;
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

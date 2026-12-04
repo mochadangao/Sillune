@@ -12,7 +12,7 @@
 #include <cstring>
 #include <memory>
 
-namespace lume::music {
+namespace sillune::music {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr DWORD kAudioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
@@ -135,4 +135,4 @@ ScoreAudio DecodeScoreAudio(const std::string& source, const std::function<bool(
     return result.mono.size() > result.rate ? result : ScoreAudio{};
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

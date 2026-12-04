@@ -2,7 +2,7 @@
 #include "vendor/nlohmann/json.hpp"
 #include <set>
 
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<MusicLibraryCommand> ParseMusicLibraryCommand(std::wstring_view message) noexcept {
     try {
         if (message.size() > 2048) return {};
@@ -44,4 +44,4 @@ std::optional<MusicLibraryCommand> ParseMusicLibraryCommand(std::wstring_view me
         return command;
     } catch (...) { return {}; }
 }
-} // namespace lume::ui
+} // namespace sillune::ui

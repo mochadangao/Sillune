@@ -4,7 +4,7 @@
 #include <cctype>
 #include <limits>
 #include <sstream>
-namespace lume::account {
+namespace sillune::account {
 namespace {
 constexpr char AccountOrigin[] = "https://account.lumedesktop.com";
 std::string Text(const Json& j, const char* name, std::size_t cap, bool required = true) {
@@ -16,7 +16,7 @@ std::string Text(const Json& j, const char* name, std::size_t cap, bool required
     for (auto c : Wide(text)) if (c < 32 || (c >= 127 && c <= 159)) throw Failure(Error::InvalidResponse);
     return text;
 }
-// Display-only profile fields: a value Lume cannot show is treated as absent,
+// Display-only profile fields: a value Sillune cannot show is treated as absent,
 // never as a reason to refuse an otherwise valid sign-in.
 std::string ProfileText(const Json& j, const char* name, std::size_t cap) {
     try { return Text(j, name, cap, false); } catch (const Failure&) { return {}; }
@@ -214,7 +214,7 @@ void Backend::EnsureAccess(const Cancellation& cancel) {
 void Backend::Device(std::string_view access, bool registration, const Cancellation& cancel) {
     auto request = Request(Target::Device, registration ? "POST" : "GET", std::string(AccountOrigin) + "/api/devices/session",
         access, registration ? "{}" : "", registration ? "application/json" : nullptr);
-    request.headers["x-lume-device-id"] = store_->DeviceId();
+    request.headers["x-sillune-device-id"] = store_->DeviceId();
     const auto j = SendJson(std::move(request), cancel);
     if (!j.is_object() || !j.contains("ok") || j["ok"] != true || !j.contains("active") || !j["active"].is_boolean())
         throw Failure(Error::InvalidResponse);
@@ -355,7 +355,7 @@ void Backend::RecordWallpaperDownload(std::string_view id, std::string_view sour
         auto request = Request(Target::WallpaperGrant, "POST",
             std::string(AccountOrigin) + "/api/wallpapers/grant", SignedIn() ? access_ : std::string{},
             Json{{"id", id}, {"sourceUrl", source}}.dump(), "application/json");
-        request.headers["x-lume-device-id"] = store_->DeviceId();
+        request.headers["x-sillune-device-id"] = store_->DeviceId();
         request.maxResponse = 16 * 1024;
         const auto grant = SendJson(std::move(request), cancel);
         if (!grant.contains("ok") || grant["ok"] != true) throw Failure(Error::InvalidResponse);

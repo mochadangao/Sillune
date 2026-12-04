@@ -1,4 +1,4 @@
-﻿# Exports the AGPL-3.0 corresponding source of the Lume client to a folder that
+﻿# Exports the AGPL-3.0 corresponding source of the Sillune client to a folder that
 # is uploaded as the public source repository.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File native-rebuild\tools\open-source\export-open-source.ps1
@@ -49,7 +49,7 @@ foreach ($entry in $entries) {
 foreach ($entry in $entries) { Remove-Item -LiteralPath $entry.FullName -Recurse -Force }
 
 # Committed files only, with the same line endings as a checkout.
-$archive = Join-Path ([IO.Path]::GetTempPath()) ("lume-open-source-$([guid]::NewGuid()).zip")
+$archive = Join-Path ([IO.Path]::GetTempPath()) ("sillune-open-source-$([guid]::NewGuid()).zip")
 try {
     & git -C $repoRoot archive --format=zip -o $archive HEAD native-rebuild .gitattributes
     if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
@@ -69,7 +69,7 @@ foreach ($name in @('README.md', 'BUILDING.md', 'THIRD-PARTY.md')) {
 }
 @('build-artifacts/', 'native-rebuild/build/', 'native-rebuild/out/', 'native-rebuild/.vs/',
   'native-rebuild/.cache/', 'native-rebuild/music-runtime/node_modules/', 'native-rebuild/music-runtime/dist/',
-  'native-rebuild/music-runtime/runtime/', 'LumeSetup-*.exe', '*.user', '*.suo', '*.log', '*.pfx', '*.p12', '.env', '.env.local') -join "`r`n" |
+  'native-rebuild/music-runtime/runtime/', 'SilluneSetup-*.exe', 'LumeSetup-*.exe', '*.user', '*.suo', '*.log', '*.pfx', '*.p12', '.env', '.env.local') -join "`r`n" |
     Set-Content -LiteralPath (Join-Path $destination '.gitignore') -Encoding ascii
 
 $cmake = Get-Content -LiteralPath (Join-Path $destination 'native-rebuild\CMakeLists.txt') -Raw

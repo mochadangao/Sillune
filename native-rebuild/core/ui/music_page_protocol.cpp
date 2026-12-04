@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::ui {
+namespace sillune::ui {
 namespace {
 
 using Json = nlohmann::json;
@@ -317,4 +317,4 @@ std::wstring EncodeMusicWidgetState(const music::MusicSnapshot& snapshot) {
     return Wide(json.dump());
 }
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

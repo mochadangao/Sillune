@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 struct DesktopIconsTarget {
     HWND shell = nullptr;

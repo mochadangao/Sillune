@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('Edge standalone effects: lazy, moving pixels, shared canvas, hidden release and recovery', {
-  skip: process.env.LUME_EFFECTS_BROWSER_TESTS !== '1',
+  skip: process.env.SILLUNE_EFFECTS_BROWSER_TESTS !== '1',
   timeout: 180000,
 }, async () => {
   const ui = fileURLToPath(new URL('..', import.meta.url));
@@ -30,7 +30,7 @@ test('Edge standalone effects: lazy, moving pixels, shared canvas, hidden releas
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {chromium} = createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR ||
+  const {chromium} = createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR ||
     path.join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   let browser;
   const results = [];
@@ -59,7 +59,7 @@ test('Edge standalone effects: lazy, moving pixels, shared canvas, hidden releas
             context.fillRect(x, 0, 12, canvas.height);
           }
           canvas.dataset.glassFrameVersion = String(Number(canvas.dataset.glassFrameVersion || 0) + 1);
-          canvas.dispatchEvent(new Event('lume-glass-media-frame'));
+          canvas.dispatchEvent(new Event('sillune-glass-media-frame'));
         };
         paint();
         window.backgroundCopies = 0;

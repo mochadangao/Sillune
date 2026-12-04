@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 struct ProcessRecord {
     DWORD processId = 0;
@@ -60,4 +60,4 @@ void TrimWebViewProcessWorkingSets(DWORD rootProcessId) noexcept {
         }
     }
 }
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

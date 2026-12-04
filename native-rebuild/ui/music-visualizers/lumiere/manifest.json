@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/chthollyphile/folia-major",
   "commit": "7701347918a4177c1c57b538d7556db9606be67a",
-  "adaptation": "Original Lumiere compiler and Pixi runtime; Lume supplies playback, lyrics and preferences directly. Pixi CSP static adapter; autoDensity disabled to preserve 100% CSS size; public resize hook updates DPR on WebView zoom.",
+  "adaptation": "Original Lumiere compiler and Pixi runtime; Sillune supplies playback, lyrics and preferences directly. Pixi CSP static adapter; autoDensity disabled to preserve 100% CSS size; public resize hook updates DPR on WebView zoom.",
   "sources": {
     "src/components/visualizer/pixiFilterPoolCompat.ts": "8c167265511c3a2090551bc3c10aa51337cc4e367e87db7c466f536147dec00e",
     "src/components/visualizer/loadPixi.ts": "31d64cd960b66f093017b5ca1886d3b22373f5e4c9cc8b7388f618c14be2ed91",

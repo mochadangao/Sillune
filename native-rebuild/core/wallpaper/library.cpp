@@ -17,7 +17,7 @@
 #include <set>
 #include <sstream>
 
-namespace lume::wallpaper {
+namespace sillune::wallpaper {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
@@ -439,4 +439,4 @@ LibraryResult Library::Remove(const std::string& id) noexcept {
 void Library::SetProtectedResolver(ProtectedResolver resolver) noexcept {
     try { protectedResolver_ = std::move(resolver); } catch (...) {}
 }
-} // namespace lume::wallpaper
+} // namespace sillune::wallpaper

@@ -4,7 +4,7 @@
 #include <stdexcept>
 
 namespace {
-using namespace lume::shell;
+using namespace sillune::shell;
 constexpr std::uint64_t Minute = 60000, Hour = 60 * Minute;
 void Check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
 bool Has(const std::vector<IslandReminderNotice>& notices, IslandReminderKind kind) {

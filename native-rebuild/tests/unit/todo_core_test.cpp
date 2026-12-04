@@ -3,7 +3,7 @@
 #include "core/todo/todo_model.h"
 #include "todo_time_cases.h"
 #include <limits>
-using namespace lume::todo;
+using namespace sillune::todo;
 using namespace todo_test;
 
 namespace {
@@ -62,10 +62,10 @@ int main() {
     Expect(!CheckedAdd(std::numeric_limits<Millis>::max(), 1), "addition overflow rejected");
     TaskView task;
     task.dueAt = At(2026, 9, 26);
-    Expect(GroupDay(task, utc) == lume::calendar::Date{2026, 9, 25},
+    Expect(GroupDay(task, utc) == sillune::calendar::Date{2026, 9, 25},
            "legacy midnight belongs to preceding date");
     task.schedule = Schedule{At(2026, 9, 25, 23), At(2026, 9, 26, 1)};
-    Expect(GroupDay(task, utc) == lume::calendar::Date{2026, 9, 25}, "schedule grouped by start");
+    Expect(GroupDay(task, utc) == sillune::calendar::Date{2026, 9, 25}, "schedule grouped by start");
     task.reminderAt = 0;
     Expect(ReminderFor(task).kind == ReminderKind::Relative, "epoch zero reminder retained");
     task.schedule = Schedule{60001, 120000};

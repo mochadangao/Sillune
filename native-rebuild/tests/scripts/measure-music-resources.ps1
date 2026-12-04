@@ -53,7 +53,7 @@ function Get-Role {
         [int]$RootPid
     )
     if ([int]$Process.ProcessId -eq $RootPid) { return 'shell' }
-    if ($Process.Name -ieq 'LumeMusicHost.exe') { return 'music-host' }
+    if ($Process.Name -ieq 'SilluneMusicHost.exe') { return 'music-host' }
     if ($Process.Name -ieq 'mpv.exe') { return 'wallpaper-player' }
     if ($Process.CommandLine -match '--type=([^\s"]+)') { return $Matches[1] }
     if ($Process.Name -match 'WebView|msedge|msedgewebview') { return 'webview' }

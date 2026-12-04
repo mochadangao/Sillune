@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::ui {
+namespace sillune::ui {
 using Json = nlohmann::json;
 
 std::optional<MusicPreferencesCommand> DecodeMusicPreferencesCommand(const Json& json, std::string* error) {
@@ -61,4 +61,4 @@ std::wstring EncodeMusicPreferencesPageState(const MusicPreferencesMessage& mess
     const auto text = EncodeMusicPreferencesMessage(message).dump(-1, ' ', true);
     return std::wstring(text.begin(), text.end());
 }
-}  // namespace lume::ui
+}  // namespace sillune::ui

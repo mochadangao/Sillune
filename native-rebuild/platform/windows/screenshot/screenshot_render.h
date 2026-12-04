@@ -3,7 +3,7 @@
 #include <objidl.h>
 #include <gdiplus.h>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 // clip is the stable selection, not the repaint damage rectangle. Coordinates are image pixels.
 // Restore the previous pending bounds from the committed image before rendering a new pending stroke.
 // Bounds include filter sample halos as well as writes; scratch allocation failure may throw.

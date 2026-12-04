@@ -53,7 +53,7 @@ function fixture({language,page}){
 }
 
 test('shared to-do board in the island and to-do list pages',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000,
+  skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:120000,
 },async t=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/todo-board-browser',import.meta.url));
   const harness=await createBrowserHarness(output);

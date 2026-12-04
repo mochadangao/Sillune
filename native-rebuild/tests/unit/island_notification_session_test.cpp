@@ -11,7 +11,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace sillune;
 using Json = nlohmann::json;
 using ui::PageCommand;
 namespace layer = platform::windows::window_layer;
@@ -59,7 +59,7 @@ std::vector<HWND> IslandWindows() {
     std::vector<HWND> result;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
         wchar_t name[80]{}; GetClassNameW(window, name, 80);
-        if (std::wstring(name) == L"LumeWindowsDynamicIsland")
+        if (std::wstring(name) == L"SilluneWindowsDynamicIsland")
             reinterpret_cast<std::vector<HWND>*>(data)->push_back(window);
         return TRUE;
     }, reinterpret_cast<LPARAM>(&result));
@@ -102,7 +102,7 @@ void NoOtherWidgetWindow() {
 }
 std::vector<HWND> NotificationDispatchers() {
     std::vector<HWND> result; HWND previous = nullptr;
-    while ((previous = FindWindowExW(HWND_MESSAGE, previous, L"LumeIslandNotificationDispatch", nullptr)) != nullptr) {
+    while ((previous = FindWindowExW(HWND_MESSAGE, previous, L"SilluneIslandNotificationDispatch", nullptr)) != nullptr) {
         DWORD process = 0;
         const auto thread = GetWindowThreadProcessId(previous, &process);
         if (process == GetCurrentProcessId() && thread == GetCurrentThreadId()) result.push_back(previous);
@@ -309,7 +309,7 @@ void CheckSquidwardPresentation(layer::Context& policy) {
     context.secondOfMinute=55;context.nowMs+=1000;session.PollNotifications();
     mirrored(true,"retimed-again-same-day");
     Check(voiceStarts==6&&voiceStops==5&&voicePlaying,
-        "a second distinct time on the same day also starts once without restarting Lume");
+        "a second distinct time on the same day also starts once without restarting Sillune");
     Saved(session,"offWorkTime","18:00");
     Saved(session,"offWorkTime","18:01");
     Saved(session,"offWorkTime","18:02");
@@ -479,7 +479,7 @@ void Scenario() {
 } // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name = L"LumeIslandNotificationSessionTest-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"SilluneIslandNotificationSessionTest-" + std::to_wstring(GetCurrentProcessId());
     const HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create private desktop without switching user input");
     std::thread worker([&] {

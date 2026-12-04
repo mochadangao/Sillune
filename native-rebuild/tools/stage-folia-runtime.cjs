@@ -43,7 +43,7 @@ const tree = (from, to, keep = () => true, relativeRoot = from) => {
         else copy(source, target);
     }
 };
-copy(nodeFile, path.join(destination, 'LumeMusicProviderHost.exe'));
+copy(nodeFile, path.join(destination, 'SilluneMusicProviderHost.exe'));
 copy(nodeLicense, path.join(destination, 'licenses', 'NODE-LICENSE.txt'));
 for (const entry of fs.readdirSync(runtimeRoot, { withFileTypes: true }))
     if (entry.isFile() && (entry.name.endsWith('.cjs') || ['package.json', 'package-lock.json'].includes(entry.name)))

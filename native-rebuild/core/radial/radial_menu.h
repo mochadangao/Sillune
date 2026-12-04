@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace lume::radial {
+namespace sillune::radial {
 
 inline constexpr float Diameter = 320.0f;
 inline constexpr float OuterRadius = 152.0f;
@@ -33,4 +33,4 @@ bool Encode(const Preferences& preferences, std::string& output);
 bool Decode(const std::string& input, Preferences& output);
 std::wstring ShortcutLabel(unsigned code);
 
-}  // namespace lume::radial
+}  // namespace sillune::radial

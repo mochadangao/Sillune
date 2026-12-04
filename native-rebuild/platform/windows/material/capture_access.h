@@ -11,7 +11,7 @@
 #include <atomic>
 #include <cstdio>
 
-namespace lume_glass {
+namespace sillune_glass {
 struct CaptureAccessObservation {
     int status = -1;
     LONG identity = APPMODEL_ERROR_NO_PACKAGE;
@@ -46,7 +46,7 @@ inline int MaterialCaptureAccessStatus(bool fresh = false) {
             next.identity != cache.observation.identity) {
             char details[128]{};
             std::snprintf(details, sizeof(details), "access=%d identityResult=%ld", next.status, next.identity);
-            lume::platform::windows::material_diagnostics::Write("CaptureBorderlessPermission",
+            sillune::platform::windows::material_diagnostics::Write("CaptureBorderlessPermission",
                 FAILED(next.error) ? next.error : next.status == CapturePermissionAllowed ? S_OK : E_ACCESSDENIED, details);
             cache.logged = true;
         }
@@ -71,7 +71,7 @@ bool AwaitMaterialCaptureAccess(Stopped&& stopped, Wait&& wait) {
                 return false;
             captureAccessRequestPending = true;
             struct Finished { ~Finished() { captureAccessRequestPending = false; } } finished;
-            lume::platform::windows::material_diagnostics::Write("CaptureBorderlessRequest", S_OK, "started");
+            sillune::platform::windows::material_diagnostics::Write("CaptureBorderlessRequest", S_OK, "started");
             const auto operation = Graphics::Capture::GraphicsCaptureAccess::RequestAccessAsync(
                 Graphics::Capture::GraphicsCaptureAccessKind::Borderless);
             while (operation.Status() == Foundation::AsyncStatus::Started) {
@@ -86,7 +86,7 @@ bool AwaitMaterialCaptureAccess(Stopped&& stopped, Wait&& wait) {
         }
         return !stopped() && MaterialCaptureAccessStatus(true) == CapturePermissionAllowed;
     } catch (...) {
-        lume::platform::windows::material_diagnostics::Write("CaptureBorderlessRequest",
+        sillune::platform::windows::material_diagnostics::Write("CaptureBorderlessRequest",
             static_cast<HRESULT>(winrt::to_hresult()), "failed");
         return false;
     }
@@ -95,4 +95,4 @@ inline void RequireMaterialCaptureAccess(bool fresh = false) {
     RequireCapturePermission([fresh] { return MaterialCaptureAccessStatus(fresh); },
         [] { return static_cast<HRESULT>(winrt::to_hresult()); });
 }
-} // namespace lume_glass
+} // namespace sillune_glass

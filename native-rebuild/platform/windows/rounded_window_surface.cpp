@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr UINT_PTR kRoundedSubclass=0x4c756d65;
 float Distance(float x,float y,float width,float height,float radius) {

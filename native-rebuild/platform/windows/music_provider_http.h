@@ -2,7 +2,7 @@
 #include "core/music/music_provider_account.h"
 #include <utility>
 
-namespace lume::music::auth {
+namespace sillune::music::auth {
 bool ValidHttpRequest(const HttpRequest&) noexcept;
 HttpResponse SendHttp(const HttpRequest&, const Cancelled&);
 std::string UrlEncode(std::string_view);
@@ -22,4 +22,4 @@ Reply RunNetease(Operation, Json& secrets, const Cancelled&, const Exchange&);
 Reply RunQQ(Operation, Json& secrets, const Cancelled&, const Exchange&);
 Reply RunKugou(Operation, Json& secrets, const Cancelled&, const Exchange&);
 Reply ExecuteProvider(Provider, Operation, Json& secrets, const Cancelled&);
-}  // namespace lume::music::auth
+}  // namespace sillune::music::auth

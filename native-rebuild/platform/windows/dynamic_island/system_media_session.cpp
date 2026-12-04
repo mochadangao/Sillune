@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using namespace winrt::Windows::Media::Control;
 std::wstring Safe(winrt::hstring value) { return value.c_str() ? std::wstring(value.c_str()) : std::wstring{}; }

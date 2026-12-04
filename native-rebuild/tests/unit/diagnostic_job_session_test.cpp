@@ -10,7 +10,7 @@
 #include <utility>
 
 namespace {
-using namespace lume::shell;
+using namespace sillune::shell;
 using Start = DiagnosticJobSession::StartResult;
 void Expect(bool value, const char* why) {
     if (!value) { std::cerr << "FAIL: " << why << '\n'; std::exit(1); }

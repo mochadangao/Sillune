@@ -4,7 +4,7 @@
 
 ## 参考根目录
 
-历史根目录 `H:/refactor/history/lume1.0.1`；下文 `panel/` 指 `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/`。
+历史根目录 `H:/refactor/history/sillune1.0.1`；下文 `panel/` 指 `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/`。
 
 用户参考截图：
 
@@ -34,7 +34,7 @@
 |`panel/ModDetailsFrame.tsx` / `modDetailsFrameModel.ts`|设置页无边框/无圆角；横padding `clamp(24px,4vw,72px)`；顶部 `clamp(50px,5.2vh,64px) - 8px`。|
 |`src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/components/NavigationBackButton.ts`|48×48px返回按钮，背景黑.2，`blur(12px)`，无边框，白.6图标。|
 |`panel/wallpaper/wallpaperGlassMaterial.ts`|详情底部胶囊：背景 `rgba(20,24,30,.44)`，边框白.22，`blur(18px) saturate(1.25)`；原阴影。|
-|`panel/WindowTitleBar.tsx` → `third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts`|标题栏高35px，窗口按钮宽46px；原登录/设置/音乐SVG和Segoe窗口字形；透明背景、原hover色；全屏隐藏按钮，顶栏悬停恢复。|
+|`panel/WindowTitleBar.tsx` → `third_party/folia-major/upstream/shared/sillune-titlebar/titlebar.ts`|标题栏高35px，窗口按钮宽46px；原登录/设置/音乐SVG和Segoe窗口字形；透明背景、原hover色；全屏隐藏按钮，顶栏悬停恢复。|
 |`panel/AppHeader.tsx`|已阅读。`location.pathname === '/'` 时返回null。首页截图显示的是上述WindowTitleBar，不应再插入80px Logo导航。|
 
 `reference.css`、`titlebar.css`、`icons.js` 来自原文件提取；`app.css` 中动态styled属性改成class/CSS变量，未引入新的布局系统。窗口默认尺寸、1536×864参考画布缩放与全屏切换由宿主管理；34 CSS px 圆角由页面根节点单次裁剪保留合成透明度，UI不额外整体scale。
@@ -117,7 +117,7 @@ v1|calendar|reset
 
 宿主Ready分别发送时钟与日历快照，然后处理待打开的设置页面。可信WebView命令先投递至管理窗口消息队列，再打开原生模态编辑器，避免在WebView事件回调栈内嵌套消息循环。颜色取消、管理窗口关闭或应用退出均不保存待提交颜色；真正保存成功才清除备份恢复提示。测试可在verification模式注入一次Ready脚本以走真实 `chrome.webview.postMessage`，产品入口不暴露该能力，也未新增页面测试协议。当前宿主接线的验证范围与剩余缺口见 `docs/verification/2026-09-25-calendar-native-window.md`。
 
-应用应通过WebView2虚拟域名只读映射本目录载入（宿主使用 `https://lume.localhost/index.html`）；本目录所有资产URL仍为相对路径，不依赖网络或localhost服务器。
+应用应通过WebView2虚拟域名只读映射本目录载入（宿主使用 `https://sillune.localhost/index.html`）；本目录所有资产URL仍为相对路径，不依赖网络或localhost服务器。
 
 当前阶段与待验收项见[实施审计](../../docs/verification/2026-09-26-implementation-status.md)。以上参数来源不等于所有页面已完成实窗视觉对照。
 
@@ -140,7 +140,7 @@ v1|calendar|reset
 `tests/dom-integration.mjs`使用历史工程已有的jsdom开发依赖，无新增依赖、无产品运行时依赖。执行：
 
 ```powershell
-node tests/dom-integration.mjs H:/refactor/history/lume1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js
+node tests/dom-integration.mjs H:/refactor/history/sillune1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js
 ```
 
 已验证实际app.js DOM事件链：组件卡片保存失败提示可见、宿主当前state保留且可继续重试、未连接提示、保存成功准确提示；默认折叠0个预览interval、非冒泡toggle展开后1个并立即显示时间、折叠0个、原生隐藏0个/恢复1个、详情标签和离开页面0个。此处是DOM集成验证，不替代真实WebView2里强制保存失败的视觉验收；该失败场景的实窗检查仍为缺口。首批页面只称还原并待逐页验收，不宣称逐像素一致。
@@ -161,4 +161,4 @@ node tests/dom-integration.mjs H:/refactor/history/lume1.0.1/src/vscode-windhawk
 - 引擎包含 StarterKit、任务列表/任务项、表格、硬换行、链接（禁用自动打开/自动链接）和官方数学扩展；数学渲染复用 `vendor/notes-math/` 的 KaTeX `0.19.0` 离线资源。编辑器公式视图使用 `throwOnError:true` 并捕获异常；未知命令或解析错误显示原公式文本与 `.MdMathError` 样式。每个公式使用独立宏表、`trust:false`、`maxExpand:1000`、`maxSize:10` 与 8192 字符上限；不允许公式渲染外链、图片或任意 HTML。
 - 原始 Markdown 通过 `setMarkdown()` 加载时不会触发保存回调并清理撤销历史；真实编辑事务通过 `onChange(markdown)` 回传。粘贴只读取 `text/plain`，拖放被拦截，链接不导航，外部图片/HTML不请求或执行。公式节点使用 `.MdMath` / `.MdMathBlock` / `.MdMathError`，可由页面样式统一调整。
 - `vendor/notes-editor/manifest.json` 记录上游 npm 归档地址、integrity、依赖版本、许可文件及 bundle SHA-256；所有依赖许可证随包存放于 `vendor/notes-editor/licenses/*.txt`。`node tools/vendor-notes-editor.mjs` 可在干净临时目录重复安装并生成相同 bundle 哈希；本轮复现 SHA-256 为 `47188C7BD62FC54431BA9B4AD1B4DAF9403566A3844F4946A95ADD7D988C3CA9`。
-- 最小真实 Edge 回归：`$env:LUME_UI_BROWSER_TESTS='1'; node --test tests/notes-rich-editor-browser.test.js`，覆盖格式按钮事务、撤销/重做、切换便签清理历史、硬换行/任务/表格/数学 Markdown 往返、公式编辑、纯文本粘贴、不可导航链接、禁止外部请求和 HTML/尖括号文本。当前 1/1 通过；未由该用例替代完整 WebView2/Win10/DPI 矩阵验收。
+- 最小真实 Edge 回归：`$env:SILLUNE_UI_BROWSER_TESTS='1'; node --test tests/notes-rich-editor-browser.test.js`，覆盖格式按钮事务、撤销/重做、切换便签清理历史、硬换行/任务/表格/数学 Markdown 往返、公式编辑、纯文本粘贴、不可导航链接、禁止外部请求和 HTML/尖括号文本。当前 1/1 通过；未由该用例替代完整 WebView2/Win10/DPI 矩阵验收。

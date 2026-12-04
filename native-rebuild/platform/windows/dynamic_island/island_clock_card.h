@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct IslandClockProgress {
     double day=0,week=0;
     unsigned weekday=1;

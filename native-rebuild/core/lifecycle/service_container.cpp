@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace lume {
+namespace sillune {
 
 ServiceContainer::~ServiceContainer() {
     Dispose();
@@ -104,4 +104,4 @@ void ServiceContainer::Dispose() {
     state_ = State::Disposed;
 }
 
-}  // namespace lume
+}  // namespace sillune

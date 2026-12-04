@@ -23,8 +23,8 @@
 
 namespace {
 using Json = nlohmann::json;
-using Controller = lume::platform::windows::MpvProcessController;
-using Reader = lume::platform::windows::wallpaper::EncryptedMediaReader;
+using Controller = sillune::platform::windows::MpvProcessController;
+using Reader = sillune::platform::windows::wallpaper::EncryptedMediaReader;
 struct CloseObservedProcess {
     void operator()(void* handle) const { CloseHandle(handle); }
 };
@@ -63,7 +63,7 @@ std::string Utf8(const std::wstring& value) {
     return result;
 }
 
-Json State(lume::shell::WallpaperSession& session) {
+Json State(sillune::shell::WallpaperSession& session) {
     const auto text = Utf8(session.State());
     return text.empty() ? Json{} : Json::parse(text, nullptr, false);
 }
@@ -111,7 +111,7 @@ struct Probe {
 
     bool Open(DWORD processId) {
         WIN32_FIND_DATAW entry{};
-        const auto search = FindFirstFileW(L"\\\\.\\pipe\\lume-native-mpv-*", &entry);
+        const auto search = FindFirstFileW(L"\\\\.\\pipe\\sillune-native-mpv-*", &entry);
         if (search == INVALID_HANDLE_VALUE) return false;
         do {
             const auto path = L"\\\\.\\pipe\\" + std::wstring(entry.cFileName);
@@ -201,7 +201,7 @@ std::string ContentType(const std::string& extension) {
 bool HasBalancedFilter(const Json& filters) {
     if (!filters.is_array()) return false;
     return std::any_of(filters.begin(), filters.end(), [](const auto& filter) {
-        return filter.is_object() && filter.value("label", std::string{}) == "lume-balanced";
+        return filter.is_object() && filter.value("label", std::string{}) == "sillune-balanced";
     });
 }
 
@@ -211,22 +211,22 @@ bool ApplyPlaybackDefaults(Controller& controller, std::uint64_t display,
     Expect(fit, label + " applies cover fit", &controller);
     const auto volume = controller.SetVolume(display, 0);
     Expect(volume, label + " applies silent volume", &controller);
-    const auto resumed = controller.Command(display, lume::wallpaper::MpvCommand::Resume);
+    const auto resumed = controller.Command(display, sillune::wallpaper::MpvCommand::Resume);
     Expect(resumed, label + " applies the playing state", &controller);
     return fit && volume && resumed;
 }
 
 bool NativeFrame(HWND parent,const std::wstring& path,
-                 const lume::platform::windows::wallpaper::StaticImageSource* source) {
+                 const sillune::platform::windows::wallpaper::StaticImageSource* source) {
     const auto host=GetWindow(parent,GW_CHILD);
     RECT bounds{};DWORD process=0;
     GetWindowThreadProcessId(host,&process);
     if(!host||process!=GetCurrentProcessId()||!GetClientRect(host,&bounds)||
         bounds.right<=0||bounds.bottom<=0||!PlayerProcesses(parent).empty())return false;
-    lume::platform::windows::wallpaper::StaticImage expected;
+    sillune::platform::windows::wallpaper::StaticImage expected;
     std::string error;
-    if(lume::platform::windows::wallpaper::LoadStaticImage(path,source,bounds.right,bounds.bottom,
-        true,nullptr,expected,error)!=lume::platform::windows::wallpaper::StaticImageLoad::Loaded)return false;
+    if(sillune::platform::windows::wallpaper::LoadStaticImage(path,source,bounds.right,bounds.bottom,
+        true,nullptr,expected,error)!=sillune::platform::windows::wallpaper::StaticImageLoad::Loaded)return false;
     BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth=bounds.right;info.bmiHeader.biHeight=-bounds.bottom;
     info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;
@@ -298,8 +298,8 @@ bool RunProtected(const std::filesystem::path& executable,
     Expect(!contentType.empty(), "static protected fixture has a supported content type");
     if (contentType.empty()) return false;
 
-    lume::platform::windows::WallpaperMediaServer server;
-    lume::platform::windows::WallpaperMediaSource source;
+    sillune::platform::windows::WallpaperMediaServer server;
+    sillune::platform::windows::WallpaperMediaSource source;
     source.bytes = reader->Size();
     source.contentType = contentType;
     source.extension = extension;
@@ -307,7 +307,7 @@ bool RunProtected(const std::filesystem::path& executable,
                            std::size_t& read) {
         return reader->Read(offset, buffer, capacity, read);
     };
-    const lume::platform::windows::wallpaper::StaticImageSource staticSource{source.bytes,source.read};
+    const sillune::platform::windows::wallpaper::StaticImageSource staticSource{source.bytes,source.read};
     const auto url = server.Register("static-protected-test", std::move(source));
     Expect(!url.empty(), "official encrypted static image receives a loopback capability");
     if (url.empty()) return false;
@@ -348,9 +348,9 @@ bool RunProtected(const std::filesystem::path& executable,
         if (probed) {
             const auto path = probe.Property("path");
             const auto frame = probe.Property("video-frame-info");
-            const auto plugin=executable.parent_path()/L"lume-mpv-stream.dll";
+            const auto plugin=executable.parent_path()/L"sillune-mpv-stream.dll";
             const auto expectedPath=std::filesystem::is_regular_file(plugin)
-                ?lume::platform::windows::wallpaper_pipe::PlayerUrl(url):url;
+                ?sillune::platform::windows::wallpaper_pipe::PlayerUrl(url):url;
             Expect(path.is_string() && path.get<std::string>() == expectedPath,
                 "protected media reaches mpv through its exact registered transport");
             const auto filters = probe.Property("vf");
@@ -381,7 +381,7 @@ bool EncryptFixture(const std::filesystem::path& input, const std::filesystem::p
                     const std::filesystem::path& encrypted) {
     std::filesystem::create_directories(encrypted.parent_path());
     std::string error;
-    const auto factory = lume::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string());
+    const auto factory = sillune::platform::windows::wallpaper::MakeProtectedWriterFactory(root.u8string());
     auto writer = factory(encrypted.u8string(), error);
     std::ifstream source(input, std::ios::binary);
     bool ok = writer && source;
@@ -450,19 +450,19 @@ bool RunSession(const std::filesystem::path& executable,
                 bool balanced) {
     const auto root = output / (balanced ? "session-balanced" : "session");
     std::filesystem::create_directories(root);
-    lume::wallpaper::Library library(root.u8string());
+    sillune::wallpaper::Library library(root.u8string());
     Expect(library.Load().ok, "static session fixture loads an isolated library");
     const auto imported = library.ImportLocal(localImage.u8string());
     Expect(imported.ok, "static session fixture registers the imported PNG");
     if (!imported.ok) return false;
 
-    lume::shell::WallpaperSessionOptions options;
+    sillune::shell::WallpaperSessionOptions options;
     options.root = root.u8string();
     options.executable = executable.wstring();
     options.verification = !desktop;
     options.verificationParent = desktop ? nullptr : parent;
     options.balancedMode = balanced;
-    lume::shell::WallpaperSession session(GetModuleHandleW(nullptr), options, {});
+    sillune::shell::WallpaperSession session(GetModuleHandleW(nullptr), options, {});
     const auto restored = session.Restore();
     Expect(restored, "static session restores through the production actor");
     if (!restored) return false;
@@ -479,8 +479,8 @@ bool RunSession(const std::filesystem::path& executable,
         return false;
     }
 
-    lume::ui::WallpaperPageCommand apply;
-    apply.action = lume::ui::WallpaperAction::Apply;
+    sillune::ui::WallpaperPageCommand apply;
+    apply.action = sillune::ui::WallpaperAction::Apply;
     apply.id = imported.id;
     apply.display = display;
     session.HandlePage(apply);
@@ -502,8 +502,8 @@ bool RunSession(const std::filesystem::path& executable,
         balanced ? "balanced static session apply leaves no playback error"
                  : "static session apply leaves no playback error");
 
-    lume::ui::WallpaperPageCommand stop;
-    stop.action = lume::ui::WallpaperAction::StopAll;
+    sillune::ui::WallpaperPageCommand stop;
+    stop.action = sillune::ui::WallpaperAction::StopAll;
     session.HandlePage(stop);
     Expect(WaitFor([&] {
         const auto state = State(session);
@@ -551,12 +551,12 @@ int main(int argc, char** argv) {
     std::filesystem::create_directories(output);
     if (generated && !EncryptFixture(localImage, root, encrypted)) return 1;
 
-    const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays = sillune::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(), "static playback test enumerates a display");
     if (displays.empty()) return 1;
 
     const auto parent = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
-        L"Lume static wallpaper isolated verification", WS_POPUP, -30000, -30000,
+        L"Sillune static wallpaper isolated verification", WS_POPUP, -30000, -30000,
         640, 360, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Expect(parent != nullptr, "static playback test creates an owned off-screen parent");
     if (!parent) return 1;

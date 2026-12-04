@@ -8,10 +8,10 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('font picker delegates queries and commits, handles lifecycle and keeps the stage mounted',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
+  {skip:process.env.SILLUNE_UI_BROWSER_TESTS!=='1',timeout:90000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url));
   const dependencies=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(dependencies,'playwright'));
   const {PNG}=createRequire(import.meta.url)(path.join(dependencies,'pngjs'));
   const evidence=fileURLToPath(new URL('../../../build-artifacts/panel-fidelity/',import.meta.url));
   await mkdir(evidence,{recursive:true});

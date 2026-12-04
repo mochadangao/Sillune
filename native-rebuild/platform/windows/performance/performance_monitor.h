@@ -4,7 +4,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // UI-thread-owned lifecycle. The worker only publishes data and a notification;
 // callbacks must not touch UI or stop the monitor. Post a message to the owner.
 // Stop joins the worker: no callback and no PDH lease survives its return.

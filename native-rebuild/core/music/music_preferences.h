@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::music {
+namespace sillune::music {
 
 inline constexpr std::size_t kMusicPreferencesMaxBytes = 4096;
 inline constexpr std::size_t kMusicPreferencesMaxFontBytes = 128;
@@ -46,4 +46,4 @@ nlohmann::json ParseMusicPreferencesJson(std::string_view);
 nlohmann::json ParseMusicPreferencesJson(std::wstring_view);
 }
 
-}  // namespace lume::music
+}  // namespace sillune::music

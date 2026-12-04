@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::dynamic_island {
+namespace sillune::dynamic_island {
 enum class ExpandedWidget { Music, CalendarWeather, Focus, System, Todos, Clock, Countdown };
 inline constexpr std::array<std::string_view,7> ExpandedWidgetIds{"music","calendar-weather","focus","system","todos","clock","countdown"};
 inline constexpr unsigned ExpandedLayoutLegacyMaximum=1295; // Four base-6 digits; saved values never change.

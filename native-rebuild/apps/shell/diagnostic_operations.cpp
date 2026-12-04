@@ -1,6 +1,6 @@
 #include "apps/shell/diagnostic_operations.h"
 
-namespace lume::shell {
+namespace sillune::shell {
 
 std::optional<std::string> DiagnosticModule(ui::PageCommand command) {
     if(command==ui::PageCommand::CalendarTextColor||command==ui::PageCommand::CalendarHighlightColor||command==ui::PageCommand::CalendarPanelColor||
@@ -80,4 +80,4 @@ void DiagnosticOperations::Clear() {
     collector_.Clear();pending_.clear();
 }
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

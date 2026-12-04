@@ -1,11 +1,11 @@
 #include "apps/shell/diagnostic_job_session.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include <atomic>
 #include <mutex>
 #include <stdexcept>
 #include <utility>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 DiagnosticJobResult Execute(DiagnosticJob kind, const DiagnosticReportInput& input) {
     DiagnosticJobResult result;
@@ -18,7 +18,7 @@ DiagnosticJobResult Execute(DiagnosticJob kind, const DiagnosticReportInput& inp
 DiagnosticJobSession::Ports WindowsPorts() {
     return {
         Execute,
-        [](DWORD thread) { PostThreadMessageW(thread, lume::window_ids::ShellWakeMessage, 0, 0); },
+        [](DWORD thread) { PostThreadMessageW(thread, sillune::window_ids::ShellWakeMessage, 0, 0); },
         [](std::function<void()> work) { return std::thread(std::move(work)); }
     };
 }

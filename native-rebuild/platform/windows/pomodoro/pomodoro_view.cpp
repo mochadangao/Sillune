@@ -1,7 +1,7 @@
 #include "platform/windows/pomodoro/pomodoro_view.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr float kPi=3.14159265358979323846f;
 constexpr auto kBold=static_cast<WidgetTextWeight>(700),kSemi=static_cast<WidgetTextWeight>(600);

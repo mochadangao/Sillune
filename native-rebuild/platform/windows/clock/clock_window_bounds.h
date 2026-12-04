@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <algorithm>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 // Physical screen coordinates; independent of monitor origin and logical DPI.
 inline SIZE ClockGrip(SIZE size,unsigned dpi) {
     const LONG minimum=std::max(1,MulDiv(32,static_cast<int>(dpi),96));

@@ -1,6 +1,6 @@
 #include "core/ui/home_screen_model.h"
 
-namespace lume::ui {
+namespace sillune::ui {
 
 HomeScreenModel::HomeScreenModel(bool clockEnabled, ClockStyle clockStyle) {
     state_.clockEnabled = clockEnabled;
@@ -29,4 +29,4 @@ void HomeScreenModel::LoadClockSettings(bool enabled, ClockStyle style) noexcept
     state_.dirty = false;
 }
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

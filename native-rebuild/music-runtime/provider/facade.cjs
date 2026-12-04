@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { requestCancelled } = require('./request-context.cjs');
 
-// Translate Lume's small public contract while keeping Folia songs, keys and routing metadata private.
+// Translate Sillune's small public contract while keeping Folia songs, keys and routing metadata private.
 const PROVIDERS = new Set(['netease', 'qq', 'kugou', 'qishui']);
 const ACTIONS = new Set(['home', 'explore', 'playlist', 'search', 'favorites', 'recent', 'likes',
     'like', 'createPlaylist', 'addToPlaylist', 'resolve', 'lyrics']);
@@ -68,8 +68,8 @@ function createFacade({ providers, mediaUrl, store }) {
         return { id: key, title: text(song.name), artist: list(song.artists).map(artist => text(artist.name)).filter(Boolean).join(', '),
             album: text(song.album?.name), artwork: image(song.album?.coverUrl),
             duration: Math.max(0, Math.min(604800, Number(song.durationMs) / 1000 || 0)), source: `online:${key}`,
-            vipRequired: song.sourceRef.providerData?.lumeVipRequired === true || Number(song.fee) === 1 || Number(song.fee) === 4,
-            ...(song.sourceRef.providerData?.lumeMembershipBadge ? { membershipBadge: song.sourceRef.providerData.lumeMembershipBadge } : {}),
+            vipRequired: song.sourceRef.providerData?.silluneVipRequired === true || Number(song.fee) === 1 || Number(song.fee) === 4,
+            ...(song.sourceRef.providerData?.silluneMembershipBadge ? { membershipBadge: song.sourceRef.providerData.silluneMembershipBadge } : {}),
             ...(stateOf(id).liked ? { liked: stateOf(id).liked.has(String(provider.library?.getSongLikeId?.(song) ?? song.id)) } : {}) };
     };
     const keepCollection = (id, raw) => {

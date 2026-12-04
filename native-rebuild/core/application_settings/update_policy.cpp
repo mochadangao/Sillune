@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
-namespace lume::application_settings {
+namespace sillune::application_settings {
 namespace {
 std::optional<std::array<std::uint32_t, 4>> Version(std::string_view text) {
     if (text.empty() || text.size() > 43) return {};

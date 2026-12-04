@@ -1,5 +1,5 @@
-# Every private window message (WM_APP + N) in Lume, one line per file that
-# writes the literal. lume-private-messages-test checks this list against the
+# Every private window message (WM_APP + N) in Sillune, one line per file that
+# writes the literal. sillune-private-messages-test checks this list against the
 # sources, so a new message cannot be added without registering it here.
 #
 #   local     handled only by windows or threads the file itself owns. The
@@ -9,7 +9,7 @@
 #   reserved  like shared, for a value derived in code (Message+1).
 #
 # value        scope     file
-1            shared    platform/windows/lume_window_ids.h
+1            shared    platform/windows/sillune_window_ids.h
 21           local     platform/windows/webview_page_window.cpp
 22           local     platform/windows/webview_page_window.cpp
 23           local     platform/windows/webview_page_window.cpp
@@ -19,8 +19,8 @@
 27           local     platform/windows/webview_page_window.cpp
 28           local     platform/windows/webview_page_window.cpp
 41           local     platform/windows/application_tray.cpp
-42           shared    platform/windows/lume_window_ids.h
-43           shared    platform/windows/lume_window_ids.h
+42           shared    platform/windows/sillune_window_ids.h
+43           shared    platform/windows/sillune_window_ids.h
 44           local     platform/windows/application_tray.cpp
 111          local     apps/shell/wallpaper_session.cpp
 137          local     apps/shell/desktop_icons_session.cpp

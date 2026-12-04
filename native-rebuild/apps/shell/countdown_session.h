@@ -9,7 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
-namespace lume::shell {
+namespace sillune::shell {
 // A countdown to one day on the desktop: a holiday that comes round by itself
 // or a title and date of the user's own. The event and the style are kept
 // beside the window preferences in "<path>.event".

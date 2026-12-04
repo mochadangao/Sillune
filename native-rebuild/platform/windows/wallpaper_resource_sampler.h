@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 struct WallpaperProcessIdentity {
     DWORD pid = 0;
@@ -57,4 +57,4 @@ std::optional<double> CpuMachinePercent(std::uint64_t previousTicks,
                                        std::uint64_t intervalMs, DWORD processors);
 }
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

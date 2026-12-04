@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct NotificationReceiverOptions {
     bool enabled = false, qq = false, wechat = false, preview = false;
 };

@@ -1,5 +1,5 @@
 #pragma once
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/shell_surface.h"
 #include "platform/windows/widget_ui/desktop_peek.h"
 #include <windows.h>
@@ -12,7 +12,7 @@
 #include <cwchar>
 #include <vector>
 
-namespace lume::platform::windows::window_layer {
+namespace sillune::platform::windows::window_layer {
 enum class Kind { Desktop, Popup, Editor, ExplicitTool, Island };
 struct Context {
     HWND foreground = nullptr;
@@ -149,10 +149,10 @@ inline bool Overlay(const Entry& entry) {
     return island && island->aboveApplications;
 }
 inline bool Suppressed(HWND window) {
-    return window && GetPropW(window, lume::window_ids::LayerSuppressedProp) != nullptr;
+    return window && GetPropW(window, sillune::window_ids::LayerSuppressedProp) != nullptr;
 }
 inline bool Registered(HWND window) {
-    return window && GetPropW(window, lume::window_ids::LayerRoleProp) != nullptr;
+    return window && GetPropW(window, sillune::window_ids::LayerRoleProp) != nullptr;
 }
 inline bool ResidentDesktop(const Entry& entry) {
     return !entry.owner && (entry.kind == Kind::Desktop || (entry.kind == Kind::Island && !Overlay(entry)));
@@ -178,7 +178,7 @@ inline void RestoreDesktop(HWND window) {
     ShowWindow(window, SW_SHOWNOACTIVATE);
 }
 inline bool DesktopFamily(HWND window) {
-    const auto role=reinterpret_cast<ULONG_PTR>(GetPropW(window,lume::window_ids::LayerRoleProp));
+    const auto role=reinterpret_cast<ULONG_PTR>(GetPropW(window,sillune::window_ids::LayerRoleProp));
     return role==static_cast<ULONG_PTR>(Kind::Desktop)+1 || role==static_cast<ULONG_PTR>(Kind::Popup)+1 ||
         role==static_cast<ULONG_PTR>(Kind::Island)+1;
 }
@@ -195,20 +195,20 @@ inline bool Blocked(HWND window, const Entry& entry, const Context& state, const
 inline void HideCompanions(HWND owner) {
     EnumWindows([](HWND window, LPARAM data) -> BOOL {
         const HWND parent = reinterpret_cast<HWND>(data);
-        if (GetPropW(window, lume::window_ids::GlassSurfaceOwnerProp) == parent) {
+        if (GetPropW(window, sillune::window_ids::GlassSurfaceOwnerProp) == parent) {
             // The material worker owns this HWND and checks the owner's current
             // suppression flag before every show; never wait on that thread here.
-            PostMessageW(window, lume::window_ids::GlassRestackMessage, 0, 0);
+            PostMessageW(window, sillune::window_ids::GlassRestackMessage, 0, 0);
             ShowWindowAsync(window, SW_HIDE);
-        } else if (GetPropW(window, lume::window_ids::DesktopCompanionOwnerProp) == parent) {
+        } else if (GetPropW(window, sillune::window_ids::DesktopCompanionOwnerProp) == parent) {
             ShowWindowAsync(window, SW_HIDE);
         }
         return TRUE;
     }, reinterpret_cast<LPARAM>(owner));
 }
-inline UINT RestackMessage() { static const UINT value = RegisterWindowMessageW(L"Lume.DesktopLevel.v1"); return value; }
-inline UINT PolicyMessage() { static const UINT value = RegisterWindowMessageW(L"Lume.DisplayPolicy.v1"); return value; }
-inline UINT ContentVisibilityMessage() { static const UINT value = RegisterWindowMessageW(L"Lume.ContentVisibility.v1"); return value; }
+inline UINT RestackMessage() { static const UINT value = RegisterWindowMessageW(L"Sillune.DesktopLevel.v1"); return value; }
+inline UINT PolicyMessage() { static const UINT value = RegisterWindowMessageW(L"Sillune.DisplayPolicy.v1"); return value; }
+inline UINT ContentVisibilityMessage() { static const UINT value = RegisterWindowMessageW(L"Sillune.ContentVisibility.v1"); return value; }
 inline bool ContentOccluded(HWND window) {
     if (!enabled || !context.foreignForeground || IsRectEmpty(&context.foregroundBounds)) return false;
     const auto found = windows.find(window);
@@ -229,13 +229,13 @@ inline void Apply(HWND window) {
     const bool occluded = ContentOccluded(window);
     if (found->second.contentOccluded != occluded) {
         found->second.contentOccluded = occluded;
-        if(occluded)SetPropW(window,lume::window_ids::ContentOccludedProp,reinterpret_cast<HANDLE>(1));
-        else RemovePropW(window,lume::window_ids::ContentOccludedProp);
+        if(occluded)SetPropW(window,sillune::window_ids::ContentOccludedProp,reinterpret_cast<HANDLE>(1));
+        else RemovePropW(window,sillune::window_ids::ContentOccludedProp);
         PostMessageW(window, ContentVisibilityMessage(), 0, 0);
         // Only on coverage transitions. Wake worker-owned material HWNDs
         // without restacking, hiding or waiting for their message threads.
         EnumWindows([](HWND surface,LPARAM owner)->BOOL {
-            if(GetPropW(surface,lume::window_ids::GlassSurfaceOwnerProp)==reinterpret_cast<HWND>(owner))
+            if(GetPropW(surface,sillune::window_ids::GlassSurfaceOwnerProp)==reinterpret_cast<HWND>(owner))
                 PostMessageW(surface,ContentVisibilityMessage(),0,0);
             return TRUE;
         },reinterpret_cast<LPARAM>(window));
@@ -247,7 +247,7 @@ inline void Apply(HWND window) {
     found->second.suppressed = blocked;
     const bool wasApplying = applying; applying = true;
     if (blocked) {
-        SetPropW(window, lume::window_ids::LayerSuppressedProp, reinterpret_cast<HANDLE>(1));
+        SetPropW(window, sillune::window_ids::LayerSuppressedProp, reinterpret_cast<HANDLE>(1));
         if (previous.kind == Kind::Popup) {
             found->second.wanted = false;
         }
@@ -257,7 +257,7 @@ inline void Apply(HWND window) {
         if (IsWindow(window)) ShowWindow(window, SW_HIDE);
         HideCompanions(window);
     } else {
-        RemovePropW(window, lume::window_ids::LayerSuppressedProp);
+        RemovePropW(window, sillune::window_ids::LayerSuppressedProp);
         if (previous.wanted) {
             // Reappear at the bottom first. The module's normal placement code
             // repairs its band, without a one-frame jump over an application.
@@ -307,10 +307,10 @@ inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l,
         if(enabled)context=ReadContext();Apply(window);return 0;
     }
     if (message == WM_NCDESTROY) {
-        windows.erase(window); RemovePropW(window, lume::window_ids::LayerSuppressedProp);
-        RemovePropW(window,lume::window_ids::ContentOccludedProp);
+        windows.erase(window); RemovePropW(window, sillune::window_ids::LayerSuppressedProp);
+        RemovePropW(window,sillune::window_ids::ContentOccludedProp);
         desktop_peek::Forget(window);
-        RemovePropW(window, lume::window_ids::LayerRoleProp); RemoveWindowSubclass(window, Procedure, id);
+        RemovePropW(window, sillune::window_ids::LayerRoleProp); RemoveWindowSubclass(window, Procedure, id);
         return DefSubclassProc(window, message, w, l);
     }
     if (message == WM_WINDOWPOSCHANGING && l) {
@@ -332,7 +332,7 @@ inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l,
             if(!(position->flags&SWP_NOSIZE)){proposed.right=proposed.left+position->cx;proposed.bottom=proposed.top+position->cy;}
             if (Blocked(window, found->second, context,&proposed)) {
                 if(found->second.kind==Kind::Popup)found->second.wanted=false;
-                SetPropW(window, lume::window_ids::LayerSuppressedProp, reinterpret_cast<HANDLE>(1));
+                SetPropW(window, sillune::window_ids::LayerSuppressedProp, reinterpret_cast<HANDLE>(1));
                 position->flags = (position->flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW | SWP_NOACTIVATE;
                 if(!found->second.pending)found->second.pending=PostMessageW(window,PolicyMessage(),0,0)!=FALSE;
             } else if((position->flags&SWP_SHOWWINDOW) && (found->second.suppressed || Suppressed(window))) {
@@ -340,7 +340,7 @@ inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l,
                 // the queued family refresh. Clear the old policy state now;
                 // otherwise a later protection event may skip hiding this popup.
                 found->second.suppressed=false;
-                RemovePropW(window,lume::window_ids::LayerSuppressedProp);
+                RemovePropW(window,sillune::window_ids::LayerSuppressedProp);
             }
             if (found->second.kind != Kind::ExplicitTool && !found->second.fullscreenBypass &&
                 !Overlay(found->second) && !(position->flags & SWP_NOZORDER) &&
@@ -366,7 +366,7 @@ inline bool Register(HWND window, Kind kind, HWND owner = nullptr, bool aboveApp
     if (!SetWindowSubclass(window, Procedure, 0x4c5952, 0)) return false;
     const auto inserted=windows.emplace(window, Entry{kind,owner,IsWindowVisible(window)!=FALSE,false,false,
         kind==Kind::Island&&aboveApplications,hideFullscreen});
-    SetPropW(window, lume::window_ids::LayerRoleProp, reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(kind) + 1));
+    SetPropW(window, sillune::window_ids::LayerRoleProp, reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(kind) + 1));
     // Aero Peek previews another application by fading ordinary windows. The
     // Dock, widgets and their display companions remain part of the desktop,
     // including an island the user keeps above apps. Editors and transient
@@ -395,10 +395,10 @@ inline bool SetFullscreenBypass(HWND window,bool bypass) {
     found->second.fullscreenBypass=bypass;
     if(enabled){context=ReadContext();Apply(window);}
     if(bypass)EnumWindows([](HWND surface,LPARAM owner)->BOOL {
-        if(GetPropW(surface,lume::window_ids::GlassSurfaceOwnerProp)==reinterpret_cast<HWND>(owner))
-            PostMessageW(surface,lume::window_ids::GlassRestackMessage,0,0);
+        if(GetPropW(surface,sillune::window_ids::GlassSurfaceOwnerProp)==reinterpret_cast<HWND>(owner))
+            PostMessageW(surface,sillune::window_ids::GlassRestackMessage,0,0);
         return TRUE;
     },reinterpret_cast<LPARAM>(window));
     return true;
 }
-} // namespace lume::platform::windows::window_layer
+} // namespace sillune::platform::windows::window_layer

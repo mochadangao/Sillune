@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace sillune::shell {
 // Startup self-check for the problems users ask about most: missing runtime
 // libraries (the "msvcp140.dll" error), the wallpaper player and its GPU
 // decoding, and what keeps the transparent taskbar from starting. A check
@@ -26,4 +26,4 @@ const char* CheckStatusName(CheckStatus);
 nlohmann::json SelfChecksJson(const std::vector<SelfCheck>&);
 // Stable text of the problems only, to notify once per distinct set.
 std::string SelfCheckSignature(const std::vector<SelfCheck>&);
-}  // namespace lume::shell
+}  // namespace sillune::shell

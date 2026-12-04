@@ -11,7 +11,7 @@
 #include <mutex>
 #include <set>
 #include <thread>
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 constexpr UINT Changed=WM_APP+0x6c1,Ready=WM_APP+0x6c2;
 constexpr UINT_PTR ScanTimer=1,ReconcileTimer=2;
@@ -116,7 +116,7 @@ struct DesktopOrganizerSource::Impl {
     }
     bool Start(){
         if(window)return true;
-        WNDCLASSEXW cls{};cls.cbSize=sizeof(cls);cls.hInstance=instance;cls.lpfnWndProc=Procedure;cls.lpszClassName=L"LumeDesktopOrganizerSource";
+        WNDCLASSEXW cls{};cls.cbSize=sizeof(cls);cls.hInstance=instance;cls.lpfnWndProc=Procedure;cls.lpszClassName=L"SilluneOrganizerSource";
         if(!RegisterClassExW(&cls)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
         window=CreateWindowExW(0,cls.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
         if(!window)return false;

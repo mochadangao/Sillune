@@ -6,7 +6,7 @@
 #include <memory>
 #include <limits>
 
-namespace lume::platform::windows::capture {
+namespace sillune::platform::windows::capture {
 namespace {
 using namespace Gdiplus;
 Color Ink(std::uint32_t rgb,BYTE alpha=255){return Color(alpha,static_cast<BYTE>(rgb>>16),static_cast<BYTE>(rgb>>8),static_cast<BYTE>(rgb));}

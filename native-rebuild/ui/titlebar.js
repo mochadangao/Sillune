@@ -1,15 +1,15 @@
 import { GEAR_ICON_PATH, MUSIC_ICON_PATH, WALLPAPER_ICON_PATH } from "./icons.js";
-import {isAccountSnapshot,safeAvatarUrl,accountErrorMessage,VIP_BADGE_URL,LUME_LOGO} from './account.js';
+import {isAccountSnapshot,safeAvatarUrl,accountErrorMessage,VIP_BADGE_URL,SILLUNE_LOGO} from './account.js';
 import {syncSettingsControlBusy} from './settings-frame.js';
 import {localizeChinese} from './localization.js';
 const icon = (path) =>
   `<svg class="svg-inline--fa" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const labels={
-  'zh-CN':{login:'登录',loginTitle:'登录 Lume',menu:'打开账户菜单',account:'Lume 账户菜单',user:'用户设置',logout:'退出登录',
-    restoring:'正在恢复...',authorizing:'登录中...',cancel:'取消登录',working:'正在处理...',fallback:'Lume 用户',
+  'zh-CN':{login:'登录',loginTitle:'登录 Sillune',menu:'打开账户菜单',account:'Sillune 账户菜单',user:'用户设置',logout:'退出登录',
+    restoring:'正在恢复...',authorizing:'登录中...',cancel:'取消登录',working:'正在处理...',fallback:'Sillune 用户',
     settings:'设置',music:'音乐',wallpaper:'壁纸',minimize:'最小化',maximize:'全屏',restore:'还原',close:'关闭',vip:'VIP 会员'},
-  en:{login:'Sign in',loginTitle:'Sign in to Lume',menu:'Open account menu',account:'Lume account menu',user:'User settings',logout:'Sign out',
-    restoring:'Restoring...',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'Lume user',
+  en:{login:'Sign in',loginTitle:'Sign in to Sillune',menu:'Open account menu',account:'Sillune account menu',user:'User settings',logout:'Sign out',
+    restoring:'Restoring...',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'Sillune user',
     settings:'Settings',music:'Music',wallpaper:'Wallpaper',minimize:'Minimize',maximize:'Fullscreen',restore:'Restore',close:'Close',vip:'VIP member'},
 };
 labels['zh-TW']=Object.fromEntries(Object.entries(labels['zh-CN']).map(([key,value])=>[
@@ -26,28 +26,28 @@ labels['zh-TW']=Object.fromEntries(Object.entries(labels['zh-CN']).map(([key,val
  */
 export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   const doc=host.ownerDocument,win=doc.defaultView;
-  host.innerHTML = `<div data-lume-shared-titlebar data-visible="true"><div class="lume-titlebar__drag"></div><div class="lume-titlebar__controls">
-    <div class="lume-titlebar__account"><button type="button" class="lume-titlebar__button lume-titlebar__login" aria-expanded="false">
-    <span class="lume-titlebar__avatar-frame"><span data-lume-account-avatar><span data-lume-avatar-fallback>${LUME_LOGO}</span>
-    <img class="lume-titlebar__avatar" alt="" referrerpolicy="no-referrer" hidden></span>
-    <span class="lume-titlebar__vip-badge" hidden><img src="${VIP_BADGE_URL}" alt=""></span></span><span data-lume-account-label></span></button>
-    <div class="lume-titlebar__account-menu" data-lume-account-menu role="menu" hidden><div class="lume-titlebar__account-name" data-lume-account-name></div>
-    <button type="button" class="lume-titlebar__account-command" role="menuitem" data-account-menu-action="settings" tabindex="-1"></button>
-    <button type="button" class="lume-titlebar__account-command" role="menuitem" data-account-menu-action="logout" tabindex="-1"></button></div></div>
-    <button type="button" class="lume-titlebar__button lume-titlebar__launcher" data-titlebar-settings>${icon(GEAR_ICON_PATH)}</button>
-    <button type="button" class="lume-titlebar__button lume-titlebar__launcher" data-titlebar-music>${icon(MUSIC_ICON_PATH)}</button>${[
+  host.innerHTML = `<div data-sillune-shared-titlebar data-visible="true"><div class="sillune-titlebar__drag"></div><div class="sillune-titlebar__controls">
+    <div class="sillune-titlebar__account"><button type="button" class="sillune-titlebar__button sillune-titlebar__login" aria-expanded="false">
+    <span class="sillune-titlebar__avatar-frame"><span data-sillune-account-avatar><span data-sillune-avatar-fallback>${SILLUNE_LOGO}</span>
+    <img class="sillune-titlebar__avatar" alt="" referrerpolicy="no-referrer" hidden></span>
+    <span class="sillune-titlebar__vip-badge" hidden><img src="${VIP_BADGE_URL}" alt=""></span></span><span data-sillune-account-label></span></button>
+    <div class="sillune-titlebar__account-menu" data-sillune-account-menu role="menu" hidden><div class="sillune-titlebar__account-name" data-sillune-account-name></div>
+    <button type="button" class="sillune-titlebar__account-command" role="menuitem" data-account-menu-action="settings" tabindex="-1"></button>
+    <button type="button" class="sillune-titlebar__account-command" role="menuitem" data-account-menu-action="logout" tabindex="-1"></button></div></div>
+    <button type="button" class="sillune-titlebar__button sillune-titlebar__launcher" data-titlebar-settings>${icon(GEAR_ICON_PATH)}</button>
+    <button type="button" class="sillune-titlebar__button sillune-titlebar__launcher" data-titlebar-music>${icon(MUSIC_ICON_PATH)}</button>${[
     ["minimize", "最小化", "\uE921"],
     ["maximize", "全屏", "\uE922"],
     ["close", "关闭", "\uE8BB"],
   ]
     .map(
       ([action, label, glyph]) =>
-        `<button type="button" class="lume-titlebar__button lume-titlebar__window lume-titlebar__${action}" data-window="${action}" aria-label="${label}"><span class="lume-titlebar__window-glyph" aria-hidden="true">${glyph}</span></button>`,
+        `<button type="button" class="sillune-titlebar__button sillune-titlebar__window sillune-titlebar__${action}" data-window="${action}" aria-label="${label}"><span class="sillune-titlebar__window-glyph" aria-hidden="true">${glyph}</span></button>`,
     )
     .join("")}</div></div>`;
   const root=host.firstElementChild,$=selector=>root.querySelector(selector);
-  const login=$('.lume-titlebar__login'),menu=$('[data-lume-account-menu]'),account=$('.lume-titlebar__account');
-  const menuItems=[...menu.querySelectorAll('[role="menuitem"]')],avatar=$('.lume-titlebar__avatar');
+  const login=$('.sillune-titlebar__login'),menu=$('[data-sillune-account-menu]'),account=$('.sillune-titlebar__account');
+  const menuItems=[...menu.querySelectorAll('[role="menuitem"]')],avatar=$('.sillune-titlebar__avatar');
   let fullscreen=false,immersive=false,hovered=false,menuOpen=false,disposed=false,language='zh-CN',surface='panel',pending=null,localError='',failedAvatar='';
   let accountBusy=false;
   let state={revision:-1,status:'signed-out',busy:false,error:'',profile:null};
@@ -61,7 +61,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     let keyboard=false;try{keyboard=!!root.querySelector(':focus-visible');}catch{keyboard=root.contains(doc.activeElement);}
     const show = (!fullscreen && !immersive) || hovered || menuOpen || keyboard;
     root.dataset.visible = String(show);
-    root.querySelectorAll('.lume-titlebar__button').forEach(b=>{b.tabIndex=show?0:-1;});
+    root.querySelectorAll('.sillune-titlebar__button').forEach(b=>{b.tabIndex=show?0:-1;});
     menuItems.forEach(b=>{b.tabIndex=-1;});
   };
   function closeMenu(restoreFocus=false) {
@@ -81,8 +81,8 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     const label=p?(p.displayName || t.fallback):authorizing?t.authorizing:state.status==='restoring'?t.restoring:t.login;
     const error=accountErrorMessage(localError || state.error,language);
     root.lang=language;
-    $('[data-lume-account-label]').textContent=label;
-    $('[data-lume-account-name]').textContent=p?.displayName || '';
+    $('[data-sillune-account-label]').textContent=label;
+    $('[data-sillune-account-name]').textContent=p?.displayName || '';
     login.setAttribute('aria-label',authorizing?t.cancel:p?t.menu:t.loginTitle);
     login.title=error || (authorizing?t.cancel:label);
     if(p)login.setAttribute('aria-haspopup','menu');else login.removeAttribute('aria-haspopup');
@@ -91,15 +91,15 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     menu.setAttribute('aria-label',t.account);
     menuItems[0].textContent=t.user;menuItems[1].textContent=t.logout;
     menuItems.forEach(button=>syncSettingsControlBusy(button,!!pending || state.busy || accountBusy));
-    const frame=$('.lume-titlebar__avatar-frame'),badge=$('.lume-titlebar__vip-badge');
-    frame.classList.toggle('lume-titlebar__avatar-frame--vip',!!p?.vip);badge.hidden=!p?.vip;
-    if(p?.vip) {frame.setAttribute('data-lume-vip-frame','');badge.setAttribute('data-lume-vip-badge','');}
-    else {frame.removeAttribute('data-lume-vip-frame');badge.removeAttribute('data-lume-vip-badge');}
+    const frame=$('.sillune-titlebar__avatar-frame'),badge=$('.sillune-titlebar__vip-badge');
+    frame.classList.toggle('sillune-titlebar__avatar-frame--vip',!!p?.vip);badge.hidden=!p?.vip;
+    if(p?.vip) {frame.setAttribute('data-sillune-vip-frame','');badge.setAttribute('data-sillune-vip-badge','');}
+    else {frame.removeAttribute('data-sillune-vip-frame');badge.removeAttribute('data-sillune-vip-badge');}
     badge.title=t.vip;badge.querySelector('img').alt=t.vip;
     const url=safeAvatarUrl(p?.avatarUrl);
     if(url && url!==failedAvatar) {if(avatar.getAttribute('src')!==url)avatar.src=url;avatar.hidden=false;}
     else {avatar.removeAttribute('src');avatar.hidden=true;}
-    $('[data-lume-avatar-fallback]').hidden=!avatar.hidden;
+    $('[data-sillune-avatar-fallback]').hidden=!avatar.hidden;
     for(const [selector,key] of [['[data-titlebar-settings]','settings'],
       ['[data-window="minimize"]','minimize'],['[data-window="maximize"]',fullscreen?'restore':'maximize'],['[data-window="close"]','close']]) {
       $(selector).title=t[key];$(selector).setAttribute('aria-label',t[key]);
@@ -151,7 +151,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     } else if(button.hasAttribute('data-titlebar-music')) { closeMenu(); if(callbacks.onMusic) callbacks.onMusic(); else unavailable(labels[language].music); }
     else if(button.dataset.window) {closeMenu();bridge?.send?.("window", button.dataset.window);}
   });
-  listen($('.lume-titlebar__drag'),"pointerdown",(event) => {
+  listen($('.sillune-titlebar__drag'),"pointerdown",(event) => {
       if (event.button === 0 && !fullscreen) {
         event.preventDefault();
         bridge?.send?.("window", "drag");
@@ -178,7 +178,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   listen(doc,'keydown',event=>{
     if(event.key==='Escape' && menuOpen) {event.preventDefault();closeMenu(true);}
     else if(event.key==='F6' && fullscreen && !root.contains(doc.activeElement)) {
-      const target=[...root.querySelectorAll('.lume-titlebar__button')].find(button=>!button.disabled);
+      const target=[...root.querySelectorAll('.sillune-titlebar__button')].find(button=>!button.disabled);
       if(target){event.preventDefault();target.focus({preventScroll:true});visible();}
     }
   });

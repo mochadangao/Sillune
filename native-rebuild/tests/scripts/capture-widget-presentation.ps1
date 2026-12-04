@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference='Stop'
 $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 if (-not $NativeProbe) {
-    $NativeProbe=Join-Path $repository 'build-artifacts\native-rebuild\release\lume-native-widget-window-test.exe'
+    $NativeProbe=Join-Path $repository 'build-artifacts\native-rebuild\release\sillune-native-widget-window-test.exe'
 }
 if (-not $OutputDirectory) {
     $OutputDirectory=Join-Path $repository 'build-artifacts\native-rebuild\verification\widget-presentation'
@@ -16,7 +16,7 @@ $artifactRoot=(Join-Path $repository 'build-artifacts').TrimEnd('\')+'\'
 if (-not $OutputDirectory.StartsWith($artifactRoot,[StringComparison]::OrdinalIgnoreCase)) {
     throw 'Screen evidence must stay in this repository build-artifacts directory.'
 }
-$material=Join-Path ([IO.Path]::GetDirectoryName($NativeProbe)) 'LumeGlass.dll'
+$material=Join-Path ([IO.Path]::GetDirectoryName($NativeProbe)) 'SilluneGlass.dll'
 $binaries=@{}
 foreach ($file in @($NativeProbe,$material)) {
     $binaries[$file]=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()

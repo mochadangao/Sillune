@@ -6,11 +6,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "output/imagegen"
-ASSETS = ROOT / "native-rebuild/ui/assets/icons/lume-rounded-v1"
+ASSETS = ROOT / "native-rebuild/ui/assets/icons/sillune-rounded-v1"
 NAMES = ("launchpad", "control-center")
 LABELS = ("启动台", "控制中心")
-source = Image.open(ART / "lume-launchpad-control-center-v1-generated.png").convert("RGB")
-alpha = Image.open(ART / "lume-launchpad-control-center-v1-alpha.png").convert("RGBA")
+source = Image.open(ART / "sillune-launchpad-control-center-v1-generated.png").convert("RGB")
+alpha = Image.open(ART / "sillune-launchpad-control-center-v1-alpha.png").convert("RGBA")
 assert source.size == alpha.size
 mask = Image.new("L", source.size)
 mask.putdata([255 if g > 180 and g-r > 70 and g-b > 70 else 0 for r, g, b in source.getdata()])
@@ -49,7 +49,7 @@ manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\
 font = lambda size: ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", size)
 preview = Image.new("RGB", (1120, 700), "#101114")
 draw = ImageDraw.Draw(preview)
-draw.text((36, 24), "Lume · 启动台与控制中心图标", font=font(26), fill="#EEF2F8")
+draw.text((36, 24), "Sillune · 启动台与控制中心图标", font=font(26), fill="#EEF2F8")
 draw.text((36, 69), "圆润柔和面形 · 沿用蓝灰配色和左上高光 · 透明 PNG", font=font(16), fill="#91A0B2")
 draw.text((36, 124), "现有图标参考", font=font(16), fill="#91A0B2")
 for index, (name, label) in enumerate((("settings", "设置"), ("clock", "时钟"), ("quick-launch", "快捷启动"))):
@@ -74,7 +74,7 @@ for index, name in enumerate(NAMES):
         draw.rounded_rectangle((x, 552, x+104, 616), radius=12, fill=background)
         preview.paste(image, (x+40, 572), image)
 draw.text((36, 652), "每枚含默认 / 选中两态及 24、48、72、256 px；选中态保持相同轮廓与透明度。", font=font(15), fill="#91A0B2")
-preview_path = ROOT / "docs/current/assets/lume-ui-icons-v1-dock-extension.png"
+preview_path = ROOT / "docs/current/assets/sillune-ui-icons-v1-dock-extension.png"
 preview.save(preview_path, optimize=True)
 
 # Validate the actual deliverables, including alpha invariance and key cleanup.

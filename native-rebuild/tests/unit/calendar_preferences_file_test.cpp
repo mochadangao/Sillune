@@ -18,18 +18,18 @@ int main() {
         std::to_wstring(GetCurrentProcessId()) / L"\u65e5\u5386\u914d\u7f6e";
     std::filesystem::create_directories(root);
     const auto path = (root / L"\u504f\u597d.json").u8string();
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::calendar::CalendarPreferencesStore store(files);
-    lume::calendar::Preferences expected;
-    expected.enabled = true; expected.theme = lume::calendar::Theme::Split;
+    sillune::platform::windows::LocalSettingsFileStore files;
+    sillune::calendar::CalendarPreferencesStore store(files);
+    sillune::calendar::Preferences expected;
+    expected.enabled = true; expected.theme = sillune::calendar::Theme::Split;
     expected.ActiveAppearance().textColor = {0xaabbcc,30}; expected.profiles[1] = {-120,20,999,555,true};
     expected.appearances[2].panelColor = {0x334455,78};
     Expect(store.Save(path,expected), "real Unicode-path calendar save succeeds");
-    lume::platform::windows::LocalSettingsFileStore reopenedFiles;
-    lume::calendar::CalendarPreferencesStore reopened(reopenedFiles);
+    sillune::platform::windows::LocalSettingsFileStore reopenedFiles;
+    sillune::calendar::CalendarPreferencesStore reopened(reopenedFiles);
     const auto loaded = reopened.Load(path);
-    Expect(loaded.source == lume::calendar::PreferencesSource::Main && loaded.value.enabled &&
-        loaded.value.theme == lume::calendar::Theme::Split && loaded.value.Active()->x == -120 &&
+    Expect(loaded.source == sillune::calendar::PreferencesSource::Main && loaded.value.enabled &&
+        loaded.value.theme == sillune::calendar::Theme::Split && loaded.value.Active()->x == -120 &&
         loaded.value.Active()->width == 999 && loaded.value.TextColor().alpha == 30 &&
         loaded.value.appearances[2].panelColor.alpha == 78,
         "fresh file adapter and store reopen persisted Unicode-path preferences");
@@ -46,8 +46,8 @@ int main() {
     Expect(files.Read(path + ".bak",retained) && retained == previous, "real backup contains exact previous bytes");
     Expect(files.Write(path,"bad") && files.Write(path + ".corrupt","existing evidence"), "prepare corruption and existing evidence");
     const auto recovery = reopened.Load(path);
-    Expect(recovery.source == lume::calendar::PreferencesSource::Backup && recovery.value.enabled &&
-        recovery.error == lume::calendar::LoadError::MainInvalid, "real corrupt primary recovers valid backup");
+    Expect(recovery.source == sillune::calendar::PreferencesSource::Backup && recovery.value.enabled &&
+        recovery.error == sillune::calendar::LoadError::MainInvalid, "real corrupt primary recovers valid backup");
     Expect(files.Read(path + ".corrupt",retained) && retained == "existing evidence" &&
         files.Read(path + ".corrupt.1",retained) && retained == "bad", "real isolation preserves earlier evidence");
     Expect(!files.Rename(path + ".missing",path + ".bak") && files.Read(path + ".bak",retained) &&

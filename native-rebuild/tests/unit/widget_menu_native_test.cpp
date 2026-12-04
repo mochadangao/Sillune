@@ -1,4 +1,4 @@
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 
 #include <windows.h>
@@ -23,7 +23,7 @@ BOOL CALLBACK FindMenu(HWND window, LPARAM data)
 	auto* probe = reinterpret_cast<Probe*>(data);
 	wchar_t className[64]{};
 	GetClassNameW(window, className, _countof(className));
-	if (std::wcscmp(className, L"LumeWidgetMenuWindow") != 0) return TRUE;
+	if (std::wcscmp(className, L"SilluneWidgetMenuWindow") != 0) return TRUE;
 
 	RECT bounds{};
 	if (!GetWindowRect(window, &bounds) ||
@@ -70,7 +70,7 @@ int RunScenario()
 
 	Probe probe;
 	std::thread driver(DriveEscape, &probe);
-	const UINT result = LumeWidgetMenu::ShowActions(
+	const UINT result = SilluneWidgetMenu::ShowActions(
 		owner, POINT{ 32000, 32000 }, true, true, false, false,
 		false, true, false, true, false);
 	driver.join();
@@ -85,7 +85,7 @@ int RunScenario()
         ChildProbe menuProbe;menuProbe.owner=parent;
         EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
             auto& current=*reinterpret_cast<ChildProbe*>(data);wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-            if(std::wcscmp(name,L"LumeWidgetMenuWindow")==0&&GetWindow(hwnd,GW_OWNER)==current.owner){current.menu=hwnd;return FALSE;}
+            if(std::wcscmp(name,L"SilluneWidgetMenuWindow")==0&&GetWindow(hwnd,GW_OWNER)==current.owner){current.menu=hwnd;return FALSE;}
             return TRUE;
         },reinterpret_cast<LPARAM>(&menuProbe));
         return menuProbe.menu;
@@ -121,7 +121,7 @@ int RunScenario()
             if(HWND child=findOwned(root))PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
             if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
         });
-        const auto selected=LumeWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false,canDelete,canRemove);
+        const auto selected=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false,canDelete,canRemove);
         menuDriver.join();
         if(selected==expected)return true;
         std::cerr<<"FAIL organizer menu row "<<rootRow<<", child "<<childRow<<": expected "<<expected<<", got "<<selected<<'\n';
@@ -130,15 +130,15 @@ int RunScenario()
     bool organizerMenus=true;
     for(int option=0;option<4;++option)
         organizerMenus=selectOrganizer(false,false,0,option,static_cast<UINT>(4+option))&&organizerMenus;
-    organizerMenus=selectOrganizer(true,false,3,0,LumeWidgetMenu::OrganizerDeleteIcon)&&organizerMenus; // Delete is reachable without a removable selection.
-    organizerMenus=selectOrganizer(true,true,3,0,LumeWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
-    organizerMenus=selectOrganizer(true,true,3,1,LumeWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
-    organizerMenus=selectOrganizer(false,true,3,1,LumeWidgetMenu::OrganizerRemoveIcon)&&organizerMenus; // Disabled delete is skipped.
+    organizerMenus=selectOrganizer(true,false,3,0,SilluneWidgetMenu::OrganizerDeleteIcon)&&organizerMenus; // Delete is reachable without a removable selection.
+    organizerMenus=selectOrganizer(true,true,3,0,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
+    organizerMenus=selectOrganizer(true,true,3,1,SilluneWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
+    organizerMenus=selectOrganizer(false,true,3,1,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus; // Disabled delete is skipped.
     organizerMenus=selectOrganizer(false,false,3,-1,11)&&organizerMenus; // Without a selected icon settings follows the material submenu directly.
     organizerMenus=selectOrganizer(false,false,4,-1,12)&&organizerMenus; // Lock follows settings when the icon submenu is absent.
     organizerMenus=selectOrganizer(false,false,5,-1,1)&&organizerMenus; // Close follows lock when the icon submenu is absent.
-    organizerMenus=selectOrganizer(true,true,3,0,LumeWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
-    organizerMenus=selectOrganizer(true,true,3,1,LumeWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
+    organizerMenus=selectOrganizer(true,true,3,0,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
+    organizerMenus=selectOrganizer(true,true,3,1,SilluneWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
     organizerMenus=selectOrganizer(true,true,6,-1,1)&&organizerMenus; // Close follows lock directly.
 
     const auto selectBeforeClose=[&](const char* label,const std::function<UINT()>& show,UINT expected){
@@ -168,7 +168,7 @@ int RunScenario()
                 PostMessageW(root,WM_KEYDOWN,VK_RETURN,1);
             }
         });
-        const auto selected=LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,theme,true);
+        const auto selected=SilluneWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,theme,true);
         menuDriver.join();
         if(selected!=11){std::cerr<<"FAIL calendar settings must follow theme and material without color rows\n";compactMenus=false;}
     }
@@ -181,20 +181,20 @@ int RunScenario()
                 }else PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
             }
         });
-        const auto selected=LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,0,true);
+        const auto selected=SilluneWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,0,true);
         menuDriver.join();
         if(selected!=16){std::cerr<<"FAIL island calendar theme command\n";compactMenus=false;}
     }
-    compactMenus=selectBeforeClose("widget actions",[&]{return LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,false,false,false,0,false);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("spectrum",[&]{return LumeWidgetMenu::ShowSpectrum(owner,{200,200},0,100,false,0,0);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("radial",[&]{return LumeWidgetMenu::ShowRadial(owner,{200,200},false);},11)&&compactMenus;
-    compactMenus=selectBeforeClose("notes",[&]{return LumeWidgetMenu::ShowNotes(owner,{200,200},false,false);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("today todo",[&]{return LumeWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,true,false,false,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("widget actions",[&]{return SilluneWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,false,false,false,0,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("spectrum",[&]{return SilluneWidgetMenu::ShowSpectrum(owner,{200,200},0,100,false,0,0);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("radial",[&]{return SilluneWidgetMenu::ShowRadial(owner,{200,200},false);},11)&&compactMenus;
+    compactMenus=selectBeforeClose("notes",[&]{return SilluneWidgetMenu::ShowNotes(owner,{200,200},false,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("today todo",[&]{return SilluneWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,true,false,false,false);},12)&&compactMenus;
     // Issue #16: a menu opened from a desktop widget must not become the
     // foreground window. Destroying a foreground menu can hand the foreground
     // to an application while Explorer still has the desktop host raised.
     {
-        using namespace lume::platform::windows;
+        using namespace sillune::platform::windows;
         // SHELLDLL_DefView belongs to Explorer's process; register the class
         // locally so the fixture can create the same desktop child window.
         WNDCLASSW viewClass{};
@@ -227,7 +227,7 @@ int RunScenario()
                 PostMessageW(menu,WM_KEYDOWN,VK_ESCAPE,1);
             }
         });
-        const UINT desktopMenuResult=LumeWidgetMenu::ShowOrganizer(desktopOwner,{200,200},false,false,true,false,true,true);
+        const UINT desktopMenuResult=SilluneWidgetMenu::ShowOrganizer(desktopOwner,{200,200},false,false,true,false,true,true);
         desktopMenuDriver.join();
         const bool ok=desktopMenuResult==0&&passive;
         desktop_level::foregroundDesktop=nullptr;
@@ -254,7 +254,7 @@ int main(int argc, char** argv)
 	// activation and close a menu through WM_ACTIVATEAPP. Launch the scenario
 	// on a private desktop; threads created by that process share it. When the
 	// session forbids a private desktop, keep the interactive-desktop behavior.
-	const auto name = L"LumeWidgetMenuTest-" + std::to_wstring(GetCurrentProcessId());
+	const auto name = L"SilluneWidgetMenuTest-" + std::to_wstring(GetCurrentProcessId());
 	const HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
 	if (!desktop) return RunScenario();
 

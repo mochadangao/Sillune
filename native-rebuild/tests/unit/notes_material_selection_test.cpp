@@ -11,7 +11,7 @@
 namespace {
 struct FakeWindow {
     HWND handle = nullptr;
-    lume::platform::windows::NotesPageOptions options;
+    sillune::platform::windows::NotesPageOptions options;
     std::function<void()> closed;
 };
 std::map<HWND, FakeWindow*> fixtureWindows;
@@ -23,7 +23,7 @@ FakeWindow* Find(const std::string& id) {
         if (IsWindow(handle) && window->options.noteId == id) return window;
     return nullptr;
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public sillune::settings::IFileStore {
 public:
     bool Read(const std::string& path, std::string& out) const override {
         const auto item = values.find(path); if (item == values.end()) return false;
@@ -44,7 +44,7 @@ public:
 };
 }
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 struct NotesPageWindow::State { FakeWindow fake; };
 NotesPageWindow::NotesPageWindow() : state_(std::make_shared<State>()) {}
 NotesPageWindow::~NotesPageWindow() { Close(); }
@@ -75,7 +75,7 @@ HWND NotesPageWindow::Handle() const { return state_->fake.handle; }
 }
 
 int main() {
-    using namespace lume;
+    using namespace sillune;
     Files files;
     notes::NotesState sample;
     sample.notes = {{"n-first","First","first-body",1,2},{"n-second","Second","second-body",2,3}};

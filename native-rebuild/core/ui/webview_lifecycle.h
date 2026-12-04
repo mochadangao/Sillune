@@ -4,7 +4,7 @@
 #include <vector>
 #include <optional>
 
-namespace lume::ui {
+namespace sillune::ui {
 
 // Pure intent/state boundary for the manager WebView. The platform layer owns
 // COM calls; this type only decides which generation is still current.
@@ -35,4 +35,4 @@ private:
     std::optional<std::uint32_t> inFlight_;
 };
 
-}  // namespace lume::ui
+}  // namespace sillune::ui

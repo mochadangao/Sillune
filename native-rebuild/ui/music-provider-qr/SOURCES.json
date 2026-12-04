@@ -1,5 +1,5 @@
 {
-  "upstream": "lume1.0.1/third_party/folia-major/upstream",
+  "upstream": "sillune1.0.1/third_party/folia-major/upstream",
   "command": "node tools/extract-music-provider-qr.mjs <upstream>",
   "esbuild": "0.25.12",
   "packages": {

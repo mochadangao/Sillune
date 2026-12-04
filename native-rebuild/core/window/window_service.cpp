@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace lume::window {
+namespace sillune::window {
 
 WindowService::WindowService(std::unique_ptr<IWindowBackend> backend)
     : backend_(std::move(backend)) {}
@@ -163,4 +163,4 @@ void WindowService::Dispose() {
     state_ = State::Disposed;
 }
 
-}  // namespace lume::window
+}  // namespace sillune::window

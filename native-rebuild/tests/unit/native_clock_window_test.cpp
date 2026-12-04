@@ -3,9 +3,9 @@
 #include "platform/windows/clock/clock_window_bounds.h"
 #include "platform/windows/calendar/native_calendar_window.h"
 #include "platform/windows/widget_ui/widget_snap_protocol.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
-#include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetPositionEditor.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "widget_snap_message_probe.h"
 #include <windows.h>
@@ -20,8 +20,8 @@
 
 namespace {
 void Stage(const char* text) { std::cout<<"clock test: "<<text<<'\n'<<std::flush; }
-void WriteBitmap(const lume::platform::windows::ClockBitmap& bitmap, const char* name) {
-    const char* destination=std::getenv("LUME_CLOCK_PROBE_OUTPUT");
+void WriteBitmap(const sillune::platform::windows::ClockBitmap& bitmap, const char* name) {
+    const char* destination=std::getenv("SILLUNE_CLOCK_PROBE_OUTPUT");
     if (!destination) return;
     std::filesystem::create_directories(destination);
     std::ofstream stream(std::filesystem::path(destination)/(std::string(name)+".bmp"),std::ios::binary);
@@ -49,7 +49,7 @@ BOOL CALLBACK FindWidgetMenu(HWND window,LPARAM data) {
     DWORD process=0;GetWindowThreadProcessId(window,&process);
     wchar_t className[32]{};GetClassNameW(window,className,32);
     if(process==GetCurrentProcessId()&&IsWindowVisible(window)&&
-       std::wstring(className)==lume::window_ids::WidgetMenuClass){
+       std::wstring(className)==sillune::window_ids::WidgetMenuClass){
         *reinterpret_cast<HWND*>(data)=window;return FALSE;
     }
     return TRUE;
@@ -94,8 +94,8 @@ unsigned PumpClockTicks(HWND window, DWORD duration) {
     return ticks;
 }
 void DigitalClockRegression() {
-    using namespace lume;
-    using namespace lume::platform::windows;
+    using namespace sillune;
+    using namespace sillune::platform::windows;
     ClockRenderer renderer;
     SYSTEMTIME time{2026,11,4,26,19,10,58,0};
     for(const auto style:{clock::Style::Simple,clock::Style::LargeDate}) {
@@ -156,12 +156,12 @@ void DigitalClockRegression() {
 }
 void PumpSnapMessages() {
     MSG message{};
-    while(PeekMessageW(&message,nullptr,lume::platform::windows::widget_snap::Message,
-        lume::platform::windows::widget_snap::Message+16,PM_REMOVE))DispatchMessageW(&message);
+    while(PeekMessageW(&message,nullptr,sillune::platform::windows::widget_snap::Message,
+        sillune::platform::windows::widget_snap::Message+16,PM_REMOVE))DispatchMessageW(&message);
 }
 int SnapRegression(unsigned scenario) {
-    using namespace lume;
-    using namespace lume::platform::windows;
+    using namespace sillune;
+    using namespace sillune::platform::windows;
     unsigned failures=0,positionActions=0;
     const auto verify=[&](bool valid,const char* text){
         if(!valid){++failures;std::cerr<<"FAIL: "<<text<<'\n';}
@@ -238,8 +238,8 @@ int SnapRegression(unsigned scenario) {
 int RunTests(int argc,char** argv) {
   try {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    using namespace lume;
-    using namespace lume::platform::windows;
+    using namespace sillune;
+    using namespace sillune::platform::windows;
     if(argc==2&&std::strcmp(argv[1],"--close-only")==0) {
         NativeClockWindow* active=nullptr;
         NativeClockWindow window(GetModuleHandleW(nullptr),[&](clock::Action action){
@@ -255,7 +255,7 @@ int RunTests(int argc,char** argv) {
         std::strcmp(argv[1],"--snap-calendar-dedup")==0))
         return SnapRegression(std::strcmp(argv[1],"--snap-calendar-dedup")==0?2u:
             std::strcmp(argv[1],"--snap-handoff")==0?1u:0u);
-    Check(argc==1,"Usage: lume-native-clock-window-test [--snap-lock|--snap-handoff|--snap-calendar-dedup|--close-only]");
+    Check(argc==1,"Usage: sillune-native-clock-window-test [--snap-lock|--snap-handoff|--snap-calendar-dedup|--close-only]");
     Stage("digital styles and second refresh");
     DigitalClockRegression();
     Stage("snap regressions");
@@ -336,7 +336,7 @@ int RunTests(int argc,char** argv) {
     RECT movingClock{calendarBounds.left-(clockBounds.right-clockBounds.left)-7,calendarBounds.top,
                      calendarBounds.left-7,calendarBounds.top+(clockBounds.bottom-clockBounds.top)};
     SendMessageW(window.Handle(),WM_MOVING,0,reinterpret_cast<LPARAM>(&movingClock));
-    Check(movingClock.right==calendarBounds.left-static_cast<LONG>(lume::widget::SnapSpacing(GetDpiForWindow(window.Handle())))&&movingClock.top==calendarBounds.top,
+    Check(movingClock.right==calendarBounds.left-static_cast<LONG>(sillune::widget::SnapSpacing(GetDpiForWindow(window.Handle())))&&movingClock.top==calendarBounds.top,
           "clock actively snaps toward another widget at the shared spacing");
     while(PeekMessageW(&snapMessage,nullptr,0,0,PM_REMOVE)){TranslateMessage(&snapMessage);DispatchMessageW(&snapMessage);}
     Check(GetPropW(window.Handle(),widget_snap::ActiveEdges)&&GetPropW(calendarWindow.Handle(),widget_snap::ActiveEdges),
@@ -405,15 +405,15 @@ int RunTests(int argc,char** argv) {
     Gdiplus::GdiplusStartupInput graphicsInput;
     Check(Gdiplus::GdiplusStartup(&graphicsToken,&graphicsInput,nullptr)==Gdiplus::Ok,"shared picker graphics startup");
     for (bool colorPicker : {true,false}) {
-      quittingModalClass=colorPicker ? L"LumeWidgetColorPickerWindow" : L"LumeWidgetPositionEditorWindow";
+      quittingModalClass=colorPicker ? L"SilluneWidgetColorPickerWindow" : L"SilluneWidgetPositionEditorWindow";
       quittingModalWasVisible=false;
       modalExitCode=colorPicker ? 71 : 72;
       const auto quitTimer=SetTimer(nullptr,0,30,QuitModal);
       Check(quitTimer!=0,"modal quit probe timer");
-      LumeWidgetColor color{12,34,56,78};
+      SilluneWidgetColor color{12,34,56,78};
       int positionX=-123,positionY=456;
-      const bool accepted=colorPicker ? LumeWidgetColorPicker::Show(window.Handle(),color) :
-          LumeWidgetPositionEditor::Show(window.Handle(),positionX,positionY);
+      const bool accepted=colorPicker ? SilluneWidgetColorPicker::Show(window.Handle(),color) :
+          SilluneWidgetPositionEditor::Show(window.Handle(),positionX,positionY);
       KillTimer(nullptr,quitTimer);
       Check(quittingModalWasVisible && !accepted,"shared modal exits without accepting changes on WM_QUIT");
       Check(color.red==12 && color.green==34 && color.blue==56 && color.alpha==78 &&
@@ -464,7 +464,7 @@ int main(int argc,char** argv) {
         }
         argument.assign(value.begin(),value.end());
     }
-    const auto name=L"LumeClockTest-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"SilluneClockTest-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
     if(!desktop){std::cerr<<"create isolated clock test desktop failed\n";return 2;}
     // Bind the whole child process before any GUI/IME worker is created. Only

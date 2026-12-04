@@ -9,7 +9,7 @@ if(!process.argv[2])throw new Error('Usage: node tools/extract-music-modes.mjs <
 const upstream=path.resolve(process.argv[2]);
 const output=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../music-visualizers/reference');
 const snapshot=process.argv.includes('--snapshot');
-const dependencyRoot=path.resolve(process.env.LUME_LYRIC_BUILD_DEPS||upstream);
+const dependencyRoot=path.resolve(process.env.SILLUNE_LYRIC_BUILD_DEPS||upstream);
 const require=createRequire(path.join(dependencyRoot,'package.json'));
 let esbuild;
 try{esbuild=require('esbuild');}catch{
@@ -35,7 +35,7 @@ const virtual=new Map();
 const visualizer=relative=>historyFile(`src/components/visualizer/${relative}`);
 const aliases=new Map([
   [slash(visualizer('VisualizerShell')),path.join(output,'src/Shell.tsx')],
-  [slash(visualizer('lumeTopVisualCompositor')),path.join(output,'src/bridges.js')],
+  [slash(visualizer('silluneTopVisualCompositor')),path.join(output,'src/bridges.js')],
   [slash(historyFile('src/components/liquid-glass/LiquidGlassWebGLSceneBridge')),path.join(output,'src/bridges.js')],
 ]);
 
@@ -48,7 +48,7 @@ function statementNamed(relative,name) {
 }
 const parser='src/utils/lyrics/parserCore.ts';
 const storedVirtual=name=>readFileSync(path.join(output,'source/generated',name+'.ts'),'utf8')
-  .replaceAll('H:/refactor/history/lume1.0.1/third_party/folia-major/upstream',slash(upstream));
+  .replaceAll('H:/refactor/history/sillune1.0.1/third_party/folia-major/upstream',slash(upstream));
 const buildTimedWords=snapshot?storedVirtual('timing').replace(/export \{buildTimedWords\};/,''):statementNamed(parser,'buildTimedWords').statement;
 virtual.set('reference:timing',`${buildTimedWords}\nexport {buildTimedWords};`);
 const defaultColor=snapshot?'#ffffff':statementNamed('src/stores/useSettingsUiStore.ts','DEFAULT_LYRICS_COLOR').declaration.init.value;
@@ -101,11 +101,11 @@ adaptations.push('Backported from Folia 0.7.21 (bf7f24a): Tilt segment handler r
   'Monet AudioOverlay clears and returns when every supplied audio input is zero, suppressing the original synthetic idle spectrum.',
   'Monet absent artwork uses an undefined image src instead of an empty document URL; portrait geometry is unchanged.',
   'Fume paused clock changes redraw once and snap to the existing target camera; playing camera/layout logic is unchanged.',
-  'Sonnet initialization failures also emit lume-reference-renderer-error to the iframe host.',
+  'Sonnet initialization failures also emit sillune-reference-renderer-error to the iframe host.',
   'Sonnet theme updates reuse Pixi, clear and rebuild the original bounded scene/credits/overlay caches, and release/reload icon textures with stale-load guards; camera, program, ticker and canvas survive.');
 
 const patches={
-  // Lume shows no upcoming-line strip under any lyric style; translations stay.
+  // Sillune shows no upcoming-line strip under any lyric style; translations stay.
   'src/components/visualizer/VisualizerSubtitleOverlay.tsx':[
     ['        recentCompletedLine,\n        nextLines,\n        hideTranslationSubtitle,',
      '        recentCompletedLine,\n        nextLines: [],\n        hideTranslationSubtitle,'],
@@ -163,7 +163,7 @@ const patches={
   ],
   'src/components/visualizer/sonnet/VisualizerSonnet.tsx':[
     ["console.error('[Sonnet] Pixi runtime initialization failed', error);",`console.error('[Sonnet] Pixi runtime initialization failed', error);
-                if (!disposed) window.dispatchEvent(new Event('lume-reference-renderer-error'));`],
+                if (!disposed) window.dispatchEvent(new Event('sillune-reference-renderer-error'));`],
     ['    useEffect(() => {\n        const host = hostRef.current;',`    const latestThemeRef = useRef(theme);
     latestThemeRef.current = theme;
     useEffect(() => { runtimeRef.current?.setTheme(theme); }, [theme]);
@@ -288,7 +288,7 @@ const tailwindCss={};
 for(const name of ['theme.css','preflight.css'])tailwindCss[name]=historical(slash(path.relative(upstream,path.join(tailwindBase,name))));
 const compiler=await compile(`@layer theme, base, components, utilities;\n@layer theme {${tailwindCss['theme.css']}}\n@layer base {${tailwindCss['preflight.css']}}\n@layer utilities {@tailwind utilities;}`);
 const scanner=new Scanner({sources:[]});
-graphSource.set('lume-subtitle-overlay',readFileSync(path.join(subtitleRoot,'components/visualizer/VisualizerSubtitleOverlay.tsx'),'utf8'));
+graphSource.set('sillune-subtitle-overlay',readFileSync(path.join(subtitleRoot,'components/visualizer/VisualizerSubtitleOverlay.tsx'),'utf8'));
 const candidates=scanner.scanFiles([...graphSource.values(),readFileSync(path.join(output,'src/Shell.tsx'),'utf8')].map(content=>({content,extension:'tsx'})));
 const oldCss=postcss.parse(snapshot?readFileSync(path.join(output,'reference.css'),'utf8'):historical('src/index.css'));
 const custom=[];
@@ -303,7 +303,7 @@ for(const [name,contents] of virtual)emit(`source/generated/${name.replace('refe
 emit('source/build-metafile.json',JSON.stringify(result.metafile,null,2)+'\n');
 const sourceLicense=snapshot?readFileSync(path.join(output,'licenses/Folia-AGPL-3.0.txt')):historical('LICENSE');emit('licenses/Folia-AGPL-3.0.txt',sourceLicense);
 const provenanceOnly=['src/components/visualizer/VisualizerShell.tsx',
-  'src/components/visualizer/lumeTopVisualCompositor.ts',
+  'src/components/visualizer/silluneTopVisualCompositor.ts',
   'src/components/liquid-glass/LiquidGlassWebGLSceneBridge.ts',parser,'src/stores/useSettingsUiStore.ts',
   'src/components/app/presentation/buildVisualizerTheme.ts'];
 for(const file of provenanceOnly)if(!snapshot||existsSync(historyFile(file)))historical(file);
@@ -361,7 +361,7 @@ const modeBundles=Object.fromEntries(Object.keys(modes).map(mode=>{
 }));
 const adapters=Object.fromEntries(['src/entry.tsx','src/protocol.js','src/Shell.tsx','src/bridges.js','index.html','../../music-preference-values.js'].map(file=>[file,sha256(readFileSync(path.join(output,file)))]));
 const manifest={schema:1,builder:'esbuild',builderVersion:esbuild.version,
-  reference:'lume1.0.1/third_party/folia-major/upstream',modes:Object.keys(modes),
+  reference:'sillune1.0.1/third_party/folia-major/upstream',modes:Object.keys(modes),
   entries:Object.fromEntries(Object.entries(modes).map(([mode,file])=>[mode,`src/components/visualizer/${file}`])),
   dependencies:Object.fromEntries([...packages].sort(([a],[b])=>a.localeCompare(b,'en'))),
   sources:Object.fromEntries([...sourceHashes].sort(([a],[b])=>a.localeCompare(b,'en'))),

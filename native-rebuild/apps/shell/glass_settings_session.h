@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace sillune::shell {
 
 // Every component's own liquid glass settings (glass_scope.h): kept in
 // glass-settings.json, handed to the material engine, and edited by the
@@ -37,11 +37,11 @@ public:
 
 private:
     void Apply(uint32_t scope) const;
-    LumeStudioSettings Current(uint32_t scope) const;
+    SilluneStudioSettings Current(uint32_t scope) const;
     // The corner radius chosen for a component's widget, or the default.
     float Corner(uint32_t scope) const;
     std::string path_;
-    std::map<uint32_t,LumeStudioSettings> settings_;  // Only the changed components.
+    std::map<uint32_t,SilluneStudioSettings> settings_;  // Only the changed components.
     std::map<uint32_t,float> corners_;                // Only the chosen radii (DIP).
     std::function<uint32_t(uint32_t)> resolve_;
     uint32_t Shown(uint32_t kind) const { return resolve_&&kind?resolve_(kind):kind; }
@@ -49,4 +49,4 @@ private:
     bool saveFailed_=false;
 };
 
-}  // namespace lume::shell
+}  // namespace sillune::shell

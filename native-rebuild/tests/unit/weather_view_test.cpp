@@ -12,7 +12,7 @@
 #include <wincodec.h>
 #include <algorithm>
 #include <cmath>
-using namespace lume::platform::windows;
+using namespace sillune::platform::windows;
 void Expect(bool ok,const char* why){if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
 namespace {
 template<class T> struct ScopedCom {
@@ -80,7 +80,7 @@ void CheckCloudMinification(){
 void CheckLongLocation(){
     WidgetCanvas canvas;WidgetBitmap first,extended;
     WeatherReading reading;
-    reading.snapshot=lume::weather::ParseMet(weather_fixture::MetBody().dump(),weather_fixture::Shanghai,
+    reading.snapshot=sillune::weather::ParseMet(weather_fixture::MetBody().dump(),weather_fixture::Shanghai,
         "auto",weather_fixture::Now,weather_fixture::Now,weather_fixture::Local);
     Expect(reading.snapshot.has_value(),"long location fixture parsed");
     const std::string location=u8"黄区 (堪萨斯州里诺县)";
@@ -110,14 +110,14 @@ void CheckLongLocation(){
     }
 }
 void CheckDomesticIcons(){
-    const auto now=*lume::weather::ParseUtc("2026-09-21T18:35:00Z");
+    const auto now=*sillune::weather::ParseUtc("2026-09-21T18:35:00Z");
     for(const auto code:{"501","502","503","511","900","999"}){
         auto page=weather_fixture::PublicPage();
         const auto at=page.find("151.png");
         Expect(at!=std::string::npos,"domestic icon fixture exists");
         page.replace(at,3,code);
         WeatherReading reading;
-        reading.snapshot=lume::weather::ParseQweather(page,weather_fixture::Shanghai,"auto",now,now);
+        reading.snapshot=sillune::weather::ParseQweather(page,weather_fixture::Shanghai,"auto",now,now);
         Expect(reading.snapshot.has_value(),"domestic observation parses without inventing a weather code");
         for(const unsigned dpi:{96u,120u,144u,192u}){
             WidgetCanvas canvas;WidgetBitmap frame;
@@ -260,7 +260,7 @@ int main(int argc,char** argv){
     Expect(WeatherTemperature(-1.5)==L"-1"&&WeatherTemperature(1.5)==L"2","original JS rounding including below zero");
     Expect(WeatherHourLabel("2026-09-26T06:00")==L"6"&&WeatherHourLabel("2026-09-26T06:30")==L"06:30","original hour labels");
     Expect(WeatherText(u8"拉薩市")==L"拉萨市","external text simplified at display boundary");
-    WeatherReading reading;reading.error=lume::weather::ProviderError::Unavailable;
+    WeatherReading reading;reading.error=sillune::weather::ProviderError::Unavailable;
     Expect(WeatherStatus(reading)==L"定位或天气不可用，可在设置中选择城市","no data error");
     reading.snapshot.emplace();reading.snapshot->cityName=u8"蘇州市";reading.snapshot->condition=u8"多雲";
     reading.snapshot->temperature=22;reading.snapshot->weatherCode=0;
@@ -293,10 +293,10 @@ int main(int argc,char** argv){
             const auto directory=std::filesystem::u8path(argv[2]);
             std::filesystem::create_directories(directory);
             WeatherReading sample;
-            sample.snapshot=lume::weather::ParseMet(weather_fixture::MetBody().dump(),weather_fixture::Shanghai,
+            sample.snapshot=sillune::weather::ParseMet(weather_fixture::MetBody().dump(),weather_fixture::Shanghai,
                 "shanghai",weather_fixture::Now,weather_fixture::Now,weather_fixture::Local);
             Expect(sample.snapshot.has_value(),"visual fixture parsed through production codec");
-            const auto encoded=lume::weather::EncodeCache(*sample.snapshot);
+            const auto encoded=sillune::weather::EncodeCache(*sample.snapshot);
             Expect(encoded.has_value(),"visual fixture is valid");
             std::ofstream(directory/"snapshot.json")<<*encoded;
             for(const auto dimensions:{std::pair{320,152},std::pair{480,220},std::pair{720,360}}){
@@ -316,11 +316,11 @@ int main(int argc,char** argv){
                 output.write(reinterpret_cast<const char*>(bitmap.pixels.data()),static_cast<std::streamsize>(bitmap.pixels.size()*4));
                 Expect(output.good(),"long location pixels saved");
             }
-            const auto observed=*lume::weather::ParseUtc("2026-09-21T18:35:00Z");
+            const auto observed=*sillune::weather::ParseUtc("2026-09-21T18:35:00Z");
             for(const auto code:{"501","502","503","999"}){
                 auto page=weather_fixture::PublicPage();
                 page.replace(page.find("151.png"),3,code);
-                sample.snapshot=lume::weather::ParseQweather(page,weather_fixture::Shanghai,"auto",observed,observed);
+                sample.snapshot=sillune::weather::ParseQweather(page,weather_fixture::Shanghai,"auto",observed,observed);
                 Expect(sample.snapshot.has_value(),"domestic capture parses through production codec");
                 sample.snapshot->condition=std::string(code)=="501"?u8"雾":
                     std::string(code)=="502"?u8"霾":std::string(code)=="503"?u8"扬沙":u8"未知";

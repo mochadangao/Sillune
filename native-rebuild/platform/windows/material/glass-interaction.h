@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume_glass {
+namespace sillune_glass {
 // Analytic critically damped response: re-targeting preserves position and
 // velocity, and elapsed time is independent of display refresh rate.
 struct InteractionSpring {
@@ -64,4 +64,4 @@ struct GlassInteraction {
     return changed || previousLight != light;
   }
 };
-}  // namespace lume_glass
+}  // namespace sillune_glass

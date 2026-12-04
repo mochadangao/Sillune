@@ -5,7 +5,7 @@
 #include <iostream>
 #include <thread>
 
-using namespace lume::taskbar;
+using namespace sillune::taskbar;
 namespace {
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 class Port final : public ITaskbarPort {
@@ -36,12 +36,12 @@ template<class Predicate> bool Pump(Predicate p) {
 int main() {
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path() /
-        (L"lume-taskbar-session-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        (L"sillune-taskbar-session-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     Check(root.is_absolute() && fs::equivalent(root.parent_path(), fs::temp_directory_path()) && fs::create_directory(root),
           "session test has isolated state directory");
     int callbacks = 0; const auto owner = GetCurrentThreadId(); bool error = false;
     {
-        lume::shell::TaskbarSession session(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
+        sillune::shell::TaskbarSession session(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
             [&](const std::wstring& text, bool failed) {
                 Check(GetCurrentThreadId() == owner, "worker notification marshalled onto owning UI thread");
                 const auto json = nlohmann::json::parse(text);
@@ -62,7 +62,7 @@ int main() {
         Check(session.Shutdown() && !session.HasRecovery() && !session.HasWork(), "shutdown restores system ownership and permits host exit");
     }
     {
-        lume::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
+        sillune::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
             {}, nullptr, [](const auto&, const auto&) { return std::make_unique<Port>(); });
         const auto p = restored.Preferences();
         Check(p.enabled && !p.transparentTaskbar && p.autoHideTaskbar, "all settings persisted across sessions");
@@ -79,7 +79,7 @@ int main() {
         Check(restored.Shutdown(), "second shutdown releases runtime");
     }
     {
-        lume::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
+        sillune::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
             {}, nullptr, [](const auto&, const auto&) { return std::make_unique<Port>(); });
         const auto p = restored.Preferences();
         Check(p.enabled && !p.transparentTaskbar && !p.autoHideTaskbar &&
@@ -91,7 +91,7 @@ int main() {
         Check(restored.Shutdown(), "immediate exit restores system ownership");
     }
     {
-        lume::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
+        sillune::shell::TaskbarSession restored(GetModuleHandleW(nullptr), {(root / L"state.json").u8string(), {}, {}},
             {}, nullptr, [](const auto&, const auto&) { return std::make_unique<Port>(); });
         const auto p = restored.Preferences();
         Check(!p.enabled && !p.transparentTaskbar && !p.autoHideTaskbar &&

@@ -11,7 +11,7 @@ const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 const evidence=path.resolve(ui,'../../build-artifacts/native-rebuild/music-material-verification');
 const require=createRequire(import.meta.url);
 const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-const enabled=process.env.LUME_UI_BROWSER_TESTS==='1';
+const enabled=process.env.SILLUNE_UI_BROWSER_TESTS==='1';
 const html=`<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/music-visualizers/gallery.css">
 <style>
@@ -24,7 +24,7 @@ max-width:calc(100% - 32px);height:clamp(104px,6.2vw,112px);border-radius:999px;
 </style></head><body><canvas id="background"></canvas><div id="effects"></div><div id="stage" data-music-stage></div><footer id="bar"><button aria-label="Play">&#9654;</button></footer></body></html>`;
 
 async function harness(run){
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.SILLUNE_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
@@ -154,7 +154,7 @@ test('Lumiere original runtime draws lyrics, seeks, hides, resumes and releases'
     await page.evaluate(async()=>{
       const {mountMusicVisualizer}=await import('/music-visualizer.js');
       const {DEFAULT_MUSIC_PREFERENCES}=await import('/music-preference-values.js');
-      window.fixture={current:{id:'lumiere-fixture',title:'绘光测试',artist:'Lume'},
+      window.fixture={current:{id:'lumiere-fixture',title:'绘光测试',artist:'Sillune'},
         currentTime:14,duration:90,playing:false,visible:true,
         preferences:{...DEFAULT_MUSIC_PREFERENCES,mode:'lumiere'},
         lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+5,
@@ -164,7 +164,7 @@ test('Lumiere original runtime draws lyrics, seeks, hides, resumes and releases'
     });
     await page.waitForFunction(()=>document.querySelector('[data-lumiere-state="ready"] canvas, [data-lumiere-state="error"]'));
     assert.deepEqual(errors,[],'Lumiere must initialize under the production CSP');
-    // Lume shows no upcoming-line strip; translations remain (checked below).
+    // Sillune shows no upcoming-line strip; translations remain (checked below).
     assert.equal(await page.locator('[data-lumiere-subtitle="upcoming"]').count(),0);
     for(const viewport of [{width:1840,height:1035},{width:1000,height:650},{width:1840,height:1035},{width:1280,height:800}]){
       await page.setViewportSize(viewport);await page.waitForTimeout(400);
@@ -276,7 +276,7 @@ test('whole-bar historical glass has real optical pixels and bounded lifecycle',
         assert.equal(await page.evaluate(()=>old.snapshot().state),'disposed');
         assert.equal(await page.evaluate(()=>old.snapshot().pendingFrame),false);
       }
-      await page.evaluate(()=>{material.dispose();material.dispose();descriptor.canvas.dispatchEvent(new Event('lume-glass-media-frame'));dispatchEvent(new Event('resize'));});
+      await page.evaluate(()=>{material.dispose();material.dispose();descriptor.canvas.dispatchEvent(new Event('sillune-glass-media-frame'));dispatchEvent(new Event('resize'));});
       await settle(page);
       assert.equal(await page.locator('[data-music-material]').count(),0);
       assert.equal(await page.evaluate(()=>material.snapshot().pendingFrame),false);
@@ -440,7 +440,7 @@ test('production nine renderer boundaries capture real scenes; volatile 3D requi
         Object.assign(document.getElementById('bar').style,{top:'300px',bottom:'auto',height:'160px'});
         window.fixture={lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:'A melody through the night',translation:'',words:[]})),
-          current:{id:'material-fixture',title:'Material',artist:'Lume',album:'',artwork:'assets/music/forest.webp'},
+          current:{id:'material-fixture',title:'Material',artist:'Sillune',album:'',artwork:'assets/music/forest.webp'},
           currentTime:25,activeLineIndex:4,duration:72,playing:false,visible:true};
         const host=document.getElementById('stage');
         if(mode==='3d')window.visualizer=(await import('/music-visualizers/three-d.js')).mountThreeD(host,fixture);
@@ -507,7 +507,7 @@ test('Nebbia fog follows a wallpaper change without remounting', {skip:!enabled,
     await page.goto(`${base}/fixture`);
     await page.evaluate(async()=>{
       const bg=document.getElementById('background');document.body.dataset.musicRoot='';bg.dataset.musicBackground='';bg.width=700;bg.height=450;
-      window.paintWallpaper=(id,color)=>{const ctx=bg.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,700,450);bg.dataset.musicBackgroundId=id;bg.dataset.musicBackgroundState='ready';bg.dataset.glassFrameVersion=String(Number(bg.dataset.glassFrameVersion||0)+1);bg.dispatchEvent(new Event('lume-glass-media-frame'));};
+      window.paintWallpaper=(id,color)=>{const ctx=bg.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,700,450);bg.dataset.musicBackgroundId=id;bg.dataset.musicBackgroundState='ready';bg.dataset.glassFrameVersion=String(Number(bg.dataset.glassFrameVersion||0)+1);bg.dispatchEvent(new Event('sillune-glass-media-frame'));};
       paintWallpaper('cool','#1040dc');
       const {mountReference}=await import('/music-visualizers/reference-host.js'),{DEFAULT_MUSIC_PREFERENCES}=await import('/music-preference-values.js');
       const state={lines:[{fullText:'Sample lyrics',startTime:0,endTime:12,words:[]}],current:{id:'sample',title:'Song',artist:'Artist'},currentTime:4,duration:12,activeLineIndex:0,visible:true,playing:true,preferences:{...DEFAULT_MUSIC_PREFERENCES,mode:'nebbia'}};
@@ -577,7 +577,7 @@ test('production mountMusicView lazily mounts glass, retains footer, captures re
         };
         window.cancelAnimationFrame=id=>{pendingFrames.delete(id);cancel(id);};
         window.preferences={preferences:{...DEFAULT_MUSIC_PREFERENCES,mode:'3d'},loaded:true,pending:false};
-        const track={id:'material-production',title:'Material verification',artist:'Lume',
+        const track={id:'material-production',title:'Material verification',artist:'Sillune',
           album:'Local fixture',source:'fixture-only',artwork:'',duration:240};
         window.productionState={...initialMusicState(),session:7,pageOpen:true,pageVisible:true,
           current:track,queue:[track],timeline:{position:25,duration:240},status:'paused',playing:false,
@@ -686,7 +686,7 @@ test('immersive reveal keeps prepared liquid glass and quality menu stays above 
         const {mountMusicView}=await import('/music-view.js');
         const {initialMusicState}=await import('/music.js');
         const {DEFAULT_MUSIC_PREFERENCES}=await import('/music-preference-values.js');
-        const track={id:'qq:quality-fixture',title:'Quality fixture',artist:'Lume',album:'Fixture',
+        const track={id:'qq:quality-fixture',title:'Quality fixture',artist:'Sillune',album:'Fixture',
           source:'fixture-only',artwork:'',duration:90};
         const state={...initialMusicState(),session:7,pageOpen:true,pageVisible:true,current:track,
           queue:[track],timeline:{position:9,duration:90},status:'paused',

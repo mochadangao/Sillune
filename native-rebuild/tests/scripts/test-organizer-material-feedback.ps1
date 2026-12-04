@@ -17,7 +17,7 @@ if (-not $SkipBuild) {
         & cmake --preset "windows-$Configuration" *> $configureLog
         if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $configureLog; throw "Configure failed: $LASTEXITCODE" }
         $buildLog = Join-Path $runRoot 'session-build.log'
-        & cmake --build --preset "windows-$Configuration" --target lume-organizer-session-test *> $buildLog
+        & cmake --build --preset "windows-$Configuration" --target sillune-organizer-session-test *> $buildLog
         if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $buildLog; throw "Session build failed: $LASTEXITCODE" }
     } finally { Pop-Location }
 }
@@ -29,7 +29,7 @@ $compiler = $compilerLine.Substring('CMAKE_CXX_COMPILER:FILEPATH='.Length)
 $missingRoot = Join-Path $runRoot 'missing'
 $fixtureRoot = Join-Path $runRoot 'fixture'
 New-Item -ItemType Directory -Path $missingRoot,$fixtureRoot -Force | Out-Null
-$executable = Join-Path $buildRoot 'lume-organizer-session-test.exe'
+$executable = Join-Path $buildRoot 'sillune-organizer-session-test.exe'
 Copy-Item -LiteralPath $executable -Destination $missingRoot
 Copy-Item -LiteralPath $executable -Destination $fixtureRoot
 $fixtureSource = Join-Path $sourceRoot 'tests\unit\organizer_material_fixture.cpp'
@@ -37,14 +37,14 @@ if ((Split-Path $compiler -Leaf) -match '^(cl|clang-cl)(\.exe)?$') {
     $compilerArguments = @(
         '/nologo','/std:c++17','/LD','/MT','/EHsc','/W4','/WX',
         '/DUNICODE','/D_UNICODE','/DWIN32_LEAN_AND_MEAN','/DNOMINMAX',
-        "/I$sourceRoot", $fixtureSource, "/Fo$fixtureRoot\", "/Fe$fixtureRoot\LumeGlass.dll",
+        "/I$sourceRoot", $fixtureSource, "/Fo$fixtureRoot\", "/Fe$fixtureRoot\SilluneGlass.dll",
         '/link','user32.lib'
     )
 } else {
     $compilerArguments = @(
         '-std=c++17','-shared','-static','-Wall','-Wextra','-Wpedantic','-Werror',
         '-DUNICODE','-D_UNICODE','-DWIN32_LEAN_AND_MEAN','-DNOMINMAX',
-        '-I', $sourceRoot, $fixtureSource, '-o', (Join-Path $fixtureRoot 'LumeGlass.dll'), '-luser32'
+        '-I', $sourceRoot, $fixtureSource, '-o', (Join-Path $fixtureRoot 'SilluneGlass.dll'), '-luser32'
     )
     $compilerArguments += if ($Configuration -eq 'debug') { '-g' } else { '-O2' }
 }
@@ -57,7 +57,7 @@ foreach ($case in @(
     @{ Directory = $fixtureRoot; Argument = '--material-feedback'; Name = 'feedback' }
 )) {
     $log = Join-Path $runRoot "$($case.Name).log"
-    & (Join-Path $case.Directory 'lume-organizer-session-test.exe') $case.Argument *> $log
+    & (Join-Path $case.Directory 'sillune-organizer-session-test.exe') $case.Argument *> $log
     $result = [pscustomobject]@{ Case = $case.Name; ExitCode = $LASTEXITCODE; Log = $log }
     $results += $result
     Get-Content -LiteralPath $log

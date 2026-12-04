@@ -14,7 +14,7 @@ if (-not (Test-Path $api)) {
     npm install --prefix $deps --no-save --no-audit --no-fund jsdom@26.1.0
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
-$env:LUME_JSDOM_PATH = $api
+$env:SILLUNE_JSDOM_PATH = $api
 Push-Location (Join-Path $workspace 'native-rebuild\ui')
 try {
     node --test (Get-ChildItem tests -Filter $Filter | ForEach-Object { "tests/$($_.Name)" })

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { installStartupBrowserApis } from "./startup-dom.mjs";
 import { initialState } from "../state.js";
-const { JSDOM } = createRequire(import.meta.url)(process.env.LUME_JSDOM_PATH || process.argv[2]);
+const { JSDOM } = createRequire(import.meta.url)(process.env.SILLUNE_JSDOM_PATH || process.argv[2]);
 const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-  { url: "https://lume.localhost/", pretendToBeVisual: true });
+  { url: "https://sillune.localhost/", pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.matchMedia = () => ({ matches: false });

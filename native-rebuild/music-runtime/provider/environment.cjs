@@ -18,8 +18,8 @@ function installProviderEnvironment(electron, options = {}) {
     globalThis.addEventListener = events.addEventListener.bind(events);
     globalThis.removeEventListener = events.removeEventListener.bind(events);
     globalThis.dispatchEvent = events.dispatchEvent.bind(events);
-    globalThis.__lumeMusicProviderEnvironment = options;
+    globalThis.__silluneMusicProviderEnvironment = options;
     return { storage: globalThis.localStorage,
-        dispose() { delete globalThis.electron; delete globalThis.__lumeMusicProviderEnvironment; } };
+        dispose() { delete globalThis.electron; delete globalThis.__silluneMusicProviderEnvironment; } };
 }
 module.exports = { installProviderEnvironment, memoryStorage };

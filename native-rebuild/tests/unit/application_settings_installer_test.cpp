@@ -6,10 +6,10 @@
 #include <iostream>
 #include <stdexcept>
 #include <atomic>
-using namespace lume::application_settings;
-using namespace lume::shell;
-using lume::ui::ApplicationSettingsAction;
-namespace windows = lume::platform::windows;
+using namespace sillune::application_settings;
+using namespace sillune::shell;
+using sillune::ui::ApplicationSettingsAction;
+namespace windows = sillune::platform::windows;
 namespace {
 void Check(bool value, const char* why) { if (!value) throw std::runtime_error(why); }
 const std::string manifest = R"({"version":"1.2.0","runtime":"native-win32","channel":"native-verification","downloadUrl":"https://static.lumedesktop.com/lume/downloads/LumeSetup-1.2.0.exe","sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":3})";
@@ -39,7 +39,7 @@ struct Installer final : IUpdateInstaller {
     }
     std::string Launch(const PreparedUpdate& prepared, const ManifestResult&, const std::wstring& directory) override {
         ++launches;
-        Check(prepared.path == L"C:\\Temp\\verified-fixture.exe" && directory == L"C:\\Lume",
+        Check(prepared.path == L"C:\\Temp\\verified-fixture.exe" && directory == L"C:\\Sillune",
               "installer uses only the prepared file and the existing application directory");
         return failLaunch ? "update-install-cancelled" : "";
     }
@@ -57,7 +57,7 @@ void Pipeline(bool failedDownload, bool failedLaunch, bool cancel) {
     auto installer = std::make_shared<Installer>();
     installer->failDownload = failedDownload;installer->failLaunch = failedLaunch;installer->pause = cancel;
     ApplicationSettingsOptions options;options.verification = true;
-    options.testPorts = {std::make_shared<File>(),std::make_shared<Startup>(),std::make_shared<Transport>(),L"C:\\Lume\\LumeShell.exe",installer};
+    options.testPorts = {std::make_shared<File>(),std::make_shared<Startup>(),std::make_shared<Transport>(),L"C:\\Sillune\\SilluneShell.exe",installer};
     bool sawProgress = false;
     ApplicationSettingsSession session(nullptr, options, [&](const std::wstring& text) {
         const auto json = nlohmann::json::parse(text);
@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
     try {
         const auto release = EvaluateManifest(manifest);
         Check(release.update.status == "available", "test manifest is valid");
-        const auto root = std::filesystem::temp_directory_path() / ("LumeUpdateTest-" + std::to_string(GetCurrentProcessId()));
+        const auto root = std::filesystem::temp_directory_path() / ("SilluneUpdateTest-" + std::to_string(GetCurrentProcessId()));
         std::filesystem::create_directory(root);
         const auto path = root / "fixture.exe";
         {std::ofstream file(path, std::ios::binary);file << "abc";}
@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
         std::filesystem::remove(path);std::filesystem::remove(root);
         auto inert = windows::CreateApplicationUpdateInstaller(true);Cancellation cancellation;
         Check(inert->Download(release, cancellation, {}).error == "update-verification" &&
-              inert->Launch({L"C:\\unknown.exe",{}}, release,L"C:\\Lume") == "update-verification", "verification adapter never downloads or runs software");
+              inert->Launch({L"C:\\unknown.exe",{}}, release,L"C:\\Sillune") == "update-verification", "verification adapter never downloads or runs software");
         Pipeline(false,false,false);Pipeline(true,false,false);Pipeline(false,true,false);Pipeline(false,false,true);
         if (argc > 1 && std::string(argv[1]) == "--live") {
             auto live = release;

@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::platform::windows::wallpaper {
+namespace sillune::platform::windows::wallpaper {
 
 struct DownloadProgress {
     std::uint64_t receivedBytes = 0;
@@ -45,8 +45,8 @@ struct DownloadOptions {
 
 struct CatalogFetchOptions {
     // Production callers use the fixed official endpoints and HTTPS policy.
-    std::string videoUrl = lume::wallpaper::kOfficialCatalogUrl;
-    std::string imageUrl = lume::wallpaper::kStaticCatalogUrl;
+    std::string videoUrl = sillune::wallpaper::kOfficialCatalogUrl;
+    std::string imageUrl = sillune::wallpaper::kStaticCatalogUrl;
     bool allowLoopbackForTests = false;
     // Refresh short-preview metadata without fetching the much larger image catalog.
     bool videoOnly = false;
@@ -75,11 +75,11 @@ ProtectedWriterFactory MakeProtectedWriterFactory(const std::string& libraryRoot
 // operation polls cancellation and closes its request handle to abort promptly.
 // The optional callback exposes a fully validated video collection before the
 // larger image catalog is fetched; it runs on the caller's network worker.
-using VideoCatalogReady = std::function<void(const lume::wallpaper::CatalogResult&)>;
-lume::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel,
+using VideoCatalogReady = std::function<void(const sillune::wallpaper::CatalogResult&)>;
+sillune::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel,
     const CatalogFetchOptions& options = {}, const VideoCatalogReady& videosReady = {}) noexcept;
-DownloadResult Download(const lume::wallpaper::CatalogItem& item, const std::string& destination,
+DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::string& destination,
     const std::atomic<bool>& cancel, const ProgressCallback& progress = {},
     const DownloadOptions& options = {}) noexcept;
 
-} // namespace lume::platform::windows::wallpaper
+} // namespace sillune::platform::windows::wallpaper

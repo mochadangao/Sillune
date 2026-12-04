@@ -13,7 +13,7 @@
 #include <wrl/client.h>
 
 namespace {
-using namespace lume::platform::windows::wallpaper;
+using namespace sillune::platform::windows::wallpaper;
 using Microsoft::WRL::ComPtr;
 
 void Expect(bool value, const char* message) {
@@ -380,7 +380,7 @@ void FormatHints() {
     Expect(SUCCEEDED(CoCreateGuid(&id)) && StringFromGUID2(id, name, 40) > 0,
            "create owned damaged-image fixture names");
     const auto base = std::filesystem::temp_directory_path() /
-                      (std::wstring(L"lume-damaged-static-") + name);
+                      (std::wstring(L"sillune-damaged-static-") + name);
     struct Cleanup {
         std::array<std::filesystem::path, 4> paths;
         ~Cleanup() {
@@ -452,7 +452,7 @@ void PaintAndFile() {
     Expect(SUCCEEDED(CoCreateGuid(&id)) && StringFromGUID2(id, name, 40) > 0,
            "create owned local image fixture name");
     const auto path = std::filesystem::temp_directory_path() /
-                      (std::wstring(L"lume-static-image-") + name + L".bmp");
+                      (std::wstring(L"sillune-static-image-") + name + L".bmp");
     struct Cleanup {
         std::filesystem::path path;
         ~Cleanup() { std::error_code ignored; std::filesystem::remove(path, ignored); }

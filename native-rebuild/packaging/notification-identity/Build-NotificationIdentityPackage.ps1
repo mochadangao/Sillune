@@ -36,7 +36,7 @@ function Read-SafeXml([string]$Path) {
 $identityRoot=(Resolve-Path -LiteralPath $IdentityDirectory -ErrorAction Stop).Path
 $manifestPath=Join-Path $identityRoot 'AppxManifest.xml'
 if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-    throw 'Use the generated notification-identity directory from a matching Lume build, containing AppxManifest.xml; do not use the source .in template.'
+    throw 'Use the generated notification-identity directory from a matching Sillune build, containing AppxManifest.xml; do not use the source .in template.'
 }
 $manifest=Read-SafeXml $manifestPath
 $ns=[Xml.XmlNamespaceManager]::new($manifest.NameTable)
@@ -51,9 +51,9 @@ $external=$manifest.SelectSingleNode('/p:Package/p:Properties/uap10:AllowExterna
 $capability=$manifest.SelectSingleNode('/p:Package/p:Capabilities/uap3:Capability[@Name="userNotificationListener"]',$ns)
 $borderlessCapability=$manifest.SelectSingleNode('/p:Package/p:Capabilities/uap11:Capability[@Name="graphicsCaptureWithoutBorder"]',$ns)
 if (-not $identity -or $identity.GetAttribute('Name') -cne 'Lume.Desktop.NotificationIdentity' -or
-    -not $app -or $app.GetAttribute('Id') -cne 'LumeShell' -or $app.GetAttribute('Executable') -cne 'LumeShell.exe' -or
+    -not $app -or $app.GetAttribute('Id') -cne 'LumeShell' -or $app.GetAttribute('Executable') -cne 'SilluneShell.exe' -or
     -not $external -or $external.InnerText -cne 'true' -or -not $capability -or -not $borderlessCapability) {
-    throw 'The generated manifest is not the expected Lume notification identity.'
+    throw 'The generated manifest is not the expected Sillune notification identity.'
 }
 if ($identity.GetAttribute('Publisher') -match 'OID\.2\.25\.311729368913984317654407730594956997722') {
     throw 'The Windows unsigned-test publisher OID is not allowed in this production package workflow.'
@@ -74,7 +74,7 @@ if ($signing) {
     $certificate=Get-Item -LiteralPath ("Cert:\$CertificateStoreLocation\My\$thumbprint") -ErrorAction Stop
     if (-not $certificate.HasPrivateKey) { throw 'The existing certificate must have a usable private key (local provider or hardware token); private-key files are not accepted.' }
     if ($certificate.Subject -cne $identity.GetAttribute('Publisher')) {
-        throw 'Certificate Subject must exactly match the generated manifest Publisher. Update all matching identity metadata and rebuild Lume before signing.'
+        throw 'Certificate Subject must exactly match the generated manifest Publisher. Update all matching identity metadata and rebuild Sillune before signing.'
     }
     $now=Get-Date
     if ($certificate.NotBefore -gt $now -or $certificate.NotAfter -le $now) { throw 'The signing certificate is not currently valid.' }

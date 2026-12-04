@@ -24,10 +24,10 @@ try {
     Assert-Cache ($null -eq (Get-PackageCachedPass $cache 'key' $root)) 'Failed tests never count as cached passes'
     '{broken' | Set-Content -LiteralPath $cache
     Assert-Cache ($null -eq (Get-PackageCachedPass $cache 'key' $root)) 'Corrupt cache must fall back to execution'
-    Assert-Cache ((Get-PackageProbeContext 'lume-music-background-session-test' 'runtime' 'ui-one') -eq
-                  (Get-PackageProbeContext 'lume-music-background-session-test' 'runtime' 'ui-two')) 'UI-only edits must not invalidate self-contained background tests'
-    Assert-Cache ((Get-PackageProbeContext 'lume-desktop-music-library-test' 'runtime' 'ui-one') -ne
-                  (Get-PackageProbeContext 'lume-desktop-music-library-test' 'runtime' 'ui-two')) 'UI edits must invalidate desktop/WebView tests'
+    Assert-Cache ((Get-PackageProbeContext 'sillune-music-background-session-test' 'runtime' 'ui-one') -eq
+                  (Get-PackageProbeContext 'sillune-music-background-session-test' 'runtime' 'ui-two')) 'UI-only edits must not invalidate self-contained background tests'
+    Assert-Cache ((Get-PackageProbeContext 'sillune-desktop-music-library-test' 'runtime' 'ui-one') -ne
+                  (Get-PackageProbeContext 'sillune-desktop-music-library-test' 'runtime' 'ui-two')) 'UI edits must invalidate desktop/WebView tests'
     $firstHash = Get-PackageFileSetHash $root @(Get-Item -LiteralPath $log)
     'new dependency' | Set-Content -LiteralPath $log
     Assert-Cache ($firstHash -ne (Get-PackageFileSetHash $root @(Get-Item -LiteralPath $log))) 'Payload hashes must use contents, not timestamps'

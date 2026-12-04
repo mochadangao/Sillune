@@ -8,8 +8,8 @@
 #include <fstream>
 #include <iostream>
 #include <map>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
 void Pump(){MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}}
@@ -51,7 +51,7 @@ int main(){
     std::filesystem::create_directories(user/L"Folder");std::filesystem::create_directories(common);
     for(const auto* name:{L"report.docx",L"photo.png",L"movie.mp4",L"tool.exe",L"hidden.txt"})std::ofstream(user/name)<<"fixture";
     SetFileAttributesW((user/L"hidden.txt").c_str(),FILE_ATTRIBUTE_HIDDEN);
-    Link(common/L"Lume.lnk",executable);Link(user/L"Folder link.lnk",user/L"Folder");Link(user/L"Document link.lnk",user/L"report.docx");
+    Link(common/L"Sillune.lnk",executable);Link(user/L"Folder link.lnk",user/L"Folder");Link(user/L"Document link.lnk",user/L"report.docx");
     std::ofstream(user/L"Folder"/L"nested.txt")<<"not a desktop entry";
     std::ofstream(fixture/L"outside.mp4")<<"not a desktop entry";
     Files files;unsigned attention=0;
@@ -88,7 +88,7 @@ int main(){
         Check(Until([&]{const auto* c=Role(session,organizer::DesktopRole::Files);bool renamed=false,newFile=false,old=false;
             for(const auto& item:c->items){renamed|=item.name=="renamed.docx";newFile|=item.name=="new.pdf";old|=item.name=="photo.png";}
             return renamed&&newFile&&!old;}),"desktop watcher synchronizes rename create and delete");
-        Check(std::filesystem::exists(user/L"movie.mp4")&&std::filesystem::exists(common/L"Lume.lnk")&&std::filesystem::exists(user/L"Folder"/L"nested.txt"),"sync leaves original files untouched");
+        Check(std::filesystem::exists(user/L"movie.mp4")&&std::filesystem::exists(common/L"Sillune.lnk")&&std::filesystem::exists(user/L"Folder"/L"nested.txt"),"sync leaves original files untouched");
         Check(attention==0,"background synchronization never requests a settings window");
         session.HandlePage(ui::ParsePageCommand(L"v1|organizer|iconScale|83"));
         session.HandlePage(ui::PageCommand::OrganizerLiquidGlass);

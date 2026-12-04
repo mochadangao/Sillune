@@ -3,7 +3,7 @@
 #include "platform/windows/dynamic_island/island_window.h"
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/dock/launchpad_window.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/sillune_window_ids.h"
 #include "platform/windows/text_util.h"
 #include "vendor/nlohmann/json.hpp"
 #include <objbase.h>
@@ -18,8 +18,8 @@
 #include <string>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace sillune;
+using namespace sillune::platform::windows;
 using Json = nlohmann::json;
 
 namespace {
@@ -132,7 +132,7 @@ std::vector<dock::Item> Items() {
     std::vector<dock::Item> items;
     for (unsigned i = 0; i < 10; ++i) {
         dock::Item item; item.kind = dock::Kind::Pinned;
-        item.name = "Probe icon " + std::to_string(i); item.path = "C:\\LumeProbe\\" + std::to_string(i) + ".exe";
+        item.name = "Probe icon " + std::to_string(i); item.path = "C:\\SilluneProbe\\" + std::to_string(i) + ".exe";
         item.orderIndex = i; items.push_back(std::move(item));
     }
     return items;
@@ -159,7 +159,7 @@ Json Run(const IslandMonitor& monitor, const std::string& mode, unsigned rounds)
     const auto icon = Icon();
     DockWindowPorts ports;
     ports.icon = [icon](const dock::Item&) { return icon; };
-    ports.slotsName = L"Local\\LumeDockIslandProbeSlots-" + std::to_wstring(GetCurrentProcessId());
+    ports.slotsName = L"Local\\SilluneDockIslandProbeSlots-" + std::to_wstring(GetCurrentProcessId());
     DockWindow dockWindow(module, std::move(ports));
     std::unique_ptr<LaunchpadWindow> preparedLaunchpad;
     Metrics warmup;
@@ -170,12 +170,12 @@ Json Run(const IslandMonitor& monitor, const std::string& mode, unsigned rounds)
         do { warmup.Pump(100, nullptr, dockWindow.Handle(), dockWindow.BarHandle()); }
         while (mode != "transparent" && dockWindow.MaterialState() == WidgetMaterialState::Starting && GetTickCount64() < deadline);
         warmup.Pump(1000, nullptr, dockWindow.Handle(), dockWindow.BarHandle());
-        if (std::getenv("LUME_DOCK_ISLAND_PREPARE")) {
+        if (std::getenv("SILLUNE_DOCK_ISLAND_PREPARE")) {
             LaunchpadPorts launchpadPorts;
             launchpadPorts.entries = [] {
                 std::vector<dock::Entry> entries;
                 for (unsigned i = 0; i < 20; ++i) {
-                    dock::Entry entry; entry.path = "C:\\LumeProbe\\" + std::to_string(i) + ".exe";
+                    dock::Entry entry; entry.path = "C:\\SilluneProbe\\" + std::to_string(i) + ".exe";
                     entry.name = "Prepared probe entry " + std::to_string(i); entries.push_back(std::move(entry));
                 }
                 return entries;
@@ -235,13 +235,13 @@ Json Run(const IslandMonitor& monitor, const std::string& mode, unsigned rounds)
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) { std::cerr << "usage: lume-dock-island-interaction-probe <output-directory>\n"; return 2; }
+    if (argc != 2) { std::cerr << "usage: sillune-dock-island-interaction-probe <output-directory>\n"; return 2; }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(initialized)) return 3;
     try {
         unsigned rounds = 6;
-        if (const auto text = std::getenv("LUME_DOCK_ISLAND_ROUNDS")) {
+        if (const auto text = std::getenv("SILLUNE_DOCK_ISLAND_ROUNDS")) {
             const int parsed = std::atoi(text); if (parsed >= 1 && parsed <= 40) rounds = static_cast<unsigned>(parsed);
         }
         const auto monitors = ConnectedIslandMonitors();
@@ -249,8 +249,8 @@ int wmain(int argc, wchar_t** argv) {
         const std::filesystem::path root(argv[1]); std::filesystem::create_directories(root);
         Json report{{"external_docks", ExternalDocks()}, {"cases", Json::array()},
             {"note", "Manual probe: UI-message gaps and dispatch cost, not actual presented GPU frames. No pointer input, user settings or permissions changed."}};
-        const std::string onlyMode = std::getenv("LUME_DOCK_ISLAND_MODE") ? std::getenv("LUME_DOCK_ISLAND_MODE") : "";
-        const std::string onlyMonitor = std::getenv("LUME_DOCK_ISLAND_MONITOR") ? std::getenv("LUME_DOCK_ISLAND_MONITOR") : "";
+        const std::string onlyMode = std::getenv("SILLUNE_DOCK_ISLAND_MODE") ? std::getenv("SILLUNE_DOCK_ISLAND_MODE") : "";
+        const std::string onlyMonitor = std::getenv("SILLUNE_DOCK_ISLAND_MONITOR") ? std::getenv("SILLUNE_DOCK_ISLAND_MONITOR") : "";
         for (const auto& monitor : monitors) for (const auto* mode : {"off", "transparent", "frosted", "liquid"}) {
             if (!onlyMode.empty() && onlyMode != mode) continue;
             if (!onlyMonitor.empty() && onlyMonitor != text::Utf8(monitor.device)) continue;

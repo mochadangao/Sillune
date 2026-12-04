@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::calendar {
+namespace sillune::calendar {
 // The last four are 152x152 squares that show today and are not browsed:
 // Tile (weekday, month and a large day), Grid (the month), Countdown (large
 // day and the days left until the Spring Festival) and Remaining (large day
@@ -88,4 +88,4 @@ constexpr int WeekStartsOn(Theme theme) noexcept {
     }
     return -1;
 }
-}  // namespace lume::calendar
+}  // namespace sillune::calendar

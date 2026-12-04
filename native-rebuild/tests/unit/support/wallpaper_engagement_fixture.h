@@ -1,7 +1,7 @@
 #pragma once
 #include "tests/unit/support/account_backend_fixture.h"
 #include <set>
-namespace lume::account::testing {
+namespace sillune::account::testing {
 class EngagementTransport final : public ITransport {
 public:
     FixtureTransport auth;
@@ -63,7 +63,7 @@ public:
             return FixtureTransport::Reply(Stats(id, principal));
         }
         if (request.url.find("/grant") != request.url.npos) {
-            const auto device = request.headers.find("x-lume-device-id");
+            const auto device = request.headers.find("x-sillune-device-id");
             const auto deviceId = device == request.headers.end() ? std::string{} : device->second;
             // Exercise the production contract: a guest device gets ten in total,
             // an account ten a day of its own (guest use does not count), and

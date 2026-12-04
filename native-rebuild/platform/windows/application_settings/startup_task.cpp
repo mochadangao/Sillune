@@ -5,7 +5,7 @@
 #include <wrl/client.h>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 struct ComScope {
@@ -38,7 +38,7 @@ bool Connect(ComPtr<ITaskService>& service, ComPtr<ITaskFolder>& root) {
 std::wstring StartupTaskName() {
     // One task per Windows user: the task namespace is shared by the machine.
     const auto user = UserName();
-    return user.empty() ? std::wstring{} : L"Lume Startup (" + user + L")";
+    return user.empty() ? std::wstring{} : L"Sillune Startup (" + user + L")";
 }
 
 bool EnsureStartupTask(const std::wstring& executable, const std::wstring& arguments) {
@@ -55,8 +55,8 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
 
         ComPtr<IRegistrationInfo> info;
         if (SUCCEEDED(task->get_RegistrationInfo(&info))) {
-            info->put_Author(_bstr_t(L"Lume"));
-            info->put_Description(_bstr_t(L"Starts Lume and its wallpaper as soon as you sign in."));
+            info->put_Author(_bstr_t(L"Sillune"));
+            info->put_Description(_bstr_t(L"Starts Sillune and its wallpaper as soon as you sign in."));
         }
         ComPtr<IPrincipal> principal;
         if (FAILED(task->get_Principal(&principal)) ||
@@ -69,7 +69,7 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
         settings->put_StartWhenAvailable(VARIANT_TRUE);
         settings->put_DisallowStartIfOnBatteries(VARIANT_FALSE);
         settings->put_StopIfGoingOnBatteries(VARIANT_FALSE);
-        // The default limit (72 hours) would end Lume; PT0S means none.
+        // The default limit (72 hours) would end Sillune; PT0S means none.
         settings->put_ExecutionTimeLimit(_bstr_t(L"PT0S"));
         // Task Scheduler starts programs below normal priority by default (7).
         settings->put_Priority(4);
@@ -122,9 +122,15 @@ bool RunEntryDisabledByUser() {
             0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) return false;
     BYTE data[16]{};
     DWORD size = sizeof(data), type = 0;
-    const bool read = RegQueryValueExW(key, L"Lume", nullptr, &type, data, &size) == ERROR_SUCCESS &&
-                      type == REG_BINARY && size >= 1;
+    // The old entry name still holds the user's choice until the installer
+    // removes it, so honour it when the renamed entry has no record yet.
+    bool read = RegQueryValueExW(key, L"Sillune", nullptr, &type, data, &size) == ERROR_SUCCESS;
+    if (!read) {
+        size = sizeof(data);
+        type = 0;
+        read = RegQueryValueExW(key, L"Lume", nullptr, &type, data, &size) == ERROR_SUCCESS;
+    }
     RegCloseKey(key);
-    return read && (data[0] & 1) != 0;
+    return read && type == REG_BINARY && size >= 1 && (data[0] & 1) != 0;
 }
 }

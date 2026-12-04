@@ -1,6 +1,6 @@
 #include "core/widget/widget_service.h"
 
-namespace lume::widget {
+namespace sillune::widget {
 
 bool WidgetService::Start() { if (running_) return true; running_ = true; return true; }
 
@@ -47,4 +47,4 @@ bool WidgetService::Hide(const std::string& id) {
     return true;
 }
 
-}  // namespace lume::widget
+}  // namespace sillune::widget

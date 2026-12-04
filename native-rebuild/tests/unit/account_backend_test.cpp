@@ -2,7 +2,7 @@
 #include "core/account/backend.h"
 #include "tests/unit/support/account_backend_fixture.h"
 #include <cstdlib>
-using namespace lume::account;
+using namespace sillune::account;
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
 template<class F> void Reject(F f, Error code, const char* why) {
     try { f(); } catch (const Failure& e) { Expect(e.code == code, why); return; }
@@ -57,7 +57,7 @@ int main() {
     bool registerDevice = false, userinfo = false;
     for (const auto& request : calls) {
         if (request.target == Target::Device) {
-            registerDevice = request.method == "POST" && request.headers.at("x-lume-device-id") == store->DeviceId() &&
+            registerDevice = request.method == "POST" && request.headers.at("x-sillune-device-id") == store->DeviceId() &&
                 request.body == "{}" && request.bearer == "fixture-access";
         }
         if (request.target == Target::Userinfo) userinfo = true;

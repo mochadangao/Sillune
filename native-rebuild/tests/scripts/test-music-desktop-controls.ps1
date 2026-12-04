@@ -8,7 +8,7 @@ $build = [IO.Path]::GetFullPath($BuildDirectory)
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 $compiler = (Get-Command g++ -ErrorAction Stop).Source
-$libraries = @('lume-widget-window','lume-widget-ui','lume-widget-material','lume-window-surface','lume-core') |
+$libraries = @('sillune-widget-window','sillune-widget-ui','sillune-widget-material','sillune-window-surface','sillune-core') |
     ForEach-Object { Join-Path $build "lib$_.a" }
 foreach ($library in $libraries) {
     if (!(Test-Path -LiteralPath $library)) { throw "缺少既有构建库：$library" }

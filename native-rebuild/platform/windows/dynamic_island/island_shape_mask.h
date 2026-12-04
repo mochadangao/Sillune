@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace sillune::platform::windows {
 
 // One geometry-only mask for the island's current outline. Content and opacity
 // are never retained; reusing it for a hover repaint preserves every BGRA bit.
@@ -174,4 +174,4 @@ private:
     }
 };
 
-}  // namespace lume::platform::windows
+}  // namespace sillune::platform::windows

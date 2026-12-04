@@ -4,7 +4,7 @@
 #include <limits>
 
 namespace {
-using namespace lume::music;
+using namespace sillune::music;
 using Json = auth::Json;
 bool passed = true;
 
@@ -158,7 +158,7 @@ void TestValidationAndBounds() {
         {"words", Json::array({{{"startTime", 1.0}, {"endTime", 2.0}, {"text", "A"}},
                               {{"startTime", 2.0}, {"endTime", 3.0}, {"text", "B"}}})}
     }})}};
-    for (const auto provider : lume::music::auth::Providers) {
+    for (const auto provider : sillune::music::auth::Providers) {
         const auto parsed = ParseOnlineLyrics(provider, normalized);
         Check(parsed.error.empty() && parsed.lines.size() == 1 && parsed.lines[0].words.size() == 2 &&
             parsed.lines[0].translation == "translated" && parsed.lines[0].romanization == "ā bē",

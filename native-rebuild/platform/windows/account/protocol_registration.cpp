@@ -1,7 +1,7 @@
 #include "platform/windows/account/protocol_registration.h"
 #include <windows.h>
 #include <vector>
-namespace lume::platform::windows::account {
+namespace sillune::platform::windows::account {
 namespace {
 constexpr wchar_t Root[] = L"Software\\Classes\\lume";
 constexpr wchar_t Shell[] = L"Software\\Classes\\lume\\shell";
@@ -59,7 +59,7 @@ bool EnsureLoginProtocol(ILoginProtocolRegistry& registry, std::wstring_view exe
     if (!ValidExecutable(executable)) return false;
     try {
         const auto command = L"\"" + std::wstring(executable) + L"\" --login-callback \"%1\"";
-        if (!registry.Write(Root, L"", L"URL:Lume Login Protocol") ||
+        if (!registry.Write(Root, L"", L"URL:Sillune Login Protocol") ||
             !registry.Write(Root, L"URL Protocol", L"") ||
             !registry.Write(Shell, L"", L"open") ||
             !registry.Write(Command, L"", command) ||

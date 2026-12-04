@@ -20,8 +20,9 @@ function dependency(name) {
     return require(path.join(store,entry,'node_modules',name));
   }
 }
-const esbuild=process.env.LUME_ESBUILD_PATH
-  ? createRequire(import.meta.url)(process.env.LUME_ESBUILD_PATH):dependency('esbuild');
+const esbuildPath=process.env.SILLUNE_ESBUILD_PATH||process.env.LUME_ESBUILD_PATH;
+const esbuild=esbuildPath
+  ? createRequire(import.meta.url)(esbuildPath):dependency('esbuild');
 const prefix='src/components/liquid-glass/';
 const files=['LiquidGlassRenderer.ts','liquidGlassShaders.ts','liquidGlassPreset.ts',
   'liquidGlassModel.ts','LiquidGlassSceneComposition.ts','sceneOverflow.ts','LiquidGlassSceneCapture.ts'];
@@ -82,7 +83,7 @@ for(const [name,bytes] of sources)outputs.set(`source/upstream/${name}`,bytes);
 outputs.set('licenses/Folia-AGPL-3.0.txt',readFileSync(upstream?path.join(root,'LICENSE'):path.join(output,'licenses/Folia-AGPL-3.0.txt')));
 outputs.set('source/entry.ts',Buffer.from(modules.get('entry.ts')));
 const manifest={schema:1,builder:'esbuild',builderVersion:esbuild.version,
-  reference:'lume1.0.1/third_party/folia-major/upstream',
+  reference:'sillune1.0.1/third_party/folia-major/upstream',
   sources:Object.fromEntries([...sources].map(([name,bytes])=>[name,sha(bytes)])),
   adaptations:['Renderer, shaders, model and preset are unmodified; import.meta.env.DEV is false.',
     'Composition and overflow lookup use each element ownerDocument for same-origin iframe realms.',

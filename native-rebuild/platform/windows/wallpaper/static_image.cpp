@@ -13,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lume::platform::windows::wallpaper {
+namespace sillune::platform::windows::wallpaper {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr std::uint64_t MaximumPixels = 64ull * 1024 * 1024;
@@ -517,4 +517,4 @@ bool SaveStaticImageJpeg(const StaticImage& image, const std::wstring& path) {
            SUCCEEDED(frame->SetPixelFormat(&format)) && SUCCEEDED(frame->WriteSource(bitmap.Get(), nullptr)) &&
            SUCCEEDED(frame->Commit()) && SUCCEEDED(encoder->Commit());
 }
-}  // namespace lume::platform::windows::wallpaper
+}  // namespace sillune::platform::windows::wallpaper

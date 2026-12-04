@@ -1,4 +1,4 @@
-/* The native Lume material supplies the blur. CSS only adds legibility layers
+/* The native Sillune material supplies the blur. CSS only adds legibility layers
    after the material is ready; otherwise the page keeps a solid fallback. */
 .NotesRoot {
   --notes-paper: #292d35;

@@ -3,8 +3,8 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-using namespace lume::application_settings;
-using namespace lume::update_notification;
+using namespace sillune::application_settings;
+using namespace sillune::update_notification;
 namespace {
 void Check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
 struct File final : IPreferencesFile {

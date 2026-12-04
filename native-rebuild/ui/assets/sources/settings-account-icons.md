@@ -2,7 +2,7 @@
 
 本声明覆盖 `application-settings.js`、`account.js` 和 `titlebar.js` 使用的图标，
 包括从 `icons.js` 复用的静态路径。核验日期：2026-09-29。
-以下历史相对路径均以只读目录 `H:/refactor/history/lume1.0.1/` 为根。
+以下历史相对路径均以只读目录 `H:/refactor/history/sillune1.0.1/` 为根。
 
 ## Font Awesome Free 7.1.0
 
@@ -49,20 +49,20 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 
 - `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/settings/SettingsWindow.tsx`。
 - `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/settings/UserSettings.tsx`。
-- `third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts`。
+- `third_party/folia-major/upstream/shared/sillune-titlebar/titlebar.ts`。
 
 上述图标的署名为 **Font Awesome Free 7.1.0 by Fonticons, Inc.**，
 按 **CC BY 4.0** 使用；来源、许可链接及本模块的展示适配已在本文件列明。
 
-## Lume 原版图片
+## Sillune 原版图片
 
 ### VIP 徽章
 
 本次使用的原文件是：
 
-`third_party/folia-major/upstream/shared/lume-titlebar/assets/vip-badge.webp`
+`third_party/folia-major/upstream/shared/sillune-titlebar/assets/vip-badge.webp`
 
-共享标题栏的实际入口 `third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts`
+共享标题栏的实际入口 `third_party/folia-major/upstream/shared/sillune-titlebar/titlebar.ts`
 通过 `./assets/vip-badge.webp` 引用该图。原账号页 `UserSettings.tsx` 引用另一份文件：
 
 `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/vip-badge.webp`
@@ -81,9 +81,9 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 账号页按 24×24 显示，标题栏按 12×12 显示。图片通过现有 JS 随包，
 运行时不从历史目录或网络读取。
 
-### Lume 标志
+### Sillune 标志
 
-`account.js` 的 `LUME_LOGO` 来自：
+`account.js` 的 `SILLUNE_LOGO` 来自：
 
 `src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/logo-white.svg`
 
@@ -93,7 +93,7 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 
 ### 图片授权边界
 
-VIP 徽章和 Lume 标志不是 Font Awesome 图标，不适用上述 Font Awesome 许可。
+VIP 徽章和 Sillune 标志不是 Font Awesome 图标，不适用上述 Font Awesome 许可。
 在已核对的历史图片及相邻文件中未找到资产级的独立许可声明；
 本文件只记录原版来源与适配，不授予新的图片授权，具体授权范围仍需项目权利方确认。
 也不能仅凭 VIP 文件位于 `folia-major` 目录，就将该图片认定为受 Folia 代码许可覆盖。
@@ -106,5 +106,5 @@ VIP 徽章和 Lume 标志不是 Font Awesome 图标，不适用上述 Font Aweso
 本文件须保留在安装目录的 `ui/assets/sources/settings-account-icons.md`。
 现有 `native-rebuild/cmake/StageUi.cmake` 与
 `native-rebuild/tests/scripts/package-original-pages.ps1` 均允许复制 `assets/sources/*.md`，
-`native-rebuild/packaging/LumeSetup.iss` 递归携带暂存的 `ui` 目录。
+`native-rebuild/packaging/SilluneSetup.iss` 递归携带暂存的 `ui` 目录。
 不需要另改构建规则；分发上述静态图标时须同时保留本来源声明。

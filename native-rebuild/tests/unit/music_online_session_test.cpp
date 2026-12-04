@@ -6,8 +6,8 @@
 #include <iostream>
 #include <thread>
 
-using namespace lume::music::auth;
-using namespace lume::shell;
+using namespace sillune::music::auth;
+using namespace sillune::shell;
 using namespace std::chrono_literals;
 namespace {
 void Require(bool value, const char* message) {
@@ -51,7 +51,7 @@ struct Fixture {
     std::atomic<bool> signedIn{true};
     std::atomic<int> calls{0}, plays{0};
     std::function<Json(std::string_view, const Json&, const Cancelled&)> answer;
-    std::vector<lume::music::Track> played;
+    std::vector<sillune::music::Track> played;
     MusicOnlineOptions Options() {
         MusicOnlineOptions options;
         options.verification = true;
@@ -74,16 +74,16 @@ struct Fixture {
             if (action == "lyrics") return Json{{"lrc", {{"lyric", "[00:01.00]fixture"}}}};
             return Page();
         };
-        options.play = [&](std::vector<lume::music::Track> tracks, std::string, std::string) {
+        options.play = [&](std::vector<sillune::music::Track> tracks, std::string, std::string) {
             played = std::move(tracks); ++plays;
         };
         return options;
     }
 };
-lume::music::Track Known(MusicOnlineSession& session) {
+sillune::music::Track Known(MusicOnlineSession& session) {
     session.HandlePage(Command("search", 1, {{"query", "fixture"}}));
     Require(Complete(session)["status"] == "ready", "fixture page ready");
-    lume::music::Track track;
+    sillune::music::Track track;
     track.id = "netease:42"; track.source = "online:" + track.id; track.duration = 10;
     return track;
 }
@@ -165,7 +165,7 @@ void ProjectionAndRegistry() {
         result["data"]["tracks"][0]["vipRequired"] == true &&
         result["data"]["tracks"][0]["membershipBadge"] == "netease-vip" &&
         result["data"]["playlists"][0].size() == 7, "public fields use fixed projection");
-    auto forged = lume::music::Track{};
+    auto forged = sillune::music::Track{};
     forged.id = "netease:999"; forged.source = "online:" + forged.id;
     Reject([&] { session.ResolveSource(forged, {}); }, "unregistered resolution cannot acquire network access");
     Require(!session.LoadLyrics(forged, {}).error.empty(), "unregistered lyrics rejected");
@@ -568,7 +568,7 @@ void RegistryCapacityAndLikedIds() {
     session.HandlePage(Command("play", ++request, {{"id", "netease:19999"}}));
     Require(fixture.played.size() == 32 && fixture.played.back().id == "netease:19999",
         "overflow preserves the existing displayed queue");
-    auto old = lume::music::Track{};
+    auto old = sillune::music::Track{};
     old.id = "netease:0"; old.source = "online:" + old.id;
     Require(!session.ResolveSource(old, {}).empty(), "overflow preserves earliest authorization");
     page = {{"likedIds", Json::array({"netease:42", "netease:42", "netease:43"})}};
@@ -586,7 +586,7 @@ void RegistryCapacityAndLikedIds() {
 void KugouHttpResolution() {
     Fixture fixture;
     MusicOnlineSession session(fixture.Options());
-    lume::music::Track track;
+    sillune::music::Track track;
     track.id = "kugou:" + std::string(32, 'A');
     track.source = "online:" + track.id;
     fixture.answer = [&](std::string_view, const Json&, const Cancelled&) { return Page(track.id); };
@@ -640,7 +640,7 @@ void QualityResolution() {
     for (const auto provider : {Provider::QQ, Provider::Kugou}) {
         Fixture other;
         MusicOnlineSession providerSession(other.Options());
-        lume::music::Track providerTrack;
+        sillune::music::Track providerTrack;
         providerTrack.id = std::string(Name(provider)) + ":42";
         providerTrack.source = "online:" + providerTrack.id;
         other.answer = [&](std::string_view, const Json&, const Cancelled&) { return Page(providerTrack.id); };

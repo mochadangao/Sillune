@@ -2,7 +2,7 @@
 #include <iostream>
 
 int main(int argc, char** argv) {
-    using namespace lume::music::auth;
+    using namespace sillune::music::auth;
     const std::string_view mode = argc == 2 ? argv[1] : "";
     if (mode != "--qr-only" && mode != "--qr-trace") return 2;
     const bool trace = mode == "--qr-trace";

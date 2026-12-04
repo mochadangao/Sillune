@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$sourceRoot = 'H:\refactor\history\lume1.0.1\src\vscode-windhawk\wallpaper-helper\mpv'
+$sourceRoot = 'H:\refactor\history\sillune1.0.1\src\vscode-windhawk\wallpaper-helper\mpv'
 $runtimeRoot = Join-Path $repoRoot 'build-artifacts\native-rebuild\wallpaper-runtime'
 $expectedHashes = [ordered]@{
     'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'

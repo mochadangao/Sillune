@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 const ui = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const require = createRequire(import.meta.url);
 const runtime = path.join(homedir(), ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules");
-const enabled = process.env.LUME_UI_BROWSER_TESTS === "1";
+const enabled = process.env.SILLUNE_UI_BROWSER_TESTS === "1";
 const contentTypes = { ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 const makeNote = (body, id = "n-1") => ({ id, title: id === "n-1" ? "格式工具验收" : "第二篇笔记", body,
   createdAt: 1000, updatedAt: 2000 });
 
 test("便签所见即所得编辑、格式工具与保存回归", { skip: !enabled, timeout: 180000 }, async (t) => {
-  const { chromium } = require(process.env.LUME_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
+  const { chromium } = require(process.env.SILLUNE_PLAYWRIGHT_DIR || path.join(runtime, "playwright"));
   const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
     if (pathname === "/favicon.ico") { response.writeHead(204).end(); return; }
@@ -99,7 +99,7 @@ test("便签所见即所得编辑、格式工具与保存回归", { skip: !enabl
         return commit();
       });
       await page.addInitScript(({ mode }) => {
-        if (mode !== undefined && !localStorage.getItem("lume.notes.mode")) localStorage.setItem("lume.notes.mode", mode);
+        if (mode !== undefined && !localStorage.getItem("sillune.notes.mode")) localStorage.setItem("sillune.notes.mode", mode);
         const listeners = new Set();
         window.fixtureEmit = (message) => { for (const listener of listeners) listener({ data: message }); };
         window.fixtureHostErrors = [];
@@ -450,11 +450,11 @@ test("便签所见即所得编辑、格式工具与保存回归", { skip: !enabl
       assert.ok(f.host.notes.some((note) => note.title === "导入标题" && note.body.includes("导入粗体")));
     });
 
-    if (process.env.LUME_NOTES_VISUAL_OUTPUT) await t.test("保存所见即所得编辑效果截图", async (subtest) => {
+    if (process.env.SILLUNE_NOTES_VISUAL_OUTPUT) await t.test("保存所见即所得编辑效果截图", async (subtest) => {
       const f = await fixture(subtest, "## 所见即所得\n\n**直接看到粗体**，*直接看到斜体*。\n\n- 列表与正文一起编辑\n- 无需阅读 Markdown 符号\n\n> 引用内容\n\n`const answer = 42;`\n\n---\n\n公式：$\\frac{1}{2}+x^2$\n\n$$\n\\sum_{i=1}^{n} i\n$$");
       await f.rich.locator(".katex").first().waitFor();
       await f.page.evaluate(() => document.fonts.ready);
-      const output = path.resolve(process.env.LUME_NOTES_VISUAL_OUTPUT);
+      const output = path.resolve(process.env.SILLUNE_NOTES_VISUAL_OUTPUT);
       await mkdir(output, { recursive: true });
       await f.page.screenshot({ path: path.join(output, "notes-rich-edit.png") });
     });

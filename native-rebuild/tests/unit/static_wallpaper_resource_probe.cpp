@@ -99,7 +99,7 @@ int main(int argc,char** argv) {
         const auto image=std::filesystem::absolute(std::filesystem::u8path(argv[2]));
         const auto output=std::filesystem::absolute(std::filesystem::u8path(argv[3]));
         Require(!std::filesystem::exists(output),"resource report requires a new output file");
-        const auto displays=lume::platform::windows::EnumerateMpvDisplays();
+        const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
         Require(!displays.empty(),"probe needs an enumerated monitor");
         parent=CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,L"STATIC",L"Owned static wallpaper probe",
             WS_POPUP,-30000,-30000,1920,1080,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
@@ -107,12 +107,12 @@ int main(int argc,char** argv) {
         Json report={{"canvasWidth",1920},{"canvasHeight",1080},{"image",image.u8string()},
             {"scope","owned offscreen probe and embedded player only; excludes management WebView, widgets and GPU"}};
         {
-            lume::platform::windows::MpvProcessController controller(
+            sillune::platform::windows::MpvProcessController controller(
                 std::filesystem::absolute(std::filesystem::u8path(argv[1])).wstring(),parent);
             report["idle"]=Sample(parent,4);
             if(!controller.Start(displays.front().id,image.u8string()))throw std::runtime_error(controller.LastError());
             Require(controller.SetFit(displays.front().id,true)&&controller.SetVolume(displays.front().id,0)&&
-                controller.Command(displays.front().id,lume::wallpaper::MpvCommand::Resume),"apply wallpaper defaults");
+                controller.Command(displays.front().id,sillune::wallpaper::MpvCommand::Resume),"apply wallpaper defaults");
             Pump(1000);report["playing"]=Sample(parent,40);
             std::vector<ObservedProcess> observedPlayers;
             for(const auto& value:report["playing"]["pids"]) {

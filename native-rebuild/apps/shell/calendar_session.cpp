@@ -1,11 +1,11 @@
 #include "apps/shell/calendar_session.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #include <utility>
 #include <algorithm>
 
-namespace lume::shell {
+namespace sillune::shell {
 namespace {
 class EditorGraphics final {
 public:
@@ -92,14 +92,14 @@ std::wstring CalendarSession::EditColor(ui::PageCommand command,HWND owner) {
     const auto& preferences=controller_.Snapshot();
     const auto original=command==ui::PageCommand::CalendarTextColor?preferences.TextColor():
         command==ui::PageCommand::CalendarPanelColor?preferences.PanelColor():preferences.HighlightColor();
-    LumeWidgetColor color{static_cast<BYTE>((original.rgb>>16)&255),static_cast<BYTE>((original.rgb>>8)&255),
+    SilluneWidgetColor color{static_cast<BYTE>((original.rgb>>16)&255),static_cast<BYTE>((original.rgb>>8)&255),
         static_cast<BYTE>(original.rgb&255),static_cast<BYTE>(original.alpha)};
     editing_=true;
     const auto epoch=++editorEpoch_;
     const HWND surface=runtime_.Handle();
     const bool enableSurface=surface && IsWindowEnabled(surface);
     if(enableSurface) EnableWindow(surface,FALSE);
-    const bool accepted=LumeWidgetColorPicker::Show(owner,color);
+    const bool accepted=SilluneWidgetColorPicker::Show(owner,color);
     editing_=false;
     if(enableSurface && IsWindow(surface)) EnableWindow(surface,TRUE);
     if(!accepted || stopped_ || epoch!=editorEpoch_ || !IsWindow(owner)) return State(ui::CalendarPageResult::Cancelled);

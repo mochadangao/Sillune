@@ -2,7 +2,7 @@
 
 #include "core/window/window_types.h"
 
-namespace lume::window {
+namespace sillune::window {
 
 class IWindowBackend {
 public:
@@ -18,4 +18,4 @@ public:
     virtual void Destroy(WindowId id) = 0;
 };
 
-}  // namespace lume::window
+}  // namespace sillune::window

@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::update_notification {
+namespace sillune::update_notification {
 namespace {
 bool ValidDay(int day) {
     const int year = day / 10000, month = day / 100 % 100, date = day % 100;

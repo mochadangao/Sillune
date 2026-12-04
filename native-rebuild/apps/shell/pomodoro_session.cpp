@@ -3,12 +3,12 @@
 #include "apps/shell/widget_shell.h"
 #include "platform/windows/material/glass_scope.h"
 #include "platform/windows/pomodoro/pomodoro_view.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/SilluneWidgetColorPicker.h"
+#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "vendor/nlohmann/json.hpp"
 #include <windowsx.h>
 #include <utility>
-namespace lume::shell {
+namespace sillune::shell {
 using namespace platform::windows;
 namespace {
 constexpr UINT_PTR kTick=0x7101;
@@ -71,7 +71,7 @@ struct PomodoroSession::Impl{
     }
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="pomodoro";ports.windowTitle=L"Lume 番茄钟";
+        ports.type="pomodoro";ports.windowTitle=L"Sillune 番茄钟";
         ports.enable=ui::PageCommand::PomodoroEnable;ports.disable=ui::PageCommand::PomodoroDisable;
         ports.liquid=ui::PageCommand::PomodoroLiquidGlass;ports.frosted=ui::PageCommand::PomodoroFrostedGlass;
         ports.reset=ui::PageCommand::PomodoroReset;
@@ -79,12 +79,12 @@ struct PomodoroSession::Impl{
         ports.menu=[this](HWND owner,POINT point,bool frosted,bool locked,bool canCreate){
             // The timer is worked from the widget's buttons and the settings
             // page; the menu has only what every widget's menu has.
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"番茄钟样式",kStyleNames,stored.look.style,frosted,locked,
+            return SilluneWidgetMenu::ShowPanel(owner,point,{},L"番茄钟样式",kStyleNames,stored.look.style,frosted,locked,
                 canCreate?L"新建番茄钟":nullptr);
         };
         ports.command=[this](UINT command){
-            if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kPomodoroStyles){
-                const bool ok=ApplyStyle(static_cast<int>(command-LumeWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
+            if(command>=SilluneWidgetMenu::PanelStyleCommand&&command<SilluneWidgetMenu::PanelStyleCommand+kPomodoroStyles){
+                const bool ok=ApplyStyle(static_cast<int>(command-SilluneWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
             }
         };
         ports.square=[this]{return PomodoroIsSquare(stored.look.style);};
@@ -216,9 +216,9 @@ struct PomodoroSession::Impl{
     std::wstring EditColor(HWND owner){
         if(shell.Busy()||!owner||!IsWindow(owner))return shell.State();
         PickerGraphics graphics;
-        LumeWidgetColor color{static_cast<BYTE>((stored.look.color>>16)&255),static_cast<BYTE>((stored.look.color>>8)&255),
+        SilluneWidgetColor color{static_cast<BYTE>((stored.look.color>>16)&255),static_cast<BYTE>((stored.look.color>>8)&255),
                               static_cast<BYTE>(stored.look.color&255),static_cast<BYTE>(stored.look.alpha)};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(255,255,255))||shell.Busy())return shell.State();
+        if(!graphics.Ready()||!SilluneWidgetColorPicker::Show(owner,color,RGB(255,255,255))||shell.Busy())return shell.State();
         auto next=stored;next.look.color=(color.red<<16)|(color.green<<8)|color.blue;next.look.alpha=color.alpha;
         const bool saved=Store(next);shell.Paint();return shell.State(true,saved);
     }

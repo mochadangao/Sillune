@@ -3,7 +3,7 @@
 #include <atomic>
 #include <cstdio>
 
-using lume::platform::windows::FrameClock;
+using sillune::platform::windows::FrameClock;
 
 namespace {
 std::atomic<int> frames{0};
@@ -20,7 +20,7 @@ LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
 }
 
 HWND Make() {
-    return CreateWindowExW(0, L"LumeFrameClockTest", L"", 0, 0, 0, 0, 0,
+    return CreateWindowExW(0, L"SilluneFrameClockTest", L"", 0, 0, 0, 0, 0,
                            HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
 }
 
@@ -50,7 +50,7 @@ int main() {
     WNDCLASSW windowClass{};
     windowClass.lpfnWndProc = Procedure;
     windowClass.hInstance = GetModuleHandleW(nullptr);
-    windowClass.lpszClassName = L"LumeFrameClockTest";
+    windowClass.lpszClassName = L"SilluneFrameClockTest";
     if (!RegisterClassW(&windowClass)) return 2;
 
     FrameClock frameClock;

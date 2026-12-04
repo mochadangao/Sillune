@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace lume::ui {
+namespace sillune::ui {
 std::optional<LifecyclePageCommand> ParseLifecyclePageJson(const wchar_t* text) noexcept {
     return text ? ParseLifecyclePageJson(std::wstring_view(text)) : std::nullopt;
 }

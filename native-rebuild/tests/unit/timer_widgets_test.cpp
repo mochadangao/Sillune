@@ -9,7 +9,7 @@
 namespace {
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 bool Has(const std::wstring& text,const wchar_t* part){return text.find(part)!=std::wstring::npos;}
-class Files:public lume::settings::IFileStore{
+class Files:public sillune::settings::IFileStore{
 public:
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p)const override{return values.count(p)!=0;}
@@ -18,9 +18,9 @@ public:
     bool Remove(const std::string& p)override{values.erase(p);return true;}
     std::map<std::string,std::string> values;bool fail=false;
 };
-lume::ui::PageCommand Plus(lume::ui::PageCommand first,int offset){return static_cast<lume::ui::PageCommand>(static_cast<int>(first)+offset);}
+sillune::ui::PageCommand Plus(sillune::ui::PageCommand first,int offset){return static_cast<sillune::ui::PageCommand>(static_cast<int>(first)+offset);}
 void TimerRules(){
-    using namespace lume::pomodoro;
+    using namespace sillune::pomodoro;
     Timer timer;const std::int64_t minute=60000;
     auto s=timer.State();
     Expect(s.phase==Phase::Focus&&!s.running&&s.round==1&&s.remaining==25*minute&&s.Progress()==0,"a new timer waits at the start of the first focus session");
@@ -57,7 +57,7 @@ void TimerRules(){
     Expect(changed.State().round==1&&changed.State().completed==0&&!changed.State().running,"reset all goes back to the first round");
 }
 void CountdownRules(){
-    using namespace lume::countdown;using lume::calendar::Date;
+    using namespace sillune::countdown;using sillune::calendar::Date;
     const Date today{2026,11,30};
     Event event;
     auto reading=Read(event,today);
@@ -69,9 +69,9 @@ void CountdownRules(){
     Expect(Read(event,today).set&&Read(event,today).target.year==2027,"Mid-Autumn is found from the lunar calendar");
     Event own;own.preset=Preset::Custom;own.title=u8"生日";
     Expect(!Read(own,today).set&&Read(own,today).title==u8"生日","an event of one's own without a date is not set");
-    own.date=lume::calendar::DaysSinceUnixEpoch({2026,12,25});
+    own.date=sillune::calendar::DaysSinceUnixEpoch({2026,12,25});
     Expect(Read(own,today).days==25,"a date ahead counts down");
-    own.date=lume::calendar::DaysSinceUnixEpoch({2000,6,15});
+    own.date=sillune::calendar::DaysSinceUnixEpoch({2000,6,15});
     Expect(Read(own,today).days<0&&!Read(own,today).countUp,"a date behind is days since");
     own.yearly=true;
     Expect(Read(own,today).target==Date{2027,6,15},"every year: the next 15 June");
@@ -84,21 +84,21 @@ void CountdownRules(){
 }
 }
 int main(){
-    using lume::ui::PageCommand;
+    using sillune::ui::PageCommand;
     TimerRules();
     CountdownRules();
-    Expect(lume::ui::ParsePageCommand(L"v1|pomodoro|focus|25")==Plus(PageCommand::PomodoroFocusFirst,24)&&
-        lume::ui::ParsePageCommand(L"v1|pomodoro|style|2")==PageCommand::PomodoroStyleLast&&
-        lume::ui::ParsePageCommand(L"v1|pomodoro|style|3")==PageCommand::Invalid&&
-        lume::ui::ParsePageCommand(L"v1|countdown|preset|christmas")==PageCommand::CountdownPresetLast&&
-        lume::ui::ParsePageCommand(L"v1|countdown|style|3")==PageCommand::CountdownStyleLast&&
-        lume::ui::ParsePageCommand(L"v1|countdown|date|20489")==Plus(PageCommand::CountdownDateFirst,20489)&&
-        lume::ui::ParsePageCommand(L"v1|countdown|mode|up")==PageCommand::CountdownCountUpOn,"the page's commands for both widgets");
+    Expect(sillune::ui::ParsePageCommand(L"v1|pomodoro|focus|25")==Plus(PageCommand::PomodoroFocusFirst,24)&&
+        sillune::ui::ParsePageCommand(L"v1|pomodoro|style|2")==PageCommand::PomodoroStyleLast&&
+        sillune::ui::ParsePageCommand(L"v1|pomodoro|style|3")==PageCommand::Invalid&&
+        sillune::ui::ParsePageCommand(L"v1|countdown|preset|christmas")==PageCommand::CountdownPresetLast&&
+        sillune::ui::ParsePageCommand(L"v1|countdown|style|3")==PageCommand::CountdownStyleLast&&
+        sillune::ui::ParsePageCommand(L"v1|countdown|date|20489")==Plus(PageCommand::CountdownDateFirst,20489)&&
+        sillune::ui::ParsePageCommand(L"v1|countdown|mode|up")==PageCommand::CountdownCountUpOn,"the page's commands for both widgets");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     const auto instance=GetModuleHandleW(nullptr);
     {
         Files files;std::int64_t now=0;
-        lume::shell::PomodoroSession session(instance,"pomodoro.json",{},[]{},&files);
+        sillune::shell::PomodoroSession session(instance,"pomodoro.json",{},[]{},&files);
         session.SetClockForTest([&]{return now;});
         Expect(session.Restore()&&!session.Running(),"a timer that is off opens no window");
         Expect(!session.HandlePage(PageCommand::CalendarEnable),"it leaves other widgets' commands alone");
@@ -118,29 +118,29 @@ int main(){
         reply=session.HandlePage(PageCommand::PomodoroToggle);
         Expect(reply&&session.Timer().running,"the page starts the timer");
         now=10*60000;session.TickForTest();
-        Expect(session.Timer().phase==lume::pomodoro::Phase::ShortBreak&&session.Timer().completed==1,"ten minutes later the break has begun and a tomato is counted");
+        Expect(session.Timer().phase==sillune::pomodoro::Phase::ShortBreak&&session.Timer().completed==1,"ten minutes later the break has begun and a tomato is counted");
         Expect(files.values.count("pomodoro.json.timer")&&files.values["pomodoro.json.timer"].find("\"completed\":1")!=std::string::npos,"the day's count is kept");
         reply=session.HandlePage(PageCommand::PomodoroDisable);
         Expect(reply&&!session.Running()&&!session.Timer().running,"closing the widget pauses the timer");
         session.Shutdown();
         // The lengths and the day's count come back; the running phase does not.
-        lume::shell::PomodoroSession again(instance,"pomodoro.json",{},[]{},&files);
-        Expect(again.Restore()&&again.Timer().completed==1&&again.Timer().phase==lume::pomodoro::Phase::Focus&&
+        sillune::shell::PomodoroSession again(instance,"pomodoro.json",{},[]{},&files);
+        Expect(again.Restore()&&again.Timer().completed==1&&again.Timer().phase==sillune::pomodoro::Phase::Focus&&
             again.Timer().length==10*60000&&Has(again.State(),L"\"style\":\"2\""),"after a restart: the settings and the count, a fresh phase");
         again.Shutdown();
         // A file from when the flip clock was style 2 and the square style 3.
         Files old;
         old.values["old.json.timer"]=R"({"version":1,"style":3,"focus":30})";
-        lume::shell::PomodoroSession square(instance,"old.json",{},[]{},&old);
+        sillune::shell::PomodoroSession square(instance,"old.json",{},[]{},&old);
         Expect(Has(square.State(),L"\"style\":\"2\"")&&Has(square.State(),L"\"focus\":30"),"the square of an earlier file is still the square");
         old.values["flip.json.timer"]=R"({"version":1,"style":2})";
-        lume::shell::PomodoroSession flip(instance,"flip.json",{},[]{},&old);
+        sillune::shell::PomodoroSession flip(instance,"flip.json",{},[]{},&old);
         Expect(Has(flip.State(),L"\"style\":\"1\""),"the flip clock of an earlier file becomes the strip");
     }
     {
         Files files;
-        lume::shell::CountdownSession session(instance,"countdown.json",{},[]{},&files);
-        session.SetTodayForTest([]{return lume::calendar::Date{2026,11,30};});
+        sillune::shell::CountdownSession session(instance,"countdown.json",{},[]{},&files);
+        session.SetTodayForTest([]{return sillune::calendar::Date{2026,11,30};});
         Expect(session.Restore()&&!session.Running(),"a countdown that is off opens no window");
         auto reply=session.HandlePage(PageCommand::CountdownEnable,nullptr);
         Expect(reply&&session.Running()&&Has(*reply,L"\"preset\":\"springFestival\"")&&Has(*reply,L"\"days\":68")&&Has(*reply,L"\"mode\":\"down\"")&&
@@ -149,23 +149,23 @@ int main(){
         Expect(reply&&Has(*reply,L"\"style\":\"3\"")&&session.Snapshot().width==152,"the calendar style is square");
         reply=session.HandlePage(Plus(PageCommand::CountdownPresetFirst,6),nullptr);
         Expect(reply&&Has(*reply,L"\"preset\":\"nationalDay\"")&&Has(*reply,L"\"days\":305"),"National Day is chosen from the page");
-        const int day=lume::calendar::DaysSinceUnixEpoch({2026,12,25});
+        const int day=sillune::calendar::DaysSinceUnixEpoch({2026,12,25});
         reply=session.HandlePage(Plus(PageCommand::CountdownDateFirst,day),nullptr);
         Expect(reply&&Has(*reply,L"\"preset\":\"custom\"")&&Has(*reply,L"\"days\":25"),"a date makes it an event of one's own");
         reply=session.HandlePage(PageCommand::CountdownCountUpOn,nullptr);
         Expect(reply&&Has(*reply,L"\"mode\":\"up\""),"counting up is chosen from the page");
         // The editor gives a title and a date.
         bool opened=false;
-        session.SetEditor([&](HWND,const lume::countdown::Event&,std::function<bool(std::string,int)> save){
-            opened=true;Expect(save(u8"在一起",lume::calendar::DaysSinceUnixEpoch({2024,5,20})),"the editor's result is kept");});
+        session.SetEditor([&](HWND,const sillune::countdown::Event&,std::function<bool(std::string,int)> save){
+            opened=true;Expect(save(u8"在一起",sillune::calendar::DaysSinceUnixEpoch({2024,5,20})),"the editor's result is kept");});
         session.HandlePage(PageCommand::CountdownEdit,session.Handle());
         Expect(opened&&session.Event().title==u8"在一起"&&Has(session.State(),L"\"days\":-924")&&Has(session.State(),L"\"title\":\"在一起\""),
             "924 days since 20 May 2024");
         reply=session.HandlePage(Plus(PageCommand::CountdownPresetFirst,2),nullptr);
         Expect(reply&&Has(*reply,L"\"mode\":\"down\"")&&Has(*reply,L"\"days\":68"),"a holiday is counted down to again");
         session.Shutdown();
-        lume::shell::CountdownSession again(instance,"countdown.json",{},[]{},&files);
-        again.SetTodayForTest([]{return lume::calendar::Date{2026,11,30};});
+        sillune::shell::CountdownSession again(instance,"countdown.json",{},[]{},&files);
+        again.SetTodayForTest([]{return sillune::calendar::Date{2026,11,30};});
         Expect(again.Restore()&&Has(again.State(),L"\"style\":\"3\"")&&Has(again.State(),L"\"preset\":\"springFestival\""),"the event and the style survive a restart");
         again.Shutdown();
     }

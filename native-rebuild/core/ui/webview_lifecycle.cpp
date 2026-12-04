@@ -1,6 +1,6 @@
 #include "core/ui/webview_lifecycle.h"
 
-namespace lume::ui {
+namespace sillune::ui {
 namespace {
 WebViewLifecycle::Action Visibility(bool visible, std::uint32_t generation) {
     return {WebViewLifecycle::Action::Type::NotifyVisibility, generation, visible};
