@@ -3,6 +3,10 @@
 # layer any of its sources belong to.
 
 add_executable(SilluneLauncher WIN32 apps/launcher/main.cpp platform/windows/sillune_app.rc)
+# rc.exe 不输出依赖文件，只改 sillune.ico 时增量构建会复用旧的 .res，
+# 导致新图标不进入可执行文件；显式把图标登记为资源对象的依赖。
+set_source_files_properties(platform/windows/sillune_app.rc PROPERTIES
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/sillune.ico")
 # 桌面图标看守进程复用这个小型可执行文件：它等待 Shell 结束后，
 # 在 Shell 之外把 Explorer 的桌面图标恢复为可见。
 target_sources(SilluneLauncher PRIVATE

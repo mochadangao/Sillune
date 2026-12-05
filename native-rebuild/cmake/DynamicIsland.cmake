@@ -14,6 +14,16 @@ add_library(sillune-dynamic-island STATIC
   platform/windows/dynamic_island/system_media_session.cpp
   platform/windows/dynamic_island/player_position.cpp)
 target_sources(sillune-dynamic-island INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/island_assets.rc")
+# 与 sillune_app.rc 同理：rc.exe 不跟踪 RCDATA 引用的图片，图片变更时必须显式
+# 让资源对象重新编译，否则动态岛内的品牌标志仍是旧图。
+set(island_asset_dependencies
+  "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/sillune-mark-white.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/tool-clipboard.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/tool-clipboard-inactive.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/tool-files.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/tool-files-inactive.png")
+set_source_files_properties(platform/windows/dynamic_island/island_assets.rc PROPERTIES
+  OBJECT_DEPENDS "${island_asset_dependencies}")
 target_include_directories(sillune-dynamic-island PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(sillune-dynamic-island PRIVATE ${CMAKE_BINARY_DIR})
 add_dependencies(sillune-dynamic-island sillune-material-dll)
