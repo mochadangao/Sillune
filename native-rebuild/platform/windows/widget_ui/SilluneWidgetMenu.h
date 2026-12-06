@@ -26,12 +26,19 @@ public:
     // Test seam: replaces Explorer's menu with a stand-in so the organizer's
     // shell-menu lifecycle (background build, loading row, threaded command)
     // can be exercised on a private desktop without Explorer running. labels
-    // returns the rows, invoked receives the picked row's index. Both are
-    // called on the shell-menu thread; they must not throw. An empty labels
-    // restores Explorer.
+    // returns the rows; tree returns nested rows for multi-level menus and
+    // takes precedence over labels; invoked receives the picked row's index.
+    // They are called on the shell-menu thread and must not throw. An empty
+    // source restores Explorer.
+    struct OrganizerShellMenuNode
+    {
+        std::wstring label;
+        std::vector<OrganizerShellMenuNode> children;
+    };
     struct OrganizerShellMenuSource
     {
         std::function<std::vector<std::wstring>()> labels;
+        std::function<std::vector<OrganizerShellMenuNode>()> tree;
         std::function<void(std::size_t)> invoked;
     };
     static void SetOrganizerShellMenuSourceForTest(OrganizerShellMenuSource source);

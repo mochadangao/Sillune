@@ -523,6 +523,29 @@ MenuItem ShellMenuPlaceholder(const wchar_t* label)
 	return MenuItem{ label, 0, MenuKind::Root, MenuIcon::None, false, false, false };
 }
 
+// The test seam's nested rows take Explorer's shape: an item with children is
+// a submenu, and leaves get consecutive ids from the shell command range, so
+// the menu window and the invoke path cannot tell them from a real menu.
+void AddStandInRows(const std::vector<SilluneWidgetMenu::OrganizerShellMenuNode>& nodes,
+	std::vector<MenuItem>& items, unsigned& nextCommand)
+{
+	for (const SilluneWidgetMenu::OrganizerShellMenuNode& node : nodes)
+	{
+		MenuItem item;
+		item.label = node.label;
+		if (node.children.empty())
+		{
+			item.command = kShellCommandFirst + nextCommand++;
+		}
+		else
+		{
+			item.submenu = MenuKind::ShellDesktop;
+			AddStandInRows(node.children, item.children, nextCommand);
+		}
+		items.push_back(std::move(item));
+	}
+}
+
 // Builds one request on the shell thread. The tests replace Explorer with a
 // label source; everything else here is the production path.
 bool PostShellMenuBuild(const std::shared_ptr<ShellMenuRequest>& request)
@@ -531,7 +554,12 @@ bool PostShellMenuBuild(const std::shared_ptr<ShellMenuRequest>& request)
 		if (request->abandoned) return;
 		DesktopShellMenu built;
 		std::vector<MenuItem> items;
-		if (request->source.labels)
+		if (request->source.tree)
+		{
+			unsigned nextCommand = 0;
+			AddStandInRows(request->source.tree(), items, nextCommand);
+		}
+		else if (request->source.labels)
 		{
 			const std::vector<std::wstring> labels = request->source.labels();
 			for (std::size_t index = 0; index < labels.size(); ++index)
@@ -1101,8 +1129,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 			state->hover = hover;
 			InvalidateRect(window, nullptr, FALSE);
 			KillTimer(window, 1);
-			if (state->kind == MenuKind::Root && hover >= 0 &&
-				IsActionSubmenu(state->items[hover].submenu))
+			// Explorer's own menu nests (查看, 新建, 发送到), so a shell submenu
+			// window opens the level below it as well. Built-in submenus carry
+			// no children until they are shown, so they keep using their kind.
+			if (hover >= 0 && !state->items[hover].command &&
+				(IsActionSubmenu(state->items[hover].submenu) ||
+					!state->items[hover].children.empty()))
 				SetTimer(window, 1, 180, nullptr);
 		}
 		return 0;
@@ -1206,7 +1238,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 			state->done = true;
 			return 0;
 		}
-		if (state->kind == MenuKind::Root && item.submenu != MenuKind::Root)
+		if (item.submenu != MenuKind::Root &&
+			(state->kind == MenuKind::Root || !item.children.empty()))
 			OpenSubmenu(state, index);
 		return 0;
 	}
@@ -1634,7 +1667,7 @@ UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,b
     request->paths = selectedPaths;
     request->source = OrganizerShellMenuSourceCopy();
     OrganizerMenuOptions options{collapsed,list,canDelete,canRemove};
-    const bool hasShellMenu = request->source.labels || HasDesktopShellMenu();
+    const bool hasShellMenu = request->source.labels || request->source.tree || HasDesktopShellMenu();
     if (hasShellMenu)
     {
         options.shellMenu = request;

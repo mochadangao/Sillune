@@ -173,6 +173,7 @@ int RunScenario()
             std::atomic<int> invoked{-1};
             std::atomic<DWORD> invokedThread{0};
             std::vector<std::wstring> rows;
+            std::vector<SilluneWidgetMenu::OrganizerShellMenuNode> tree;
             bool waitForRelease=false;
             ~StandIn(){
                 CloseHandle(releaseBuild);CloseHandle(buildCalled);CloseHandle(buildReturned);
@@ -302,6 +303,70 @@ int RunScenario()
         }
         standIn.waitForRelease=false;
 
+        // 5. Explorer's menu nests (查看, 新建, 发送到). A shell submenu window
+        // must open the level below it by hover and by click, not only the
+        // organizer root.
+        standIn.tree={
+            {L"folder",{{L"copy",{}},{L"paste",{}}}},
+            {L"refresh",{}}
+        };
+        standIn.invoked=-1;resetBuild();
+        source.labels=nullptr;
+        source.tree=[&standIn]{return standIn.tree;};
+        SilluneWidgetMenu::SetOrganizerShellMenuSourceForTest(source);
+        std::atomic<bool> nestedHoverOpened{false},nestedClickOpened{false};
+        std::thread nestedDriver([&]{
+            HWND root=waitForMenu(owner);
+            if(!root)return;
+            WaitForSingleObject(standIn.buildReturned,5000);
+            focusRow(root,0);
+            PostMessageW(root,WM_KEYDOWN,VK_RIGHT,1);
+            HWND child=waitForMenu(root);
+            if(!child){PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);return;}
+            // Wait until any loading row has been replaced by the real rows.
+            const int dpi=static_cast<int>(GetDpiForWindow(child));
+            const int rowHeight=MulDiv(32,dpi>0?dpi:96,96);
+            const int padding=MulDiv(8,dpi>0?dpi:96,96);
+            RECT bounds{};
+            const auto fillDeadline=GetTickCount64()+5000;
+            while(GetTickCount64()<fillDeadline){
+                GetClientRect(child,&bounds);
+                if(bounds.bottom>=2*padding+2*rowHeight)break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+            const POINT firstRow{bounds.right/2,padding+rowHeight/2};
+            // Hover opens after the menu's own 180 ms delay.
+            PostMessageW(child,WM_MOUSEMOVE,0,MAKELPARAM(firstRow.x,firstRow.y));
+            HWND grandchild=waitForMenu(child);
+            nestedHoverOpened=grandchild!=nullptr;
+            if(grandchild){
+                PostMessageW(grandchild,WM_KEYDOWN,VK_ESCAPE,1);
+                const auto closeDeadline=GetTickCount64()+2000;
+                while(IsWindow(grandchild)&&GetTickCount64()<closeDeadline)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+            // A click on the same row opens it again.
+            PostMessageW(child,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(firstRow.x,firstRow.y));
+            PostMessageW(child,WM_LBUTTONUP,0,MAKELPARAM(firstRow.x,firstRow.y));
+            grandchild=waitForMenu(child);
+            nestedClickOpened=grandchild!=nullptr;
+            if(grandchild){
+                focusRow(grandchild,0);
+                PostMessageW(grandchild,WM_KEYDOWN,VK_RETURN,1);
+            }else{
+                if(IsWindow(child))PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
+                if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
+            }
+        });
+        const UINT nestedResult=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},false,false,true,false);
+        nestedDriver.join();
+        if(nestedResult!=0||!nestedHoverOpened.load()||!nestedClickOpened.load()||
+            !waitInvoked(0)||standIn.invokedThread.load()==GetCurrentThreadId()){
+            std::cerr<<"FAIL nested shell submenu opens from its parent's rows (hover "
+                <<nestedHoverOpened.load()<<", click "<<nestedClickOpened.load()<<")\n";
+            shellMenus=false;
+        }
+
         SilluneWidgetMenu::SetOrganizerShellMenuSourceForTest({});
     }
 
@@ -385,9 +450,10 @@ int RunScenario()
         }
     }
     DestroyWindow(owner);
-    if(!organizerMenus||!compactMenus)return 1;
+    if(!organizerMenus||!compactMenus||!shellMenus)return 1;
 	std::cout << "PASS organizer display choices, deletion submenu, disabled delete and root menu order\n";
 	std::cout << "PASS component context menus omit reset and retain their compact trailing actions\n";
+	std::cout << "PASS shell menu lifecycle and nested submenus\n";
 	return 0;
 }
 
