@@ -212,12 +212,13 @@ std::mutex g_mutex;
 std::unordered_map<uint32_t, std::unique_ptr<GlassInstance>> g_glasses;
 uint32_t g_nextId = 1;
 
-void LogNative(const char* stage, HRESULT result = S_OK) {
+void LogNative(const char* stage, HRESULT result = S_OK, const char* details = nullptr) {
   // Persist initialization/failure stages, never per-frame timing or sample data.
   if (std::strncmp(stage,"T ",2)!=0 && std::strncmp(stage,"Frames=",7)!=0)
-    sillune::platform::windows::material_diagnostics::Write(stage,result);
-  char buffer[256] = {};
-  std::snprintf(buffer, sizeof(buffer), "%s hr=0x%08lx\n", stage, static_cast<unsigned long>(result));
+    sillune::platform::windows::material_diagnostics::Write(stage,result,details?details:"");
+  char buffer[320] = {};
+  std::snprintf(buffer, sizeof(buffer), "%s hr=0x%08lx%s%s\n", stage, static_cast<unsigned long>(result),
+      details && *details ? " " : "", details ? details : "");
   OutputDebugStringA(buffer);
   char logPath[MAX_PATH]{};
   const DWORD length = GetEnvironmentVariableA("SILLUNE_GLASS_LOG", logPath, ARRAYSIZE(logPath));
@@ -245,6 +246,11 @@ HWND SurfaceInsertAfter(HWND owner, HWND surface) {
   return owner;
 }
 
+// These headers log through LogNative above and expose the capture registry
+// used by the surface window procedure below.
+#include "glass-capture.h"
+#include "glass-scene.h"
+
 LRESULT CALLBACK SurfaceWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
   if (message == WM_NCCREATE) {
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(reinterpret_cast<CREATESTRUCTW*>(lParam)->lpCreateParams));
@@ -253,6 +259,10 @@ LRESULT CALLBACK SurfaceWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARA
       (message==WM_POWERBROADCAST && (wParam==PBT_APMRESUMEAUTOMATIC || wParam==PBT_APMRESUMESUSPEND))) {
     auto* glass=reinterpret_cast<GlassInstance*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
     if(glass){++glass->displayGeneration;++glass->revision;glass->wake->Notify();}
+    // Wallpaper changes arrive as WM_SETTINGCHANGE; snapshot-backed desktop
+    // captures have no frame callbacks, so refresh them here.
+    if (message==WM_DISPLAYCHANGE || message==WM_SETTINGCHANGE)
+      g_glassCaptureRegistry.InvalidateDesktopSnapshots();
   }
   if (message == sillune::window_ids::GlassRestackMessage) {
     RemovePropW(hwnd, sillune::window_ids::GlassRestackPendingProp);
@@ -325,9 +335,6 @@ void SignalInitialization(GlassInstance* glass, bool succeeded) {
   if (!succeeded && SUCCEEDED(glass->lastError.load())) glass->lastError = E_FAIL;
   NotifyStatus(glass);
 }
-
-#include "glass-capture.h"
-#include "glass-scene.h"
 
 sillune_glass::CaptureRetirementQueue& WorkerRetirement() {
   static auto* queue=new sillune_glass::CaptureRetirementQueue(&GlassCaptureRegistry::PinLifetime,nullptr);

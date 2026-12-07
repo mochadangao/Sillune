@@ -2,6 +2,7 @@
 #include "capture_access.h"
 
 #include <d3d11.h>
+#include <dwmapi.h>
 #include <wrl/client.h>
 #include <windows.h>
 #include <memory>
@@ -72,6 +73,11 @@ public:
     std::atomic<ULONGLONG> retryAfter{0};
     uint64_t revision = 0;
     std::atomic<bool> failed{false};
+    // Some Windows configurations refuse WGC items for Explorer's desktop
+    // host. A PrintWindow snapshot supplies the wallpaper instead; it has no
+    // live session and is refreshed when the desktop settings change.
+    std::atomic<bool> snapshot{false};
+    std::atomic<bool> snapshotDirty{false};
     // WGC is serialized per HWND. Other consumers keep its last published
     // texture instead of waiting for an OS call on another glass worker.
     std::mutex operationMutex;
@@ -153,6 +159,75 @@ private:
     std::snprintf(finished,sizeof(finished),"%s elapsedMs=%llu",detail,
         static_cast<unsigned long long>(GetTickCount64()-started));
     sillune::platform::windows::material_diagnostics::Write("CaptureCloseEnd",result,finished);
+  }
+  // WGC returns E_INVALIDARG for Progman/WorkerW on some Windows installs even
+  // though Explorer keeps compositing them. Explorer still answers WM_PRINT,
+  // so keep the wallpaper as a static backdrop instead of dropping the glass
+  // to its transparent fallback. Live sessions remain the normal path.
+  static bool DesktopSnapshot(Capture& capture, const std::shared_ptr<Graphics>& graphics) {
+    if (!graphics || !IsWindow(capture.hwnd)) return false;
+    RECT bounds{};
+    if (FAILED(DwmGetWindowAttribute(capture.hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &bounds, sizeof(bounds))) &&
+        !GetWindowRect(capture.hwnd, &bounds)) return false;
+    const int width = bounds.right - bounds.left;
+    const int height = bounds.bottom - bounds.top;
+    if (width <= 0 || height <= 0 || width > 16384 || height > 16384) return false;
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;  // Top-down rows match D3D's subresource layout.
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* pixels = nullptr;
+    HBITMAP bitmap = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
+    HDC dc = bitmap && pixels ? CreateCompatibleDC(nullptr) : nullptr;
+    if (!dc) { if (bitmap) DeleteObject(bitmap); return false; }
+    const HGDIOBJ previous = SelectObject(dc, bitmap);
+    BOOL painted = PrintWindow(capture.hwnd, dc, 0x00000002);  // PW_RENDERFULLCONTENT
+    if (!painted) painted = PrintWindow(capture.hwnd, dc, 0);
+    SelectObject(dc, previous);
+    DeleteDC(dc);
+    if (!painted) { DeleteObject(bitmap); return false; }
+    auto* bytes = static_cast<unsigned char*>(pixels);
+    const std::size_t count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+    bool colored = false;
+    for (std::size_t i = 0; i < count; ++i) {
+      auto* pixel = bytes + i * 4;
+      // GDI leaves the alpha byte at zero; the material composites opaque pixels.
+      pixel[3] = 255;
+      colored = colored || pixel[0] || pixel[1] || pixel[2];
+    }
+    if (!colored) { DeleteObject(bitmap); return false; }
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = static_cast<UINT>(width);
+    desc.Height = static_cast<UINT>(height);
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    D3D11_SUBRESOURCE_DATA data{pixels, static_cast<UINT>(width) * 4, 0};
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> view;
+    HRESULT result = graphics->device->CreateTexture2D(&desc, &data, texture.GetAddressOf());
+    if (SUCCEEDED(result))
+      result = graphics->device->CreateShaderResourceView(texture.Get(), nullptr, view.GetAddressOf());
+    DeleteObject(bitmap);
+    if (FAILED(result)) return false;
+    {
+      std::lock_guard lock(graphics->contextMutex);
+      capture.view = std::move(view);
+      capture.texture = std::move(texture);
+      capture.size.Width = width;
+      capture.size.Height = height;
+      capture.snapshot = true;
+      capture.snapshotDirty = false;
+      ++capture.revision;
+    }
+    capture.notifications->Notify();
+    return true;
   }
   mutable std::mutex mutex_;
   std::shared_ptr<Graphics> graphics_;
@@ -268,33 +343,55 @@ public:
     // Publish the initializing lease before entering WGC, so unrelated HWNDs
     // and the UI statistics path never wait behind capture startup.
     lock.unlock();
+    // Keep the failed stage next to the target class: the same E_INVALIDARG can
+    // come from the item, the pool or the session, and they need different fixes.
+    const char* stage = "CreateForWindow";
     try {
       auto interop = winrt::get_activation_factory<Item, IGraphicsCaptureItemInterop>();
       winrt::check_hresult(interop->CreateForWindow(hwnd, winrt::guid_of<Item>(), winrt::put_abi(capture->item)));
       capture->size = capture->item.Size();
       if (capture->size.Width <= 0 || capture->size.Height <= 0) {
-        capture->retryAfter=GetTickCount64()+1000;capture->failed=true;return capture;
+        capture->retryAfter=GetTickCount64()+1000;capture->failed=true;
+        char detail[192]{};
+        std::snprintf(detail,sizeof(detail),"stage=ItemSize targetClass=%s",capture->targetClass);
+        LogNative("WindowCaptureEmpty",E_INVALIDARG,detail);
+        return capture;
       }
+      stage = "CreateFreeThreaded";
       capture->pool = Pool::CreateFreeThreaded(graphics->winDevice,
           winrt::Windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized,
           2, capture->size);
+      stage = "CreateCaptureSession";
       capture->session = capture->pool.CreateCaptureSession(capture->item);
+      stage = "ConfigureSession";
       capture->frameArrived = capture->pool.FrameArrived([notifications = capture->notifications](const Pool&, const auto&) {
         notifications->Notify();
       });
       capture->session.IsCursorCaptureEnabled(false);
+      stage = "StartMaterialCapture";
       sillune_glass::StartMaterialCapture(capture->session,
           [] { return sillune_glass::MaterialCaptureAccessStatus(true); },
           [] { return static_cast<HRESULT>(winrt::to_hresult()); });
       return capture;
     } catch (const sillune_glass::CaptureCompatibilityFailure& error) {
       capture->retryAfter=GetTickCount64()+1000;capture->failed=true;
-      LogNative("CaptureBorderConfiguration", error.error);
+      char detail[224]{};
+      std::snprintf(detail,sizeof(detail),"stage=%s targetClass=%s",stage,capture->targetClass);
+      LogNative("CaptureBorderConfiguration", error.error,detail);
       throw;
     } catch (const winrt::hresult_error& error) {
+      char detail[224]{};
+      std::snprintf(detail,sizeof(detail),"stage=%s targetClass=%s",stage,capture->targetClass);
+      LogNative("WindowCapture", error.code(),detail);
+      wchar_t target[16]{};
+      GetClassNameW(hwnd,target,ARRAYSIZE(target));
+      const bool desktopHost = wcscmp(target,L"Progman") == 0 || wcscmp(target,L"WorkerW") == 0;
+      if (desktopHost && DesktopSnapshot(*capture,graphics)) {
+        LogNative("WindowSnapshotFallback", error.code(),detail);
+        return capture;
+      }
       capture->retryAfter = GetTickCount64() + 1000;
       capture->failed = true;
-      LogNative("WindowCapture", error.code());
       return capture;
     } catch (...) {
       capture->retryAfter=GetTickCount64()+1000;capture->failed=true;
@@ -304,6 +401,22 @@ public:
 
   bool Update(const std::shared_ptr<Capture>& capture, const std::shared_ptr<Graphics>& graphics) {
     if (!capture || capture->failed) return false;
+    if (capture->snapshot) {
+      capture->lastUsed = GetTickCount64();
+      if (!capture->snapshotDirty || capture->retryAfter > GetTickCount64()) return true;
+      std::unique_lock operation(capture->operationMutex,std::try_to_lock);
+      if (!operation.owns_lock()) return true;
+      if (!DesktopSnapshot(*capture,graphics)) {
+        // Keep the last wallpaper instead of exposing a transparent hole; the
+        // next desktop settings change asks for another snapshot.
+        capture->snapshotDirty = false;
+        capture->retryAfter = GetTickCount64() + 1000;
+        char detail[128]{};
+        std::snprintf(detail,sizeof(detail),"targetClass=%s",capture->targetClass);
+        LogNative("WindowSnapshotRefresh",E_FAIL,detail);
+      }
+      return true;
+    }
     std::unique_lock operation(capture->operationMutex,std::try_to_lock);
     if (!operation.owns_lock() || capture->failed || !capture->pool) return false;
     capture->lastUsed = GetTickCount64();
@@ -378,12 +491,26 @@ public:
     } catch (const winrt::hresult_error& error) {
       capture->retryAfter=GetTickCount64()+1000;
       capture->failed = true;
-      LogNative("WindowCaptureUpdate", error.code());
+      char detail[192]{};
+      std::snprintf(detail,sizeof(detail),"stage=Update targetClass=%s",capture->targetClass);
+      LogNative("WindowCaptureUpdate", error.code(),detail);
       return false;
     } catch (...) {
       capture->retryAfter=GetTickCount64()+1000;
       capture->failed = true;
       return false;
+    }
+  }
+
+  // Wallpaper and display changes arrive as desktop settings broadcasts. A
+  // snapshot has no frame notifications of its own, so mark it for one refresh
+  // on the next render instead of polling the desktop continuously.
+  void InvalidateDesktopSnapshots() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& entry : captures_) {
+      if (!entry.second->snapshot) continue;
+      entry.second->retryAfter = 0;
+      entry.second->snapshotDirty = true;
     }
   }
 
