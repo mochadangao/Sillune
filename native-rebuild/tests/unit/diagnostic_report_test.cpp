@@ -177,6 +177,10 @@ void TaskbarEffectRegression() {
           "module reload failures give the actual recovery instruction");
     state["error"] = "core-attach-timeout";
     Check(checkState(state).detail.find("0x80070102") != std::string::npos, "attach timeouts are not disguised as an unexpected crash");
+    state["error"] = "core-status-missing";
+    Check(checkState(state).detail.find("状态上报") != std::string::npos &&
+          checkState(state).detail.find("0x80070102") == std::string::npos,
+          "a missing status report is distinguished from an XAML attach timeout");
     state["error"] = "core-failure";
     check = checkState(state);
     Check(check.status == shell::CheckStatus::Problem && check.detail.find("已停止自动重试") != std::string::npos &&

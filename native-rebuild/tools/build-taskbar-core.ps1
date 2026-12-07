@@ -57,6 +57,14 @@ foreach ($arch in $targets) {
     if ($LASTEXITCODE -ne 0) { throw "Taskbar core $arch build failed with exit code $LASTEXITCODE" }
     $core = Join-Path $SourceRoot "TranslucentTB\$platform\Release\TranslucentTB.exe"
     if ([Diagnostics.FileVersionInfo]::GetVersionInfo($core).ProductName -ne 'Sillune Taskbar Core') { throw "Incorrect product branding in $core" }
+    # Keep these tokens in sync with TaskbarCoreStatusFileArgument in
+    # platform/windows/taskbar/taskbar_payload.h. The shell passes the first to
+    # every production core; a mismatch otherwise appears only as a 42-second
+    # start timeout with no report.
+    $coreImage = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($core))
+    foreach ($token in @('--lume-status-file', '--lume-status-probe')) {
+        if (-not $coreImage.Contains($token)) { throw "Built core does not implement $token" }
+    }
     if ($StageRoot) {
         $destination = Join-Path $StageRoot $arch
         New-Item -ItemType Directory -Path $destination -Force | Out-Null

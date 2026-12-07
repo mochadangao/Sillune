@@ -19,6 +19,14 @@ using namespace sillune::taskbar;
 using namespace sillune::platform::windows;
 namespace {
 void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
+// main() receives ANSI argv, while the protocol tokens live next to the
+// production payload contract so the fixture follows a token change.
+std::string NarrowAscii(std::wstring_view value) {
+    std::string result;
+    result.reserve(value.size());
+    for (const auto c : value) result.push_back(static_cast<char>(c));
+    return result;
+}
 struct CrashFixtureState {
     DWORD child = 0, createdLow = 0, createdHigh = 0, memberAtCreation = 0;
 };
@@ -203,7 +211,8 @@ public:
         if (cancel) return Error::Cancelled;
         if (shared.startError != Error::None) {
             const auto error = shared.startError.load();
-            if (error == Error::CoreAccessDenied || error == Error::CoreFailure || error == Error::CoreAttachTimeout)
+            if (error == Error::CoreAccessDenied || error == Error::CoreFailure ||
+                error == Error::CoreAttachTimeout || error == Error::CoreStatusMissing)
                 blocked = error;
             return error;
         }
@@ -300,7 +309,7 @@ void RetryRegression(const TaskbarPaths& paths) {
         Check(runtime.Shutdown() && !state.autoHide, "failed startup still restores independent auto-hide ownership");
     }
     for (const auto failure : {Error::FrameworkInstall, Error::CoreAccessDenied, Error::CoreRestartRequired,
-                               Error::CoreFailure, Error::CoreAttachTimeout}) {
+                               Error::CoreFailure, Error::CoreAttachTimeout, Error::CoreStatusMissing}) {
         Files files; Shared state; state.startError = failure;
         TaskbarRuntime runtime(paths, {}, &files,
             [&](const auto&, const auto& cancel) { return std::make_unique<Port>(state, cancel); });
@@ -331,7 +340,8 @@ void RetryRegression(const TaskbarPaths& paths) {
               "verified Explorer replacement permits one retry without repeated user toggles");
         Check(runtime.Shutdown(), "reloaded module retains normal restore behavior");
     }
-    for (const auto failure : {Error::CoreAccessDenied, Error::CoreFailure, Error::CoreAttachTimeout}) {
+    for (const auto failure : {Error::CoreAccessDenied, Error::CoreFailure, Error::CoreAttachTimeout,
+                               Error::CoreStatusMissing}) {
         Files files; Shared state; state.startError = failure;
         TaskbarRuntime runtime(paths, {}, &files,
             [&](const auto&, const auto& cancel) { return std::make_unique<Port>(state, cancel); });
@@ -759,6 +769,22 @@ bool DiagnosticReportRegression() {
         if (explorer) Check(Wait([&] { return process.Transparency().effectStatus == "applied"; }, 1500), "real subprocess heartbeat updates synthetic effect evidence");
         Check(process.Stop(false) == Error::None, "status fixture exits through normal owned shutdown");
     }
+    {
+        std::atomic_bool cancel{false};
+        TaskbarCoreTimings limits; limits.startTimeoutMs = 600; limits.readySettleMs = 0;
+        limits.stopTimeoutMs = 1500; limits.waitSliceMs = 10;
+        limits.xamlWaitMs = 0;
+        // The parent directory does not exist, so an otherwise healthy fixture
+        // accepts the status argument but can never publish a report.
+        const auto missing = root / L"missing-report" / L"status.json";
+        TaskbarCoreProcess process(cancel, [&](bool, TaskbarCoreLaunch& launch) {
+            launch.executable = FixtureExecutable(); launch.arguments = L"--taskbar-status-fixture";
+            launch.diagnosticsFile = missing; return Error::None;
+        }, limits);
+        Check(process.Start() == Error::CoreStatusMissing && process.Alive(),
+              "a live core without a status report is not mislabeled as an XAML timeout");
+        Check(process.Stop(false) == Error::None, "status-missing fixture still shuts down normally");
+    }
     Check(std::filesystem::equivalent(root.parent_path(), std::filesystem::temp_directory_path()), "effect test cleanup boundary");
     std::filesystem::remove_all(root);
     return true;
@@ -785,9 +811,10 @@ int main(int count, char** args) {
             L"Sillune Taskbar Core - Error", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
         return 0;
     }
-    if (count == 4 && !std::strcmp(args[1], "--taskbar-status-fixture") && !std::strcmp(args[2], "--sillune-status-file"))
+    if (count == 4 && !std::strcmp(args[1], "--taskbar-status-fixture") &&
+        args[2] == NarrowAscii(TaskbarCoreStatusFileArgument))
         return RunCoreFixture(false, std::filesystem::u8path(args[3]));
-    if ((count == 2 || (count == 4 && !std::strcmp(args[2], "--sillune-status-file"))) &&
+    if ((count == 2 || (count == 4 && args[2] == NarrowAscii(TaskbarCoreStatusFileArgument))) &&
         !std::strcmp(args[1], "--taskbar-synthetic-exit")) { Sleep(900); return 0; }
     if (count == 2 && !std::strcmp(args[1], "--taskbar-kernel-fixture")) { Sleep(15000); return 0; }
     if (count == 3 && !std::strcmp(args[1], "--taskbar-atomic-owner-crash"))

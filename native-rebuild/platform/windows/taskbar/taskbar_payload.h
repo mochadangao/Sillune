@@ -4,6 +4,13 @@
 #include <filesystem>
 
 namespace sillune::platform::windows {
+// The pinned core's status channel is an external ABI. The verified binaries
+// accept exactly these pre-rename tokens; passing a renamed argument makes the
+// core start normally but never publish a report, which used to surface as a
+// 42-second XAML attach timeout. Change a token only together with a rebuilt
+// core, a new pinned manifest and the fixtures that exercise the protocol.
+inline constexpr wchar_t TaskbarCoreStatusFileArgument[] = L"--lume-status-file";
+inline constexpr wchar_t TaskbarCoreStatusProbeArgument[] = L"--lume-status-probe";
 struct TaskbarPaths {
     std::string stateFile;
     std::filesystem::path payloadRoot;

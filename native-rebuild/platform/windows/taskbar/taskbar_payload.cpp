@@ -1,9 +1,12 @@
 #include "platform/windows/taskbar/taskbar_payload.h"
+#include "platform/windows/diagnostics/runtime_log.h"
 #include <windows.h>
 #include <bcrypt.h>
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace sillune::platform::windows {
@@ -72,6 +75,18 @@ bool HashMatches(const std::filesystem::path& path, const char* expected) {
     }
     return actual == expected;
 }
+bool ContainsUtf16Token(const std::filesystem::path& path, std::wstring_view token) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input) return false;
+    const auto length = input.tellg();
+    if (length <= 0 || length > 32 * 1024 * 1024) return false;
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(length));
+    input.seekg(0);
+    input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (input.gcount() != static_cast<std::streamsize>(bytes.size())) return false;
+    const auto* needle = reinterpret_cast<const unsigned char*>(token.data());
+    return std::search(bytes.begin(), bytes.end(), needle, needle + token.size() * sizeof(wchar_t)) != bytes.end();
+}
 bool StageFile(const std::filesystem::path& source, const std::filesystem::path& target, const char* hash) {
     if (!NoReparse(source) || !NoReparse(target)) return false;
     if (HashMatches(target, hash)) return true;
@@ -94,6 +109,14 @@ taskbar::Error VerifyTaskbarPayload(const std::filesystem::path& root, bool arm6
         const auto hash = arm64 ? file.arm64 : file.x64;
         if (hash && !HashMatches(root / (arm64 ? L"arm64" : L"x64") / file.file, hash))
             return taskbar::Error::PayloadIntegrity;
+    }
+    const auto core = root / (arm64 ? L"arm64" : L"x64") / L"SilluneTaskbarCore.exe";
+    // The shell starts every production core with this status argument. A
+    // binary without the exact UTF-16 token would ignore it or exit, so reject
+    // it here instead of waiting out the 42-second start timeout.
+    if (!ContainsUtf16Token(core, TaskbarCoreStatusFileArgument)) {
+        diag::Log("taskbar", "verified core does not implement the status-file protocol");
+        return taskbar::Error::PayloadIntegrity;
     }
     return taskbar::Error::None;
 }

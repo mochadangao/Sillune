@@ -32,6 +32,7 @@ const char* ErrorName(Error error) {
         case Error::CoreAccessDenied: return "core-access-denied";
         case Error::CoreRestartRequired: return "core-restart-required";
         case Error::CoreAttachTimeout: return "core-attach-timeout";
+        case Error::CoreStatusMissing: return "core-status-missing";
         case Error::CoreEffectUnconfirmed: return "core-effect-unconfirmed";
         case Error::CoreFailure: return "core-failure";
     }

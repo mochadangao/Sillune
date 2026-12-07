@@ -32,10 +32,11 @@ public:
 int main() {
     Check(std::string(ErrorName(Error::CoreRestartRequired)) == "core-restart-required" &&
           std::string(ErrorName(Error::CoreAttachTimeout)) == "core-attach-timeout" &&
+          std::string(ErrorName(Error::CoreStatusMissing)) == "core-status-missing" &&
           std::string(ErrorName(Error::CoreEffectUnconfirmed)) == "core-effect-unconfirmed",
           "integration failures keep their own protocol codes");
     Check(RequiresExplicitRetry(Error::CoreRestartRequired) && RequiresExplicitRetry(Error::CoreAttachTimeout) &&
-          RequiresExplicitRetry(Error::CoreFailure),
+          RequiresExplicitRetry(Error::CoreStatusMissing) && RequiresExplicitRetry(Error::CoreFailure),
           "failed initialization and fatal dialogs cannot enter an automatic restart loop");
     Record source; source.preferences.enabled = true; source.preferences.autoHideTaskbar = true;
     source.ownsAutoHide = true; source.ownsCore = true;

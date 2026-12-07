@@ -1,4 +1,5 @@
 #include "platform/windows/taskbar/taskbar_core_process.h"
+#include "platform/windows/taskbar/taskbar_payload.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "vendor/nlohmann/json.hpp"
 #include <string>
@@ -259,8 +260,17 @@ struct TaskbarCoreProcess::Impl {
             }
             if (elapsed >= timings.startTimeoutMs) {
                 diag::Log("taskbar", "core not ready after " + std::to_string(elapsed) + " ms");
-                if (!diagnosticsFile.empty() && FailureOr(Error::None) == Error::None)
+                if (!diagnosticsFile.empty() && FailureOr(Error::None) == Error::None) {
+                    // A live core that never published a valid report failed the
+                    // status handshake. Do not label this as an XAML attach
+                    // timeout: no 0x80070102 wait was observed in that case.
+                    if (!report.valid) {
+                        diag::Log("taskbar", "core status report missing or stale");
+                        reportedFailure = Error::CoreStatusMissing;
+                        return Error::CoreStatusMissing;
+                    }
                     reportedFailure = Error::CoreAttachTimeout;
+                }
                 return FailureOr(diagnosticsFile.empty() ? Error::CoreStart : Error::CoreAttachTimeout);
             }
             const auto waited = api.wait(process, timings.waitSliceMs);
@@ -343,7 +353,7 @@ struct TaskbarCoreProcess::Impl {
         PROCESS_INFORMATION created{};
         auto command = std::wstring(L"\"") + launch.executable.wstring() + L"\"";
         if (!launch.arguments.empty()) command += L" " + launch.arguments;
-        if (!diagnosticsFile.empty()) command += L" --sillune-status-file \"" + diagnosticsFile.wstring() + L"\"";
+        if (!diagnosticsFile.empty()) command += L" " + std::wstring(TaskbarCoreStatusFileArgument) + L" \"" + diagnosticsFile.wstring() + L"\"";
         // The kernel assigns the child to the kill-on-close job as part of
         // creation, including while suspended and before this call returns.
         const bool started = api.createProcess(launch.executable.c_str(), command.data(), nullptr, nullptr, FALSE,

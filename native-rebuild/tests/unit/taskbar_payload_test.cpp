@@ -39,10 +39,12 @@ void CheckRuntimeLoader(const std::filesystem::path& directory) {
 void CheckCoreProtocolProbe(const std::filesystem::path& directory, const std::filesystem::path& report) {
     const auto executable = directory / L"SilluneTaskbarCore.exe";
     // This verified build handles the probe before creating the app, a worker,
-    // a mutex or a hook. It never connects to the real Explorer taskbar.
-    // The pinned vendor binary keeps the pre-rename CLI flag; renaming it would
-    // make the probe exit without writing the report.
-    auto command = L"\"" + executable.wstring() + L"\" --lume-status-probe \"" + report.wstring() + L"\"";
+    // a mutex or a hook. It never connects to the real Explorer taskbar. The
+    // token comes from the payload contract because the pinned vendor binary
+    // keeps the pre-rename spelling; renaming it would make the probe exit
+    // without writing the report.
+    auto command = L"\"" + executable.wstring() + L"\" " + std::wstring(TaskbarCoreStatusProbeArgument) +
+        L" \"" + report.wstring() + L"\"";
     const auto job = CreateJobObjectW(nullptr, nullptr);
     Check(job != nullptr, "create safe-probe containment job");
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{}; limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;

@@ -21,12 +21,12 @@ enum class Error {
     Discover, ReadAppearance, ApplyAppearance, ReadAutoHide, ApplyAutoHide,
     CoreStart, CoreExited, CoreStop, Cancelled, Recovery, Watch, SystemEffectsDisabled,
     ReadVisibility, ApplyVisibility, FrameworkInstall, CoreAccessDenied,
-    CoreRestartRequired, CoreAttachTimeout, CoreEffectUnconfirmed, CoreFailure
+    CoreRestartRequired, CoreAttachTimeout, CoreStatusMissing, CoreEffectUnconfirmed, CoreFailure
 };
 inline bool RequiresExplicitRetry(Error error) {
     return error == Error::FrameworkInstall || error == Error::CoreAccessDenied ||
            error == Error::CoreRestartRequired || error == Error::CoreAttachTimeout ||
-           error == Error::CoreFailure;
+           error == Error::CoreStatusMissing || error == Error::CoreFailure;
 }
 const char* ErrorName(Error);
 const char* ModeName(Mode);
