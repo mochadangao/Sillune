@@ -2,8 +2,8 @@
 IDI_SILLUNE_APP ICON "../../packaging/sillune.ico"
 
 1 VERSIONINFO
- FILEVERSION 1,1,5,0
- PRODUCTVERSION 1,1,5,0
+ FILEVERSION 1,1,6,0
+ PRODUCTVERSION 1,1,6,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -16,9 +16,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Sillune"
    VALUE "FileDescription", "Sillune"
-   VALUE "FileVersion", "1.1.5"
+   VALUE "FileVersion", "1.1.6"
    VALUE "ProductName", "Sillune"
-   VALUE "ProductVersion", "1.1.5"
+   VALUE "ProductVersion", "1.1.6"
   END
  END
  BLOCK "VarFileInfo"

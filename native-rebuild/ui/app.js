@@ -81,7 +81,7 @@ const diagnostics = {
   },
   buildReport: options => buildDiagnosticReport({
     ...options,
-    version: "1.1.5",
+    version: "1.1.6",
     events: diagnosticsRecorder.list(),
     health: diagnosticsRecorder.health(),
     native: diagnosticsRecorder.native(),
