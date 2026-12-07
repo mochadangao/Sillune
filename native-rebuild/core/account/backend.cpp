@@ -214,7 +214,7 @@ void Backend::EnsureAccess(const Cancellation& cancel) {
 void Backend::Device(std::string_view access, bool registration, const Cancellation& cancel) {
     auto request = Request(Target::Device, registration ? "POST" : "GET", std::string(AccountOrigin) + "/api/devices/session",
         access, registration ? "{}" : "", registration ? "application/json" : nullptr);
-    request.headers["x-sillune-device-id"] = store_->DeviceId();
+    request.headers[DeviceIdHeader] = store_->DeviceId();
     const auto j = SendJson(std::move(request), cancel);
     if (!j.is_object() || !j.contains("ok") || j["ok"] != true || !j.contains("active") || !j["active"].is_boolean())
         throw Failure(Error::InvalidResponse);
@@ -355,7 +355,7 @@ void Backend::RecordWallpaperDownload(std::string_view id, std::string_view sour
         auto request = Request(Target::WallpaperGrant, "POST",
             std::string(AccountOrigin) + "/api/wallpapers/grant", SignedIn() ? access_ : std::string{},
             Json{{"id", id}, {"sourceUrl", source}}.dump(), "application/json");
-        request.headers["x-sillune-device-id"] = store_->DeviceId();
+        request.headers[DeviceIdHeader] = store_->DeviceId();
         request.maxResponse = 16 * 1024;
         const auto grant = SendJson(std::move(request), cancel);
         if (!grant.contains("ok") || grant["ok"] != true) throw Failure(Error::InvalidResponse);

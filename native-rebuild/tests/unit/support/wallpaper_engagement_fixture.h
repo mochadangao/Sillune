@@ -63,8 +63,12 @@ public:
             return FixtureTransport::Reply(Stats(id, principal));
         }
         if (request.url.find("/grant") != request.url.npos) {
-            const auto device = request.headers.find("x-sillune-device-id");
+            const auto device = request.headers.find(DeviceIdHeader);
             const auto deviceId = device == request.headers.end() ? std::string{} : device->second;
+            // The production account service rejects a grant that lacks its
+            // device header before looking at quota or media.
+            if (deviceId.empty())
+                return {401, R"({"ok":false,"error":"WALLPAPER_DEVICE_ID_INVALID"})", "application/json"};
             // Exercise the production contract: a guest device gets ten in total,
             // an account ten a day of its own (guest use does not count), and
             // the server's unlimited allowlist bypasses the member ceiling.

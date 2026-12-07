@@ -150,7 +150,7 @@ HttpResponse WinHttpTransport::Send(const HttpRequest& request, const Cancellati
         request.bearer.size() > 16384 || request.bearer.find_first_of("\r\n") != request.bearer.npos ||
         request.bearer.find('\0') != request.bearer.npos) throw Failure(Error::InvalidTarget);
     for (const auto& [key, value] : request.headers) {
-        if ((key != "content-type" && key != "x-sillune-device-id") || value.size() > 256 ||
+        if ((key != "content-type" && key != DeviceIdHeader) || value.size() > 256 ||
             value.find_first_of("\r\n") != value.npos || value.find('\0') != value.npos) throw Failure(Error::InvalidTarget);
     }
     try { return Attempt(request, cancel, false); }

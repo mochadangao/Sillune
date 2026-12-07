@@ -19,6 +19,9 @@ public:
     }
 };
 int main() {
+    // The deployed account service still reads the original Lume header name;
+    // a Sillune-branded rename breaks guest wallpaper grants.
+    Expect(std::string(DeviceIdHeader) == "x-lume-device-id", "account device header contract");
     // A PC clock ten minutes slow or two hours fast must still sign in: token
     // times are checked against the server's clock, not this PC's.
     for (const std::int64_t pc : {1000 - 600, 1000 + 7200}) {
@@ -57,7 +60,7 @@ int main() {
     bool registerDevice = false, userinfo = false;
     for (const auto& request : calls) {
         if (request.target == Target::Device) {
-            registerDevice = request.method == "POST" && request.headers.at("x-sillune-device-id") == store->DeviceId() &&
+            registerDevice = request.method == "POST" && request.headers.at(DeviceIdHeader) == store->DeviceId() &&
                 request.body == "{}" && request.bearer == "fixture-access";
         }
         if (request.target == Target::Userinfo) userinfo = true;

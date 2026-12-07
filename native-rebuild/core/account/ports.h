@@ -34,6 +34,10 @@ public:
     virtual HttpResponse Send(const HttpRequest&, const Cancellation&) = 0;
 };
 struct Credentials { std::string refreshToken, subject, nonce; };
+// The account service still reads the original product header name. Renaming it
+// with the Sillune branding makes guest wallpaper grants fail with
+// WALLPAPER_DEVICE_ID_INVALID before any media is fetched.
+inline constexpr const char* DeviceIdHeader = "x-lume-device-id";
 // A guest gets ten downloads in total on this device, not per day; signing
 // in then gives the account ten a day (enforced by the server).
 inline constexpr unsigned GuestWallpaperTotalLimit = 10;
