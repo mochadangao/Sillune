@@ -19,6 +19,10 @@ private:
     void AtomicWrite(const std::filesystem::path&, std::string_view);
     std::filesystem::path root_;
     sillune::account::Bytes entropy_;
+    // Entropy the official Lume build used. Sillune reuses the same
+    // %LOCALAPPDATA%\Lume root after an upgrade, so files it wrote must stay
+    // readable until the next Save rewrites them with entropy_.
+    sillune::account::Bytes legacyEntropy_;
     std::mutex mutex_;
 };
 }

@@ -9,6 +9,15 @@ struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
     ~Handle() { if (value != INVALID_HANDLE_VALUE) CloseHandle(value); }
 };
+Bytes DecryptWith(std::string_view input, const Bytes& entropy) {
+    DATA_BLOB source{static_cast<DWORD>(input.size()), reinterpret_cast<BYTE*>(const_cast<char*>(input.data()))};
+    DATA_BLOB key{static_cast<DWORD>(entropy.size()), reinterpret_cast<BYTE*>(const_cast<unsigned char*>(entropy.data()))}, output{};
+    if (!CryptUnprotectData(&source, nullptr, &key, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
+        throw Failure(Error::CredentialCorrupt);
+    Bytes bytes(output.pbData, output.pbData + output.cbData);
+    SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
+    return bytes;
+}
 void Valid(const Credentials& c) {
     if (c.refreshToken.empty() || c.refreshToken.size() > 16384 || c.subject.empty() || c.subject.size() > 512 ||
         c.nonce.empty() || c.nonce.size() > 256) throw Failure(Error::CredentialCorrupt);
@@ -20,15 +29,22 @@ DpapiCredentials::DpapiCredentials(std::string directory) {
     auto name = root_.wstring();
     CharLowerBuffW(name.data(), static_cast<DWORD>(name.size()));
     entropy_ = Digest("Sillune.Account.v1|" + Utf8(name));
+    legacyEntropy_ = Digest("Lume.Account.v1|" + Utf8(name));
 }
 Bytes DpapiCredentials::Protect(std::string_view input, bool decrypt) {
     if (input.size() > 64 * 1024) throw Failure(decrypt ? Error::CredentialCorrupt : Error::Storage);
+    if (decrypt) {
+        // An upgraded install reuses %LOCALAPPDATA%\Lume, so credentials and the
+        // quota ledger may still carry official Lume's entropy. Reading them
+        // keeps guest downloads and the signed-in session working; the next
+        // save rewrites the file with entropy_.
+        try { return DecryptWith(input, entropy_); }
+        catch (const Failure&) { return DecryptWith(input, legacyEntropy_); }
+    }
     DATA_BLOB source{static_cast<DWORD>(input.size()), reinterpret_cast<BYTE*>(const_cast<char*>(input.data()))};
     DATA_BLOB entropy{static_cast<DWORD>(entropy_.size()), entropy_.data()}, output{};
-    const auto success = decrypt
-        ? CryptUnprotectData(&source, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)
-        : CryptProtectData(&source, L"Sillune account credentials", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output);
-    if (!success) throw Failure(decrypt ? Error::CredentialCorrupt : Error::Storage);
+    if (!CryptProtectData(&source, L"Sillune account credentials", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
+        throw Failure(Error::Storage);
     Bytes bytes(output.pbData, output.pbData + output.cbData);
     SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
     return bytes;

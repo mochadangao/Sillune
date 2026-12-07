@@ -1,4 +1,7 @@
 #include <iostream>
+#include <windows.h>
+#include <wincrypt.h>
+#include "core/account/security.h"
 #include "platform/windows/account/credentials.h"
 #include "unique_test_directory.h"
 #include <fstream>
@@ -7,6 +10,38 @@ using namespace sillune::account;
 using namespace sillune::platform::windows::account;
 namespace {
 void Expect(bool ok, const char* why) { if (!ok) { std::cerr << why << '\n'; std::exit(1); } }
+// The official Lume build derived DPAPI entropy from the same storage path with
+// its own prefix. Build fixtures the way that build wrote them.
+Bytes LegacyEntropy(const std::filesystem::path& directory) {
+    auto name = std::filesystem::absolute(directory).lexically_normal().wstring();
+    CharLowerBuffW(name.data(), static_cast<DWORD>(name.size()));
+    return Digest("Lume.Account.v1|" + Utf8(name));
+}
+Bytes EncryptWith(std::string_view plain, Bytes& entropy) {
+    DATA_BLOB source{static_cast<DWORD>(plain.size()), reinterpret_cast<BYTE*>(const_cast<char*>(plain.data()))};
+    DATA_BLOB key{static_cast<DWORD>(entropy.size()), entropy.data()}, output{};
+    Expect(CryptProtectData(&source, L"legacy fixture", &key, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output),
+        "legacy fixture encrypted");
+    Bytes bytes(output.pbData, output.pbData + output.cbData);
+    SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
+    return bytes;
+}
+bool DecryptsWith(std::string_view cipher, Bytes& entropy) {
+    DATA_BLOB source{static_cast<DWORD>(cipher.size()), reinterpret_cast<BYTE*>(const_cast<char*>(cipher.data()))};
+    DATA_BLOB key{static_cast<DWORD>(entropy.size()), entropy.data()}, output{};
+    if (!CryptUnprotectData(&source, nullptr, &key, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)) return false;
+    SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
+    return true;
+}
+std::string FileBytes(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(file)), {});
+}
+void WriteFileBytes(const std::filesystem::path& path, std::string_view bytes) {
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    Expect(static_cast<bool>(file), "legacy fixture written");
+}
 }
 int main() {
     const auto root = UniqueTestDirectory(std::filesystem::path(SILLUNE_ACCOUNT_TEST_ARTIFACTS), "sillune-account-test-");
@@ -73,6 +108,36 @@ int main() {
     try { first.ReserveWallpaperDownload(20203, {}, SignedInWallpaperReservationLimit); }
     catch (const Failure& e) { invalidLimit = e.code == Error::InvalidCommand; }
     Expect(invalidLimit, "signed-in reservation limit cannot enlarge guest allowance");
+    // Upgrading from official Lume reuses %LOCALAPPDATA%\Lume, whose credentials
+    // and quota ledger carry Lume's DPAPI entropy. Both must open once and then
+    // be rewritten with Sillune's entropy.
+    const auto legacyDirectory = root / "legacy";
+    std::filesystem::create_directories(legacyDirectory);
+    auto legacyEntropy = LegacyEntropy(legacyDirectory);
+    const auto legacyCredentials = Json{{"version", 1}, {"refreshToken", "legacy-refresh-secret"},
+        {"subject", "legacy-subject"}, {"nonce", "legacy-nonce"}}.dump();
+    const auto legacyCredentialBytes = EncryptWith(legacyCredentials, legacyEntropy);
+    WriteFileBytes(legacyDirectory / "account.credentials",
+        std::string_view(reinterpret_cast<const char*>(legacyCredentialBytes.data()), legacyCredentialBytes.size()));
+    DpapiCredentials upgraded(legacyDirectory.u8string());
+    const auto recovered = upgraded.Load();
+    Expect(recovered && recovered->refreshToken == "legacy-refresh-secret" &&
+        recovered->subject == "legacy-subject" && recovered->nonce == "legacy-nonce",
+        "legacy credentials readable after upgrade");
+    upgraded.Save(*recovered);
+    Expect(!DecryptsWith(FileBytes(legacyDirectory / "account.credentials"), legacyEntropy),
+        "saving migrates credentials to Sillune entropy");
+    Expect(upgraded.Load().has_value(), "migrated credentials still load");
+    const auto legacyQuota = Json{{"version", 2}, {"day", 20500}, {"total", 1},
+        {"accounts", Json::object()}, {"guest", GuestWallpaperTotalLimit - 1}}.dump();
+    const auto legacyQuotaBytes = EncryptWith(legacyQuota, legacyEntropy);
+    WriteFileBytes(legacyDirectory / "wallpaper-quota.dat",
+        std::string_view(reinterpret_cast<const char*>(legacyQuotaBytes.data()), legacyQuotaBytes.size()));
+    upgraded.ReserveWallpaperDownload(20500, {}, GuestWallpaperTotalLimit);
+    Expect(exhausted(upgraded, 20500, {}, GuestWallpaperTotalLimit),
+        "legacy guest count carries over after upgrade");
+    Expect(!DecryptsWith(FileBytes(legacyDirectory / "wallpaper-quota.dat"), legacyEntropy),
+        "quota rewrite migrates to Sillune entropy");
     std::filesystem::create_directory(path);
     bool saveFailed = false;
     try { first.Save(saved); } catch (const Failure& e) { saveFailed = e.code == Error::Storage; }
