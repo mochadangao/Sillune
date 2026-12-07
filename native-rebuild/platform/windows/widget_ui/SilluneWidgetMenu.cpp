@@ -309,10 +309,14 @@ bool IsShellCommand(UINT command)
 
 bool HasDesktopShellMenu()
 {
-	const HWND shell = GetShellWindow();
+	// Explorer can keep the icon view in Progman or in a WorkerW. GetShellWindow
+	// only returns Progman, so checking it alone hides the menu on desktops whose
+	// icons moved to WorkerW (common on Windows 11 after desktop layout changes).
+	// Host() already enumerates both classes; reuse the same host the widgets use.
+	const HWND host = sillune::platform::windows::desktop_level::Host();
 	// The organizer menu is also exercised on private test desktops, where
 	// there is no Explorer host to supply a desktop menu.
-	return shell && sillune::platform::windows::desktop_level::HostsDesktopIcons(shell);
+	return host && sillune::platform::windows::desktop_level::HostsDesktopIcons(host);
 }
 
 // Installed only by the menu tests, which have no Explorer to answer. Guarded
