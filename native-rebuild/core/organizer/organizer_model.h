@@ -12,6 +12,10 @@ inline constexpr const char* DefaultCollectionId="default";
 inline constexpr int DefaultIconSpacing=8;
 inline constexpr int MaximumIconSpacing=24;
 enum class ItemKind { File,Folder,Shortcut };
+// What an automatically managed collection collects. None means the
+// collection only holds what the user puts in it; no desktop rule feeds it.
+// The order is shared with the native menu's type commands.
+enum class CollectionCategory { None,Application,Document,Image,Video,Audio,Archive,Folder,Other };
 enum class Mode { Expanded,Collapsed };
 enum class Layout { Icons,List };
 enum class Accent { None,Blue,Green,Amber,Rose,Purple };
@@ -22,6 +26,10 @@ struct Item {
     std::string id,path,name;
     ItemKind kind=ItemKind::File;
     bool desktop=false; // An automatically maintained reference to an actual desktop entry.
+    // True when the user put this reference here. Synchronization never moves,
+    // removes or renames it, even when it does not match the collection's
+    // category. Older files have no flag and keep the automatic behaviour.
+    bool manual=false;
 };
 struct Collection {
     std::string id,title;
@@ -36,6 +44,10 @@ struct Collection {
     int iconSpacing=DefaultIconSpacing;
     bool showNames=true;
     DesktopRole desktopRole=DesktopRole::None;
+    // Desktop entries of this category join the collection automatically.
+    // Only custom collections use it; the two desktop roles carry their own
+    // classification. None leaves the collection entirely manual.
+    CollectionCategory category=CollectionCategory::None;
     std::vector<Item> items;
     // Desktop collections only: normalized paths of desktop entries the user
     // took out (deleted from the collection, dragged back to the desktop).
@@ -81,6 +93,10 @@ bool ValidBounds(const Bounds&);
 std::optional<std::string> NormalizeLocalPath(std::string_view);
 std::optional<std::string> SanitizeTitle(std::string_view);
 std::string DisplayName(std::string_view normalizedPath,ItemKind);
+// The category of a file extension, with or without the leading dot, in any
+// case. Executable and installer types are Application; an empty or unknown
+// extension is Other. .lnk is not classified here: its target decides.
+CollectionCategory CategoryForExtension(std::string_view extension);
 bool Valid(const State&,const TextKey& pathKey);
 Collection* Find(State&,std::string_view);
 const Collection* Find(const State&,std::string_view);

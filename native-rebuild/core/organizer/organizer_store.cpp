@@ -24,6 +24,28 @@ std::optional<Accent> ParseAccent(const Json& value){
         if(text==AccentName(accent))return accent;
     return {};
 }
+const char* CategoryName(CollectionCategory category){
+    switch(category){
+        case CollectionCategory::Application:return "application";
+        case CollectionCategory::Document:return "document";
+        case CollectionCategory::Image:return "image";
+        case CollectionCategory::Video:return "video";
+        case CollectionCategory::Audio:return "audio";
+        case CollectionCategory::Archive:return "archive";
+        case CollectionCategory::Folder:return "folder";
+        case CollectionCategory::Other:return "other";
+        default:return "none";
+    }
+}
+std::optional<CollectionCategory> ParseCategory(const Json& value){
+    if(!value.is_string())return {};
+    const auto& text=value.get_ref<const std::string&>();
+    for(const auto category:{CollectionCategory::None,CollectionCategory::Application,CollectionCategory::Document,
+            CollectionCategory::Image,CollectionCategory::Video,CollectionCategory::Audio,
+            CollectionCategory::Archive,CollectionCategory::Folder,CollectionCategory::Other})
+        if(text==CategoryName(category))return category;
+    return {};
+}
 std::optional<ItemKind> ParseKind(const Json& value){
     if(!value.is_string())return {};
     const auto text=value.get_ref<const std::string&>();
@@ -69,6 +91,7 @@ bool Encode(const State& state,std::string& output){
             for(const auto& item:collection.items){
                 Json row={{"id",item.id},{"path",item.path},{"name",item.name},{"kind",KindName(item.kind)}};
                 if(item.desktop)row["desktop"]=true;
+                if(item.manual)row["manual"]=true;
                 items.push_back(std::move(row));
             }
             Json row={{"id",collection.id},{"version",1},{"title",collection.title},
@@ -86,6 +109,7 @@ bool Encode(const State& state,std::string& output){
             if(collection.accent!=Accent::None)row["accent"]=AccentName(collection.accent);
             if(collection.desktopRole!=DesktopRole::None)
                 row["desktopRole"]=collection.desktopRole==DesktopRole::Applications?"applications":"files";
+            if(collection.category!=CollectionCategory::None)row["category"]=CategoryName(collection.category);
             if(!collection.dismissed.empty())row["dismissed"]=collection.dismissed;
             if(collection.glassSlot)row["glassSlot"]=collection.glassSlot;
             collections.push_back(std::move(row));
@@ -152,7 +176,7 @@ bool Decode(std::string_view text,State& output,const TextKey& pathKey){
         }
         for(const auto& input:rows){
             if(!HasKeys(input,{"id","version","title","bounds","enabled","mode","layout","items"},
-                    {"locked","frosted","parent","active","iconScale","iconSpacing","showNames","accent","desktopRole","dismissed","glassSlot"})||
+                    {"locked","frosted","parent","active","iconScale","iconSpacing","showNames","accent","desktopRole","category","dismissed","glassSlot"})||
                 input.contains("locked")!=input.contains("frosted")||
                 !input.at("id").is_string()||!input.at("title").is_string()||
                 !input.at("enabled").is_boolean()||!input.at("items").is_array()||
@@ -192,6 +216,11 @@ bool Decode(std::string_view text,State& output,const TextKey& pathKey){
                 else if(role=="files")collection.desktopRole=DesktopRole::Files;
                 else return false;
             }
+            if(input.contains("category")){
+                const auto category=ParseCategory(input.at("category"));
+                if(!category)return false;
+                collection.category=*category;
+            }
             if(input.contains("dismissed")){
                 const auto& dismissed=input.at("dismissed");
                 if(!dismissed.is_array()||dismissed.empty())return false;
@@ -216,9 +245,10 @@ bool Decode(std::string_view text,State& output,const TextKey& pathKey){
             }
             std::set<std::string> ids,paths;
             for(const auto& row:input.at("items")){
-                if(!HasKeys(row,{"id","path","name","kind"},{"desktop"})||!row.at("id").is_string()||
+                if(!HasKeys(row,{"id","path","name","kind"},{"desktop","manual"})||!row.at("id").is_string()||
                     !row.at("path").is_string()||!row.at("name").is_string())return false;
                 if(row.contains("desktop")&&!row.at("desktop").is_boolean())return false;
+                if(row.contains("manual")&&!row.at("manual").is_boolean())return false;
                 const auto kind=ParseKind(row.at("kind"));if(!kind)return false;
                 const auto& rowPath=row.at("path").get_ref<const std::string&>();
                 const auto& rowId=row.at("id").get_ref<const std::string&>();
@@ -227,7 +257,8 @@ bool Decode(std::string_view text,State& output,const TextKey& pathKey){
                 const auto pathKeyValue=pathKey(*normalized);
                 if(pathKeyValue.empty()||!paths.insert(pathKeyValue).second)return false;
                 if(row.at("name")!=DisplayName(*normalized,*kind))return false;
-                collection.items.push_back({rowId,*normalized,row.at("name").get<std::string>(),*kind,row.value("desktop",false)});
+                collection.items.push_back({rowId,*normalized,row.at("name").get<std::string>(),*kind,
+                    row.value("desktop",false),row.value("manual",false)});
             }
             state.collections.push_back(std::move(collection));
         }

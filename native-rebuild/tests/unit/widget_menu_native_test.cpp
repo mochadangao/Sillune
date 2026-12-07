@@ -102,7 +102,8 @@ int RunScenario()
         PostMessageW(window,WM_KEYDOWN,VK_HOME,1);
         for(int i=0;i<row;++i)PostMessageW(window,WM_KEYDOWN,VK_DOWN,1);
     };
-    const auto selectOrganizer=[&](bool canDelete,bool canRemove,int rootRow,int childRow,UINT expected){
+    const auto selectOrganizer=[&](bool canDelete,bool canRemove,int rootRow,int childRow,UINT expected,
+        sillune::organizer::CollectionCategory category=sillune::organizer::CollectionCategory::None,bool canType=true){
         std::thread menuDriver([&]{
             HWND root=waitForMenu(owner);
             if(!root)return;
@@ -121,7 +122,8 @@ int RunScenario()
             if(HWND child=findOwned(root))PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
             if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
         });
-        const auto selected=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false,canDelete,canRemove);
+        const auto selected=SilluneWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false,canDelete,canRemove,
+            {},category,canType);
         menuDriver.join();
         if(selected==expected)return true;
         std::cerr<<"FAIL organizer menu row "<<rootRow<<", child "<<childRow<<": expected "<<expected<<", got "<<selected<<'\n';
@@ -134,12 +136,15 @@ int RunScenario()
     organizerMenus=selectOrganizer(true,true,3,0,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
     organizerMenus=selectOrganizer(true,true,3,1,SilluneWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
     organizerMenus=selectOrganizer(false,true,3,1,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus; // Disabled delete is skipped.
-    organizerMenus=selectOrganizer(false,false,3,-1,11)&&organizerMenus; // Without a selected icon settings follows the material submenu directly.
-    organizerMenus=selectOrganizer(false,false,4,-1,12)&&organizerMenus; // Lock follows settings when the icon submenu is absent.
-    organizerMenus=selectOrganizer(false,false,5,-1,1)&&organizerMenus; // Close follows lock when the icon submenu is absent.
+    organizerMenus=selectOrganizer(false,false,3,-1,11,sillune::organizer::CollectionCategory::None,false)&&organizerMenus; // A desktop tab cannot set a type.
+    organizerMenus=selectOrganizer(false,false,3,2,SilluneWidgetMenu::OrganizerTypeCommand+2)&&organizerMenus; // Document type.
+    organizerMenus=selectOrganizer(false,false,3,0,SilluneWidgetMenu::OrganizerTypeCommand)&&organizerMenus; // 不设置 keeps it manual.
+    organizerMenus=selectOrganizer(false,false,4,-1,11)&&organizerMenus; // Settings follows the type submenu without a selected icon.
+    organizerMenus=selectOrganizer(false,false,5,-1,12)&&organizerMenus; // Lock follows settings when the icon submenu is absent.
+    organizerMenus=selectOrganizer(false,false,6,-1,1)&&organizerMenus; // Close follows lock when the icon submenu is absent.
     organizerMenus=selectOrganizer(true,true,3,0,SilluneWidgetMenu::OrganizerRemoveIcon)&&organizerMenus;
     organizerMenus=selectOrganizer(true,true,3,1,SilluneWidgetMenu::OrganizerDeleteIcon)&&organizerMenus;
-    organizerMenus=selectOrganizer(true,true,6,-1,1)&&organizerMenus; // Close follows lock directly.
+    organizerMenus=selectOrganizer(true,true,7,-1,1)&&organizerMenus; // Close follows lock directly.
 
     const auto selectBeforeClose=[&](const char* label,const std::function<UINT()>& show,UINT expected){
         std::atomic<UINT> selected{0};

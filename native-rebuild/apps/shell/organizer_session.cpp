@@ -963,6 +963,22 @@ struct OrganizerSession::Impl {
                 if(!interaction.Selected().empty())RemoveSelection();else if(view.selected)Remove(*view.selected);
                 return;
             }
+            // Command order follows CollectionCategory (see SilluneWidgetMenu.h).
+            static_assert(static_cast<int>(organizer::CollectionCategory::Other)==8,"organizer type commands");
+            const auto typeCommandLast=SilluneWidgetMenu::OrganizerTypeCommand+
+                static_cast<UINT>(organizer::CollectionCategory::Other);
+            if(command>=SilluneWidgetMenu::OrganizerTypeCommand&&command<=typeCommandLast){
+                const auto content=ContentId();
+                const auto* current=Collection();
+                const auto category=static_cast<organizer::CollectionCategory>(
+                    static_cast<int>(command-SilluneWidgetMenu::OrganizerTypeCommand));
+                // The two desktop tabs classify themselves.
+                if(!current||current->desktopRole!=organizer::DesktopRole::None||current->category==category)return;
+                const bool ok=owner.Apply([&](auto& state){
+                    if(auto* collection=organizer::Find(state,content))collection->category=category;
+                });
+                owner.Publish(!ok);return;
+            }
             if(command==3){owner.Create(*this);return;}
             if(command==11){owner.Select(id);if(owner.openSettings)owner.openSettings();return;}
             if(command==1){
@@ -1026,7 +1042,8 @@ struct OrganizerSession::Impl {
             menu=true;
             const auto command=SilluneWidgetMenu::ShowOrganizer(window.Handle(),point,
                 c->mode==organizer::Mode::Collapsed,c->layout==organizer::Layout::List,c->frosted,c->locked,
-                owner.desktopSource.CanRecycle(paths),!paths.empty(),selected);
+                owner.desktopSource.CanRecycle(paths),!paths.empty(),selected,
+                c->category,c->desktopRole==organizer::DesktopRole::None);
             menu=false;Gdiplus::GdiplusShutdown(token);
             if(command==SilluneWidgetMenu::OrganizerDeleteIcon)DeleteIcons(paths);
             else Command(command);
@@ -1474,7 +1491,11 @@ struct OrganizerSession::Impl {
         HWND editor=nullptr;UINT editorKind=0;WNDPROC editorProcedure=nullptr;HFONT font=nullptr;
         unsigned editorDpi=0;UINT editorCaretInterval=0;COLORREF editorMatte=0;
         bool editorPaintPending=false,editorPainting=false,editorCaretVisible=true;
-        OrganizerIconCache icons{OrganizerIconCache::Loader{},true};std::atomic_bool iconUpdatePosted{false};NativeWidgetWindow window;
+        // The organizer presents desktop files, so shortcuts keep the Shell
+        // arrow; the Dock/Launchpad caches keep the default raw app icon.
+        OrganizerIconCache icons{OrganizerIconCache::Loader{},true,
+            platform::windows::organizer_icon_ipc::OptionShortcutArrow};
+        std::atomic_bool iconUpdatePosted{false};NativeWidgetWindow window;
     };
     Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files,OpenTarget open,DragTargets drag,bool automaticDesktop,std::vector<std::wstring> desktopRoots):
         instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),open(std::move(open)),drag(std::move(drag)),
@@ -1736,7 +1757,8 @@ struct OrganizerSession::Impl {
             auto kind=(attributes&FILE_ATTRIBUTE_DIRECTORY)?organizer::ItemKind::Folder:organizer::ItemKind::File;
             if(kind==organizer::ItemKind::File&&PathKey(std::filesystem::u8path(*normalized).extension().u8string())==".lnk")kind=organizer::ItemKind::Shortcut;
             const auto id=CreateUuid();if(id.empty()){error="runtime";return false;}
-            items.push_back({id,*normalized,{},kind});
+            // A drop is the user's placement; desktop rules leave it alone.
+            items.push_back({id,*normalized,{},kind,false,true});
         }
         auto next=*collection;const auto change=organizer::AddItems(next,items,PathKey);
         if(change==organizer::Change::Invalid||change==organizer::Change::Limit){error=change==organizer::Change::Limit?"limit":"invalid";return false;}

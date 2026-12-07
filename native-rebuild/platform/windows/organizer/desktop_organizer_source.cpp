@@ -20,27 +20,25 @@ std::string Id(){
     if(FAILED(CoCreateGuid(&guid))||!StringFromGUID2(guid,text,40))return {};
     return OrganizerUtf8(std::wstring_view(text+1,36));
 }
-bool Application(const std::filesystem::path& target){
-    const auto extension=OrganizerPathKey(target.extension().u8string());
-    return extension==".exe"||extension==".com"||extension==".bat"||extension==".cmd"||
-        extension==".msi"||extension==".appref-ms"||extension==".url";
-}
-bool ShortcutApplication(const std::filesystem::path& path){
+organizer::CollectionCategory ShortcutCategory(const std::filesystem::path& path){
     IShellLinkW* link=nullptr;
-    if(FAILED(CoCreateInstance(CLSID_ShellLink,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&link))))return true;
-    IPersistFile* file=nullptr;bool application=true;
+    if(FAILED(CoCreateInstance(CLSID_ShellLink,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&link))))
+        return organizer::CollectionCategory::Application;
+    IPersistFile* file=nullptr;
+    // Unreadable shortcuts keep the earlier default: treated as applications.
+    auto category=organizer::CollectionCategory::Application;
     if(SUCCEEDED(link->QueryInterface(IID_PPV_ARGS(&file)))){
         if(SUCCEEDED(file->Load(path.c_str(),STGM_READ))){
             wchar_t raw[32768]{};
             if(SUCCEEDED(link->GetPath(raw,32768,nullptr,SLGP_RAWPATH))&&*raw){
                 // Classify by the stored target only: never probe a network or
                 // disconnected shortcut target while reading the desktop.
-                application=Application(raw);
+                category=organizer::CategoryForExtension(std::filesystem::path(raw).extension().u8string());
             }
         }
         file->Release();
     }
-    link->Release();return application;
+    link->Release();return category;
 }
 std::vector<std::wstring> DesktopRoots(const std::vector<std::wstring>& roots,bool& complete){
     if(!roots.empty())return roots;
@@ -82,8 +80,10 @@ organizer::DesktopSnapshot ReadDesktop(const std::atomic_bool& stop,const std::v
             if(bytes>organizer::MaxStateBytes-sourceBytes){result.complete=false;break;}
             sourceBytes+=bytes;
             const auto id=Id();if(id.empty()){result.complete=false;break;}
-            result.entries.push_back({{id,*normalized,name,kind,true},
-                !directoryEntry&&(extension==".lnk"?ShortcutApplication(path):Application(path))});
+            const auto category=directoryEntry?organizer::CollectionCategory::Folder:
+                extension==".lnk"?ShortcutCategory(path):organizer::CategoryForExtension(extension);
+            const bool application=category==organizer::CollectionCategory::Application;
+            result.entries.push_back({{id,*normalized,name,kind,true},application,category});
         }
         if(error)result.complete=false;
     }

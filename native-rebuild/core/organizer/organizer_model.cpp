@@ -43,6 +43,11 @@ bool SameBounds(const std::optional<Bounds>& a,const std::optional<Bounds>& b){
     if(!a||!b)return !a&&!b;
     return a->x==b->x&&a->y==b->y&&a->width==b->width&&a->height==b->height;
 }
+// A collection that desktop synchronization maintains: either one of the two
+// role tabs, or a custom collection with a collection type.
+bool Managed(const Collection& collection){
+    return collection.desktopRole!=DesktopRole::None||collection.category!=CollectionCategory::None;
+}
 bool ValidCollection(const Collection& collection,const TextKey& pathKey){
     const auto title=SanitizeTitle(collection.title);
     if((collection.id!=DefaultCollectionId&&!ValidId(collection.id))||!title||*title!=collection.title||
@@ -52,7 +57,9 @@ bool ValidCollection(const Collection& collection,const TextKey& pathKey){
         collection.iconScale<50||collection.iconScale>120||
         collection.iconSpacing<0||collection.iconSpacing>MaximumIconSpacing||
         collection.glassSlot<0||collection.glassSlot>MaxGlassSlot||
-        (collection.desktopRole!=DesktopRole::None&&collection.desktopRole!=DesktopRole::Applications&&collection.desktopRole!=DesktopRole::Files)||!pathKey)return false;
+        (collection.desktopRole!=DesktopRole::None&&collection.desktopRole!=DesktopRole::Applications&&collection.desktopRole!=DesktopRole::Files)||
+        (collection.desktopRole!=DesktopRole::None&&collection.category!=CollectionCategory::None)||
+        collection.category<CollectionCategory::None||collection.category>CollectionCategory::Other||!pathKey)return false;
     std::set<std::string> ids,paths;
     for(const auto& item:collection.items){
         const auto path=NormalizeLocalPath(item.path);
@@ -61,7 +68,8 @@ bool ValidCollection(const Collection& collection,const TextKey& pathKey){
         const auto key=pathKey(item.path);
         if(key.empty()||!paths.insert(key).second)return false;
     }
-    if(collection.desktopRole==DesktopRole::None&&!collection.dismissed.empty())return false;
+    // A collection can keep dismissals after its type is cleared; they still
+    // keep the user's removals from coming back through another rule.
     std::set<std::string> dismissed;
     for(const auto& value:collection.dismissed){
         const auto path=NormalizeLocalPath(value);
@@ -129,6 +137,49 @@ std::string DisplayName(std::string_view path,ItemKind kind){
             name.remove_suffix(4);
     }
     return std::string(name);
+}
+namespace {
+// Lower-case ASCII extensions only; the filesystem classification above passes
+// them in as stored on disk, so mixed case still has to match.
+constexpr std::string_view ApplicationExtensions[]={
+    "exe","com","bat","cmd","msi","msix","appref-ms","url"
+};
+constexpr std::string_view DocumentExtensions[]={
+    "doc","docx","xls","xlsx","ppt","pptx","pdf","txt","md","rtf","csv",
+    "odt","ods","odp","xps","epub","json","xml","yaml","yml","ini","log","sql"
+};
+constexpr std::string_view ImageExtensions[]={
+    "jpg","jpeg","png","gif","bmp","webp","tif","tiff","heic","heif","svg","ico"
+};
+constexpr std::string_view VideoExtensions[]={
+    "mp4","m4v","mov","wmv","avi","mkv","webm","flv","mpg","mpeg","ts"
+};
+constexpr std::string_view AudioExtensions[]={
+    "mp3","wav","flac","m4a","aac","ogg","wma","opus","mid","midi"
+};
+constexpr std::string_view ArchiveExtensions[]={
+    "zip","rar","7z","tar","gz","tgz","bz2","xz","iso","cab"
+};
+template<std::size_t N>
+bool ContainsExtension(const std::string_view (&extensions)[N],const std::string& value){
+    return std::find(extensions,extensions+N,value)!=extensions+N;
+}
+}
+CollectionCategory CategoryForExtension(std::string_view extension){
+    if(!extension.empty()&&extension.front()=='.')extension.remove_prefix(1);
+    std::string value;
+    value.reserve(extension.size());
+    for(const auto character:extension){
+        if(character>='A'&&character<='Z')value.push_back(static_cast<char>(character-'A'+'a'));
+        else value.push_back(character);
+    }
+    if(ContainsExtension(ApplicationExtensions,value))return CollectionCategory::Application;
+    if(ContainsExtension(DocumentExtensions,value))return CollectionCategory::Document;
+    if(ContainsExtension(ImageExtensions,value))return CollectionCategory::Image;
+    if(ContainsExtension(VideoExtensions,value))return CollectionCategory::Video;
+    if(ContainsExtension(AudioExtensions,value))return CollectionCategory::Audio;
+    if(ContainsExtension(ArchiveExtensions,value))return CollectionCategory::Archive;
+    return CollectionCategory::Other;
 }
 bool Valid(const State& state,const TextKey& pathKey){
     if(state.collections.empty()||state.collections.size()>MaxCollections)return false;
@@ -301,7 +352,10 @@ bool PruneClosedEmpty(State& state){
     std::set<std::string> parents;
     for(const auto& value:state.collections)if(!value.parent.empty())parents.insert(value.parent);
     state.collections.erase(std::remove_if(state.collections.begin(),state.collections.end(),[&](const auto& value){
-        return value.id!=DefaultCollectionId&&value.desktopRole==DesktopRole::None&&value.parent.empty()&&!value.enabled&&value.items.empty()&&
+        // A typed collection is a standing rule: closing it while nothing
+        // matches must not silently discard the type.
+        return value.id!=DefaultCollectionId&&value.desktopRole==DesktopRole::None&&
+            value.category==CollectionCategory::None&&value.parent.empty()&&!value.enabled&&value.items.empty()&&
             !parents.count(value.id);
     }),state.collections.end());
     return state.collections.size()!=before;
@@ -315,7 +369,9 @@ Change DeleteTab(State& state,std::string_view tabId){
     if(tab->desktopRole==DesktopRole::Applications)state.applicationsRetired=true;
     if(tab->desktopRole==DesktopRole::Files)state.filesRetired=true;
     std::vector<std::string> dismissed;
-    if(tab->desktopRole==DesktopRole::None)for(const auto& item:tab->items)if(item.desktop)dismissed.push_back(item.path);
+    if(tab->desktopRole==DesktopRole::None)
+        for(const auto& item:tab->items)
+            if(tab->category!=CollectionCategory::None||item.desktop)dismissed.push_back(item.path);
     if(tab->parent.empty())PromoteFirstChild(state,id);
     else{auto* host=Find(state,tab->parent);if(host&&host->active==id)host->active.clear();}
     state.collections.erase(std::find_if(state.collections.begin(),state.collections.end(),
@@ -336,6 +392,9 @@ Change MoveItems(State& state,std::string_view fromId,std::string_view toId,cons
     for(auto& item:moving){
         if(!keys.insert(pathKey(item.path)).second)continue;
         if(ids.count(item.id))return Change::Invalid;
+        // A drop is the user's decision, so the target keeps the item even when
+        // a collection rule would not have put it there.
+        item.manual=true;
         to->items.push_back(std::move(item));
     }
     from->items=std::move(staying);
@@ -358,7 +417,7 @@ Change AddItems(Collection& collection,const std::vector<Item>& batch,const Text
         const auto key=pathKey(*path);if(key.empty())return Change::Invalid;
         if(paths.count(key))continue;
         if(!ValidId(item.id)||!ids.insert(item.id).second||!Kind(item.kind))return Change::Invalid;
-        paths.insert(key);items.push_back({item.id,*path,DisplayName(*path,item.kind),item.kind,item.desktop});
+        paths.insert(key);items.push_back({item.id,*path,DisplayName(*path,item.kind),item.kind,item.desktop,item.manual});
     }
     if(items.size()==collection.items.size())return Change::Unchanged;
     collection.items=std::move(items);return Change::Changed;
@@ -366,21 +425,27 @@ Change AddItems(Collection& collection,const std::vector<Item>& batch,const Text
 Change RemoveItem(Collection& collection,std::string_view id){
     const auto found=std::find_if(collection.items.begin(),collection.items.end(),[&](const auto& item){return item.id==id;});
     if(found==collection.items.end())return Change::Unchanged;
-    if(collection.desktopRole!=DesktopRole::None&&found->desktop&&
+    // Removing a reference from a managed collection is the user's decision,
+    // whether the rule put the entry there or not. Dismiss it so the same
+    // desktop entry is not collected again.
+    if(Managed(collection)&&
        std::find(collection.dismissed.begin(),collection.dismissed.end(),found->path)==collection.dismissed.end()){
         collection.dismissed.push_back(found->path);
     }
     collection.items.erase(found);return Change::Changed;
 }
 void DismissDesktopPath(State& state,const std::string& path){
-    Collection* target=nullptr;
+    Collection* applications=nullptr;Collection* files=nullptr;Collection* typed=nullptr;
     for(auto& collection:state.collections){
-        if(collection.desktopRole==DesktopRole::None)continue;
         if(std::find(collection.dismissed.begin(),collection.dismissed.end(),path)!=collection.dismissed.end())return;
-        if(!target||collection.desktopRole==DesktopRole::Applications)target=&collection;
+        if(!Managed(collection))continue;
+        if(collection.desktopRole==DesktopRole::Applications){if(!applications)applications=&collection;}
+        else if(collection.desktopRole==DesktopRole::Files){if(!files)files=&collection;}
+        else if(!typed)typed=&collection;
     }
+    auto* target=applications?applications:files?files:typed;
     if(!target){
-        // No desktop tab is left to remember it: keep it out of the
+        // No managed collection is left to remember it: keep it out of the
         // collection for new entries as well.
         auto& ignored=state.newEntries.ignored;
         if(state.newEntries.enabled&&std::find(ignored.begin(),ignored.end(),path)==ignored.end())ignored.push_back(path);
@@ -390,11 +455,13 @@ void DismissDesktopPath(State& state,const std::string& path){
 }
 Change RemoveItem(State& state,std::string_view collectionId,std::string_view id){
     auto* collection=Find(state,collectionId);if(!collection)return Change::Invalid;
-    if(collection->desktopRole!=DesktopRole::None)return RemoveItem(*collection,id);
+    if(Managed(*collection))return RemoveItem(*collection,id);
     const auto found=std::find_if(collection->items.begin(),collection->items.end(),[&](const auto& item){return item.id==id;});
     if(found==collection->items.end())return Change::Unchanged;
     const auto item=*found;collection->items.erase(found);
-    if(item.desktop)DismissDesktopPath(state,item.path);
+    // Removing an icon the user placed here is also a decision about the
+    // desktop entry, so no rule brings it back.
+    if(item.desktop||item.manual)DismissDesktopPath(state,item.path);
     return Change::Changed;
 }
 Change Reorder(Collection& collection,const std::vector<std::string>& order){
@@ -434,10 +501,12 @@ Change Reset(Collection& collection){
     const auto title=collection.desktopRole==DesktopRole::Applications?u8"桌面":collection.desktopRole==DesktopRole::Files?u8"文件":
         collection.id==DefaultCollectionId?u8"桌面收纳":u8"新建收纳";
     if(collection.title==title&&SameBounds(collection.bounds,{})&&collection.iconScale==70&&
-        collection.iconSpacing==DefaultIconSpacing&&collection.showNames&&collection.accent==Accent::None)
+        collection.iconSpacing==DefaultIconSpacing&&collection.showNames&&collection.accent==Accent::None&&
+        collection.category==CollectionCategory::None)
         return Change::Unchanged;
     collection.title=title;collection.bounds.reset();
-    collection.iconScale=70;collection.iconSpacing=DefaultIconSpacing;collection.showNames=true;collection.accent=Accent::None;
+    collection.iconScale=70;collection.iconSpacing=DefaultIconSpacing;collection.showNames=true;
+    collection.accent=Accent::None;collection.category=CollectionCategory::None;
     return Change::Changed;
 }
 namespace {

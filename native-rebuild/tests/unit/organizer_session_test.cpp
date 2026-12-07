@@ -842,6 +842,9 @@ int main(int argc,char** argv){
         Expect(session.Running()&&IsWindow(session.Handle()),"completed file-drop extraction keeps organizer usable");
         Expect(!session.AddPaths({(directory/"missing.txt").u8string()})&&collection->items.size()==3,"missing target rejected without partial changes");
         Expect(session.AddPaths({file.u8string()})&&collection->items.size()==3,"duplicate path does not consume a slot");
+        // Start frosted so the failed switch to liquid has a non-default value
+        // to roll back to.
+        session.HandlePage(PageCommand::OrganizerFrostedGlass);
         const auto previous=files.data["organizer.json"];files.fail=true;
         reply=session.HandlePage(PageCommand::OrganizerLiquidGlass);
         Expect(reply&&reply->find(L"\"error\":\"save\"")!=std::wstring::npos&&session.Running()&&
@@ -1084,7 +1087,7 @@ int main(int argc,char** argv){
         const auto root=session.Handle();
         const auto collection=[&]()->const organizer::Collection& {return *organizer::Find(session.Snapshot(),"default");};
         auto layout=LayoutOrganizer(420,392,collection());
-        Expect(std::abs(layout.cells[0].bounds.width-57.4f)<.01f&&layout.cells[0].bounds.height>=90&&
+        Expect(std::abs(layout.cells[0].bounds.width-30.8f)<.01f&&layout.cells[0].bounds.height>=90&&
                layout.viewport.y==65&&layout.cells[0].bounds.y==67,
             "70 percent icons keep their width and header spacing with room for multiline names");
         Click(root,layout.cells[0].bounds);

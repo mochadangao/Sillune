@@ -59,6 +59,7 @@ enum class MenuKind
 	CalendarTheme,
 	OrganizerDisplay,
 	OrganizerDeletion,
+	OrganizerType,
 	DockSystemIcons,
 	TimeStyle,
 	SpectrumStyle,
@@ -160,6 +161,8 @@ struct OrganizerMenuOptions {
 	bool list = false;
 	bool canDelete = false;
 	bool canRemove = false;
+	sillune::organizer::CollectionCategory category = sillune::organizer::CollectionCategory::None;
+	bool canType = true;
 	// Built by the shell thread while the root menu is open; ShowOrganizer
 	// keeps the request alive until the selected command returns.
 	std::shared_ptr<ShellMenuRequest> shellMenu;
@@ -717,7 +720,7 @@ void AddPanelStyleItems(MenuState* state)
 bool IsActionSubmenu(MenuKind kind)
 {
 	return kind == MenuKind::PanelStyle || kind == MenuKind::PerformanceStyle || kind == MenuKind::WeatherStyle || kind == MenuKind::DockSystemIcons || kind == MenuKind::SpectrumStyle || kind == MenuKind::Material || kind == MenuKind::CalendarTheme ||
-		kind == MenuKind::OrganizerDisplay || kind == MenuKind::OrganizerDeletion || kind == MenuKind::TimeStyle ||
+		kind == MenuKind::OrganizerDisplay || kind == MenuKind::OrganizerDeletion || kind == MenuKind::OrganizerType || kind == MenuKind::TimeStyle ||
 		kind == MenuKind::ShellDesktop;
 }
 
@@ -1402,6 +1405,26 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 			{L"删除到回收站…", SilluneWidgetMenu::OrganizerDeleteIcon, MenuKind::Root, MenuIcon::None, false, false, organizer.canDelete}
 		};
 	}
+	else if (kind == MenuKind::OrganizerType)
+	{
+		struct TypeRow { const wchar_t* label; sillune::organizer::CollectionCategory value; };
+		static constexpr TypeRow rows[] = {
+			{L"不设置", sillune::organizer::CollectionCategory::None},
+			{L"应用", sillune::organizer::CollectionCategory::Application},
+			{L"文档", sillune::organizer::CollectionCategory::Document},
+			{L"图片", sillune::organizer::CollectionCategory::Image},
+			{L"视频", sillune::organizer::CollectionCategory::Video},
+			{L"音频", sillune::organizer::CollectionCategory::Audio},
+			{L"压缩包", sillune::organizer::CollectionCategory::Archive},
+			{L"文件夹", sillune::organizer::CollectionCategory::Folder},
+			{L"其他", sillune::organizer::CollectionCategory::Other}
+		};
+		state.items.clear();
+		for (const auto& row : rows)
+			state.items.push_back({row.label,
+				SilluneWidgetMenu::OrganizerTypeCommand + static_cast<UINT>(row.value),
+				MenuKind::Root, MenuIcon::None, false, organizer.category == row.value});
+	}
 	else AddMaterialItems(&state);
 
 	HDC dpiContext = GetDC(owner);
@@ -1640,7 +1663,7 @@ UINT SilluneWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted)
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, frosted, false);
 }
-UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove,const std::vector<std::wstring>& selectedPaths)
+UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool canDelete,bool canRemove,const std::vector<std::wstring>& selectedPaths,sillune::organizer::CollectionCategory category,bool canType)
 {
     std::vector<MenuItem> items{
         {L"显示方式",0,MenuKind::OrganizerDisplay,MenuIcon::Size},
@@ -1653,6 +1676,9 @@ UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,b
 		items.push_back({L"图标操作",0,MenuKind::OrganizerDeletion,MenuIcon::None});
     items.insert(items.end(),{
         {L"",0,MenuKind::Root,MenuIcon::None,true},
+        // Disabled on the two desktop tabs: their role already decides what
+        // they collect, while a custom box may stay manual ("不设置").
+        {L"收纳类型",0,MenuKind::OrganizerType,MenuIcon::Settings,false,false,canType},
         {L"打开设置",11,MenuKind::Root,MenuIcon::Settings},
         {L"锁定收纳盒位置",12,MenuKind::Root,MenuIcon::Lock,false,locked},
         {L"关闭收纳盒…",1,MenuKind::Root,MenuIcon::Close}
@@ -1666,7 +1692,7 @@ UINT SilluneWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,b
     request->owner = owner;
     request->paths = selectedPaths;
     request->source = OrganizerShellMenuSourceCopy();
-    OrganizerMenuOptions options{collapsed,list,canDelete,canRemove};
+    OrganizerMenuOptions options{collapsed,list,canDelete,canRemove,category,canType};
     const bool hasShellMenu = request->source.labels || request->source.tree || HasDesktopShellMenu();
     if (hasShellMenu)
     {

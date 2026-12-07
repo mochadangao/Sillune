@@ -10,6 +10,24 @@ Collection* Role(State& state,DesktopRole role){
     for(auto& collection:state.collections)if(collection.desktopRole==role)return &collection;
     return nullptr;
 }
+bool Managed(const Collection& collection){
+    return collection.desktopRole!=DesktopRole::None||collection.category!=CollectionCategory::None;
+}
+// A typed collection only collects while it is open; a closed tab does not
+// take new entries, so they keep going to the inbox or the desktop tabs.
+bool Visible(const State& state,const Collection& collection){
+    if(!collection.enabled)return false;
+    if(collection.parent.empty())return true;
+    const auto* host=Find(state,collection.parent);
+    return host&&host->enabled;
+}
+Collection* CategoryTarget(State& state,CollectionCategory category){
+    if(category==CollectionCategory::None)return nullptr;
+    for(auto& collection:state.collections)
+        if(collection.desktopRole==DesktopRole::None&&collection.category==category&&Visible(state,collection))
+            return &collection;
+    return nullptr;
+}
 }
 State DesktopDefaults(){
     auto state=Defaults();auto& desktop=state.collections.front();
@@ -38,6 +56,7 @@ bool EnsureDesktopCollections(State& state){
             found=state.collections.end()-1;
         }
         found->desktopRole=role;
+        found->category=CollectionCategory::None;
         if(role==DesktopRole::Applications&&found->title==u8"桌面收纳")found->title=title;
         changed=true;
     }
@@ -64,8 +83,12 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
     auto next=state;result.changed=EnsureDesktopCollections(next);
     auto* applications=Role(next,DesktopRole::Applications);auto* files=Role(next,DesktopRole::Files);
     auto& fresh=next.newEntries;
-    if(!applications&&!files&&!fresh.enabled){
-        // Both desktop tabs were deleted by the user: nothing is collected.
+    bool hasTyped=false;
+    for(const auto& collection:next.collections)
+        if(collection.desktopRole==DesktopRole::None&&collection.category!=CollectionCategory::None){hasTyped=true;break;}
+    if(!applications&&!files&&!fresh.enabled&&!hasTyped){
+        // Both desktop tabs were deleted by the user and no rule is left:
+        // nothing is collected.
         if(result.changed&&Valid(next,key))state=std::move(next);else result.changed=false;
         return result;
     }
@@ -84,15 +107,18 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
     std::set<std::string> present,dismissed;
     for(const auto& collection:next.collections)
         for(const auto& item:collection.items)present.insert(key(item.path));
-    std::vector<Collection*> roles;for(auto* collection:{applications,files})if(collection)roles.push_back(collection);
-    for(auto* collection:roles){
+    std::vector<Collection*> managed;
+    for(auto& collection:next.collections)if(Managed(collection))managed.push_back(&collection);
+    // Dismissals are read from every collection, including one whose type was
+    // cleared: removing an entry there was still a user decision.
+    for(auto& collection:next.collections){
         std::vector<std::string> keep;
-        for(auto& path:collection->dismissed){
+        for(auto& path:collection.dismissed){
             const auto identity=key(path);
             if(present.count(identity)||!dismissed.insert(identity).second){result.changed=true;continue;}
             keep.push_back(std::move(path));
         }
-        collection->dismissed=std::move(keep);
+        collection.dismissed=std::move(keep);
     }
     for(const auto& identity:dismissed)live.erase(identity);
     // New entries (State::newEntries). The first scan with the switch on is
@@ -114,14 +140,35 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
     Collection* inbox=nullptr;
     if(fresh.enabled&&!fresh.collection.empty()){
         inbox=Find(next,fresh.collection);
-        if(inbox&&inbox->desktopRole!=DesktopRole::None)inbox=nullptr;
+        if(inbox&&(inbox->desktopRole!=DesktopRole::None||inbox->category!=CollectionCategory::None)){
+            // The user turned the inbox into a desktop tab or gave it a type:
+            // it no longer receives everything that is new.
+            inbox=nullptr;fresh.collection.clear();result.changed=true;
+        }
         if(inbox){
             // An automatic reference whose desktop entry is gone goes with it.
+            // What the user put here by hand stays.
             const auto before=inbox->items.size();
             inbox->items.erase(std::remove_if(inbox->items.begin(),inbox->items.end(),[&](const Item& item){
-                return item.desktop&&!live.count(key(item.path));}),inbox->items.end());
+                return !item.manual&&item.desktop&&!live.count(key(item.path));}),inbox->items.end());
             if(inbox->items.size()!=before)result.changed=true;
         }
+    }
+    // A typed custom collection tracks what a rule put there. Manual entries
+    // and older entries moved in by hand are never removed or renamed.
+    for(auto& collection:next.collections){
+        if(collection.desktopRole!=DesktopRole::None||collection.category==CollectionCategory::None)continue;
+        std::vector<Item> keep;
+        for(auto item:collection.items){
+            if(item.manual||!item.desktop){keep.push_back(std::move(item));continue;}
+            const auto found=live.find(key(item.path));
+            if(found==live.end()){result.changed=true;continue;}
+            const auto& entry=*found->second;
+            const auto name=DisplayName(entry.item.path,entry.item.kind);
+            if(item.kind!=entry.item.kind||item.name!=name){item.kind=entry.item.kind;item.name=name;result.changed=true;}
+            keep.push_back(std::move(item));
+        }
+        collection.items=std::move(keep);
     }
     // Entries already shown in a custom collection stay there only.
     std::set<std::string> custom;
@@ -130,11 +177,19 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
     std::vector<DesktopEntry> moving;
     std::set<std::string> movingKeys;
     std::set<std::string> retained;
-    for(auto* collection:roles){
+    // Auto-managed entries a type rule is more specific than their desktop
+    // tab. Applied after the loop: the target is a role-less collection and
+    // never a window that the loop itself rewrites.
+    std::map<std::string,std::vector<Item>> migrated;
+    for(auto* collection:managed){
+        if(collection->desktopRole==DesktopRole::None)continue;
         const auto role=collection->desktopRole;
         std::vector<Item> keep;
         for(auto item:collection->items){
-            const auto identity=key(item.path);const auto found=live.find(identity);
+            const auto identity=key(item.path);
+            // A drop is the user's decision; rules leave the item alone.
+            if(item.manual){retained.insert(identity);keep.push_back(std::move(item));continue;}
+            const auto found=live.find(identity);
             if(found==live.end()){
                 if(item.desktop){result.changed=true;continue;}
                 keep.push_back(std::move(item));continue;
@@ -144,12 +199,34 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
             if(!item.desktop){item.desktop=true;result.changed=true;}
             const auto name=DisplayName(entry.item.path,entry.item.kind);
             if(item.kind!=entry.item.kind||item.name!=name){item.kind=entry.item.kind;item.name=name;result.changed=true;}
+            // A type rule is more specific than the two desktop tabs, so what
+            // arrived before the rule existed follows it now. Entries the user
+            // already put in a custom collection stay where they are.
+            if(!custom.count(identity)){
+                if(auto* target=CategoryTarget(next,entry.category)){
+                    migrated[target->id].push_back(std::move(item));
+                    retained.insert(identity);result.changed=true;continue;
+                }
+            }
             // The proper tab was deleted by the user: leave the entry where it is.
             if(role!=expected&&(expected==DesktopRole::Applications?applications:files)){
                 movingKeys.insert(identity);moving.push_back({std::move(item),entry.application});result.changed=true;}
             else{retained.insert(identity);keep.push_back(std::move(item));}
         }
         collection->items=std::move(keep);
+    }
+    for(auto& [id,items]:migrated)if(auto* collection=Find(next,id))
+        for(auto& item:items)collection->items.push_back(std::move(item));
+    // Unassigned entries first go to the collection whose type matches; only
+    // what no rule takes falls back to the inbox or the desktop tabs. The
+    // addition is deferred because creating the inbox may move the collections.
+    std::map<std::string,std::vector<const DesktopEntry*>> classified;
+    for(const auto& [identity,entry]:live){
+        if(retained.count(identity)||custom.count(identity)||movingKeys.count(identity))continue;
+        auto* target=CategoryTarget(next,entry->category);
+        if(!target)continue;
+        classified[target->id].push_back(entry);
+        retained.insert(identity);
     }
     std::vector<DesktopEntry> arrived;
     for(const auto& [identity,entry]:live)if(!retained.count(identity)&&!custom.count(identity)&&movingKeys.insert(identity).second){
@@ -180,6 +257,15 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
         if(inbox)for(auto& entry:arrived){
             entry.item.desktop=true;entry.item.name=DisplayName(entry.item.path,entry.item.kind);
             inbox->items.push_back(std::move(entry.item));result.changed=true;
+        }
+    }
+    for(auto& [id,entries]:classified){
+        auto* collection=Find(next,id);
+        if(!collection)continue;
+        for(const auto* entry:entries){
+            auto item=entry->item;item.desktop=true;item.manual=false;
+            item.name=DisplayName(item.path,item.kind);
+            collection->items.push_back(std::move(item));result.changed=true;
         }
     }
     for(auto& entry:moving){

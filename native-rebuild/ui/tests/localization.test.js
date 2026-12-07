@@ -58,7 +58,8 @@ function renderCases(state = initialState()) {
 }
 
 // 中文渲染基线：内页移除重复主开关，音乐卡片接通开关，图标卡片文案与默认值同步当前要求，
-// 收纳图标操作文案改为「从收纳盒移除（保留文件）」「删除到回收站」。
+// 收纳图标操作文案改为「从收纳盒移除（保留文件）」「删除到回收站」，
+// 收纳说明补充「收纳类型」与手动拖入优先于类型规则。
 const chineseBaseline = {
   "home": "6cc6fe7f974db49b809b2d7fc26197a2c80e7900c7dee8ff1b729b49b2686488",
   "toolbar": "2ae4730a5623e7f3d7db37e22545c304a05fac90a86f0b0be652388a38f8f496",
@@ -78,7 +79,7 @@ const chineseBaseline = {
   "weather-settings": "253368cfa5e45ad73f8f42f82085145729535f7170bd8f451505fbd2f44131a8",
   "weather-details": "2f4091d9d1d7a06e472b7dfd88d6566e0287cbe6e31905d92c35e6700e93454a",
   "organizer-settings": "6c8d1bc9207353453267e5c4b88db527de3bc3418d5e03697bdce6e049825fd2",
-  "organizer-details": "92b52f97d96a49056b541830d269138f60d3034648f3620b5c362adbf284ffb0",
+  "organizer-details": "d4c95d55014dc901984048e42cb59430c16dec1af144065ee899d2230faf07f9",
   "icons-settings": "2fbb049bb98698de835e13173e916de4245cceed5015defce31ad25daa108ef5",
   "icons-details": "1c819c6d9dda1a60faa7f0bcd674454b32da5480b478bf5098fe831a4c9e89f9",
   "taskbar-settings": "2ed19048302ddc00faf6f2d413254dd5a2cd88a78d9643ae92240e936fe15ec2",
@@ -362,7 +363,7 @@ test("all defined component error codes and recovered settings stay reversible",
     ["taskbar", taskbarStatus, ["load", "save", "busy", "unsupported", "missing-payload", "payload-integrity",
       "conflict", "discover", "read-appearance", "apply-appearance", "read-auto-hide", "apply-auto-hide",
       "core-start", "core-exited", "core-stop", "cancelled", "recovery", "watch", "system-effects-disabled", "runtime", "framework-install", "core-access-denied",
-      "core-restart-required", "core-attach-timeout", "core-effect-unconfirmed", "core-failure"]],
+      "core-restart-required", "core-attach-timeout", "core-status-missing", "core-effect-unconfirmed", "core-failure"]],
     ["minimize", minimizeStatus, ["save", "rollback", "invalid-settings", "missing-host", "already-running",
       "ipc", "host-start", "hook-install", "stop-timeout", "host-exited", "unsupported-architecture", "runtime"]],
   ];

@@ -414,7 +414,7 @@ int main(){
         Expect(!filesTab(reopened),"restart does not recreate the deleted tab");
         Expect(RestoreDesktopCollections(reopened)&&filesTab(reopened)&&!reopened.filesRetired,"organizer reset restores it");
         auto invalid=Defaults();invalid.collections[0].dismissed={"D:\\x.txt"};
-        Expect(!Valid(invalid,key),"only desktop collections may hold dismissals");
+        Expect(Valid(invalid,key),"a collection keeps dismissals after its type is cleared");
     }
     {
         // New desktop entries get a collection of their own (State::newEntries).
@@ -492,6 +492,120 @@ int main(){
         Expect(synchronized.changed&&!synchronized.limited&&indirect.collections[0].dismissed.size()==300&&
             Find(indirect,filesId)->items.size()==100,
             "dismissals from custom collections also retain all earlier exclusions");
+    }
+    {
+        // Collection types: a custom collection collects what its rule names,
+        // while a manual drop always wins over the rule.
+        Expect(CategoryForExtension(".JPG")==CollectionCategory::Image&&
+            CategoryForExtension("png")==CollectionCategory::Image&&
+            CategoryForExtension(".pdf")==CollectionCategory::Document&&
+            CategoryForExtension(".EXE")==CollectionCategory::Application&&
+            CategoryForExtension(".7z")==CollectionCategory::Archive&&
+            CategoryForExtension(".mp3")==CollectionCategory::Audio&&
+            CategoryForExtension(".mkv")==CollectionCategory::Video&&
+            CategoryForExtension("")==CollectionCategory::Other&&
+            CategoryForExtension(".unknownext")==CollectionCategory::Other,
+            "extensions classify case-insensitively, with or without the dot");
+        // A rule added after the desktop was organized takes over the
+        // auto-managed entries it names; the desktop tabs keep the rest.
+        auto adopted=DesktopDefaults();adopted.newEntries.enabled=false;
+        const auto adoptedFiles=adopted.collections[1].id;
+        DesktopSnapshot existing;existing.complete=true;
+        existing.entries={{{id(1600),"C:\\Desktop\\old.png",{},ItemKind::File},false,CollectionCategory::Image},
+            {{id(1601),"C:\\Desktop\\old.txt",{},ItemKind::File},false,CollectionCategory::Document}};
+        SyncDesktop(adopted,existing,key);
+        Expect(Find(adopted,adoptedFiles)->items.size()==2,"desktop tabs classify before a type rule exists");
+        const std::string adoptedImages=id(1602);
+        Expect(CreateCollection(adopted,adoptedImages,u8"图片")==Change::Changed,"type rule added later");
+        Find(adopted,adoptedImages)->category=CollectionCategory::Image;
+        Expect(SyncDesktop(adopted,existing,key).changed&&Find(adopted,adoptedImages)->items.size()==1&&
+            Find(adopted,adoptedImages)->items[0].path=="C:\\Desktop\\old.png"&&Find(adopted,adoptedFiles)->items.size()==1,
+            "an added type rule takes over matching auto-managed entries");
+        Expect(!SyncDesktop(adopted,existing,key).changed,"the takeover settles in one scan");
+        auto typed=DesktopDefaults();typed.newEntries.enabled=false;
+        const auto filesRole=typed.collections[1].id;
+        const std::string images=id(1500),documents=id(1501);
+        Expect(CreateCollection(typed,images,u8"图片")==Change::Changed&&
+            CreateCollection(typed,documents,u8"文档")==Change::Changed,"typed collection fixture");
+        Find(typed,images)->category=CollectionCategory::Image;
+        Find(typed,documents)->category=CollectionCategory::Document;
+        Expect(Valid(typed,key),"typed custom collections are valid");
+        DesktopSnapshot source;source.complete=true;
+        source.entries={
+            {{id(1510),"C:\\Desktop\\photo.png",{},ItemKind::File},false,CollectionCategory::Image},
+            {{id(1511),"C:\\Desktop\\report.pdf",{},ItemKind::File},false,CollectionCategory::Document},
+            {{id(1512),"C:\\Desktop\\song.mp3",{},ItemKind::File},false,CollectionCategory::Audio},
+            {{id(1513),"C:\\Desktop\\app.lnk",{},ItemKind::Shortcut},true,CollectionCategory::Application}};
+        auto result=SyncDesktop(typed,source,key);
+        Expect(result.changed&&Find(typed,images)->items.size()==1&&Find(typed,images)->items[0].desktop&&
+            Find(typed,documents)->items.size()==1&&Find(typed,filesRole)->items.size()==1&&
+            Find(typed,"default")->items.size()==1,
+            "matching entries go to their typed collection; the rest to the desktop tabs");
+        const auto autoImage=Find(typed,images)->items[0].id;
+        Expect(RemoveItem(typed,images,autoImage)==Change::Changed&&
+            std::find(Find(typed,images)->dismissed.begin(),Find(typed,images)->dismissed.end(),
+                "C:\\Desktop\\photo.png")!=Find(typed,images)->dismissed.end(),
+            "removing an automatic icon from a typed collection dismisses it");
+        auto* imageBox=Find(typed,images);
+        const auto manualId=id(1520);
+        Expect(AddItems(*imageBox,{{manualId,"C:\\Desktop\\song.mp3",{},ItemKind::File,false,true}},key)==Change::Changed,
+            "manual placement fixture in a typed collection");
+        Expect(!SyncDesktop(typed,source,key).changed&&Find(typed,images)->items.size()==1&&
+            Find(typed,images)->items[0].manual,"the rule does not bring a removed icon back and keeps manual icons");
+        auto withoutSong=source;withoutSong.entries.erase(withoutSong.entries.begin()+2);
+        SyncDesktop(typed,withoutSong,key);
+        Expect(Find(typed,images)->items.size()==1&&Find(typed,images)->items[0].id==manualId,
+            "manual icons survive a scan without their desktop entry");
+        auto withoutReport=withoutSong;withoutReport.entries.erase(withoutReport.entries.begin()+1);
+        Expect(SyncDesktop(typed,withoutReport,key).changed&&Find(typed,documents)->items.empty(),
+            "a deleted desktop entry leaves the typed collection");
+        Expect(Valid(typed,key),"typed collection with dismissals and manual icons is valid");
+        auto conflicting=typed;Find(conflicting,"default")->category=CollectionCategory::Image;
+        Expect(!Valid(conflicting,key),"a desktop tab cannot also carry a collection type");
+        std::string text;State restored;
+        Expect(Encode(typed,text)&&Decode(text,restored,key)&&
+            Find(restored,images)->category==CollectionCategory::Image&&
+            Find(restored,images)->items[0].manual,"collection type and manual provenance survive restart");
+        auto broken=nlohmann::json::parse(text);
+        for(auto& row:broken["collections"])if(row["id"]==images)row["category"]="unknown";
+        Expect(!Decode(broken.dump(),restored,key),"an unknown collection type is rejected");
+        auto roleConflicting=nlohmann::json::parse(text);
+        for(auto& row:roleConflicting["collections"])if(row["id"]=="default")row["category"]="image";
+        Expect(!Decode(roleConflicting.dump(),restored,key),"a saved desktop tab with a type is rejected");
+        // The first open box of a type takes it; a closed box is skipped.
+        auto priority=DesktopDefaults();priority.newEntries.enabled=false;
+        const std::string first=id(1530),second=id(1531);
+        Expect(CreateCollection(priority,first,u8"图片一")==Change::Changed&&
+            CreateCollection(priority,second,u8"图片二")==Change::Changed,"type priority fixture");
+        Find(priority,first)->category=CollectionCategory::Image;
+        Find(priority,second)->category=CollectionCategory::Image;
+        Find(priority,first)->enabled=false;
+        DesktopSnapshot photo;photo.complete=true;
+        photo.entries={{{id(1532),"C:\\Desktop\\one.png",{},ItemKind::File},false,CollectionCategory::Image}};
+        SyncDesktop(priority,photo,key);
+        Expect(Find(priority,first)->items.empty()&&Find(priority,second)->items.size()==1,
+            "a closed typed collection is skipped for the next open one");
+        Expect(!SyncDesktop(priority,photo,key).changed,"an already placed entry is not collected twice");
+        auto pruned=Defaults();
+        const std::string closed=id(1550);
+        Expect(CreateCollection(pruned,closed,u8"图片")==Change::Changed,"closed typed collection fixture");
+        Find(pruned,closed)->category=CollectionCategory::Image;
+        Find(pruned,closed)->enabled=false;
+        Expect(!PruneClosedEmpty(pruned)&&Find(pruned,closed),"a closed empty typed collection keeps its rule");
+        // A matching new entry beats the inbox; an unmatched one still goes there.
+        auto mixed=DesktopDefaults();
+        const std::string mixedImages=id(1540),inboxId="33333333-3333-4333-8333-333333333333";
+        DesktopSnapshot empty;empty.complete=true;
+        SyncDesktop(mixed,empty,key,inboxId);
+        Expect(CreateCollection(mixed,mixedImages,u8"图片")==Change::Changed,"inbox precedence fixture");
+        Find(mixed,mixedImages)->category=CollectionCategory::Image;
+        DesktopSnapshot arrived;arrived.complete=true;
+        arrived.entries={{{id(1541),"C:\\Desktop\\new.png",{},ItemKind::File},false,CollectionCategory::Image},
+            {{id(1542),"C:\\Desktop\\note.txt",{},ItemKind::File},false,CollectionCategory::Document}};
+        SyncDesktop(mixed,arrived,key,inboxId);
+        Expect(Find(mixed,mixedImages)->items.size()==1&&Find(mixed,inboxId)->items.size()==1&&
+            Find(mixed,inboxId)->items[0].path=="C:\\Desktop\\note.txt",
+            "a typed match goes to its collection; only the rest joins the inbox");
     }
     {
         auto large=Defaults();std::vector<Item> references;

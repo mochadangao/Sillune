@@ -1,7 +1,7 @@
 #pragma once
 #include "core/organizer/organizer_model.h"
 namespace sillune::organizer {
-struct DesktopEntry {Item item;bool application=false;};
+struct DesktopEntry {Item item;bool application=false;CollectionCategory category=CollectionCategory::None;};
 struct DesktopSnapshot {std::vector<DesktopEntry> entries;bool complete=false;};
 // One window with Desktop and Files tabs for first use; no desktop I/O here.
 State DesktopDefaults();

@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include "core/organizer/organizer_model.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -17,12 +18,17 @@ public:
     // Radial popup has no draggable position; command 13 opens shortcut settings.
 	static UINT ShowRadial(HWND owner, POINT position, bool frosted);
     static constexpr UINT OrganizerRemoveIcon=13, OrganizerDeleteIcon=14;
+    // The "收纳类型" submenu adds the CollectionCategory's index to this command.
+    static constexpr UINT OrganizerTypeCommand=20;
     // selectedPaths: desktop items picked before the menu opened. They are
     // offered to Explorer for an item-specific context menu; empty means the
-    // desktop background menu.
+    // desktop background menu. category is the visible collection's type and
+    // canType is false for the two desktop tabs, which classify themselves.
     static UINT ShowOrganizer(HWND, POINT, bool collapsed, bool list, bool frosted, bool locked,
                               bool canDelete = false, bool canRemove = false,
-                              const std::vector<std::wstring>& selectedPaths = {});
+                              const std::vector<std::wstring>& selectedPaths = {},
+                              sillune::organizer::CollectionCategory category = sillune::organizer::CollectionCategory::None,
+                              bool canType = true);
     // Test seam: replaces Explorer's menu with a stand-in so the organizer's
     // shell-menu lifecycle (background build, loading row, threaded command)
     // can be exercised on a private desktop without Explorer running. labels
