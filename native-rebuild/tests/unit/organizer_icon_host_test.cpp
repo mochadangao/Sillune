@@ -102,7 +102,23 @@ void WriteFolderShortcut(const std::filesystem::path& path,const std::wstring& t
     CoUninitialize();
     Check(saved,"create real shortcut targeting a folder");
 }
+void CheckShortcutArrow(const std::shared_ptr<const WidgetBitmap>& shortcut,
+    const std::shared_ptr<const WidgetBitmap>& source,const char* message) {
+    Check(shortcut&&source&&shortcut->width==source->width&&shortcut->height==source->height,
+        "shortcut and icon sources share one canvas");
+    unsigned differences=0,outside=0;
+    for(unsigned y=0;y<shortcut->height;++y)for(unsigned x=0;x<shortcut->width;++x) {
+        const auto index=static_cast<std::size_t>(y)*shortcut->width+x;
+        if(shortcut->pixels[index]==source->pixels[index])continue;
+        ++differences;
+        // The system arrow occupies the bottom-left corner only; anything
+        // painted elsewhere would mean the wrong overlay or position.
+        if(x*2>=shortcut->width||y*2<shortcut->height)++outside;
+    }
+    Check(differences&&!outside,message);
+}
 void VerifyShortcutPixels(const std::wstring& target,const std::wstring& fixture,const std::atomic_bool& cancelled) {
+    constexpr auto shortcutArrow=organizer_icon_ipc::OptionShortcutArrow;
     IconFiles files(std::filesystem::temp_directory_path()/
         (L"sillune-organizer-icons-"+std::to_wstring(GetCurrentProcessId())));
     const auto iconPath=files.directory/L"custom.ico",shortcutPath=files.directory/L"custom.lnk";
@@ -110,10 +126,13 @@ void VerifyShortcutPixels(const std::wstring& target,const std::wstring& fixture
     OrganizerIconExtractor extractor;
     const auto source=extractor.Read(iconPath.wstring(),cancelled);
     Check(source&&source->width>=64&&source->height>=64,"read high-resolution icon instead of scaling a 32px image");
-    const auto shortcut=extractor.Read(shortcutPath.wstring(),cancelled);
+    const auto rawShortcut=extractor.Read(shortcutPath.wstring(),cancelled);
+    Check(rawShortcut&&source&&rawShortcut->pixels==source->pixels,
+        "shortcuts keep the raw app icon unless the caller asks for the Shell arrow");
+    const auto shortcut=extractor.Read(shortcutPath.wstring(),cancelled,64,shortcutArrow);
     Check(shortcut&&shortcut->width==source->width&&shortcut->height==source->height,
         "shortcut keeps the custom high-resolution icon");
-    Check(shortcut->pixels==source->pixels,"shortcut icon has no shell shortcut-arrow overlay");
+    CheckShortcutArrow(shortcut,source,"shortcut paints the standard Shell arrow in the bottom-left corner");
     const auto* middle=shortcut->pixels.data()+(shortcut->height/2)*shortcut->width;
     const auto artworkPixels=std::count_if(middle,middle+shortcut->width,[](auto pixel){return (pixel>>24)>=48;});
     Check(artworkPixels*100>=shortcut->width*90,"transparent padding no longer makes the artwork undersized");
@@ -125,23 +144,25 @@ void VerifyShortcutPixels(const std::wstring& target,const std::wstring& fixture
     Check(green>shortcut->pixels.size()/3&&red==0,"shortcut uses the high-resolution resource, not target or enlarged small icon");
     for(const unsigned requested:{88u,132u}) {
         const auto scaledSource=extractor.Read(iconPath.wstring(),cancelled,requested);
-        const auto scaledShortcut=extractor.Read(shortcutPath.wstring(),cancelled,requested);
+        const auto scaledShortcut=extractor.Read(shortcutPath.wstring(),cancelled,requested,shortcutArrow);
         Check(scaledSource&&scaledShortcut&&scaledShortcut->width>=requested&&scaledShortcut->height>=requested,
             "requested physical icon pixels support 192 and 288 DPI without canvas upscaling");
-        Check(scaledShortcut->pixels==scaledSource->pixels,"DPI-sized shortcut preserves custom pixels without arrows");
+        CheckShortcutArrow(scaledShortcut,scaledSource,"DPI-sized shortcut paints the arrow at the requested size");
     }
     const auto customFallback=files.directory/L"shell-unavailable-custom.lnk";
     const auto targetFallback=files.directory/L"shell-unavailable-target.lnk";
     WriteShortcut(customFallback,target,iconPath.wstring());
     WriteShortcut(targetFallback,iconPath.wstring(),L"");
     OrganizerIconExtractor unavailableShell(fixture);
-    const auto custom=unavailableShell.Read(customFallback.wstring(),cancelled,88);
-    const auto fallbackTarget=unavailableShell.Read(targetFallback.wstring(),cancelled,88);
+    const auto custom=unavailableShell.Read(customFallback.wstring(),cancelled,88,shortcutArrow);
+    const auto fallbackTarget=unavailableShell.Read(targetFallback.wstring(),cancelled,88,shortcutArrow);
     const auto expected=extractor.Read(iconPath.wstring(),cancelled,88);
-    Check(custom&&expected&&custom->pixels==expected->pixels,
-        "unavailable Shell factory falls back to the shortcut custom icon without an arrow");
-    Check(fallbackTarget&&fallbackTarget->pixels==expected->pixels,
-        "shortcut without an explicit icon falls back to its target without launching or resolving it");
+    Check(custom&&expected,"unavailable Shell factory still returns the custom shortcut icon");
+    CheckShortcutArrow(custom,expected,
+        "unavailable Shell factory falls back to the shortcut custom icon with the Shell arrow");
+    Check(fallbackTarget&&expected,"shortcut without an explicit icon resolves to its target");
+    CheckShortcutArrow(fallbackTarget,expected,
+        "shortcut without an explicit icon falls back to its target with the Shell arrow");
     const auto folder=extractor.Read(files.directory.wstring(),cancelled,88);
     if(!folder) {
         Com<IShellItemImageFactory> image;HBITMAP bitmap=nullptr;
@@ -181,7 +202,7 @@ int ProbeIcons(const std::filesystem::path& output) {
     std::atomic_bool cancelled{false};int failed=0;
     for(int i=first;i<count;++i) {
         const auto begin=GetTickCount64();
-        const auto icon=ReadOrganizerIcon(args[i],cancelled,pixelSize);
+        const auto icon=ReadOrganizerIcon(args[i],cancelled,pixelSize,organizer_icon_ipc::OptionShortcutArrow);
         const auto number=i-first+1;
         std::cout<<"icon-probe-"<<number<<": "<<(icon?"ready":"missing")<<" in "<<GetTickCount64()-begin<<"ms";
         if(!icon){std::cout<<'\n';++failed;continue;}

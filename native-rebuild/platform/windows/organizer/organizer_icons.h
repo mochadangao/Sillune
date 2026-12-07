@@ -2,6 +2,7 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -12,7 +13,8 @@ namespace sillune::platform::windows {
 // this is a bitmap/queue budget, never a collection item limit.
 inline constexpr std::size_t MaxIconPaths = 256;
 unsigned OrganizerIconPixelsForDpi(unsigned dpi);
-std::shared_ptr<const WidgetBitmap> ReadOrganizerIcon(const std::wstring&,const std::atomic_bool& cancelled,unsigned pixelSize=64);
+std::shared_ptr<const WidgetBitmap> ReadOrganizerIcon(const std::wstring&,const std::atomic_bool& cancelled,
+    unsigned pixelSize=64,std::uint32_t options=0);
 // Independent feature resource. Paint only reads immutable pixels; Shell
 // extraction runs serially in a disposable process, never the material layer.
 // The worker exits after each finite batch; cached pixels need no idle thread.
@@ -22,7 +24,7 @@ public:
     using Notify=std::function<void()>;
     // Recent mode retains other tabs' completed icons in a bounded LRU cache.
     // Default mode keeps only wanted paths, as used by the Dock.
-    explicit OrganizerIconCache(Loader={},bool keepRecent=false);
+    explicit OrganizerIconCache(Loader={},bool keepRecent=false,std::uint32_t options=0);
     ~OrganizerIconCache();
     OrganizerIconCache(const OrganizerIconCache&)=delete;
     OrganizerIconCache& operator=(const OrganizerIconCache&)=delete;

@@ -32,7 +32,7 @@ struct OrganizerIconCache::Impl {
         ULONGLONG retryAfter=0;
         std::uint64_t used=0;
     };
-    explicit Impl(Loader loader,bool keepRecent):loader(std::move(loader)),keepRecent(keepRecent){}
+    explicit Impl(Loader loader,bool keepRecent,std::uint32_t options):loader(std::move(loader)),keepRecent(keepRecent),options(options){}
     ~Impl(){Stop();}
     // Called under mutex. Active paths never lose their pixels to another tab.
     void Trim(){
@@ -105,7 +105,7 @@ struct OrganizerIconCache::Impl {
                 ++attempts[path];
             }
             std::shared_ptr<const WidgetBitmap> pixels;
-            try{pixels=loader?loader(path,cancelled,pixelSize):extractor.Read(path,cancelled,pixelSize);}catch(...){}
+            try{pixels=loader?loader(path,cancelled,pixelSize):extractor.Read(path,cancelled,pixelSize,options);}catch(...){}
             // Keep the bound even for an injected or faulty decoder.
             if(pixels&&(!pixels->width||!pixels->height||pixels->width>256||pixels->height>256||
                 pixels->pixels.size()!=static_cast<std::size_t>(pixels->width)*pixels->height))pixels.reset();
@@ -162,7 +162,7 @@ struct OrganizerIconCache::Impl {
         std::lock_guard<std::mutex> lock(mutex);
         const auto it=cache.find(path);return it==cache.end()?nullptr:it->second.pixels;
     }
-    Loader loader;const bool keepRecent;Notify notify;std::thread worker;
+    Loader loader;const bool keepRecent;const std::uint32_t options;Notify notify;std::thread worker;
     mutable std::mutex mutex;bool accepting=false;
     std::atomic_bool cancelled{false};
     std::set<std::wstring> wanted;
@@ -172,7 +172,7 @@ struct OrganizerIconCache::Impl {
     unsigned requestedSize=64,loadingSize=0;
     std::uint64_t useSerial=0;
 };
-OrganizerIconCache::OrganizerIconCache(Loader loader,bool keepRecent):impl_(std::make_unique<Impl>(std::move(loader),keepRecent)){}
+OrganizerIconCache::OrganizerIconCache(Loader loader,bool keepRecent,std::uint32_t options):impl_(std::make_unique<Impl>(std::move(loader),keepRecent,options)){}
 OrganizerIconCache::~OrganizerIconCache()=default;
 bool OrganizerIconCache::SetPaths(const std::vector<std::wstring>& paths,Notify notify,unsigned pixelSize){return impl_->SetPaths(paths,std::move(notify),pixelSize);}
 bool OrganizerIconCache::RetryMissing(){return impl_->RetryMissing();}

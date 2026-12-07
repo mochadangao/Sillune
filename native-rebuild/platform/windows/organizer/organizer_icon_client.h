@@ -1,6 +1,8 @@
 #pragma once
+#include "platform/windows/organizer/organizer_icon_protocol.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -17,7 +19,8 @@ public:
     ~OrganizerIconExtractor();
     OrganizerIconExtractor(const OrganizerIconExtractor&)=delete;
     OrganizerIconExtractor& operator=(const OrganizerIconExtractor&)=delete;
-    std::shared_ptr<const WidgetBitmap> Read(const std::wstring&,const std::atomic_bool&,unsigned pixelSize=64);
+    std::shared_ptr<const WidgetBitmap> Read(const std::wstring&,const std::atomic_bool&,unsigned pixelSize=64,
+        std::uint32_t options=0);
     // False retains observable cleanup ownership; it never means "released".
     bool Stop();
     unsigned ProcessId()const;

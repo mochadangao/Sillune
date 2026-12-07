@@ -175,13 +175,15 @@ struct OrganizerIconExtractor::Impl {
         }
         return true;
     }
-    std::shared_ptr<const WidgetBitmap> Read(const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize) {
+    std::shared_ptr<const WidgetBitmap> Read(const std::wstring& path,const std::atomic_bool& cancelled,
+        unsigned pixelSize,std::uint32_t options) {
         if(cancelled||(!LocalPath(path)&&!IsDockShellTarget(path))){if(cancelled)Stop();return {};}
         if(!pixelSize||pixelSize>organizer_icon_ipc::MaxSide)return {};
         if(!Start())return {};
         message->result=organizer_icon_ipc::Result::Pending;
         message->width=0;message->height=0;
         message->requestedSide=pixelSize;
+        message->options=options;
         message->pathLength=static_cast<std::uint32_t>(path.size());
         std::copy(path.begin(),path.end(),message->path);message->path[path.size()]=L'\0';
         if(!SetEvent(request.value)){Stop();return {};}
@@ -236,13 +238,15 @@ OrganizerIconExtractor::OrganizerIconExtractor(std::wstring executable,unsigned 
     :impl_(std::make_unique<Impl>(std::move(executable),timeoutMs)){}
 OrganizerIconExtractor::~OrganizerIconExtractor()=default;
 std::shared_ptr<const WidgetBitmap> OrganizerIconExtractor::Read(
-    const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize){return impl_->Read(path,cancelled,pixelSize);}
+    const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize,
+    std::uint32_t options){return impl_->Read(path,cancelled,pixelSize,options);}
 bool OrganizerIconExtractor::Stop(){return impl_->Stop();}
 unsigned OrganizerIconExtractor::ProcessId()const{return impl_->pid;}
 unsigned OrganizerIconExtractor::ActiveHosts(){pending.Reap();return hosts.load();}
 unsigned OrganizerIconExtractor::PendingCleanup(){return pending.Reap();}
 std::shared_ptr<const WidgetBitmap> ReadOrganizerIcon(
-    const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize){
-    OrganizerIconExtractor extractor;return extractor.Read(path,cancelled,pixelSize);
+    const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize,
+    std::uint32_t options){
+    OrganizerIconExtractor extractor;return extractor.Read(path,cancelled,pixelSize,options);
 }
 }

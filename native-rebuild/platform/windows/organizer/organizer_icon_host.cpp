@@ -5,6 +5,8 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
+#include <commctrl.h>
+#include <commoncontrols.h>
 #include <objbase.h>
 #include <wincodec.h>
 #include <algorithm>
@@ -59,8 +61,9 @@ bool ShellImage(IWICImagingFactory* factory,const wchar_t* path,Message& message
     const bool folder=attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_DIRECTORY);
     const auto flags=folder?SIIGBF_RESIZETOFIT:SIIGBF_ICONONLY;
     // Match the original organizer: the shell item owns custom shortcut icon
-    // indexes and folder artwork. SHGFI_ICON bakes in a shortcut arrow and
-    // returns the system large-icon metric, which is too small for 44 DIP.
+    // indexes and folder artwork. SHGFI_ICON bakes in a shortcut arrow at the
+    // 32 px system metric, which is too small for 44 DIP; the arrow is painted
+    // separately at the requested size once the target icon is resolved.
     if(FAILED(SHCreateItemFromParsingName(path,nullptr,IID_PPV_ARGS(image.Put())))||
         FAILED(image->GetImage({static_cast<LONG>(message.requestedSide),
             static_cast<LONG>(message.requestedSide)},flags,&bitmap.value))||!bitmap.value)return false;
@@ -146,11 +149,73 @@ void NormalizeArtwork(IWICImagingFactory* factory,Message& message) {
     if(FAILED(scaler->CopyPixels(nullptr,outWidth*4,outWidth*outHeight*4,reinterpret_cast<BYTE*>(pixels.data()))))return;
     std::copy(pixels.begin(),pixels.end(),message.pixels);message.width=outWidth;message.height=outHeight;
 }
+// Outside Explorer a shortcut loses the Shell overlay that marks it as a
+// link. The overlay is an ordinary image inside each system image list; the
+// Shell reports the registered mask index through SHGetFileInfo, and
+// GetOverlayImage translates it to an image index inside the same list. Read
+// the arrow from the list matching the requested size so it keeps Explorer's
+// proportions instead of stretching a 16 px glyph.
+int OverlayMaskIndex(const wchar_t* path) {
+    SHFILEINFOW info{};
+    // Classify by the .lnk extension instead of the file itself: a shortcut
+    // to a disconnected network target must never be resolved just to learn
+    // which overlay the Shell would paint.
+    if(!SHGetFileInfoW(path,FILE_ATTRIBUTE_NORMAL,&info,sizeof(info),
+        SHGFI_ICON|SHGFI_OVERLAYINDEX|SHGFI_USEFILEATTRIBUTES))return 0;
+    if(info.hIcon)DestroyIcon(info.hIcon);
+    return (info.iIcon>>24)&0xff;
+}
+bool SystemOverlayIcon(unsigned side,int mask,HICON& icon) {
+    const int preferred=side>48?SHIL_JUMBO:side>32?SHIL_EXTRALARGE:side>16?SHIL_LARGE:SHIL_SMALL;
+    const int candidates[]{preferred,SHIL_JUMBO,SHIL_EXTRALARGE,SHIL_LARGE,SHIL_SMALL};
+    for(const int kind:candidates) {
+        Com<IImageList> list;
+        if(FAILED(SHGetImageList(kind,__uuidof(IImageList),reinterpret_cast<void**>(list.Put()))))continue;
+        int index=0;
+        if(FAILED(list->GetOverlayImage(mask,&index)))continue;
+        if(SUCCEEDED(list->GetIcon(index,ILD_TRANSPARENT,&icon))&&icon)return true;
+    }
+    return false;
+}
+void PaintShortcutArrow(IWICImagingFactory* factory,Message& message) {
+    // A directory may legally be named "*.lnk"; it is not a shortcut and must
+    // keep its folder artwork.
+    const auto attributes=GetFileAttributesW(message.path);
+    if(attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_DIRECTORY))return;
+    const int mask=OverlayMaskIndex(message.path);
+    if(!mask)return;
+    Icon arrow;
+    if(!SystemOverlayIcon(message.requestedSide,mask,arrow.value))return;
+    Com<IWICBitmap> source;Com<IWICFormatConverter> converted;Com<IWICBitmapScaler> scaler;
+    if(FAILED(factory->CreateBitmapFromHICON(arrow.value,source.Put()))||
+       FAILED(factory->CreateFormatConverter(converted.Put()))||
+       FAILED(converted->Initialize(source.value,GUID_WICPixelFormat32bppPBGRA,
+            WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom))||
+       FAILED(factory->CreateBitmapScaler(scaler.Put()))||
+       FAILED(scaler->Initialize(converted.value,message.width,message.height,
+            WICBitmapInterpolationModeFant)))return;
+    std::vector<std::uint32_t> pixels(static_cast<std::size_t>(message.width)*message.height);
+    if(FAILED(scaler->CopyPixels(nullptr,message.width*4,static_cast<UINT>(pixels.size()*4),
+            reinterpret_cast<BYTE*>(pixels.data()))))return;
+    // Both sides are premultiplied, so source-over is one add: transparent
+    // arrow pixels leave the icon untouched, and rounding is per channel.
+    for(std::size_t i=0;i<pixels.size();++i) {
+        const unsigned alpha=pixels[i]>>24;
+        if(!alpha)continue;
+        const unsigned inverse=255-alpha,destination=message.pixels[i];
+        const auto fade=[inverse](unsigned channel){return (channel*inverse+127)/255;};
+        message.pixels[i]=pixels[i]+fade(destination&0xff)+
+            (fade((destination>>8)&0xff)<<8)+(fade((destination>>16)&0xff)<<16)+
+            (fade(destination>>24)<<24);
+    }
+}
 bool Extract(Message& message) {
     Com<IWICImagingFactory> factory;
     if(FAILED(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,
             IID_PPV_ARGS(factory.Put())))||!ExtractImage(factory.value,message))return false;
     NormalizeArtwork(factory.value,message);
+    if((message.options&OptionShortcutArrow)&&HasExtension(message.path,L".lnk"))
+        PaintShortcutArrow(factory.value,message);
     return true;
 }
 }
