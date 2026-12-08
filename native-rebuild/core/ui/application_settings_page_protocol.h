@@ -6,7 +6,8 @@
 namespace sillune::ui {
 enum class ApplicationSettingsAction {
     Snapshot, Language, UiTheme, BalancedMode, Autostart, CheckUpdate, DownloadUpdate, InstallUpdate,
-    ChooseWallpaperDirectory, SetWallpaperDirectory, ChooseDataDirectory, InterfaceScale, PreviewInterfaceScale, ChooseGame, RemoveGame
+    ChooseWallpaperDirectory, SetWallpaperDirectory, ChooseDataDirectory, RestartApplication,
+    InterfaceScale, PreviewInterfaceScale, ChooseGame, RemoveGame
 };
 struct ApplicationSettingsPageCommand {
     ApplicationSettingsAction action = ApplicationSettingsAction::Snapshot;

@@ -49,7 +49,7 @@ public:
     static constexpr int Square = 152;
     static constexpr widget::Limits Limits{320, 152, Square, 152, 720, 720};
 
-    WidgetShell(HINSTANCE instance, std::string path, Notify notify, std::function<void()> settings,
+    WidgetShell(HINSTANCE instance, std::string path, Notify notify, std::function<void(HWND)> settings,
                 settings::IFileStore* files, WidgetShellPorts ports)
         : path_(std::move(path)), notify_(std::move(notify)), openSettings_(std::move(settings)), ports_(std::move(ports)),
           files_(files ? *files : localFiles_), store_(files_, Limits), loaded_(store_.Load(path_)), prefs_(loaded_.value),
@@ -72,7 +72,7 @@ public:
     void SetCreateHandler(std::function<void()> handler) { create_ = std::move(handler); }
     void SetError(std::wstring error) { error_ = std::move(error); }
     void Notify_(bool attention = false) { if (notify_ && !stopped_) notify_(State(), attention); }
-    void OpenSettings() { if (openSettings_) openSettings_(); }
+    void OpenSettings() { if (openSettings_) openSettings_(window_.Handle()); }
 
     bool Restore() {
         if (stopped_) return false;
@@ -178,7 +178,7 @@ private:
         if (notify_) notify_(State(), !ok);
     }
 
-    std::string path_; Notify notify_; std::function<void()> openSettings_; WidgetShellPorts ports_;
+    std::string path_; Notify notify_; std::function<void(HWND)> openSettings_; WidgetShellPorts ports_;
     MaterialSelectionHandler materialSelection_; std::function<void()> create_;
     platform::windows::LocalSettingsFileStore localFiles_; settings::IFileStore& files_;
     widget::PreferencesStore store_; widget::LoadedPreferences loaded_; widget::Preferences prefs_;

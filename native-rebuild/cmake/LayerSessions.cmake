@@ -170,8 +170,14 @@ target_include_directories(sillune-organizer-settings-panel PUBLIC ${CMAKE_CURRE
 target_link_libraries(sillune-organizer-settings-panel PUBLIC sillune-core)
 sillune_enable_native_warnings(sillune-organizer-settings-panel)
 
+# What every widget's native settings panel shows; the organizer's rows are reused.
+add_library(sillune-widget-settings-panel STATIC apps/shell/widget_settings_panel.cpp)
+target_include_directories(sillune-widget-settings-panel PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(sillune-widget-settings-panel PUBLIC sillune-core sillune-organizer-settings-panel)
+sillune_enable_native_warnings(sillune-widget-settings-panel)
+
 add_library(sillune-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
-  platform/windows/shell_activation.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
+  platform/windows/shell_activation.cpp platform/windows/restart_watcher.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
 add_library(sillune-desktop-service-lifecycle STATIC apps/shell/desktop_service_lifecycle.cpp)
 target_include_directories(sillune-desktop-service-lifecycle PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -218,7 +224,7 @@ target_link_libraries(sillune-wallpaper-session PUBLIC sillune-platform-windows 
 sillune_enable_native_warnings(sillune-wallpaper-session)
 target_include_directories(sillune-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(sillune-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(sillune-desktop-application PUBLIC sillune-calendar-session sillune-today-todo-session sillune-performance-session sillune-pomodoro-session sillune-countdown-session sillune-moments-session sillune-spectrum-session sillune-almanac-session sillune-weather-session sillune-organizer-session sillune-desktop-icons-session sillune-taskbar-session sillune-minimize-animation-session sillune-wallpaper-session sillune-native-clock sillune-page-window sillune-native-reminder sillune-application-settings-session sillune-account-session sillune-update-notification-session sillune-music-host-client sillune-music-local sillune-music-preferences sillune-music-accounts sillune-music-score-source sillune-settings-panel sillune-organizer-settings-panel PRIVATE shell32 ole32 bcrypt)
+target_link_libraries(sillune-desktop-application PUBLIC sillune-calendar-session sillune-today-todo-session sillune-performance-session sillune-pomodoro-session sillune-countdown-session sillune-moments-session sillune-spectrum-session sillune-almanac-session sillune-weather-session sillune-organizer-session sillune-desktop-icons-session sillune-taskbar-session sillune-minimize-animation-session sillune-wallpaper-session sillune-native-clock sillune-page-window sillune-native-reminder sillune-application-settings-session sillune-account-session sillune-update-notification-session sillune-music-host-client sillune-music-local sillune-music-preferences sillune-music-accounts sillune-music-score-source sillune-settings-panel sillune-organizer-settings-panel sillune-widget-settings-panel PRIVATE shell32 ole32 bcrypt)
 sillune_enable_native_warnings(sillune-desktop-application)
 target_link_libraries(sillune-desktop-application PUBLIC sillune-music-online)
 target_link_libraries(sillune-desktop-application PUBLIC sillune-radial-session sillune-dock-session)

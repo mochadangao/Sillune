@@ -98,7 +98,7 @@ int main(){
     const auto instance=GetModuleHandleW(nullptr);
     {
         Files files;std::int64_t now=0;
-        sillune::shell::PomodoroSession session(instance,"pomodoro.json",{},[]{},&files);
+        sillune::shell::PomodoroSession session(instance,"pomodoro.json",{},[](HWND){},&files);
         session.SetClockForTest([&]{return now;});
         Expect(session.Restore()&&!session.Running(),"a timer that is off opens no window");
         Expect(!session.HandlePage(PageCommand::CalendarEnable),"it leaves other widgets' commands alone");
@@ -124,22 +124,22 @@ int main(){
         Expect(reply&&!session.Running()&&!session.Timer().running,"closing the widget pauses the timer");
         session.Shutdown();
         // The lengths and the day's count come back; the running phase does not.
-        sillune::shell::PomodoroSession again(instance,"pomodoro.json",{},[]{},&files);
+        sillune::shell::PomodoroSession again(instance,"pomodoro.json",{},[](HWND){},&files);
         Expect(again.Restore()&&again.Timer().completed==1&&again.Timer().phase==sillune::pomodoro::Phase::Focus&&
             again.Timer().length==10*60000&&Has(again.State(),L"\"style\":\"2\""),"after a restart: the settings and the count, a fresh phase");
         again.Shutdown();
         // A file from when the flip clock was style 2 and the square style 3.
         Files old;
         old.values["old.json.timer"]=R"({"version":1,"style":3,"focus":30})";
-        sillune::shell::PomodoroSession square(instance,"old.json",{},[]{},&old);
+        sillune::shell::PomodoroSession square(instance,"old.json",{},[](HWND){},&old);
         Expect(Has(square.State(),L"\"style\":\"2\"")&&Has(square.State(),L"\"focus\":30"),"the square of an earlier file is still the square");
         old.values["flip.json.timer"]=R"({"version":1,"style":2})";
-        sillune::shell::PomodoroSession flip(instance,"flip.json",{},[]{},&old);
+        sillune::shell::PomodoroSession flip(instance,"flip.json",{},[](HWND){},&old);
         Expect(Has(flip.State(),L"\"style\":\"1\""),"the flip clock of an earlier file becomes the strip");
     }
     {
         Files files;
-        sillune::shell::CountdownSession session(instance,"countdown.json",{},[]{},&files);
+        sillune::shell::CountdownSession session(instance,"countdown.json",{},[](HWND){},&files);
         session.SetTodayForTest([]{return sillune::calendar::Date{2026,11,30};});
         Expect(session.Restore()&&!session.Running(),"a countdown that is off opens no window");
         auto reply=session.HandlePage(PageCommand::CountdownEnable,nullptr);
@@ -164,7 +164,7 @@ int main(){
         reply=session.HandlePage(Plus(PageCommand::CountdownPresetFirst,2),nullptr);
         Expect(reply&&Has(*reply,L"\"mode\":\"down\"")&&Has(*reply,L"\"days\":68"),"a holiday is counted down to again");
         session.Shutdown();
-        sillune::shell::CountdownSession again(instance,"countdown.json",{},[]{},&files);
+        sillune::shell::CountdownSession again(instance,"countdown.json",{},[](HWND){},&files);
         again.SetTodayForTest([]{return sillune::calendar::Date{2026,11,30};});
         Expect(again.Restore()&&Has(again.State(),L"\"style\":\"3\"")&&Has(again.State(),L"\"preset\":\"springFestival\""),"the event and the style survive a restart");
         again.Shutdown();

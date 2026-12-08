@@ -119,7 +119,7 @@ int main(int argc,char** argv){try{
  }
  unsigned changed=0;
  {
-  shell::TodayTodoSession session(GetModuleHandleW(nullptr),"widget",{},[]{},port,&files);
+  shell::TodayTodoSession session(GetModuleHandleW(nullptr),"widget",{},[](HWND){},port,&files);
   repository.SetChanged([&]{++changed;session.Refresh();});
   Check(session.Restore()&&!session.Running(),"disabled widget creates no window or timer");
   Check(!session.HandlePage(ui::PageCommand::WeatherEnable),"independent command boundary");
@@ -187,7 +187,7 @@ int main(int argc,char** argv){try{
   repository.SetChanged({});
  }
  {
-  shell::TodayTodoSession restored(GetModuleHandleW(nullptr),"widget",{},[]{},port,&files);
+  shell::TodayTodoSession restored(GetModuleHandleW(nullptr),"widget",{},[](HWND){},port,&files);
   Check(restored.Restore()&&restored.Running()&&Checklists().size()==1,"restart restores the enabled checklist");
   restored.Shutdown();Check(Checklists().empty(),"restored checklist closes cleanly");
  }
@@ -196,7 +196,7 @@ int main(int argc,char** argv){try{
   auto routedPrefs=widget::Defaults({320,152,320,152,720,720});routedPrefs.enabled=true;
   Check(routedStore.Save("routed",routedPrefs),"seed routed checklist");
   struct Request{std::string id;calendar::Date date{};HWND owner=nullptr;};std::vector<Request> requests;
-  shell::TodayTodoSession routed(GetModuleHandleW(nullptr),"routed",{},[]{},port,&routedFiles,
+  shell::TodayTodoSession routed(GetModuleHandleW(nullptr),"routed",{},[](HWND){},port,&routedFiles,
    [&](const std::string& id,calendar::Date date,HWND owner){requests.push_back({id,date,owner});});
   Check(routed.Restore()&&Checklists().size()==1,"restore checklist with shared-editor routing");
   const auto owner=routed.Handle();Menu(owner,false,0);
@@ -216,7 +216,7 @@ int main(int argc,char** argv){try{
   auto rootPrefs=widget::Defaults({320,152,220,152,720,720});rootPrefs.enabled=true;rootPrefs.solid=true;
   auto childPrefs=rootPrefs;childPrefs.x=420;childPrefs.y=180;childPrefs.placed=true;
   Check(multiStore.Save("multi",rootPrefs)&&multiStore.Save("multi.instance-1.json",childPrefs),"seed two independent checklist materials");
-  shell::TodayTodoSession multi(GetModuleHandleW(nullptr),"multi",{},[]{},port,&isolated);
+  shell::TodayTodoSession multi(GetModuleHandleW(nullptr),"multi",{},[](HWND){},port,&isolated);
   Check(multi.Restore()&&Checklists().size()==2,"restore both material selection targets");
   const auto rootHandle=multi.Handle();const auto windows=Checklists();
   const auto child=std::find_if(windows.begin(),windows.end(),[&](HWND h){return h!=rootHandle;});

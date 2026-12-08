@@ -169,6 +169,24 @@ try {
   recovered.handleMessage(snapshot(61,{autostart:true,error:'autostart-conflict'}));
   assert.equal(find('[data-setting="autostart"]').checked,true,'其他目录旧版命令仍在自启时不能假关闭');
   assert.match(find('[data-settings-message]').textContent,/启动项.*未.*更改|未.*更改.*启动项/);
+  // 选完数据目录后出现“重启后生效”提示，按钮把重启命令发给宿主。
+  assert.equal(find('[data-settings-restart]').hidden,true,'没有待迁移目录时不显示重启提示');
+  const paths={dataDirectory:'C:\\Old',wallpaperDirectory:'C:\\Wall'};
+  recovered.handleMessage(snapshot(62,{...paths,dataDirectoryPending:'D:\\New'}));
+  assert.equal(find('[data-settings-restart]').hidden,false,'有待迁移目录时显示重启提示');
+  assert.equal(find('[data-settings-pending]').textContent,'D:\\New');
+  find('[data-settings-action="restartApplication"]').click();
+  assert.deepEqual(commands.at(-1),['restartApplication',{}],'重启按钮发出独立命令');
+  recovered.handleMessage(snapshot(63,{...paths,dataDirectoryPending:'D:\\New',error:'restart-failed'}));
+  assert.match(find('[data-settings-message]').textContent,/重启失败/);
+  assert.notEqual(find('[data-settings-action="restartApplication"]').getAttribute('aria-disabled'),'true',
+    '重启失败后按钮恢复可点，允许再次尝试');
+  recovered.handleMessage(snapshot(64,{...paths,dataDirectoryPending:''}));
+  assert.equal(find('[data-settings-restart]').hidden,true,'迁移完成后提示消失');
+  // 选择数据目录本身不进入保存态：选择被拒绝或取消时界面不能卡住。
+  find('[data-settings-action="chooseDataDirectory"]').click();
+  assert.deepEqual(commands.at(-1),['chooseDataDirectory',{}]);
+  assert.equal(find('[data-setting="language"]').disabled,false,'选择目录后仍可继续操作');
   recovered.dispose();
   console.log('设置 DOM：自启归入通用、旧主题兼容、繁体切换、pending/错误回退、账号草稿、更新与反馈回归通过。');
 } finally {

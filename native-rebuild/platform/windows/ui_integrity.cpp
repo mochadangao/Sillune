@@ -3,7 +3,10 @@
 #include <bcrypt.h>
 #include <array>
 #include <algorithm>
+#include <atomic>
 #include <fstream>
+#include <map>
+#include <thread>
 
 namespace sillune::platform::windows {
 namespace {
@@ -59,9 +62,13 @@ bool Directory(const fs::path& root,bool create){
     }
     return true;
 }
-bool Matches(const fs::path& root,const UiIntegrityEntry& entry){
+// The manifest has hundreds of entries; hashing them on one thread left the
+// first launch waiting on serial disk reads. Below this size threads cost more
+// than they save (the unit tests use four entries).
+constexpr std::size_t ParallelIntegrityThreshold=8;
+constexpr std::size_t MaxIntegrityHashThreads=6;
+bool MatchesFile(const fs::path& root,const UiIntegrityEntry& entry){
     const auto path=root/fs::path(entry.relative);
-    if(!Directory(path.parent_path(),false))return false;
     Handle file(CreateFileW(Native(path).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
     BY_HANDLE_FILE_INFORMATION info{};
@@ -75,6 +82,57 @@ bool Matches(const fs::path& root,const UiIntegrityEntry& entry){
         if(!hash.Add(buffer.data(),read))return false;
     }
     return hash.Finish()==entry.sha256;
+}
+bool Matches(const fs::path& root,const UiIntegrityEntry& entry){
+    const auto path=root/fs::path(entry.relative);
+    if(!Directory(path.parent_path(),false))return false;
+    return MatchesFile(root,entry);
+}
+// Hashes the manifest in parallel. Each distinct parent directory is resolved
+// once up front; the files themselves are then checked by several workers.
+// Results are indexed like `entries`, so callers keep manifest order for the
+// first damaged file regardless of which worker finished first.
+std::vector<char> MatchEntries(const fs::path& root,const std::vector<UiIntegrityEntry>& entries){
+    // char, not bool: neighboring vector<bool> elements share a byte and would
+    // race when two workers write adjacent indexes.
+    std::vector<char> matched(entries.size(),0);
+    std::map<fs::path,bool> parents;
+    for(const auto& entry:entries)parents.emplace((root/fs::path(entry.relative)).parent_path(),false);
+    for(auto& parent:parents)parent.second=Directory(parent.first,false);
+    // Read through a const view: concurrent const lookups are guaranteed safe.
+    const auto& verifiedParents=parents;
+    const auto check=[&](std::size_t index){
+        try{
+            const auto parent=(root/fs::path(entries[index].relative)).parent_path();
+            const auto found=verifiedParents.find(parent);
+            matched[index]=found!=verifiedParents.end()&&found->second&&MatchesFile(root,entries[index]);
+        }catch(...){
+            // A failed path lookup is a mismatch, never a reason to abort the
+            // whole recovery pass.
+            matched[index]=0;
+        }
+    };
+    if(entries.size()<ParallelIntegrityThreshold){
+        for(std::size_t index=0;index<entries.size();++index)check(index);
+        return matched;
+    }
+    const auto hardware=std::thread::hardware_concurrency();
+    const auto workers=std::min<std::size_t>(MaxIntegrityHashThreads,
+        std::max<std::size_t>(2,hardware?hardware:2));
+    std::atomic<std::size_t> next{0};
+    std::vector<std::thread> threads;
+    threads.reserve(std::min(workers,entries.size()));
+    const auto work=[&]{
+        for(std::size_t index=next.fetch_add(1);index<entries.size();index=next.fetch_add(1))check(index);
+    };
+    try{
+        for(std::size_t worker=0;worker<workers&&worker<entries.size();++worker)threads.emplace_back(work);
+    }catch(...){
+        // Keep the workers already running; `next` still covers every entry.
+    }
+    if(threads.empty())work();
+    else for(auto& thread:threads)thread.join();
+    return matched;
 }
 bool CopyVerified(const fs::path& source,const fs::path& cache,const UiIntegrityEntry& entry){
     const auto from=source/fs::path(entry.relative),to=cache/fs::path(entry.relative);
@@ -115,24 +173,36 @@ UiIntegrityResult PrepareUiDirectory(const fs::path& ui,const fs::path& backup,c
     const std::vector<UiIntegrityEntry>& entries){
     UiIntegrityResult result;
     if(entries.empty()){result.failedFile=L"UI manifest";return result;}
+    // Validate the entire manifest before a worker opens anything. An entry
+    // that escapes the root must fail the manifest, not be probed on disk.
     for(const auto& entry:entries){
         if(!Relative(entry)){result.failedFile=L"UI manifest";return result;}
-        if(!Matches(ui,entry)){
-            if(result.failedFile.empty())result.failedFile=entry.relative;
-            ++result.damaged;
-        }
+    }
+    const auto matches=MatchEntries(ui,entries);
+    for(std::size_t index=0;index<entries.size();++index){
+        if(matches[index])continue;
+        // First damaged entry in manifest order, whichever worker found it.
+        if(result.failedFile.empty())result.failedFile=entries[index].relative;
+        ++result.damaged;
     }
     if(!result.damaged){result.directory=ui;return result;}
     // The installer already flushed and verified this independent copy. Prefer
     // it directly when intact: recovery must not copy the entire asset tree at boot.
-    if(std::all_of(entries.begin(),entries.end(),[&](const auto& entry){return Matches(backup,entry);})){result.directory=backup;result.recovered=true;result.failedFile.clear();return result;}
+    const auto backupMatches=MatchEntries(backup,entries);
+    if(std::all_of(backupMatches.begin(),backupMatches.end(),[](char value){return value!=0;})){
+        result.directory=backup;result.recovered=true;result.failedFile.clear();return result;
+    }
     if(cache.empty())return result;
-    const bool cached=std::all_of(entries.begin(),entries.end(),[&](const auto& entry){return Matches(cache,entry);});
+    const auto cacheMatches=MatchEntries(cache,entries);
+    const bool cached=std::all_of(cacheMatches.begin(),cacheMatches.end(),[](char value){return value!=0;});
     if(!cached){
         if(!Directory(cache,true))return result;
-        for(const auto& entry:entries){
-            if(Matches(cache,entry))continue;
-            const auto source=Matches(ui,entry)?ui:backup;
+        for(std::size_t index=0;index<entries.size();++index){
+            if(cacheMatches[index])continue;
+            const auto& entry=entries[index];
+            // Re-check the source chosen from the first pass in case the tree
+            // changed between hashing and copying.
+            const auto source=matches[index]&&Matches(ui,entry)?ui:backup;
             if(!Matches(source,entry)||!CopyVerified(source,cache,entry)){result.failedFile=entry.relative;return result;}
         }
     }

@@ -19,6 +19,10 @@ struct UpdateNotificationOptions {
     std::string statePath;
     std::string currentVersion = application_settings::CurrentVersion;
     bool verification = false;
+    // First-run polling competes with the page's first paint. Production asks
+    // for the first check after the page is ready instead; verification keeps
+    // the original immediate request.
+    bool deferInitialCheck = false;
     UpdateNotificationTestPorts testPorts;
     // Manual results only. Return true to consume silently when the user has
     // left the page; returning false requests a presentation retry.

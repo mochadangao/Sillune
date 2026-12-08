@@ -38,6 +38,9 @@ inline constexpr wchar_t GlassRestackPendingProp[] = L"SilluneGlassRestackPendin
 // Runtime-only display policy; never changes the persisted enabled preference.
 inline constexpr wchar_t LayerSuppressedProp[] = L"SilluneLayerSuppressed";
 inline constexpr wchar_t LayerRoleProp[] = L"SilluneLayerRole";
+// An editor opened over the desktop layer (the settings panel): after a
+// restack it rejoins the top of the layer, under every application window.
+inline constexpr wchar_t LayerAboveProp[] = L"SilluneLayerAbove";
 // Fully covered desktop content; independent of layer suppression/visibility.
 inline constexpr wchar_t ContentOccludedProp[] = L"SilluneContentOccluded";
 

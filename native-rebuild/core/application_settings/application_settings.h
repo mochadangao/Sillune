@@ -71,6 +71,9 @@ struct Snapshot {
     Preferences preferences;
     // Resolved for display only; filled by the host before serializing.
     std::string dataDirectory;
+    // Folder chosen in Settings but not applied yet; empty when no move waits
+    // for the next launch.
+    std::string dataDirectoryPending;
     std::string wallpaperDirectory;
     bool busy = false;
     std::string error;

@@ -153,7 +153,7 @@ void CheckExpansionModes(){
     Files files;
     unsigned settingsOpened=0;
     shell::DynamicIslandSessionOptions options;options.preferencesPath="expansion-mode.json";
-    options.openSettings=[&]{++settingsOpened;};
+    options.openSettings=[&](HWND){++settingsOpened;};
     {
         shell::DynamicIslandSession session(GetModuleHandleW(nullptr),options,&files);
         Check(session.Restore(),"restore the default expansion mode");

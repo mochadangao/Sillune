@@ -158,6 +158,10 @@ Root: HKLM; Subkey: "Software\Classes\lume\DefaultIcon"; ValueType: string; Valu
 Root: HKLM; Subkey: "Software\Classes\lume\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\SilluneShell.exe"" --login-callback ""%1"""
 
 [InstallDelete]
+; 在线音乐运行时整体替换：先删掉旧目录再解出新文件，避免更名前的
+; LumeMusicProviderHost.exe 与上一版遗留文件长期占用安装目录。
+; 首次下载的运行时位于用户数据目录，不受影响，仍会被复用。
+Type: filesandordirs; Name: "{app}\music-runtime"
 ; 更名前版本的可执行文件与 DLL 不再被新版本引用。升级流程已先关闭这些进程，
 ; 这里清掉同目录内的旧名残留，避免新旧两套二进制并存。
 Type: files; Name: "{app}\LumeShell.exe"

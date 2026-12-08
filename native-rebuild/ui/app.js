@@ -770,6 +770,26 @@ function request(scope, key, ...values) {
     dispatch({ type: "request", scope, key, value:values[0] });
   else dispatch({ type: "unavailable", scope });
 }
+// The weather place search is a host round-trip of its own; it does not put
+// the component into its saving state. Typing debounces, and a reply for an
+// older query is ignored by syncWeatherControls because the box moved on.
+let weatherPlaceTimer=null;
+function searchWeatherPlace(input) {
+  clearTimeout(weatherPlaceTimer);
+  weatherPlaceTimer=null;
+  const row=input.closest('[data-weather-place]');
+  const results=row?.querySelector('[data-weather-place-results]');
+  const query=input.value.trim();
+  if(results&&query!==(state.weather.placeQuery||'')) {
+    results.hidden=true;input.setAttribute('aria-expanded','false');
+  }
+  if(!query||state.weatherStatus==='saving')return;
+  weatherPlaceTimer=setTimeout(()=>{
+    weatherPlaceTimer=null;
+    if(state.weatherStatus==='saving'||input.value.trim()!==query)return;
+    bridge.weatherPlaceSearch(query);
+  },250);
+}
 content.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled || button.getAttribute('aria-disabled')==='true') return;
@@ -875,6 +895,16 @@ content.addEventListener("click", (event) => {
     if(button.dataset.dockMaterial!==state.dock.material)request('dock','material',button.dataset.dockMaterial);
   } else if (button.dataset.dockPosition) {
     if(button.dataset.dockPosition!==state.dock.positionMode)request('dock','positionMode',button.dataset.dockPosition);
+  } else if (button.dataset.weatherPlaceId) {
+    const id=button.dataset.weatherPlaceId;
+    if(state.weatherStatus==='saving'||!/^cn-[1-8]\d{5}$/.test(id))return;
+    if(!bridge.weatherPlaceSelect(id)){dispatch({type:'unavailable',scope:'weather'});return;}
+    const row=button.closest('[data-weather-place]');
+    const input=row?.querySelector('[data-weather-place-query]');
+    const results=row?.querySelector('[data-weather-place-results]');
+    if(input){input.value='';input.focus();}
+    if(results){results.hidden=true;input?.setAttribute('aria-expanded','false');}
+    dispatch({type:'request',scope:'weather',key:'place'});
   } else if (componentCommands.action(button.dataset.action)) return;
   else if (button.dataset.action === "music-toggle")
     ensureMusicDesktopController().then(controller=>{
@@ -929,6 +959,10 @@ document.addEventListener("keydown",event=>{
   }
 });
 content.addEventListener("input", (event) => {
+  if(event.target.matches('[data-weather-place-query]')){
+    searchWeatherPlace(event.target);
+    return;
+  }
   if(event.target.matches('[data-island-hover-delay]')){
     if(event.target.disabled||event.target.getAttribute('aria-disabled')==='true')syncIslandControls(content,state);
     else previewIslandHoverDelay(event.target,event.target.valueAsNumber);

@@ -11,7 +11,7 @@ namespace sillune::shell {
 class SpectrumSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
-    SpectrumSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
+    SpectrumSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,
                     settings::IFileStore* files=nullptr);
     ~SpectrumSession();
     bool Restore();

@@ -257,7 +257,7 @@ int main(){
     }
     Files files;
     {
-        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
+        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[](HWND){},&files);
         Expect(session.Restore()&&!session.Running(),"disabled restore opens nothing");
         auto reply=session.HandlePage(PageCommand::SpectrumEnable);
         Expect(reply&&session.Running()&&session.Handle(),"real spectrum window and capture start");
@@ -293,7 +293,7 @@ int main(){
         customized.blocks={12,4,0x123456,84};
         customized.waves={18,7};
         Expect(spectrum::EncodePreferences(customized,files.values["spectrum.json"]),"save customized reset fixture");
-        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[]{},&files);
+        sillune::shell::SpectrumSession session(GetModuleHandleW(nullptr),"spectrum.json",{},[](HWND){},&files);
         Expect(session.Snapshot().blocks.barWidth==12&&!session.Snapshot().window.enabled,"settings reload");
         auto changed=session.HandlePage(PageCommand::SpectrumStyleBlocks);
         Expect(changed&&changed->find(L"\"style\":\"blocks\"")!=std::wstring::npos&&session.Snapshot().style==spectrum::Style::Blocks,"style switch");

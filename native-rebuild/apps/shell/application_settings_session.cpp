@@ -114,14 +114,19 @@ struct ApplicationSettingsSession::Impl {
     bool workerRunning = false, active = false, activePreference = false, restoreRequested = false;
     // Resolved once per preference change; the page reads them from every state.
     std::string dataRoot, wallpaperRoot;
+    // Chosen in Settings but applied on the next launch; the page uses it to
+    // offer the restart that performs the move.
+    std::string pendingDataRoot;
     std::function<std::string(const std::string&)> wallpaperResolver;
-    std::function<bool(const std::string&)> setDataDirectory;
+    std::function<std::optional<std::string>(const std::string&)> setDataDirectory;
+    std::function<bool()> restartApplication;
     void RefreshPaths() {
         wallpaperRoot = wallpaperResolver ? wallpaperResolver(snapshot.preferences.wallpaperDirectory)
                                           : std::string{};
     }
     Snapshot WithPaths(Snapshot value) const {
         value.dataDirectory = dataRoot;
+        value.dataDirectoryPending = pendingDataRoot;
         value.wallpaperDirectory = wallpaperRoot;
         return value;
     }
@@ -130,6 +135,7 @@ struct ApplicationSettingsSession::Impl {
         : instance(module ? module : GetModuleHandleW(nullptr)), notify(std::move(callback)) {
         namespace windows = platform::windows;
         dataRoot = std::move(options.dataDirectory);
+        pendingDataRoot = std::move(options.pendingDataDirectory);
         wallpaperResolver = std::move(options.wallpaperDirectory);
         setDataDirectory = std::move(options.setDataDirectory);
         file = options.testPorts.preferencesFile ? std::move(options.testPorts.preferencesFile)
@@ -272,6 +278,7 @@ struct ApplicationSettingsSession::Impl {
         else switch (job.command.action) {
         case ApplicationSettingsAction::ChooseWallpaperDirectory:
         case ApplicationSettingsAction::ChooseDataDirectory:
+        case ApplicationSettingsAction::RestartApplication:
         case ApplicationSettingsAction::PreviewInterfaceScale:
             break;
         case ApplicationSettingsAction::Language: service->SetLanguage(job.command.language); break;
@@ -451,6 +458,11 @@ void ApplicationSettingsSession::SetUpdateObserver(UpdateObserver observer) {
     if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled) return;
     impl_->updateCallbacks->observer = std::move(observer);
 }
+void ApplicationSettingsSession::SetRestartHandler(std::function<bool()> handler) {
+    if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled) return;
+    std::lock_guard<std::mutex> lock(impl_->mutex);
+    impl_->restartApplication = std::move(handler);
+}
 std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::ApplicationSettingsPageCommand& command, HWND owner) {
     if (GetCurrentThreadId() != impl_->owner || impl_->cancellation.cancelled) return {};
     switch (command.action) {
@@ -467,8 +479,33 @@ std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::App
     case ApplicationSettingsAction::ChooseDataDirectory: {
         const auto chosen = ChooseSettingsPath(owner ? owner : impl_->window, L"选择用户数据目录", impl_->dataRoot);
         if (chosen.empty() || !impl_->setDataDirectory) return State();
-        // Persisted now, moved at the next launch; the current folder stays in use.
-        impl_->setDataDirectory(chosen);
+        // Persisted now, moved at the next launch; the current folder stays in use
+        // until then, and the page offers the restart that performs the move.
+        const auto pending = impl_->setDataDirectory(chosen);
+        if (!pending) return State();
+        {
+            std::lock_guard<std::mutex> lock(impl_->mutex);
+            impl_->pendingDataRoot = *pending;
+            // The page only accepts a snapshot with a newer revision, and this is
+            // the state change that makes the restart row appear.
+            ++impl_->snapshot.revision;
+        }
+        return State();
+    }
+    case ApplicationSettingsAction::RestartApplication: {
+        std::function<bool()> restart;
+        {
+            std::lock_guard<std::mutex> lock(impl_->mutex);
+            restart = impl_->restartApplication;
+        }
+        // The handler launches a watcher that restarts the shell after this
+        // process exits. On failure keep the window open and let the page show
+        // the error instead of leaving the user with no running app.
+        if (!restart || !restart()) {
+            std::lock_guard<std::mutex> lock(impl_->mutex);
+            impl_->snapshot.error = "restart-failed";
+            ++impl_->snapshot.revision;
+        }
         return State();
     }
     case ApplicationSettingsAction::ChooseGame: {

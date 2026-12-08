@@ -43,14 +43,19 @@ std::string GetWallpaperRootPath(const std::string& preferred);
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder);
 // Same, but an explicitly chosen directory wins when it can be written.
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std::string& preferred);
-// %LOCALAPPDATA%\Sillune by default, or <install>\Data beside the program when that
-// chosen in Settings.
+// %LOCALAPPDATA%\Sillune by default. A Lume installation is moved into that
+// folder on the first launch after the upgrade, and a folder chosen in Settings
+// replaces it.
 std::string GetUserDataRootPath();
+// Forgets the cached root so a test can simulate separate launches against
+// changing LOCALAPPDATA and registry values.
+void ResetDataRootCacheForTests();
 // Stores a chosen data folder for the next launch (empty restores the default).
 bool SetDataDirectoryChoice(const std::string& directory);
 std::string PendingDataDirectory();
 // Moves the data folder to a pending choice before anything reads it; on failure
-// the previous folder stays in use and error explains why.
+// the previous folder stays in use and error explains why. A target that already
+// holds data is refused instead of being switched to.
 bool ApplyPendingDataMove(std::string& error);
 std::string GetApplicationSettingsPath();
 std::string GetDiagnosticsPath();

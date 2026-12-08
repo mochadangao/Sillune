@@ -19,7 +19,7 @@ import {installStartupBrowserApis} from './startup-dom.mjs';
 const components=[
   ['clock',clockPage,['clock-style']],
   ['calendar',calendarPage,['calendar-theme','calendar-material','calendar-panelColor','calendar-textColor','calendar-highlightColor']],
-  ['weather',weatherPage,['weather-material']],
+  ['weather',weatherPage,['weather-city-search','weather-material']],
   ['almanac',almanacPage,['almanac-material']],
   ['performance',performancePage,['performance-material']],
   ['organizer',organizerPage,['organizer-material','organizer-icon-scale','organizer-icon-spacing','organizer-show-names']],
@@ -79,7 +79,9 @@ function hostMessage(scope,enabled,{error='',revision=0,applied=false}={}) {
     ...item,enabled,running:preferences.running,
   }));
   const weather=scope==='weather'?{loading:false,weatherError:'',cacheWriteFailed:false,hasWeather:false,systemLocation:'unknown'}:{};
-  return {...common,type:`${scope}-state`,...preferences,materialStatus:'inactive',...weather};
+  // The host tags widget states with which instance the settings page shows.
+  const instances=['weather','almanac','performance'].includes(scope)?{instance:1,instances:1}:{};
+  return {...common,type:`${scope}-state`,...preferences,materialStatus:'inactive',...weather,...instances};
 }
 
 async function withApp(scope,id,exercise) {

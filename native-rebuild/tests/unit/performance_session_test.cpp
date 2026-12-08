@@ -26,7 +26,7 @@ int main(){
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     Files files;const auto instance=GetModuleHandleW(nullptr);
     {
-        sillune::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession session(instance,"performance.json",{},[](HWND){},&files);
         Expect(session.Restore()&&!session.Running()&&!session.Sample(),"disabled restore is resource free");
         Expect(session.State().find(L"\"result\":\"snapshot\"")!=std::wstring::npos,"state notifications are not command acknowledgements");
         Expect(session.Snapshot().width==320&&session.Snapshot().height==152,"source default size");
@@ -55,14 +55,14 @@ int main(){
         Expect(!session.HandlePage(PageCommand::PerformanceEnable),"stopped session cannot resurrect");
     }
     {
-        sillune::shell::PerformanceSession restored(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession restored(instance,"performance.json",{},[](HWND){},&files);
         Expect(restored.Restore()&&restored.Running(),"saved enabled restores");
         restored.Shutdown();
     }
     const auto valid=files.values["performance.json"];
     files.values["performance.json.bak"]=valid;files.values["performance.json"]="{broken";
     {
-        sillune::shell::PerformanceSession recovered(instance,"performance.json",{},[]{},&files);
+        sillune::shell::PerformanceSession recovered(instance,"performance.json",{},[](HWND){},&files);
         Expect(recovered.Restore()&&recovered.Running(),"valid backup recovers");
         Expect(files.values["performance.json"]=="{broken","read-only restore preserves corrupt evidence");
         recovered.HandlePage(PageCommand::PerformanceDisable);

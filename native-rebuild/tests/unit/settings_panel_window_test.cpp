@@ -1,7 +1,9 @@
 #include "platform/windows/settings_panel/settings_panel_window.h"
+#include "platform/windows/widget_ui/desktop_level.h"
 #include <windows.h>
 #include <objbase.h>
 #include <psapi.h>
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -247,6 +249,204 @@ void CheckKeyboard(Host& host) {
     host.Key(VK_SPACE);
     Check(host.Last("names", 0), "Space operates the focused toggle");
 }
+// A host whose panel has a search field: what is typed reaches it, and the
+// rows it answers with can be clicked.
+struct InputHost {
+    SettingsPanelWindow panel;
+    Content content;
+    std::vector<std::pair<std::string, std::wstring>> texts;
+    std::vector<std::pair<std::string, int>> changes;
+
+    InputHost() {
+        content.title = L"天气";
+        Row search;
+        search.id = "search";
+        search.kind = RowKind::Input;
+        search.placeholder = L"搜索城市或区县";
+        Row automatic;
+        automatic.id = "autoPlace";
+        automatic.kind = RowKind::Button;
+        automatic.label = L"自动定位";
+        content.rows = {search, automatic};
+    }
+    void Text(const std::string& rowId, const std::wstring& text) {
+        texts.emplace_back(rowId, text);
+        content.rows[0].text = text;
+        content.rows.resize(2);
+        if (!text.empty()) {
+            Row result;
+            result.id = "place:cn-110108";
+            result.kind = RowKind::Button;
+            result.label = L"海淀区 · 北京市";
+            content.rows.push_back(result);
+        }
+        panel.Update(content);
+    }
+    bool Open() {
+        return panel.Show(GetModuleHandleW(nullptr), nullptr, {240, 180}, content,
+            [this](const std::string& rowId, int value) { changes.emplace_back(rowId, value); },
+            [this](const std::string& rowId, const std::wstring& text) { Text(rowId, text); });
+    }
+    HWND Field() const {
+        struct Find {
+            HWND owner;
+            HWND found;
+        } find{panel.Handle(), nullptr};
+        EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
+            auto* state = reinterpret_cast<Find*>(data);
+            if (GetWindow(window, GW_OWNER) != state->owner) return TRUE;
+            wchar_t name[16]{};
+            GetClassNameW(window, name, 16);
+            if (_wcsicmp(name, L"Edit") == 0) state->found = window;
+            return TRUE;
+        }, reinterpret_cast<LPARAM>(&find));
+        return find.found;
+    }
+};
+// The panel is an editor of its widget: the desktop's own restacking, and a
+// fullscreen interval that hides the whole desktop layer, must never leave the
+// panel below the widgets it was opened over.
+namespace layer = sillune::platform::windows::window_layer;
+namespace level = sillune::platform::windows::desktop_level;
+
+// A desktop widget fixture: it answers the layer's restack request the way the
+// real widget window does.
+LRESULT CALLBACK WidgetFixtureProcedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == level::Message()) {
+        if (IsWindowVisible(window)) level::Place(window, false);
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+LRESULT CALLBACK PlainFixtureProcedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+HWND MakeFixture(const wchar_t* className, RECT bounds, WNDPROC procedure, DWORD exStyle,
+                 HWND owner = nullptr) {
+    WNDCLASSEXW type{};
+    type.cbSize = sizeof(type);
+    type.hInstance = GetModuleHandleW(nullptr);
+    type.lpfnWndProc = procedure;
+    type.lpszClassName = className;
+    RegisterClassExW(&type);
+    return CreateWindowExW(exStyle, className, L"settings panel layer fixture",
+        WS_POPUP | WS_VISIBLE, bounds.left, bounds.top, bounds.right - bounds.left,
+        bounds.bottom - bounds.top, owner, nullptr, GetModuleHandleW(nullptr), nullptr);
+}
+
+bool Above(HWND window, HWND other) {
+    return window && other && level::Above(window, other);
+}
+
+void PumpUntil(unsigned milliseconds) {
+    const ULONGLONG deadline = GetTickCount64() + milliseconds;
+    do {
+        Pump();
+        Sleep(5);
+    } while (GetTickCount64() < deadline);
+}
+
+void CheckPanelAboveWidgets(const std::array<HWND, 3>& widgets, HWND panel, const char* stage) {
+    for (const HWND widget : widgets) {
+        if (Above(panel, widget)) continue;
+        Check(false, stage);
+        return;
+    }
+}
+
+void CheckPanelLayer() {
+    layer::Context synthetic;
+    layer::contextReader = [&synthetic] { return synthetic; };
+    WNDCLASSEXW iconView{};
+    iconView.cbSize = sizeof(iconView);
+    iconView.hInstance = GetModuleHandleW(nullptr);
+    iconView.lpfnWndProc = PlainFixtureProcedure;
+    iconView.lpszClassName = L"SHELLDLL_DefView";
+    RegisterClassExW(&iconView);
+    HWND host = MakeFixture(L"SilluneSettingsLayerHost", {80, 80, 1080, 760},
+        PlainFixtureProcedure, WS_EX_TOOLWINDOW);
+    Check(host != nullptr && CreateWindowExW(0, L"SHELLDLL_DefView", L"", WS_CHILD | WS_VISIBLE,
+        0, 0, 1000, 680, host, nullptr, GetModuleHandleW(nullptr), nullptr) != nullptr,
+        "create the settings panel's desktop host");
+    // Put the stand-in host where Explorer's desktop host sits, so that the
+    // layer's "bottom of the normal band" is directly above it.
+    SetWindowPos(host, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    const std::array<HWND, 3> widgets{
+        MakeFixture(L"SilluneNativeDesktopWidget", {120, 160, 460, 420}, WidgetFixtureProcedure, WS_EX_TOOLWINDOW),
+        MakeFixture(L"SilluneNativeDesktopWidget", {500, 160, 840, 420}, WidgetFixtureProcedure, WS_EX_TOOLWINDOW),
+        MakeFixture(L"SilluneNativeDesktopWidget", {880, 160, 1060, 420}, WidgetFixtureProcedure, WS_EX_TOOLWINDOW)};
+    bool registered = true;
+    for (const HWND widget : widgets) registered = layer::Register(widget, layer::Kind::Desktop) && registered;
+    Check(registered, "register the desktop widget fixtures");
+
+    SettingsPanelWindow panel;
+    Content content = Sample();
+    const bool opened = panel.Show(GetModuleHandleW(nullptr), widgets[1], {540, 190},
+        content, [](const std::string&, int) {});
+    Check(opened && IsWindowVisible(panel.Handle()), "the panel opens over a desktop widget");
+    Pump();
+    CheckPanelAboveWidgets(widgets, panel.Handle(), "a fresh panel opens above every widget");
+
+    // Clicking elsewhere on the desktop: the host takes the foreground and the
+    // layer restacks every widget under the same application ceiling.
+    level::Watcher watcher;
+    Check(watcher.Start(GetModuleHandleW(nullptr)), "start the desktop level watcher");
+    // The reported case is the desktop in front with no application window
+    // above the layer; keep that part of the environment deterministic.
+    layer::applicationCeiling = [] { return static_cast<HWND>(nullptr); };
+    level::Watcher::ForegroundChanged(host);
+    PumpUntil(200);
+    level::RequestAll(true);
+    PumpUntil(200);
+    CheckPanelAboveWidgets(widgets, panel.Handle(), "a desktop click keeps the panel above every widget");
+
+    // A fullscreen application hides the whole desktop family, the panel with
+    // it. When the user comes back, both must return with the panel on top of
+    // its widget rather than buried at the bottom of the band.
+    synthetic.foreignForeground = true;
+    synthetic.fullscreen = {{0, 0, 1920, 1080}};
+    synthetic.exclusive = true;
+    layer::Refresh();
+    Pump();
+    Check(!IsWindowVisible(panel.Handle()), "fullscreen suppression hides the settings panel");
+    // The desktop has the foreground again when the display is available; the
+    // restore is synchronous, so no queued restack can mask the panel's place.
+    synthetic = {};
+    level::foregroundDesktop = host;
+    layer::Refresh();
+    Check(IsWindowVisible(panel.Handle()), "leaving fullscreen restores the settings panel");
+    CheckPanelAboveWidgets(widgets, panel.Handle(), "the restored panel is above every widget again");
+    level::RequestAll(true);
+    PumpUntil(300);
+    CheckPanelAboveWidgets(widgets, panel.Handle(), "a desktop restack keeps the restored panel on top");
+
+    // A restack computed while the panel was hidden can leave it under the
+    // layer, which is what a desktop click used to expose. The panel takes
+    // part in the restack request and returns above its widget.
+    SetWindowPos(panel.Handle(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    Pump();
+    level::RequestAll(true);
+    PumpUntil(200);
+    CheckPanelAboveWidgets(widgets, panel.Handle(), "a restack request lifts the panel back above every widget");
+
+    // The panel follows its widget when that widget is restacked after another
+    // desktop component was clicked.
+    for (std::size_t index = 0; index < widgets.size(); ++index) {
+        SendMessageW(widgets[index], WM_MOUSEACTIVATE, reinterpret_cast<WPARAM>(widgets[index]),
+            MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN));
+        level::Select(widgets[index]);
+        PumpUntil(50);
+        CheckPanelAboveWidgets(widgets, panel.Handle(), "selecting any widget keeps the panel above it");
+    }
+
+    panel.Close();
+    watcher.Stop();
+    layer::contextReader = {};
+    for (const HWND widget : widgets) DestroyWindow(widget);
+    DestroyWindow(host);
+}
 }  // namespace
 
 // The shell's UI thread is a COM apartment; the canvas the panel draws with needs one.
@@ -286,6 +486,61 @@ int main() {
     Check(host.Open(), "and it opens once more");
     host.panel.Close();
     Check(!host.panel.IsOpen(), "the host can close it");
+
+    // A panel with a text field: the field is a real edit control the shell's
+    // IME and clipboard work in, and it reports what was typed.
+    {
+        InputHost input;
+        Check(input.Open() && input.panel.IsOpen(), "a panel with a text field opens");
+        const HWND field = input.Field();
+        Check(field && IsWindowVisible(field), "the input row gets a real edit field");
+        RECT fieldBounds{};
+        GetWindowRect(field, &fieldBounds);
+        RECT panelBounds{};
+        GetWindowRect(input.panel.Handle(), &panelBounds);
+        Check(fieldBounds.left >= panelBounds.left && fieldBounds.right <= panelBounds.right &&
+            fieldBounds.top >= panelBounds.top && fieldBounds.bottom <= panelBounds.bottom,
+            "the field sits inside the panel");
+
+        SetWindowTextW(field, L"海淀");
+        Pump();
+        Check(input.texts.size() == 1 && input.texts[0].first == "search" && input.texts[0].second == L"海淀",
+            "what is typed is reported with its row id");
+        // Tab leaves the field for the panel's rows instead of staying in it.
+        SetFocus(field);
+        SendMessageW(field, WM_KEYDOWN, VK_TAB, 0);
+        Check(GetFocus() == input.panel.Handle(), "Tab leaves the field for the panel");
+        const Layout answered = Arrange(input.content);
+        Check(answered.rows.size() == 3, "the answer's result row joined the panel");
+        const Box& result = answered.rows[2].row;
+        const int dpi = static_cast<int>(GetDpiForWindow(input.panel.Handle()));
+        const LPARAM at = MAKELPARAM(MulDiv(static_cast<int>(result.x + result.width / 2), dpi, 96),
+            MulDiv(static_cast<int>(result.y + result.height / 2), dpi, 96));
+        SendMessageW(input.panel.Handle(), WM_LBUTTONDOWN, MK_LBUTTON, at);
+        SendMessageW(input.panel.Handle(), WM_LBUTTONUP, 0, at);
+        Pump();
+        Check(input.changes.size() == 1 && input.changes[0].first == "place:cn-110108" &&
+            input.changes[0].second == 1, "a result row reports the place it names");
+
+        // The field owns the keyboard while focused; Escape there closes the panel.
+        SetFocus(field);
+        SendMessageW(field, WM_KEYDOWN, VK_ESCAPE, 0);
+        Pump();
+        Check(!input.panel.IsOpen() && !IsWindow(field), "Escape in the field closes the panel and the field with it");
+    }
+
+    // Clicking away from the panel posts its dismissal (the outside-click
+    // hook does this for a click on the desktop or another window).
+    {
+        Host away;
+        Check(away.Open() && away.panel.IsOpen(), "a panel opens for the dismissal check");
+        PostMessageW(away.panel.Handle(), SettingsPanelWindow::DismissMessage, 0, 0);
+        Pump();
+        Check(!away.panel.IsOpen() && !away.panel.Handle(), "clicking outside dismisses the panel");
+        Check(away.Open() && away.panel.IsOpen(), "a dismissed panel opens again");
+    }
+
+    CheckPanelLayer();
 
     if (passed) std::cout << "PASS settings panel window: pointer, slider drag, keyboard, close; screenshot="
                           << screenshot.u8string() << '\n';

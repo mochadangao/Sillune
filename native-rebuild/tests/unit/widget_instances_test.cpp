@@ -35,7 +35,7 @@ struct Fixture {
         : group(path, PageCommand::AlmanacInstanceFirst, PageCommand::AlmanacEnable,
               [this](const std::wstring& state, bool) { notified.push_back(state); },
               [instance](std::string file, AlmanacSession::Notify notify) {
-                  return std::make_unique<AlmanacSession>(instance, std::move(file), std::move(notify), [] {});
+                  return std::make_unique<AlmanacSession>(instance, std::move(file), std::move(notify), [](HWND) {});
               },
               [](const AlmanacSession& session) { return session.Snapshot().enabled; }) {}
 };
@@ -208,7 +208,7 @@ int main() {
         sillune::shell::WidgetInstances<CalendarSession> calendars(calendarPath, PageCommand::CalendarInstanceFirst, PageCommand::CalendarEnable,
             [&](const std::wstring& state, bool) { notified.push_back(state); },
             [instance](std::string file, CalendarSession::Notify notify) {
-                return std::make_unique<CalendarSession>(instance, std::move(file), std::move(notify), [] {});
+                return std::make_unique<CalendarSession>(instance, std::move(file), std::move(notify), [](HWND) {});
             },
             [](const CalendarSession& session) { return session.Snapshot().enabled; });
         Expect(calendars.Restore(), "the first calendar restores");
@@ -252,7 +252,7 @@ int main() {
             [](const std::wstring&, bool) {},
             [&, instance](std::string file, ClockSession::Notify notify) {
                 return std::make_unique<ClockSession>(instance, saved[file],
-                    [&saved, file](const sillune::settings::ClockSettings& value) { saved[file] = value; return true; }, std::move(notify), [] {});
+                    [&saved, file](const sillune::settings::ClockSettings& value) { saved[file] = value; return true; }, std::move(notify), [](HWND) {});
             },
             [](const ClockSession& session) { return session.Snapshot().enabled; });
         Expect(clocks.Restore(), "the first time widget restores");

@@ -13,7 +13,7 @@ class TodayTodoSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
 
-    TodayTodoSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
+    TodayTodoSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,
                    platform::windows::CalendarTodoPort todos,
                    settings::IFileStore* files=nullptr,
                    std::function<void(const std::string&,calendar::Date,HWND)> openTodoEditor={});

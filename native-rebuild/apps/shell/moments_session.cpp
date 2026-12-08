@@ -127,7 +127,7 @@ std::wstring CoverPath(){
 }
 }
 struct MomentsSession::Impl{
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
         player([this]{
             const HWND hwnd=target.load();
             if(hwnd&&!pending.exchange(true)&&!PostMessageW(hwnd,NativeWidgetWindow::UpdateMessage,0,0))pending=false;
@@ -359,7 +359,7 @@ struct MomentsSession::Impl{
     std::mt19937 random;
     std::wstring cover;
 };
-MomentsSession::MomentsSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+MomentsSession::MomentsSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files)){}
 MomentsSession::~MomentsSession(){impl_->shell.Shutdown();}
 bool MomentsSession::Restore(){return impl_->shell.Restore();}

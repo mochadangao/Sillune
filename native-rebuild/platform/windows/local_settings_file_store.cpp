@@ -6,6 +6,7 @@
 #include <iterator>
 #include <cstdint>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 
 namespace sillune::platform::windows {
@@ -66,13 +67,21 @@ bool LocalSettingsFileStore::Remove(const std::string& path) {
 
 namespace {
 bool Writable(const std::filesystem::path& folder);
-// The user's data lives beside the program by default (<install>\Data). A folder
-// chosen in Settings is kept in HKCU so it survives the move itself; the
-// per-user folder remains the fallback when the install folder is read-only.
+bool HasData(const std::filesystem::path& folder);
+bool MoveLibrary(const std::filesystem::path& from, const std::filesystem::path& to);
+bool MigrateDataRoot(const std::filesystem::path& from, const std::filesystem::path& to);
+// Account credentials and to-dos are private to the Windows user: they live in
+// that user's %LOCALAPPDATA%\Sillune folder by default. A folder chosen in
+// Settings is kept in HKCU so it survives the move itself; a Lume installation
+// upgraded to Sillune is folded into the Sillune folder once, see DataRootWide().
 constexpr wchar_t DataKey[] = L"Software\\Sillune";
 constexpr wchar_t LegacyDataKey[] = L"Software\\Lume";
 constexpr wchar_t DataValue[] = L"DataDirectory";
 constexpr wchar_t PendingValue[] = L"PendingDataDirectory";
+// Set while an upgrade is being moved out of the Lume folder. It makes the next
+// launch retry a move that a locked file interrupted, even though some data has
+// already landed in the Sillune folder.
+constexpr wchar_t MigrationValue[] = L"LegacyMigrationPending";
 std::wstring ModuleFolder() {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
@@ -122,24 +131,92 @@ std::filesystem::path DefaultDataRoot() {
     if (!length || length >= std::size(value)) return {};
     return std::filesystem::path(value) / L"Sillune";
 }
+std::wstring NormalizedWidePath(const std::filesystem::path& value) {
+    std::error_code error;
+    auto absolute = std::filesystem::weakly_canonical(value, error);
+    if (error) absolute = std::filesystem::absolute(value, error);
+    auto text = absolute.lexically_normal().wstring();
+    // Keep a drive root ("C:\") intact; drop separators everywhere else so a
+    // trailing slash does not change the comparison.
+    while (text.size() > 3 && (text.back() == L'\\' || text.back() == L'/')) text.pop_back();
+    return text;
+}
+// Windows paths are case-insensitive, so compare them the same way.
+bool SameOrInside(const std::filesystem::path& child, const std::filesystem::path& parent) {
+    if (child.empty() || parent.empty()) return false;
+    const auto inner = NormalizedWidePath(child);
+    const auto outer = NormalizedWidePath(parent);
+    if (outer.empty() || inner.size() < outer.size()) return false;
+    if (CompareStringOrdinal(inner.c_str(), static_cast<int>(outer.size()),
+                             outer.c_str(), static_cast<int>(outer.size()), TRUE) != CSTR_EQUAL)
+        return false;
+    return inner.size() == outer.size() || inner[outer.size()] == L'\\' || inner[outer.size()] == L'/';
+}
+bool SamePath(const std::filesystem::path& left, const std::filesystem::path& right) {
+    return SameOrInside(left, right) && SameOrInside(right, left);
+}
+// The root in effect before any migration side effect runs. ApplyPendingDataMove
+// needs this without filling the cache, because a successful move changes the
+// registry value that the cached root would otherwise keep pointing at.
+std::filesystem::path ResolveDataRoot() {
+    const auto chosen = ReadRegistry(DataValue);
+    if (!chosen.empty() && Writable(chosen)) return chosen;
+    // An explicit directory chosen before the rename still wins. Old Lume wrote
+    // its own default folder to that value, which is not an explicit choice and
+    // must follow the new default instead.
+    const auto legacyChosen = ReadLegacyRegistry(DataValue);
+    if (!legacyChosen.empty() &&
+        !SamePath(std::filesystem::path(legacyChosen), LegacyDataRoot()) &&
+        Writable(legacyChosen))
+        return legacyChosen;
+    const auto fresh = DefaultDataRoot();
+    const auto legacy = LegacyDataRoot();
+    // Upgrades still start on the Lume folder when that is where the data is;
+    // DataRootWide() then moves it into the Sillune folder once. A pending marker
+    // keeps retrying after an interrupted move, when both folders hold data.
+    if (!fresh.empty() && !legacy.empty() && HasData(legacy) &&
+        (ReadRegistry(MigrationValue) == L"1" || !HasData(fresh)))
+        return legacy;
+    return fresh;
+}
+std::mutex& DataRootMutex() {
+    static std::mutex value;
+    return value;
+}
+std::wstring& CachedDataRoot() {
+    static std::wstring value;
+    return value;
+}
+bool& DataRootResolved() {
+    static bool value = false;
+    return value;
+}
 const std::wstring& DataRootWide() {
-    static const std::wstring root = [] {
-        // Account credentials and to-dos are private to the Windows user: by default
-        // they stay in that user's own folder, never in the shared install folder.
-        const auto chosen = ReadRegistry(DataValue);
-        if (!chosen.empty() && Writable(chosen)) return chosen;
-        // Keep an explicit data directory selected before the rename.
-        const auto legacyChosen = ReadLegacyRegistry(DataValue);
-        if (!legacyChosen.empty() && Writable(legacyChosen)) return legacyChosen;
+    std::lock_guard<std::mutex> lock(DataRootMutex());
+    if (!DataRootResolved()) {
+        auto current = ResolveDataRoot();
         const auto fresh = DefaultDataRoot();
         const auto legacy = LegacyDataRoot();
-        // Upgrade in place: existing Lume data stays authoritative until the user
-        // moves it, so accounts, to-dos and settings keep working without copying.
-        if (!fresh.empty() && !legacy.empty() && HasData(legacy) && !HasData(fresh))
-            return legacy.wstring();
-        return fresh.wstring();
-    }();
-    return root;
+        // A crash after the move completed can leave the marker behind; it must
+        // not force newly created Lume data into Sillune later.
+        if (ReadRegistry(MigrationValue) == L"1" && !HasData(legacy))
+            DeleteRegistry(MigrationValue);
+        // Upgrade in place once: the whole Lume folder is renamed to the Sillune
+        // default, so accounts, to-dos, settings and the WebView2 profile keep
+        // working without a copy. If the move fails the Lume folder stays in use.
+        if (!fresh.empty() && !legacy.empty() && SamePath(current, legacy) && HasData(legacy)) {
+            WriteRegistry(MigrationValue, L"1");
+            // Only switch once the Sillune folder covers every legacy entry: a
+            // failed move must not split the profile between the two folders.
+            if (MigrateDataRoot(legacy, fresh)) {
+                DeleteRegistry(MigrationValue);
+                current = fresh;
+            }
+        }
+        CachedDataRoot() = current.wstring();
+        DataRootResolved() = true;
+    }
+    return CachedDataRoot();
 }
 bool HasData(const std::filesystem::path& folder) {
     std::error_code error;
@@ -153,13 +230,6 @@ bool HasData(const std::filesystem::path& folder) {
         std::filesystem::exists(folder / L"calendar-preferences.json", error) ||
         std::filesystem::exists(folder / L"wallpaper-preferences.json", error) ||
         std::filesystem::exists(folder / L"dock-preferences.json", error);
-}
-bool NeedsMove(const std::filesystem::path& from, const std::filesystem::path& to) {
-    std::error_code error;
-    if (from.empty() || to.empty()) return false;
-    if (from == to) return false;
-    if (!std::filesystem::exists(from, error) || !HasData(from)) return false;
-    return !HasData(to);
 }
 std::string PathUnderSillune(const wchar_t* relative, bool createLeaf) {
     const auto& root = DataRootWide();
@@ -224,9 +294,9 @@ bool Writable(const std::filesystem::path& folder) {
     CloseHandle(file);
     return true;
 }
-// Moves a library from the old per-user folder. Same volume: one rename.
+// Moves a folder from one location to another. Same volume: one rename.
 // Across volumes the copy is staged beside the target and only renamed into
-// place once complete, so an interrupted move leaves the old library in use.
+// place once complete, so an interrupted move leaves the source in use.
 bool MoveLibrary(const std::filesystem::path& from, const std::filesystem::path& to) {
     std::error_code error;
     if (std::filesystem::exists(to, error) && std::filesystem::is_empty(to, error)) std::filesystem::remove(to, error);
@@ -241,6 +311,36 @@ bool MoveLibrary(const std::filesystem::path& from, const std::filesystem::path&
     if (error) { std::filesystem::remove_all(staging, error); return false; }
     std::filesystem::remove_all(from, error);
     return true;
+}
+// True when every entry still in from also exists in to. A source that could
+// not be deleted after a successful copy is a harmless duplicate; an entry that
+// never reached the target has to keep the old folder in use.
+bool CoversContent(const std::filesystem::path& from, const std::filesystem::path& to) {
+    std::error_code error;
+    if (!std::filesystem::exists(from, error)) return true;
+    for (std::filesystem::directory_iterator entry(from, error), end; !error && entry != end; entry.increment(error)) {
+        std::error_code existsError;
+        if (!std::filesystem::exists(to / entry->path().filename(), existsError)) return false;
+    }
+    return !error;
+}
+// One-time upgrade of a Lume data folder into the Sillune default. A plain
+// rename keeps the whole profile (data and WebView2 cache) together. A Sillune
+// folder may already exist without data — a 1.1.x build created the WebView2
+// profile there while still storing data in Lume — so each entry missing from it
+// is moved on its own, and existing entries are left untouched.
+bool MigrateDataRoot(const std::filesystem::path& from, const std::filesystem::path& to) {
+    std::error_code error;
+    if (!std::filesystem::exists(to, error)) return MoveLibrary(from, to) && CoversContent(from, to);
+    std::filesystem::create_directories(to, error);
+    if (error) return false;
+    for (std::filesystem::directory_iterator entry(from, error), end; !error && entry != end; entry.increment(error)) {
+        const auto target = to / entry->path().filename();
+        std::error_code existsError;
+        if (std::filesystem::exists(target, existsError)) continue;
+        MoveLibrary(entry->path(), target);
+    }
+    return CoversContent(from, to);
 }
 }  // namespace
 
@@ -269,15 +369,33 @@ std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std
         const auto chosen = std::filesystem::u8path(preferred);
         if (chosen.is_absolute() && Writable(chosen)) return Utf8Path(chosen);
     }
-    const auto legacy = Utf8Path(LegacyDataRoot() / L"Wallpapers");
+    // After a Lume upgrade the old library may already live in the Sillune data
+    // folder, either because the whole folder was renamed or because it was moved
+    // before the root migration ran.
+    const auto silluneLibrary = Utf8Path(DefaultDataRoot() / L"Wallpapers");
+    const auto legacyLibrary = Utf8Path(LegacyDataRoot() / L"Wallpapers");
     const auto target = std::filesystem::path(programFolder) / L"Wallpapers";
-    if (!Writable(target)) return legacy.empty() ? PathUnderSillune(L"Wallpapers", true) : legacy;
+    const auto hasLibrary = [](const std::filesystem::path& folder) {
+        std::error_code error;
+        return std::filesystem::exists(folder / "library.json", error);
+    };
+    if (!Writable(target)) {
+        if (!silluneLibrary.empty() && hasLibrary(std::filesystem::u8path(silluneLibrary)))
+            return silluneLibrary;
+        return legacyLibrary.empty() ? PathUnderSillune(L"Wallpapers", true) : legacyLibrary;
+    }
     std::error_code error;
-    const auto old = std::filesystem::u8path(legacy);
-    if (!legacy.empty() && std::filesystem::exists(old / "library.json", error) &&
-        !std::filesystem::exists(target / "library.json", error) &&
-        !std::filesystem::equivalent(old, target, error) && !MoveLibrary(old, target))
-        return legacy;
+    if (!std::filesystem::exists(target / "library.json", error)) {
+        for (const auto& candidate : {silluneLibrary, legacyLibrary}) {
+            if (candidate.empty() || !hasLibrary(std::filesystem::u8path(candidate))) continue;
+            const auto source = std::filesystem::u8path(candidate);
+            std::error_code sameError;
+            if (std::filesystem::equivalent(source, target, sameError)) break;
+            // A failed move keeps using the library where it still is.
+            if (!MoveLibrary(source, target)) return candidate;
+            break;
+        }
+    }
     return Utf8Path(target);
 }
 std::string GetUserDataRootPath() {
@@ -293,32 +411,87 @@ bool SetDataDirectoryChoice(const std::string& directory) {
     }
     const auto chosen = std::filesystem::u8path(directory);
     if (!chosen.is_absolute() || !Writable(chosen)) return false;
+    // Choosing the folder already in use leaves nothing to move on restart.
+    if (SamePath(chosen, std::filesystem::path(DataRootWide()))) {
+        DeleteRegistry(PendingValue);
+        return true;
+    }
     return WriteRegistry(PendingValue, chosen.wstring());
 }
 std::string PendingDataDirectory() {
     const auto pending = ReadRegistry(PendingValue);
     return pending.empty() ? std::string{} : Utf8Path(std::filesystem::path(pending));
 }
+void ResetDataRootCacheForTests() {
+    std::lock_guard<std::mutex> lock(DataRootMutex());
+    CachedDataRoot().clear();
+    DataRootResolved() = false;
+}
 bool ApplyPendingDataMove(std::string& error) {
     error.clear();
     const auto pending = ReadRegistry(PendingValue);
     const auto effective = ReadRegistry(DataValue);
-    const auto current = effective.empty() ? std::filesystem::path(DataRootWide()) : std::filesystem::path(effective);
-    std::error_code ignored;
-    if (!pending.empty()) {
-        const std::filesystem::path target(pending);
-        if (target != current && NeedsMove(current, target) &&
-            !MoveLibrary(current, target)) {
-            error = "data-move";
-            DeleteRegistry(PendingValue);
-            WriteRegistry(DataValue, current.wstring());
-            return false;
-        }
-        WriteRegistry(DataValue, pending);
-        DeleteRegistry(PendingValue);
+    if (pending.empty()) {
+        // No folder chosen in Settings: resolve the root once, which also folds
+        // an upgraded Lume installation into the Sillune folder.
+        DataRootWide();
         return true;
     }
-    // Without a choice from Settings the data stays where it is: no automatic move.
+    // Resolve without caching: after a successful move the cached root would
+    // still point at the old folder for the rest of this launch.
+    auto current = effective.empty() ? ResolveDataRoot() : std::filesystem::path(effective);
+    const auto legacy = LegacyDataRoot();
+    const auto fresh = DefaultDataRoot();
+    if (effective.empty() && ReadRegistry(MigrationValue) == L"1" &&
+        !fresh.empty() && SamePath(current, legacy)) {
+        // The default upgrade was interrupted, so some data is already in the
+        // Sillune folder. Finish it first: moving only what is left in Lume
+        // would leave the chosen folder incomplete.
+        if (!MigrateDataRoot(legacy, fresh)) {
+            error = "data-move";
+            return false;
+        }
+        DeleteRegistry(MigrationValue);
+        current = fresh;
+    }
+    const std::filesystem::path target(pending);
+    if (SamePath(target, current)) {
+        // Picking the folder already in use is not a move; continue with the
+        // normal default handling, including a pending Lume upgrade.
+        DeleteRegistry(PendingValue);
+        DataRootWide();
+        return true;
+    }
+    if (!target.is_absolute() || SameOrInside(target, current) || SameOrInside(current, target)) {
+        // A folder inside the data root (or one that contains it) cannot be
+        // moved into itself.
+        error = "data-move-invalid";
+        DeleteRegistry(PendingValue);
+        return false;
+    }
+    if (HasData(target)) {
+        // Both folders hold data; switching would silently orphan one of them.
+        error = "data-move-target-not-empty";
+        DeleteRegistry(PendingValue);
+        return false;
+    }
+    if (HasData(current)) {
+        std::error_code createError;
+        std::filesystem::create_directories(target.parent_path(), createError);
+        if (createError || !MoveLibrary(current, target)) {
+            // Keep the pending choice so a transient lock (antivirus, a stale
+            // handle) can be retried on the next launch.
+            error = "data-move";
+            return false;
+        }
+    }
+    if (!WriteRegistry(DataValue, target.wstring())) {
+        error = "data-move";
+        return false;
+    }
+    DeleteRegistry(PendingValue);
+    // The chosen folder replaces the Lume upgrade; a retry is no longer useful.
+    DeleteRegistry(MigrationValue);
     return true;
 }
 std::string GetApplicationSettingsPath() { return PreferencesPath(L"application-settings.json"); }

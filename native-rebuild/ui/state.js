@@ -291,8 +291,9 @@ export function reduce(state, event) {
       }
       if(m.type==="weather-state") {
         const pending=state.weatherStatus==="saving"&&m.result==="snapshot";
-        const {enabled,running,locked,material,width,height,city,style="1"}=m;
-        return {...state,weather:{enabled,running,locked,material,width,height,city,style,instance:m.instance,instances:m.instances},
+        const {enabled,running,locked,material,width,height,city,style="1",cityLabel="",cityContext="",placeQuery="",placeResults=[]}=m;
+        return {...state,weather:{enabled,running,locked,material,width,height,city,style,cityLabel,cityContext,
+            placeQuery,placeResults:placeResults.map(item=>({...item})),instance:m.instance,instances:m.instances},
           weatherError:m.error,weatherLoadStatus:m.loadStatus,weatherMaterialStatus:m.materialStatus,
           weatherStatus:pending?"saving":m.error||m.loadStatus==="failed"?"error":m.saved?"saved":m.loadStatus==="recovered"?"recovered":"idle",
           weatherData:{loading:m.loading,error:m.weatherError,cacheWriteFailed:m.cacheWriteFailed,hasWeather:m.hasWeather,systemLocation:m.systemLocation,

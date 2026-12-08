@@ -69,6 +69,17 @@ void Scheduling() {
     session.OnCheckCompleted(true, Newer()); session.Tick();
     Check(f.notices.empty() && f.closed == 1 && !session.RequestManual(), "no late delivery or work after shutdown");
 }
+void DeferredStart() {
+    Fixture f;
+    auto options = f.Options();
+    options.deferInitialCheck = true;
+    UpdateNotificationSession session(nullptr, options, {});
+    Check(session.Start() && session.Handle() && session.HasWork(),
+        "deferred start creates the receiver without requesting");
+    Check(f.requests.empty(), "deferred start does not poll at startup");
+    session.Tick();
+    Check(f.requests == std::vector<bool>{false}, "explicit tick issues the first poll");
+}
 void BusyAndManual() {
     Fixture f; f.busy = true;
     UpdateNotificationSession session(nullptr, f.Options(), {});
@@ -217,7 +228,7 @@ void InAppDelivery() {
 int main(int argc, char** argv) {
     int failures = 0;
     for (const auto& test : std::vector<std::pair<const char*, void(*)()>>{
-        {"scheduling", Scheduling}, {"busy-and-manual", BusyAndManual}, {"coalescing-and-resume", CoalescingAndResume},
+        {"scheduling", Scheduling}, {"deferred-start", DeferredStart}, {"busy-and-manual", BusyAndManual}, {"coalescing-and-resume", CoalescingAndResume},
         {"presentation-and-storage", PresentationAndStorageFailure}, {"silent-offline", SilentOffline},
         {"reentrant-shutdown", ReentrantShutdown}, {"receiver-lifecycle", ReceiverLifecycle},
         {"destruction-and-retry-clock", DestructionAndRetryClock}, {"fresh-manual-and-next-day", FreshManualAndNextDay},

@@ -8,7 +8,7 @@ namespace sillune::shell {
 class WeatherSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
-    WeatherSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
+    WeatherSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,
         settings::IFileStore* files=nullptr,platform::windows::WeatherBackendFactory={},
         weather::Clock={});
     ~WeatherSession();
@@ -21,6 +21,10 @@ public:
     // Whose glass settings and corner radius this widget uses (glass_scope.h).
     void SetGlassScope(uint32_t scope);
     std::optional<std::wstring> HandlePage(ui::PageCommand);
+    // JSON place search/select from the settings page. The id is "cn-<adcode>"
+    // from weather_catalog; both return the same weather-state JSON.
+    std::optional<std::wstring> SearchPlaces(std::string_view query);
+    std::optional<std::wstring> SelectPlace(std::string_view id);
     std::wstring State()const;
     void Shutdown();
     bool Running()const;

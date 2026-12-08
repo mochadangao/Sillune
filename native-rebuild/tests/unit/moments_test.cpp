@@ -102,7 +102,7 @@ int main(){
     const auto instance=GetModuleHandleW(nullptr);
     Files files;
     {
-        sillune::shell::MomentsSession session(instance,"moments.json",{},[]{},&files);
+        sillune::shell::MomentsSession session(instance,"moments.json",{},[](HWND){},&files);
         Expect(session.Restore()&&!session.Running()&&session.Items().empty(),"a widget that is off opens no window and has no files");
         auto reply=session.HandlePage(PageCommand::MomentsEnable,nullptr);
         Expect(reply&&session.Running()&&Has(*reply,L"\"type\":\"moments-state\"")&&Has(*reply,L"\"items\":[]")&&
@@ -128,7 +128,7 @@ int main(){
         session.Shutdown();
     }
     {
-        sillune::shell::MomentsSession again(instance,"moments.json",{},[]{},&files);
+        sillune::shell::MomentsSession again(instance,"moments.json",{},[](HWND){},&files);
         Expect(again.Restore()&&again.Running()&&again.Items().size()==1&&Has(again.State(),L"\"style\":\"2\"")&&
             Has(again.State(),L"\"shuffle\":true")&&Has(again.State(),L"\"interval\":3"),"the files and the settings survive a restart");
         auto reply=again.HandlePage(PageCommand::MomentsReset,nullptr);

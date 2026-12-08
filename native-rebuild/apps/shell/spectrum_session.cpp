@@ -19,7 +19,7 @@ namespace sillune::shell {
 using namespace platform::windows;
 using spectrum::WindowLimits;
 struct SpectrumSession::Impl{
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
         window(instance,L"Sillune 音频频谱",WindowLimits,Ports()),capture([this]{
@@ -178,7 +178,7 @@ struct SpectrumSession::Impl{
     void Native(WidgetAction action,const widget::Preferences& bounds){
         if(stopped||applying)return;
         if(action==WidgetAction::Create){if(const auto another=create)another();return;}
-        if(action==WidgetAction::Settings){if(openSettings)openSettings();return;}
+        if(action==WidgetAction::Settings){if(openSettings)openSettings(window.Handle());return;}
         if(action==WidgetAction::Liquid||action==WidgetAction::Frosted||action==WidgetAction::Solid)return;
         auto next=prefs;
         if(action==WidgetAction::Reset){ResetCurrentStyle(next);}
@@ -229,7 +229,7 @@ struct SpectrumSession::Impl{
         window.Paint();
     }
     void Shutdown(){if(stopped)return;stopped=true;StopRuntime();}
-    std::string path;Notify notify;std::function<void()> openSettings;
+    std::string path;Notify notify;std::function<void(HWND)> openSettings;
     std::function<void()> create;
     LocalSettingsFileStore localFiles;spectrum::PreferencesStore store;spectrum::LoadedPreferences loaded;spectrum::Preferences prefs;
     std::vector<float> shown;spectrum::Motion motion;std::chrono::steady_clock::time_point last{};
@@ -237,7 +237,7 @@ struct SpectrumSession::Impl{
     std::atomic<HWND> target{nullptr};std::atomic<bool> pending{false};
     NativeWidgetWindow window;SpectrumCapture capture;
 };
-SpectrumSession::SpectrumSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+SpectrumSession::SpectrumSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files)){}
 SpectrumSession::~SpectrumSession()=default;
 bool SpectrumSession::Restore(){return impl_->Restore();}

@@ -480,6 +480,11 @@ target_link_libraries(sillune-organizer-settings-panel-test PRIVATE sillune-orga
 sillune_enable_native_warnings(sillune-organizer-settings-panel-test)
 add_test(NAME sillune-organizer-settings-panel-test COMMAND sillune-organizer-settings-panel-test)
 
+add_executable(sillune-widget-settings-panel-test widget_settings_panel_test.cpp)
+target_link_libraries(sillune-widget-settings-panel-test PRIVATE sillune-widget-settings-panel)
+sillune_enable_native_warnings(sillune-widget-settings-panel-test)
+add_test(NAME sillune-widget-settings-panel-test COMMAND sillune-widget-settings-panel-test)
+
 add_executable(sillune-settings-panel-window-test settings_panel_window_test.cpp)
 target_compile_definitions(sillune-settings-panel-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(sillune-settings-panel-window-test PRIVATE sillune-settings-panel)
@@ -513,6 +518,14 @@ endif()
 sillune_enable_native_warnings(sillune-weather-session-test)
 add_test(NAME sillune-weather-session-test COMMAND sillune-weather-session-test)
 set_tests_properties(sillune-weather-session-test PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
+
+add_executable(sillune-weather-city-test weather_city_test.cpp)
+target_link_libraries(sillune-weather-city-test PRIVATE sillune-core)
+if(MSVC)
+  target_compile_options(sillune-weather-city-test PRIVATE /utf-8)
+endif()
+sillune_enable_native_warnings(sillune-weather-city-test)
+add_test(NAME sillune-weather-city-test COMMAND sillune-weather-city-test)
 
 add_executable(sillune-desktop-weather-test desktop_weather_test.cpp)
 target_compile_definitions(sillune-desktop-weather-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -1179,6 +1192,12 @@ target_compile_definitions(sillune-local-settings-file-store-test PRIVATE UNICOD
 target_link_libraries(sillune-local-settings-file-store-test PRIVATE sillune-platform-windows sillune-core)
 sillune_enable_native_warnings(sillune-local-settings-file-store-test)
 add_test(NAME sillune-local-settings-file-store-test COMMAND sillune-local-settings-file-store-test)
+
+add_executable(sillune-data-root-migration-test data_root_migration_test.cpp)
+target_compile_definitions(sillune-data-root-migration-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(sillune-data-root-migration-test PRIVATE sillune-platform-windows sillune-core)
+sillune_enable_native_warnings(sillune-data-root-migration-test)
+add_test(NAME sillune-data-root-migration-test COMMAND sillune-data-root-migration-test)
 
 foreach(test_name IN ITEMS page_bridge original_window_layout screen_fit)
   add_executable(sillune-${test_name}-test ${test_name}_test.cpp)

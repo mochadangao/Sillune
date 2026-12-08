@@ -25,6 +25,8 @@ const text={
     interfaceScaleDescription:'等比例调整管理界面的窗口、文字和控件大小，默认 75%。',
     balancedDescription:'动态壁纸以 30 fps 播放。',autostartLabel:'开机时自动启动 Sillune',
     dataFolder:'用户数据目录',dataFolderDescription:'账号、待办、音乐库和设置保存在这里；更改后会在下次启动时搬移并生效。',
+    dataFolderRestart:'数据目录已更改，重启后迁移到：',restartNow:'立即重启',
+    restartFailed:'重启失败，请手动退出并重新打开 Sillune。',
     wallpaperFolder:'壁纸下载目录',wallpaperFolderDescription:'壁纸文件保存在这里；更改后从下次启动开始，只影响之后下载的壁纸。',
     changeFolder:'更改…',
     autostartDescription:'登录 Windows 后自动启动 Sillune。',version:'版本',checkUpdate:'检查更新',
@@ -64,6 +66,8 @@ const text={
     interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
     balancedDescription:'Play animated wallpapers at 30 fps.',autostartLabel:'Start Sillune with Windows',
     dataFolder:'User data folder',dataFolderDescription:'Account, to-dos, music library and settings are stored here. A change is moved and applied at the next launch.',
+    dataFolderRestart:'The data folder has changed. Restart to move it to:',restartNow:'Restart now',
+    restartFailed:'Could not restart. Quit Sillune and open it again.',
     wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'Wallpaper files are stored here. A change applies from the next launch and only to wallpapers downloaded afterwards.',
     changeFolder:'Change…',
     autostartDescription:'Start Sillune automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
@@ -102,7 +106,7 @@ const errorKeys={
   'preferences-read':'readError','preferences-load':'readError','preferences-invalid':'readError','preferences-version':'readError','not-restored':'readError',
   autostart:'startupError',startup:'startupError','autostart-read':'startupError','autostart-write':'startupError',
   'autostart-command':'startupError','autostart-rollback':'startupRollback','balanced-runtime':'balancedError','balanced-rollback':'balancedRollback',
-  'autostart-conflict':'startupConflict',
+  'autostart-conflict':'startupConflict','restart-failed':'restartFailed',
   'startup-read':'startupError','startup-write':'startupError','startup-rollback':'startupRollback',
   network:'network','update-network':'network','update-offline':'network','update-http':'network',
   unavailable:'unavailable',unsupported:'unsupported','update-disabled':'updateDisabled','update-unavailable':'updateDisabled','update-incompatible':'incompatible',
@@ -154,7 +158,12 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <input type="checkbox" role="switch" data-setting="balancedMode"></label></div>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="dataFolder"></div>
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="data">—</code>
-    <button type="button" class="application-settings__path-button" data-settings-action="chooseDataDirectory" data-settings-text="changeFolder"></button></div></div>
+    <button type="button" class="application-settings__path-button" data-settings-action="chooseDataDirectory" data-settings-text="changeFolder"></button></div>
+    <p class="application-settings__description" data-settings-text="dataFolderDescription"></p>
+    <div class="application-settings__restart" data-settings-restart hidden>
+    <span class="application-settings__restart-text" data-settings-text="dataFolderRestart"></span>
+    <code class="application-settings__path" data-settings-pending>—</code>
+    <button type="button" class="application-settings__path-button" data-settings-action="restartApplication" data-settings-text="restartNow"></button></div></div>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="wallpaperFolder"></div>
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="wallpaper">—</code>
     <button type="button" class="application-settings__path-button" data-settings-action="chooseWallpaperDirectory" data-settings-text="changeFolder"></button></div></div></div></div>
@@ -238,6 +247,11 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     // 两个目录只读显示：数据目录固定，壁纸目录由宿主解析后下发。
     $('[data-settings-path="data"]').textContent=state.dataDirectory || '—';
     $('[data-settings-path="wallpaper"]').textContent=state.wallpaperDirectory || '—';
+    // 选完目录到真正搬移之间，宿主会记住待生效的目录并允许立即重启。
+    const pendingData=state.dataDirectoryPending || '';
+    $('[data-settings-restart]').hidden=!pendingData;
+    $('[data-settings-pending]').textContent=pendingData || '—';
+    syncSettingsControlBusy($('[data-settings-action="restartApplication"]'),busy);
     syncSettingsControlBusy($('[data-settings-action="chooseWallpaperDirectory"]'),busy);
     for(const key of ['language','balancedMode','autostart']) {
       const control=root.querySelector('[data-setting="'+key+'"]');
@@ -353,8 +367,8 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   function request(action,fields={}) {
     if(disposed) return false;
     const snapshot=action==='snapshot';
-    // 选择目录由用户直接取消或确认，不进入“保存中”，否则取消后界面会卡在保存态。
-    const picking=action==='chooseWallpaperDirectory';
+    // 选择目录由用户直接取消或确认，不进入“保存中”，否则取消或选择被拒绝后界面会卡在保存态。
+    const picking=action==='chooseWallpaperDirectory'||action==='chooseDataDirectory';
     if(!snapshot && (state.revision<0 || state.busy || pending)) return false;
     if(action==='downloadUpdate' && state.update.status!=='available')return false;
     if(action==='installUpdate' && state.update.status!=='ready')return false;

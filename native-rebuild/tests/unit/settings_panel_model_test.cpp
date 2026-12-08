@@ -124,6 +124,29 @@ void CheckFocus(const Content& content) {
     onlySections.rows.resize(2);
     Check(!NextFocus(onlySections, {}, false), "nothing to focus without a row that takes input");
 }
+
+void CheckInput() {
+    Content content;
+    Row input;
+    input.id = "search";
+    input.kind = RowKind::Input;
+    input.placeholder = L"搜索城市或区县";
+    input.text = L"海淀";
+    Content withButton = content;
+    withButton.rows = {input, Row{}};
+    withButton.rows[1].kind = RowKind::Button;
+    const Layout layout = Arrange(withButton);
+    Check(layout.rows.size() == 2, "an input row takes a box");
+    const auto& field = layout.rows[0].control;
+    Check(field.width > 0 && field.height > 0 && field.width < layout.rows[0].row.width,
+        "the field is inset inside its row");
+    Check(layout.rows[0].options.empty(), "an input row has no option boxes");
+    const Box& row = layout.rows[0].row;
+    const Target onField = HitTest(withButton, layout, CenterX(row), CenterY(row));
+    Check(onField.part == Target::Part::Row && onField.row == 0, "the row focuses its field");
+    Check(NextFocus(withButton, {}, false) == 0, "Tab reaches the input row");
+    Check(NextFocus(withButton, 0, false) == 1, "and moves on from it");
+}
 }  // namespace
 
 int main() {
@@ -133,6 +156,7 @@ int main() {
     CheckHitTesting(content, layout);
     CheckSlider(content, layout);
     CheckFocus(content);
+    CheckInput();
     if (passed) std::cout << "PASS settings panel model: layout, hit testing, slider values, focus order\n";
     return passed ? 0 : 1;
 }

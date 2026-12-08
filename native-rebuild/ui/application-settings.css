@@ -54,6 +54,22 @@
 }
 .application-settings__path-button:hover { border-color: var(--beauty-accent); }
 .application-settings__path-button[aria-disabled="true"] { opacity: .45; cursor: default; }
+/* 选完数据目录后的待生效提示：说明与“立即重启”按钮放在同一行，窄屏自动换行。 */
+.application-settings__restart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--beauty-accent) 38%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--beauty-accent) 10%, transparent);
+}
+.application-settings__restart[hidden] { display: none; }
+.application-settings__restart-text { flex: 1 1 220px; min-width: 0; color: #dfe4ee; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.application-settings__restart .application-settings__path { flex: 1 1 180px; }
+.application-settings__restart .application-settings__path-button { padding: 0 16px; }
 .application-settings input[type="checkbox"] {
   width: 34px;
   height: 20px;

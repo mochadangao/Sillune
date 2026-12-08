@@ -62,7 +62,7 @@ std::wstring Quoted(const std::wstring& text){
 const std::vector<std::wstring> kStyleNames{L"样式一",L"样式二",L"样式三"};
 }
 struct CountdownSession::Impl{
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
         shell(instance,std::move(path),std::move(notify),std::move(settings),files,Ports()),
         filePath(shell.Path().empty()?std::string{}:shell.Path()+".event"),stored(Load(shell.Files(),filePath)){}
     WidgetShellPorts Ports(){
@@ -194,7 +194,7 @@ struct CountdownSession::Impl{
     WidgetShell shell;
     std::string filePath;Stored stored;
 };
-CountdownSession::CountdownSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+CountdownSession::CountdownSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files)){}
 CountdownSession::~CountdownSession(){impl_->shell.Shutdown();}
 bool CountdownSession::Restore(){return impl_->shell.Restore();}

@@ -1,4 +1,5 @@
 #include "apps/shell/weather_session.h"
+#include "core/weather/weather_catalog.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/weather/weather_backend.h"
 #include "platform/windows/weather/weather_view.h"
@@ -52,7 +53,7 @@ const char* DataError(weather::ProviderError error){
 }
 }
 struct WeatherSession::Impl {
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,
          settings::IFileStore* files,WeatherBackendFactory factory,weather::Clock clock):
         instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
@@ -95,6 +96,19 @@ struct WeatherSession::Impl {
             value["source"]=data.source==weather::Source::Qweather?"qweather":"met-norway";
             value["fetchedAt"]=data.updatedAt;value["sourceUpdatedAt"]=data.sourceUpdatedAt;
             value["validAt"]=data.validAt;value["remainingDay"]=data.remainingDay;
+        }
+        // A bundled place ("cn-<adcode>") shows its city/parent context; the
+        // eight legacy ids keep the page's own translations.
+        if(const auto place=weather::FindCityPlace(prefs.city)){
+            value["cityLabel"]=place->name;
+            if(!place->context.empty())value["cityContext"]=place->context;
+        }
+        if(!placeQuery.empty()){
+            value["placeQuery"]=placeQuery;
+            auto results=nlohmann::json::array();
+            for(const auto& place:placeResults)
+                results.push_back({{"id",place.id},{"name",place.name},{"context",place.context}});
+            value["placeResults"]=std::move(results);
         }
         return WeatherText(value.dump());
     }
@@ -173,16 +187,30 @@ struct WeatherSession::Impl {
     }
     void Refresh(){
         if(stopped||applying||(!window.Handle()&&!sharedConsumer))return;
-        // The old city selector is no longer exposed. An explicit refresh is
-        // also the escape from a saved fixed city, without resetting appearance.
-        if(prefs.city!="auto"){
-            auto next=prefs;next.city="auto";
-            if(!Apply(std::move(next))){if(notify)notify(State(),true);return;}
-        }
-        // Also permits recovery if backend construction failed asynchronously.
+        // Refresh keeps the selected city (and appearance); automatic location
+        // still looks the position up again through the worker.
         if(!worker.Running()&&!worker.Start(runtimeCity))return;
         worker.Refresh();reading=worker.Latest();tooltip.Update(reading);window.Paint();
         if(notify)notify(State(),false);
+    }
+    void ClearPlaceSearch(){placeQuery.clear();placeResults.clear();}
+    std::optional<std::wstring> SearchPlaces(std::string_view query){
+        if(stopped)return {};
+        if(applying)return State();
+        if(!weather::ValidCitySearchQuery(query)){ClearPlaceSearch();return State();}
+        placeQuery.assign(query.data(),query.size());
+        placeResults=weather::SearchCityPlaces(query,8);
+        return State();
+    }
+    std::optional<std::wstring> SelectPlace(std::string_view id){
+        if(stopped)return {};
+        if(applying)return State();
+        if(!weather::ValidCityPlace(id))return {};
+        auto next=prefs;next.city.assign(id.data(),id.size());
+        const bool saved=Apply(std::move(next));
+        ClearPlaceSearch();
+        if(saved&&window.Handle())window.Paint();
+        return State(true,saved);
     }
     std::optional<std::wstring> HandlePage(ui::PageCommand command){
         if(stopped||applying)return {};
@@ -216,6 +244,7 @@ struct WeatherSession::Impl {
             case PageCommand::WeatherStyle4:next.style=4;break;
             default:return {};
         }
+        if(next.city!=prefs.city||command==PageCommand::WeatherReset)ClearPlaceSearch();
         const bool saved=Apply(std::move(next));if(saved&&window.Handle())window.Paint();return State(true,saved);
     }
     // The right-click menu also lists the four styles, as the settings page does.
@@ -237,7 +266,7 @@ struct WeatherSession::Impl {
         if(request&&(action==WidgetAction::Liquid||action==WidgetAction::Frosted)){
             request(action==WidgetAction::Liquid?ui::PageCommand::WeatherLiquidGlass:ui::PageCommand::WeatherFrostedGlass,window.Handle());return;
         }
-        if(action==WidgetAction::Settings){if(openSettings)openSettings();return;}
+        if(action==WidgetAction::Settings){if(openSettings)openSettings(window.Handle());return;}
         if(action==WidgetAction::Refresh){Refresh();return;}
         auto next=prefs;
         switch(action){
@@ -260,16 +289,18 @@ struct WeatherSession::Impl {
     }
     void Shutdown(){if(stopped)return;stopped=true;StopRuntime();}
     HINSTANCE instance;HWND receiver=nullptr;
-    std::string path;Notify notify;std::function<void()> openSettings;MaterialSelectionHandler materialSelection;
+    std::string path;Notify notify;std::function<void(HWND)> openSettings;MaterialSelectionHandler materialSelection;
     std::function<void()> create;
     LocalSettingsFileStore localFiles;weather::PreferencesStore store;
     weather::LoadedPreferences loaded;weather::Preferences prefs;
     std::string runtimeCity,error;WeatherReading reading;
+    // The settings page's current place search; cleared on select or reset.
+    std::string placeQuery;std::vector<weather::CityPlace> placeResults;
     bool stopped=false,applying=false,sharedConsumer=false;
     std::atomic<HWND> target{nullptr};std::atomic<bool> pending{false};
     WeatherTooltip tooltip;NativeWidgetWindow window;WeatherWorker worker;
 };
-WeatherSession::WeatherSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,
+WeatherSession::WeatherSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,
     settings::IFileStore* files,WeatherBackendFactory factory,weather::Clock clock):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files,std::move(factory),std::move(clock))){}
 WeatherSession::~WeatherSession()=default;
@@ -279,6 +310,8 @@ void WeatherSession::SetCreateHandler(std::function<void()> handler){impl_->crea
 void WeatherSession::SetGlassScope(uint32_t scope){impl_->window.SetGlassScope(scope);}
 bool WeatherSession::SetSharedConsumer(bool active){return impl_->SetSharedConsumer(active);}
 std::optional<std::wstring> WeatherSession::HandlePage(ui::PageCommand command){return impl_->HandlePage(command);}
+std::optional<std::wstring> WeatherSession::SearchPlaces(std::string_view query){return impl_->SearchPlaces(query);}
+std::optional<std::wstring> WeatherSession::SelectPlace(std::string_view id){return impl_->SelectPlace(id);}
 std::wstring WeatherSession::State()const{return impl_->State();}
 void WeatherSession::Shutdown(){impl_->Shutdown();}
 bool WeatherSession::Running()const{return impl_->Running();}

@@ -13,6 +13,7 @@ add_library(sillune-core STATIC
   core/organizer/organizer_interaction.cpp
   core/organizer/organizer_store.cpp
   core/weather/weather.cpp
+  core/weather/weather_catalog.cpp
   core/weather/weather_codec.cpp
   core/weather/qweather.cpp
   core/weather/weather_provider.cpp
@@ -58,6 +59,7 @@ add_library(sillune-core STATIC
   core/wallpaper/favorites.cpp
   core/ui/home_screen_model.cpp
   core/ui/page_bridge.cpp
+  core/ui/weather_page_protocol.cpp
   core/ui/page_lifecycle_protocol.cpp
   core/ui/webview_lifecycle.cpp
   core/ui/wallpaper_page_protocol.cpp

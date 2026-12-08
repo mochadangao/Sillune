@@ -540,10 +540,11 @@ int main(int argc, char** argv) {
     Check(disabledUpdates.service.State().error == "update-disabled", "repeated disabled operations do not mislabel a compatible source");
     const auto jsonText = SerializeSnapshot(startup.service.State());
     const auto json = nlohmann::json::parse(jsonText);
-    Check(json.size() == 14 && json.at("gamePrograms").is_array() && json.at("uiTheme") == "dark-violet" &&
+    Check(json.size() == 15 && json.at("gamePrograms").is_array() && json.at("uiTheme") == "dark-violet" &&
           json.at("version") == 1 && json.at("type") == "app-settings-state" &&
           json.at("revision").is_number_unsigned() && json.at("update").size() == 3 &&
-          json.at("dataDirectory").is_string() && json.at("wallpaperDirectory").is_string(),
+          json.at("dataDirectory").is_string() && json.at("wallpaperDirectory").is_string() &&
+          json.at("dataDirectoryPending").is_string(),
           "fixed public snapshot contract");
     Fixture scale;
     scale.file.value={ReadStatus::Loaded,R"({"version":1,"language":"en","balancedMode":false,"autostart":false})"};

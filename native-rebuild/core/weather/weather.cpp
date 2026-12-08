@@ -1,4 +1,5 @@
 #include "core/weather/weather.h"
+#include "core/weather/weather_catalog.h"
 #include "core/calendar/calendar_date.h"
 #include <algorithm>
 #include <cmath>
@@ -53,11 +54,18 @@ const std::array<City, 8>& Cities() {
 }
 bool ValidCity(std::string_view id) {
     return id == "auto" || std::any_of(Cities().begin(), Cities().end(),
-        [id](const auto& city) { return city.id == id; });
+        [id](const auto& city) { return city.id == id; }) || ValidCityPlace(id);
 }
 std::optional<Location> NamedLocation(std::string_view id) {
     for (const auto& city : Cities())
         if (city.id == id) return Location{city.latitude, city.longitude, city.name, "Asia/Shanghai"};
+    if (const auto place = FindCityPlace(id)) {
+        // Met.no has no page-provided city label, so the settings-side label
+        // ("北京市 · 海淀区") is what the widget and tooltip can show.
+        const std::string name = place->context.empty() ?
+            place->name : place->context + " · " + place->name;
+        return Location{place->latitude, place->longitude, name, "Asia/Shanghai"};
+    }
     return {};
 }
 bool ValidLocation(const Location& value) {

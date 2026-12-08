@@ -139,7 +139,8 @@ struct UpdateNotificationSession::Impl : std::enable_shared_from_this<Impl> {
             window = nullptr; enabled = false; ChangedError("notification-window"); return false;
         }
         ChangedError(policy->Error());
-        Tick(); return !stopped;
+        if (!options.deferInitialCheck) Tick();
+        return !stopped;
     }
     bool Show(const Notice& notice) {
         if (stopped) return false;

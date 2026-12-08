@@ -15,3 +15,6 @@ LumeSetup-*.exe
 *.p12
 .env
 .env.local
+
+# 本地壁纸仓库（脚本 + 镜像，体积很大，不要提交）
+/wallpaper-repo/

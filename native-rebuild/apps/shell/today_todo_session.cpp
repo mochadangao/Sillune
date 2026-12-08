@@ -22,7 +22,7 @@ constexpr UINT_PTR DateTimer=0xA11;
 
 }
 struct TodayTodoSession::Impl {
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,
          CalendarTodoPort todos,settings::IFileStore* files,
          std::function<void(const std::string&,calendar::Date,HWND)> openTodoEditor,Impl* owner=nullptr):
         root(owner?owner:this),externalFiles(files),instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
@@ -184,7 +184,7 @@ struct TodayTodoSession::Impl {
             request(action==WidgetAction::Liquid?ui::PageCommand::TodayTodoLiquidGlass:
                 action==WidgetAction::Frosted?ui::PageCommand::TodayTodoFrostedGlass:ui::PageCommand::TodayTodoSolid,window.Handle());return;
         }
-        if(action==WidgetAction::Settings){if(openSettings)openSettings();return;}
+        if(action==WidgetAction::Settings){if(openSettings)openSettings(window.Handle());return;}
         const auto next=widget_session::ActionPreferences(action,prefs,bounds,Limits,true);
         if(!next)return;
         const bool ok=Apply(*next);if(notify)notify(State(),!ok);
@@ -336,7 +336,7 @@ struct TodayTodoSession::Impl {
     }
     void Shutdown(){if(stopped)return;stopped=true;*alive=false;for(auto& child:children)if(child)child->Shutdown();StopRuntime();}
     Impl* root;settings::IFileStore* externalFiles;bool childrenLoaded=false,menuOpen=false;
-    HINSTANCE instance;std::string path;Notify notify;std::function<void()> openSettings;CalendarTodoPort todos;
+    HINSTANCE instance;std::string path;Notify notify;std::function<void(HWND)> openSettings;CalendarTodoPort todos;
     std::function<void(const std::string&,calendar::Date,HWND)> openTodoEditor;MaterialSelectionHandler materialSelection;
     TodoSheetWindow editor;std::shared_ptr<bool> alive=std::make_shared<bool>(true);
     LocalSettingsFileStore localFiles;widget::PreferencesStore store;widget::LoadedPreferences loaded;widget::Preferences prefs;
@@ -345,7 +345,7 @@ struct TodayTodoSession::Impl {
     NativeWidgetWindow window;
     std::array<std::unique_ptr<Impl>,31> children;
 };
-TodayTodoSession::TodayTodoSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,CalendarTodoPort todos,settings::IFileStore* files,
+TodayTodoSession::TodayTodoSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,CalendarTodoPort todos,settings::IFileStore* files,
     std::function<void(const std::string&,calendar::Date,HWND)> openTodoEditor):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),std::move(todos),files,std::move(openTodoEditor))){}
 TodayTodoSession::~TodayTodoSession()=default;

@@ -29,7 +29,7 @@ export function validApplicationSettingsCommand(action, fields) {
   if (["balancedMode", "autostart"].includes(action))
     return exact(fields, ["value"]) && typeof fields.value === "boolean";
   return ["snapshot", "checkUpdate", "downloadUpdate", "installUpdate",
-    "chooseWallpaperDirectory", "chooseDataDirectory", "chooseGame"].includes(action) && exact(fields, []);
+    "chooseWallpaperDirectory", "chooseDataDirectory", "restartApplication", "chooseGame"].includes(action) && exact(fields, []);
 }
 
 function validAvatar(value) {
@@ -59,17 +59,19 @@ export function validApplicationSettingsState(message) {
     base.push("gamePrograms");
   }
   const withPaths = [...base, "dataDirectory", "wallpaperDirectory"];
+  // A chosen folder that is moved on the next launch; older hosts omit it.
+  const withPending = [...withPaths, "dataDirectoryPending"];
   // Older states carry no paths; accept both shapes so a host upgrade cannot
   // lock the page out, but validate the paths whenever they are present.
   const withScale=Object.hasOwn(message||{},'interfaceScale');
-  const keys=withScale?[...base,'interfaceScale']:base;
-  const pathKeys=withScale?[...withPaths,'interfaceScale']:withPaths;
-  const shapes=[base,withPaths,keys,pathKeys];
+  const shapes=[base,withPaths,withPending].flatMap(set=>withScale?[set,[...set,'interfaceScale']]:[set]);
   const validShapes=hasTheme?shapes.map(shape=>[...shape,"uiTheme"]):shapes;
   if (!validShapes.some(shape=>exact(message,shape))) return false;
   if (withScale && (!Number.isInteger(message.interfaceScale)||message.interfaceScale<50||message.interfaceScale>75))return false;
   if (Object.hasOwn(message||{},"dataDirectory") &&
     !(text(message.dataDirectory, 260) && text(message.wallpaperDirectory, 260))) return false;
+  if (Object.hasOwn(message||{},"dataDirectoryPending") &&
+    !text(message.dataDirectoryPending, 260)) return false;
   if (hasTheme && !["dark-violet","light-blue"].includes(message.uiTheme)) return false;
   if (message.version !== 1 || message.type !== "app-settings-state" || !integer(message.revision) ||
     !["zh-CN", "zh-TW", "en"].includes(message.language) ||

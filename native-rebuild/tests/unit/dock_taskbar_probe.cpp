@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
         DockAppearance look; look.transparent = true;
         if (sessionMode) {
             session=std::make_unique<sillune::shell::DockSession>(GetModuleHandleW(nullptr),sillune::shell::DockSessionOptions{"probe.json",true},
-                sillune::shell::DockSession::Notify{},std::function<void()>{},std::function<void()>{},[]{return false;},&files);
+                sillune::shell::DockSession::Notify{},std::function<void()>{},std::function<void(HWND)>{},[]{return false;},&files);
             session->HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|material|none"));
             session->HandlePage(sillune::ui::ParsePageCommand(L"v1|dock|enabled|true"));
             if(!session->Running())return 4;

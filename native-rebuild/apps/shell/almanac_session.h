@@ -13,7 +13,7 @@ class AlmanacSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
     using Now=std::function<SYSTEMTIME()>;
-    AlmanacSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
+    AlmanacSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,
                    settings::IFileStore* files=nullptr,Now now={});
     ~AlmanacSession();
     bool Restore();

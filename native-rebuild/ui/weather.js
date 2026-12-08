@@ -1,12 +1,29 @@
 import {escapeHTML as h} from './dom.js';
-import {settingsFrame,settingsSelect,syncSettingsSelect,settingsReset} from './settings-frame.js';
+import {settingsFrame,settingsSelect,syncSettingsSelect,syncSettingsControlBusy,settingsReset} from './settings-frame.js';
 import {glassSettingsSection} from './glass-settings.js';
 import {t} from './localization.js';
 
 export const weatherStyles=()=>[['1',t('样式一','Style 1')],['2',t('样式二','Style 2')],['3',t('样式三','Style 3')],['4',t('样式四','Style 4')]];
 const materials=()=>[['liquid-glass',t('液态玻璃','Liquid glass')],['frosted-glass',t('磨砂玻璃','Frosted glass')]];
-export const weatherCities=[['auto','自动定位'],['beijing','北京'],['shanghai','上海'],['guangzhou','广州'],
-  ['shenzhen','深圳'],['hangzhou','杭州'],['chengdu','成都'],['wuhan','武汉'],['nanjing','南京']];
+export const weatherCities=[['auto','自动定位','Automatic location'],['beijing','北京','Beijing'],['shanghai','上海','Shanghai'],['guangzhou','广州','Guangzhou'],
+  ['shenzhen','深圳','Shenzhen'],['hangzhou','杭州','Hangzhou'],['chengdu','成都','Chengdu'],['wuhan','武汉','Wuhan'],['nanjing','南京','Nanjing']];
+const legacyCityLabel=id=>{
+  const entry=weatherCities.find(([key])=>key===id);
+  return entry?t(entry[1],entry[2]):'';
+};
+// A bundled place ("cn-<adcode>") arrives with its city/parent label; the
+// eight legacy ids keep their translated names.
+export function weatherCityLabel(state) {
+  const city=state.weather.city||'auto';
+  if(city==='auto')return t('自动定位','Automatic location');
+  if(state.weather.cityLabel)
+    return state.weather.cityContext?`${state.weather.cityContext} · ${state.weather.cityLabel}`:state.weather.cityLabel;
+  return legacyCityLabel(city)||city;
+}
+function weatherPlaceSearch(disabled) {
+  const label=t('搜索城市或区县','Search city or district');
+  return `<div class="weather-place__search"><input class="weather-place__input" id="weather-city-search" type="search" data-weather-place-query aria-controls="weather-place-results" aria-expanded="false" placeholder="${h(label)}" autocomplete="off" spellcheck="false" ${disabled?'disabled':''}><div class="weather-place__results" id="weather-place-results" data-weather-place-results aria-live="polite" hidden></div></div>`;
+}
 export function weatherStatus(state) {
   if(state.weatherStatus==='saving')return '';
   if(state.weatherStatus==='loading')return t('正在读取设置...','Loading settings...');
@@ -35,6 +52,11 @@ export function weatherPage(state,tab='settings') {
   const description=t('在桌面显示当前天气。','Display current weather on your desktop.');
   const disabled=state.weatherStatus==='saving',p=state.weather;
   const body=tab==='settings'?
+    `<div class="setting-row weather-place" data-weather-place><label for="weather-city-search">${t('城市','City')}</label>`+
+    `<div class="weather-place__control"><div class="weather-place__current"><span>${t('当前：','Current:')}</span>`+
+    `<strong data-weather-place-current>${h(weatherCityLabel(state))}</strong>`+
+    `<button type="button" class="weather-place__auto" data-action="weather-city-auto" ${disabled||p.city==='auto'?'disabled':''}>${t('自动定位','Automatic location')}</button></div>`+
+    weatherPlaceSearch(disabled)+`</div></div>`+
     `<div class="setting-row"><label for="weather-style">${t('样式','Style')}</label>${settingsSelect('weather-style',t('样式','Style'),p.style||'1',weatherStyles(),disabled)}</div>`+
     `<div class="setting-row"><label for="weather-material">${t('材质设置','Material')}</label>${settingsSelect('weather-material',t('材质设置','Material'),p.material,materials(),disabled)}</div>`+
     glassSettingsSection('weather')+
@@ -43,12 +65,51 @@ export function weatherPage(state,tab='settings') {
     `</div>`;
   return settingsFrame({title:t('天气','Weather'),description,tab,body,status:weatherStatus(state),error:state.weatherStatus==='error',scope:'weather'});
 }
+function syncWeatherPlaceResults(root,state,disabled) {
+  const input=root.querySelector('[data-weather-place-query]');
+  const results=root.querySelector('[data-weather-place-results]');
+  if(!input||!results)return;
+  syncSettingsControlBusy(input,disabled);
+  // A reply can arrive after the user has typed again; only show results that
+  // belong to the text currently in the box.
+  const query=state.weather.placeQuery||'';
+  const shown=query!==''&&input.value.trim()===query;
+  const places=shown?state.weather.placeResults:[];
+  const signature=`${disabled?'1':'0'}|${shown?query+'\u0000'+places.map(place=>place.id).join(','):''}`;
+  if(results.dataset.signature===signature)return;
+  results.dataset.signature=signature;
+  results.replaceChildren();
+  if(shown) {
+    const document=root.ownerDocument;
+    for(const place of places) {
+      const button=document.createElement('button');
+      button.type='button';button.dataset.weatherPlaceId=place.id;button.disabled=disabled;
+      const name=document.createElement('span');name.textContent=place.name;button.append(name);
+      if(place.context) {
+        const context=document.createElement('small');context.textContent=place.context;button.append(context);
+      }
+      results.append(button);
+    }
+    if(!places.length) {
+      const empty=document.createElement('p');empty.className='weather-place__empty';
+      empty.textContent=t('没有找到匹配的城市或区县','No matching city or district');
+      results.append(empty);
+    }
+  }
+  results.hidden=!shown;
+  input.setAttribute('aria-expanded',String(shown));
+}
 export function syncWeatherControls(root,state) {
   const disabled=state.weatherStatus==='saving';
   root.querySelectorAll('[data-action="weather-toggle"]').forEach(button=>{
     button.classList.toggle('checked',state.weather.enabled);
     button.setAttribute('aria-checked',String(state.weather.enabled));button.disabled=disabled;
   });
+  const current=root.querySelector('[data-weather-place-current]');
+  if(current)current.textContent=weatherCityLabel(state);
+  const auto=root.querySelector('[data-action="weather-city-auto"]');
+  if(auto)auto.disabled=disabled||(state.weather.city||'auto')==='auto';
+  syncWeatherPlaceResults(root,state,disabled);
   syncSettingsSelect(root,'weather-style',state.weather.style||'1',weatherStyles(),disabled);
   syncSettingsSelect(root,'weather-material',state.weather.material,materials(),disabled);
   const reset=root.querySelector('[data-action="weather-reset"]');if(reset)reset.disabled=disabled;

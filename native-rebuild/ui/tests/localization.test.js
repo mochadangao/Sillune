@@ -76,7 +76,7 @@ const chineseBaseline = {
   "performance-details": "890cfbab5c00d8df2a265f0f0553ce8dd09e143b5546448e80df65e7060a9b5a",
   "almanac-settings": "6abe8b24db6514270be0d34c3c15faf17ac2f110b1b12001044269bbf26f07b6",
   "almanac-details": "904e78785d176627eddfbcc7d43c5450a307c7ecea9474651ccdbc68a6613247",
-  "weather-settings": "253368cfa5e45ad73f8f42f82085145729535f7170bd8f451505fbd2f44131a8",
+  "weather-settings": "6d7e7b8a6e1e1e0db09d9e83e1dd9ed93f6fa6e2064129bfb5b2e6b1b856b481",
   "weather-details": "2f4091d9d1d7a06e472b7dfd88d6566e0287cbe6e31905d92c35e6700e93454a",
   "organizer-settings": "6c8d1bc9207353453267e5c4b88db527de3bc3418d5e03697bdce6e049825fd2",
   "organizer-details": "d4c95d55014dc901984048e42cb59430c16dec1af144065ee899d2230faf07f9",
@@ -258,7 +258,8 @@ test("language round trips restore every captured page and leave user data untou
     assert.equal(render(), chinese, name);
   }
   setLanguage("en");
-  assert.doesNotMatch(weatherPage(state), /weather-city/);
+  assert.match(weatherPage(state), /data-weather-place-query/);
+  assert.match(weatherPage(state), /Automatic location/);
   assert.deepEqual(weatherCities, cities);
   assert.deepEqual(state, before);
 });
@@ -618,7 +619,8 @@ test("running component DOM retains language through pending, error and confirme
           assert.equal(control.querySelector("span").textContent,
             selected.firstChild.textContent, `${scope}: trigger and menu keep the same language`);
         }
-        if (scope === "weather") assert.equal(root.querySelector("#weather-city"), null);
+        if (scope === "weather") assert.equal(root.querySelector("[data-weather-place-current]").textContent,
+          english ? "Shanghai" : "上海");
         if (scope === "clock") assert.equal(root.querySelector("#clock-style span").textContent, english ? "Style 2" : "样式二");
         if (scope === "calendar") assert.equal(root.querySelector("#calendar-theme span").textContent, english ? "Spacious" : "舒展");
         if (scope === "minimize") assert.equal(root.querySelector("#minimize-engine span").textContent, english ? "Modern" : "现代样式");

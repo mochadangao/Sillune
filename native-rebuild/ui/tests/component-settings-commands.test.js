@@ -40,7 +40,7 @@ test('component selections keep exact command keys and numeric conversions',()=>
   const before=f.commands.length;
   assert.equal(f.controller.select('dynamicIsland-layer','unknown'),true);
   assert.equal(f.controller.select('wallpaper-kind','image'),false);
-  assert.equal(f.controller.select('weather-city','shanghai'),false);
+  assert.equal(f.controller.select('weather-region','shanghai'),false);
   assert.equal(f.commands.length,before);
 });
 

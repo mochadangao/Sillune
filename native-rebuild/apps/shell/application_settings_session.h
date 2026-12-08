@@ -22,12 +22,16 @@ struct ApplicationSettingsOptions {
     // Display-only data folder; the shell resolves it so this session carries no
     // platform dependency. Empty in tests.
     std::string dataDirectory;
+    // Folder chosen for the next launch, resolved by the shell at start-up.
+    std::string pendingDataDirectory;
     // Resolves the wallpaper root for a preferred directory (empty follows the
     // program). Called again after a folder is picked.
     std::function<std::string(const std::string&)> wallpaperDirectory;
-    // Stores a chosen user-data folder for the next launch; the shell owns the
-    // persistence so this session stays platform-free.
-    std::function<bool(const std::string&)> setDataDirectory;
+    // Stores a chosen user-data folder for the next launch and reports the folder
+    // now pending (empty when the chosen folder is already in use); nullopt means
+    // the choice was rejected. The shell owns the persistence so this session
+    // stays platform-free.
+    std::function<std::optional<std::string>(const std::string&)> setDataDirectory;
 };
 class ApplicationSettingsSession final {
 public:
@@ -45,6 +49,9 @@ public:
     // True only when the check was queued. Both entry points share the worker.
     bool RequestUpdateCheck(bool manual);
     void SetUpdateObserver(UpdateObserver);
+    // UI thread: the shell attaches the deferred restart used after a data-folder
+    // change. Returning false keeps the app open and reports a failure.
+    void SetRestartHandler(std::function<bool()>);
     std::optional<std::wstring> HandlePage(const ui::ApplicationSettingsPageCommand&, HWND = nullptr);
     std::wstring State() const;
     // Restore 前返回配置意图（新用户默认开启），异步恢复后自启值来自系统读回。

@@ -120,7 +120,8 @@ struct DockSession::Impl {
         return scope;
     }()};
     Notify notify;
-    std::function<void()> openManager, openSettings;
+    std::function<void()> openManager;
+    std::function<void(HWND)> openSettings;
     std::function<bool()> managerVisible;
     MaterialSelectionHandler materialSelection;
     LocalSettingsFileStore local;
@@ -235,7 +236,7 @@ struct DockSession::Impl {
     LaunchpadWindow launchpad;
     LaunchpadWindow collectionPopup;
     static inline Impl* current = nullptr;
-    Impl(HINSTANCE i, DockSessionOptions o, Notify n, std::function<void()> manager, std::function<void()> settings,
+    Impl(HINSTANCE i, DockSessionOptions o, Notify n, std::function<void()> manager, std::function<void(HWND)> settings,
          std::function<bool()> visible, settings::IFileStore* f)
         : instance(i), options(std::move(o)), notify(std::move(n)), openManager(std::move(manager)),
           openSettings(std::move(settings)), managerVisible(std::move(visible)), files(f ? *f : local),
@@ -1026,7 +1027,7 @@ struct DockSession::Impl {
         case Liquid: next.frosted = false; next.transparent = false; Update(next); break;
         case Frosted: next.frosted = true; next.transparent = false; Update(next); break;
         case NoMaterial: next.transparent = true; Update(next); break;
-        case Settings: if (openSettings) openSettings(); break;
+        case Settings: if (openSettings) openSettings(ActiveDock().Handle()); break;
         case Close: next.enabled = false; Update(next); break;
         default: break;
         }
@@ -1396,7 +1397,7 @@ struct DockSession::Impl {
 };
 
 DockSession::DockSession(HINSTANCE instance, DockSessionOptions options, Notify notify, std::function<void()> openManager,
-                         std::function<void()> openSettings, std::function<bool()> managerVisible, settings::IFileStore* files)
+                         std::function<void(HWND)> openSettings, std::function<bool()> managerVisible, settings::IFileStore* files)
     : impl_(std::make_unique<Impl>(instance, std::move(options), std::move(notify), std::move(openManager),
                                    std::move(openSettings), std::move(managerVisible), files)) {}
 DockSession::~DockSession() = default;

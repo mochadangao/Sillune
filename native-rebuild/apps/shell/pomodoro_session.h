@@ -17,7 +17,7 @@ namespace sillune::shell {
 class PomodoroSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
-    PomodoroSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,settings::IFileStore* files=nullptr);
+    PomodoroSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,settings::IFileStore* files=nullptr);
     ~PomodoroSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);

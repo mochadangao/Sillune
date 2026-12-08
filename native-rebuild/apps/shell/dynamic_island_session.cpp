@@ -782,7 +782,7 @@ struct DynamicIslandSession::Impl {
             else if(external) { external=false;model.Update({});Paint(); }
             return;
         }
-        case Action::Settings:if(options.openSettings)options.openSettings();return;
+        case Action::Settings:if(options.openSettings)options.openSettings(source?source:window.Handle());return;
         case Action::WeatherSettings:if(options.openWeatherSettings)options.openWeatherSettings();return;
         case Action::PerformanceSettings:if(options.openPerformanceSettings)options.openPerformanceSettings();return;
         case Action::Close:{auto next=prefs;next.enabled=false;Commit(next);Notify();return;}

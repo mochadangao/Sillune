@@ -14,7 +14,7 @@ namespace sillune::shell {
 class CalendarSession final {
 public:
     using Notify = std::function<void(const std::wstring&,bool)>;
-    CalendarSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> openSettings,
+    CalendarSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> openSettings,
                     std::shared_ptr<TodoSession> todos={});
     ~CalendarSession();
     CalendarSession(const CalendarSession&) = delete;
@@ -46,7 +46,7 @@ private:
     std::wstring EditColor(ui::PageCommand command,HWND owner);
     std::string path_;
     Notify notify_;
-    std::function<void()> openSettings_;
+    std::function<void(HWND)> openSettings_;
     MaterialSelectionHandler materialSelection_;
     platform::windows::LocalSettingsFileStore files_;
     calendar::CalendarPreferencesStore store_{files_};

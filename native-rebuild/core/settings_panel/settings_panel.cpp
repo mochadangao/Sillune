@@ -26,6 +26,7 @@ constexpr float kSliderReach = 8;
 constexpr float kChoiceWidth = 196;
 constexpr float kChoiceHeight = 30;
 constexpr float kChoiceInset = 8;
+constexpr float kInputHeight = 34;
 
 float HeightOf(RowKind kind) {
     if (kind == RowKind::Section) return kSectionHeight;
@@ -63,6 +64,10 @@ RowBox ArrangeRow(const Row& row, const Box& rowArea) {
         }
     } else if (row.kind == RowKind::Button) {
         box.control = rowArea;
+    } else if (row.kind == RowKind::Input) {
+        // The window places its edit control over this box.
+        box.control = {rowArea.x + kRowInset, rowArea.y + (rowArea.height - kInputHeight) / 2,
+            rowArea.width - 2 * kRowInset, kInputHeight};
     }
     return box;
 }
@@ -127,7 +132,7 @@ Target HitTest(const Content& content, const Layout& layout, float x, float y) {
                 target.part = Target::Part::Row;
                 target.option = static_cast<int>(option);
             }
-        } else if (row.kind == RowKind::Button) {
+        } else if (row.kind == RowKind::Button || row.kind == RowKind::Input) {
             target.part = Target::Part::Row;
         }
         return target;

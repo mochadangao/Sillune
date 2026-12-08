@@ -29,7 +29,9 @@ const materials = ["liquid-glass", "frosted-glass"];
 const clockMaterials = ["none", ...materials];
 // The calendar also has an opaque "solid" panel.
 const calendarMaterials = [...materials, "solid"];
-const cities = ["auto","beijing","shanghai","guangzhou","shenzhen","hangzhou","chengdu","wuhan","nanjing"];
+const legacyCities = ["auto","beijing","shanghai","guangzhou","shenzhen","hangzhou","chengdu","wuhan","nanjing"];
+const weatherPlaceId = value => typeof value==="string" && /^cn-[1-8]\d{5}$/.test(value);
+const weatherCityId = value => legacyCities.includes(value) || weatherPlaceId(value);
 const taskbarErrors = ["","load","save","busy","unsupported","missing-payload","payload-integrity","conflict",
   "discover","read-appearance","apply-appearance","read-auto-hide","apply-auto-hide","core-start",
   "core-exited","core-stop","cancelled","recovery","watch","system-effects-disabled","runtime","read-visibility","apply-visibility","framework-install","core-access-denied",
@@ -481,9 +483,23 @@ export function validHostMessage(m) {
     const required=[...widgetKeys,"city","loading","weatherError","cacheWriteFailed","hasWeather","systemLocation","instance","instances"];
     if(!validInstances(m))return false;
     const data=["source","fetchedAt","sourceUpdatedAt","validAt","remainingDay"];
-    if(!exactKeys(m,required,["style",...(m.hasWeather?data:[])]))return false;
+    const place=item => exactKeys(item,["id","name","context"]) && weatherPlaceId(item.id) &&
+      typeof item.name==="string" && [...item.name].length>0 && [...item.name].length<=40 &&
+      typeof item.context==="string" && [...item.context].length<=40;
+    const hasLabel=Object.hasOwn(m,"cityLabel");
+    if(hasLabel && (!weatherPlaceId(m.city) || typeof m.cityLabel!=="string" ||
+      [...m.cityLabel].length<1 || [...m.cityLabel].length>40)) return false;
+    if(Object.hasOwn(m,"cityContext") && (!hasLabel || typeof m.cityContext!=="string" ||
+      [...m.cityContext].length<1 || [...m.cityContext].length>40)) return false;
+    const hasQuery=Object.hasOwn(m,"placeQuery");
+    if(hasQuery) {
+      if(typeof m.placeQuery!=="string" || [...m.placeQuery].length<1 || [...m.placeQuery].length>40) return false;
+      if(!Array.isArray(m.placeResults) || m.placeResults.length>8 || !m.placeResults.every(place) ||
+        new Set(m.placeResults.map(item=>item.id)).size!==m.placeResults.length) return false;
+    } else if(Object.hasOwn(m,"placeResults")) return false;
+    if(!exactKeys(m,required,["style","cityLabel","cityContext","placeQuery","placeResults",...(m.hasWeather?data:[])]))return false;
     if(m.style!==undefined&&!["1","2","3","4"].includes(m.style))return false;
-    return validWidgetState(m,152) && cities.includes(m.city) &&
+    return validWidgetState(m,152) && weatherCityId(m.city) &&
       ["loading","cacheWriteFailed","hasWeather"].every(key=>typeof m[key]==="boolean") &&
       ["","location","unavailable","retry-delayed","cancelled"].includes(m.weatherError) &&
       ["on","off","unknown"].includes(m.systemLocation) &&
@@ -546,6 +562,15 @@ export function validHostMessage(m) {
     typeof m.saved === "boolean"
   );
 }
+function validWeatherPlaceCommand(action, fields) {
+  if (action === "searchPlaces") {
+    return exactKeys(fields, ["query"]) && typeof fields.query === "string" &&
+      fields.query.length > 0 && [...fields.query].length <= 40 &&
+      !/[\u0000-\u001f\u007f]/.test(fields.query);
+  }
+  if (action === "selectPlace") return exactKeys(fields, ["id"]) && weatherPlaceId(fields.id);
+  return false;
+}
 export function createBridge(webview = globalThis.window?.chrome?.webview) {
   const postScoped = (scope, action, fields, validate) => {
     if (!validate(action, fields) || typeof webview?.postMessage !== "function") return false;
@@ -562,6 +587,13 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
     },
     applicationSettings(action, fields = {}) {
       return postScoped("app-settings", action, fields, validApplicationSettingsCommand);
+    },
+    // The weather settings page's bundled place search (Chinese city/county).
+    weatherPlaceSearch(query) {
+      return postScoped("weather", "searchPlaces", { query }, validWeatherPlaceCommand);
+    },
+    weatherPlaceSelect(id) {
+      return postScoped("weather", "selectPlace", { id }, validWeatherPlaceCommand);
     },
     // Shared to-do store used by the island and to-do list board pages.
     todoBoard(action, fields = {}) {
@@ -746,7 +778,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
             (value==="barGap" && integerIn(parts[3],0,12)))))) ||
         (kind === "weather" && action === "refresh" && parts.length === 2) ||
         (kind === "weather" && action === "location-settings" && parts.length === 2) ||
-        (kind === "weather" && action === "city" && parts.length === 3 && cities.includes(value)) ||
+        (kind === "weather" && action === "city" && parts.length === 3 && weatherCityId(value)) ||
         (kind === "weather" && action === "style" && parts.length === 3 && ["1","2","3","4"].includes(value)) ||
         (kind === "organizer" && action === "iconScale" && parts.length === 3 && integerIn(value,50,120)) ||
         (kind === "organizer" && action === "iconSpacing" && parts.length === 3 && integerIn(value,0,24)) ||

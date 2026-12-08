@@ -77,7 +77,8 @@ std::wstring SerializeSnapshot(const Snapshot& state) {
         {"balancedMode", state.preferences.balancedMode}, {"autostart", state.preferences.autostart},
         {"interfaceScale", state.preferences.interfaceScale}, {"gamePrograms", state.preferences.gamePrograms},
         {"uiTheme", state.preferences.uiTheme},
-        {"dataDirectory", state.dataDirectory}, {"wallpaperDirectory", state.wallpaperDirectory},
+        {"dataDirectory", state.dataDirectory}, {"dataDirectoryPending", state.dataDirectoryPending},
+        {"wallpaperDirectory", state.wallpaperDirectory},
         {"busy", state.busy}, {"error", state.error}, {"update", {
             {"status", state.update.status}, {"version", state.update.version},
             {"progress", std::clamp(state.update.progress, 0, 100)}}}}.dump(-1, ' ', true);

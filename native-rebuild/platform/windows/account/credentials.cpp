@@ -34,9 +34,9 @@ DpapiCredentials::DpapiCredentials(std::string directory) {
 Bytes DpapiCredentials::Protect(std::string_view input, bool decrypt) {
     if (input.size() > 64 * 1024) throw Failure(decrypt ? Error::CredentialCorrupt : Error::Storage);
     if (decrypt) {
-        // An upgraded install reuses %LOCALAPPDATA%\Lume, so credentials and the
-        // quota ledger may still carry official Lume's entropy. Reading them
-        // keeps guest downloads and the signed-in session working; the next
+        // A Lume data folder moved to %LOCALAPPDATA%\Sillune may still carry
+        // official Lume's entropy in credentials and the quota ledger. Reading
+        // them keeps guest downloads and the signed-in session working; the next
         // save rewrites the file with entropy_.
         try { return DecryptWith(input, entropy_); }
         catch (const Failure&) { return DecryptWith(input, legacyEntropy_); }

@@ -371,7 +371,7 @@ void Scenario() {
                         "C:\\SilluneContextFixture\\third-application.exe"};
         Check(sillune::dock::Encode(prefs, files.values["dock.json"]), "encode in-memory preferences");
         unsigned settings = 0;
-        DockSession session(GetModuleHandleW(nullptr), {"dock.json", true}, {}, {}, [&] { ++settings; }, [] { return false; }, &files);
+        DockSession session(GetModuleHandleW(nullptr), {"dock.json", true}, {}, {}, [&](HWND) { ++settings; }, [] { return false; }, &files);
         Check(session.Restore() && session.Running(), "restore real Dock session");
         const auto items = sillune::dock::DockItems(prefs.pinned, prefs.pinned, {},
             sillune::platform::windows::dock_sources::PathKey);

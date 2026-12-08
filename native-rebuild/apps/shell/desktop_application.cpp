@@ -19,9 +19,10 @@
 #include "apps/shell/almanac_session.h"
 #include "apps/shell/today_todo_session.h"
 #include "apps/shell/weather_session.h"
+#include "core/ui/weather_page_protocol.h"
 #include "platform/windows/weather/weather_view.h"
 #include "apps/shell/organizer_session.h"
-#include "apps/shell/organizer_settings_panel.h"
+#include "apps/shell/widget_settings_panel.h"
 #include "apps/shell/desktop_icons_session.h"
 #include "apps/shell/taskbar_session.h"
 #include "apps/shell/minimize_animation_session.h"
@@ -53,6 +54,7 @@
 #include "platform/windows/settings_panel/settings_panel_window.h"
 #include "platform/windows/reminder/local_reminder_runtime.h"
 #include "platform/windows/shell_activation.h"
+#include "platform/windows/restart_watcher.h"
 #include "platform/windows/music_system_fonts.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/SilluneWidgetPositionEditor.h"
@@ -89,6 +91,12 @@ constexpr char EnglishLanguage[]="en";
 // browser of a destroyed manager can take several seconds to exit, and a new
 // one on the same profile has to wait for it. Its memory is held meanwhile.
 constexpr unsigned ManagerLingerMilliseconds=60000;
+// Release polling and the hardware self-check compete with the first page
+// paint. Production runs them after the manager settles; a tray-only start
+// still gets them from this fallback.
+constexpr unsigned DeferredStartupWorkMilliseconds=30000;
+constexpr unsigned DeferredStartupWorkAfterReadyMilliseconds=10000;
+constexpr UINT_PTR DeferredStartupWorkTimer=1;
 TaskbarPaths TaskbarConfiguration(const DesktopApplicationOptions& options) {
     auto paths=options.taskbarPaths;
     if(options.verification)paths.allowSystemEffects=false;
@@ -152,11 +160,26 @@ UpdateNotificationOptions UpdateOptions(const DesktopApplicationOptions& options
                                        UpdateNotificationSession::RequestCheck check,
                                        std::function<bool(const update_notification::Notice&)> show) {
     auto notifications=options.updateNotification;notifications.verification=options.verification;
+    // Verification keeps its original immediate schedule; production asks for
+    // the first poll only once the shell defers startup work.
+    notifications.deferInitialCheck=!options.verification;
     // Only an explicitly injected update transport may drive a verification schedule.
     if(options.verification&&options.applicationSettings.testPorts.updates&&!notifications.testPorts.requestCheck)
         notifications.testPorts.requestCheck=std::move(check);
     if(!notifications.showInApp)notifications.showInApp=std::move(show);
     return notifications;
+}
+// A text control may hold an unpaired surrogate; the panel's search field is
+// external input, so it is replaced instead of throwing as account text does.
+std::string Utf8FromText(const std::wstring& text) {
+    if (text.empty()) return {};
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+        nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return {};
+    std::string bytes(static_cast<std::size_t>(size), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), size,
+        nullptr, nullptr);
+    return bytes;
 }
 }
 struct DesktopApplication::State {
@@ -328,7 +351,7 @@ struct DesktopApplication::State {
             value.externalControl=[this](dynamic_island::Action action){systemMedia.Control(action);};
             value.externalSetPlaying=[this](bool playing){systemMedia.SetPlaying(playing);};
         }
-        value.openSettings=[this]{Open(ManagerPage::DynamicIsland);};
+        value.openSettings=[this](HWND owner){ShowWidgetSettings(WidgetKind::DynamicIsland,owner,ManagerPage::DynamicIsland);};
         value.editWidget=[this](dynamic_island::ExpandedWidget widget,HWND owner){
             if(widget==dynamic_island::ExpandedWidget::Countdown){OpenIslandCountdownEditor(owner);return;}
             islandSettingsSection=dynamic_island::ExpandedWidgetIds[static_cast<std::size_t>(widget)];
@@ -390,7 +413,7 @@ struct DesktopApplication::State {
                 if(exiting)return;
                 Post(message);if(attention)Open(ManagerPage::Clock);Wake();},
             [this,instance](std::string path,ClockSession::Notify notify){
-                const auto open=[this,file=path]{if(!exiting){clock.Show(file);Open(ManagerPage::Clock);}};
+                const auto open=[this,file=path](HWND owner){if(!exiting){clock.Show(file);ShowWidgetSettings(WidgetKind::Clock,owner,ManagerPage::Clock);}};
                 // The first time widget lives in the application's settings
                 // file; an added one keeps a settings file of its own.
                 if(path==this->options.clockPreferencesPath)
@@ -409,7 +432,7 @@ struct DesktopApplication::State {
         calendar(this->options.calendarPreferencesPath,ui::PageCommand::CalendarInstanceFirst,ui::PageCommand::CalendarEnable,
             [this](const std::wstring& message,bool attention){Post(message);if(remindersStarted)reminders.UpdateAppearance(Appearance());if(attention)Open(ManagerPage::Calendar);Wake();},
             [this,instance](std::string path,CalendarSession::Notify notify){
-                auto open=[this,file=path]{calendar.Show(file);Open(ManagerPage::Calendar);};
+                auto open=[this,file=path](HWND owner){calendar.Show(file);ShowWidgetSettings(WidgetKind::Calendar,owner,ManagerPage::Calendar);};
                 auto session=std::make_unique<CalendarSession>(instance,std::move(path),std::move(notify),std::move(open),todos);
                 // Any calendar on 样式四 keeps the shared weather reading alive.
                 session->SetWeatherConsumer([this](bool){CalendarWeatherChanged();});
@@ -417,25 +440,25 @@ struct DesktopApplication::State {
             [](const CalendarSession& session){return session.Snapshot().enabled;}),
         todayTodo(instance,this->options.todayTodoPreferencesPath,
             Notifier(),
-            [this]{Open(ManagerPage::TodayTodo);},todos->Port(),nullptr,
+            [this](HWND owner){ShowWidgetSettings(WidgetKind::TodayTodo,owner,ManagerPage::TodayTodo);},todos->Port(),nullptr,
             [this](const std::string& id,calendar::Date day,HWND owner){OpenIslandTodoEditor(id,day,owner);}),
         performance(this->options.performancePreferencesPath,ui::PageCommand::PerformanceInstanceFirst,ui::PageCommand::PerformanceEnable,
             Notifier(ManagerPage::Performance),
             [this,instance](std::string path,PerformanceSession::Notify notify){
                 // 打开设置 on a widget shows that widget's settings.
-                auto open=[this,file=path]{performance.Show(file);Open(ManagerPage::Performance);};
+                auto open=[this,file=path](HWND owner){performance.Show(file);ShowWidgetSettings(WidgetKind::Performance,owner,ManagerPage::Performance);};
                 return std::make_unique<PerformanceSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const PerformanceSession& session){return session.Snapshot().enabled;}),
         pomodoro(this->options.pomodoroPreferencesPath,ui::PageCommand::PomodoroInstanceFirst,ui::PageCommand::PomodoroEnable,
             Notifier(ManagerPage::Pomodoro),
             [this,instance](std::string path,PomodoroSession::Notify notify){
-                auto open=[this,file=path]{pomodoro.Show(file);Open(ManagerPage::Pomodoro);};
+                auto open=[this,file=path](HWND owner){pomodoro.Show(file);ShowWidgetSettings(WidgetKind::Pomodoro,owner,ManagerPage::Pomodoro);};
                 return std::make_unique<PomodoroSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const PomodoroSession& session){return session.Snapshot().enabled;}),
         countdown(this->options.countdownPreferencesPath,ui::PageCommand::CountdownInstanceFirst,ui::PageCommand::CountdownEnable,
             Notifier(ManagerPage::Countdown),
             [this,instance](std::string path,CountdownSession::Notify notify){
-                auto open=[this,file=path]{countdown.Show(file);Open(ManagerPage::Countdown);};
+                auto open=[this,file=path](HWND owner){countdown.Show(file);ShowWidgetSettings(WidgetKind::Countdown,owner,ManagerPage::Countdown);};
                 auto session=std::make_unique<CountdownSession>(instance,std::move(path),std::move(notify),std::move(open));
                 session->SetEditor([this](HWND owner,const countdown::Event& current,std::function<bool(std::string,int)> save){
                     OpenCountdownWidgetEditor(owner,current,std::move(save));});
@@ -444,43 +467,43 @@ struct DesktopApplication::State {
         moments(this->options.momentsPreferencesPath,ui::PageCommand::MomentsInstanceFirst,ui::PageCommand::MomentsEnable,
             Notifier(ManagerPage::Moments),
             [this,instance](std::string path,MomentsSession::Notify notify){
-                auto open=[this,file=path]{moments.Show(file);Open(ManagerPage::Moments);};
+                auto open=[this,file=path](HWND owner){moments.Show(file);ShowWidgetSettings(WidgetKind::Moments,owner,ManagerPage::Moments);};
                 return std::make_unique<MomentsSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const MomentsSession& session){return session.Snapshot().enabled;}),
         spectrum(this->options.spectrumPreferencesPath,ui::PageCommand::SpectrumInstanceFirst,ui::PageCommand::SpectrumEnable,
             Notifier(ManagerPage::Spectrum),
             [this,instance](std::string path,SpectrumSession::Notify notify){
                 // 打开设置 on a widget shows that widget's settings.
-                auto open=[this,file=path]{spectrum.Show(file);Open(ManagerPage::Spectrum);};
+                auto open=[this,file=path](HWND owner){spectrum.Show(file);ShowWidgetSettings(WidgetKind::Spectrum,owner,ManagerPage::Spectrum);};
                 return std::make_unique<SpectrumSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const SpectrumSession& session){return session.Snapshot().window.enabled;}),
         almanac(this->options.almanacPreferencesPath,ui::PageCommand::AlmanacInstanceFirst,ui::PageCommand::AlmanacEnable,
             Notifier(ManagerPage::Almanac),
             [this,instance](std::string path,AlmanacSession::Notify notify){
                 // 打开设置 on a widget shows that widget's settings.
-                auto open=[this,file=path]{almanac.Show(file);Open(ManagerPage::Almanac);};
+                auto open=[this,file=path](HWND owner){almanac.Show(file);ShowWidgetSettings(WidgetKind::Almanac,owner,ManagerPage::Almanac);};
                 return std::make_unique<AlmanacSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const AlmanacSession& session){return session.Snapshot().enabled;}),
         weather(this->options.weatherPreferencesPath,ui::PageCommand::WeatherInstanceFirst,ui::PageCommand::WeatherEnable,
             [this](const std::wstring& message,bool attention){Post(message);if(attention)Open(ManagerPage::Weather);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();},
             [this,instance](std::string path,WeatherSession::Notify notify){
                 // 打开设置 on a widget shows that widget's settings.
-                auto open=[this,file=path]{weather.Show(file);Open(ManagerPage::Weather);};
+                auto open=[this,file=path](HWND owner){weather.Show(file);ShowWidgetSettings(WidgetKind::Weather,owner,ManagerPage::Weather);};
                 return std::make_unique<WeatherSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const WeatherSession& session){return session.Snapshot().window.enabled;}),
         organizer(instance,this->options.organizerPreferencesPath,
             [this,notify=Notifier(ManagerPage::Organizer)](const std::wstring& message,bool attention){
-                notify(message,attention);RefreshOrganizerSettings();},
-            [this]{ShowOrganizerSettings();},nullptr,{},{},!this->options.verification),
+                notify(message,attention);},
+            [this]{ShowWidgetSettings(WidgetKind::Organizer,organizer.SelectedHandle(),ManagerPage::Organizer);},nullptr,{},{},!this->options.verification),
         radial(instance,[this]{auto value=this->options.radial;value.verification=this->options.verification;return value;}(),
             Notifier(ManagerPage::Radial),
-            [this](bool shortcut){radialShortcutSettings=shortcut;Open(ManagerPage::Radial);}),
+            [this](bool shortcut,HWND owner){radialShortcutSettings=shortcut;if(shortcut)Open(ManagerPage::Radial);else ShowWidgetSettings(WidgetKind::Radial,owner,ManagerPage::Radial);}),
         dock(instance,[this]{auto value=this->options.dock;value.verification=this->options.verification;
                 value.animationScope=AnimationScope(this->options);
                 value.managerWindow=[this]{return window.Handle();};
                 if(!value.nowPlaying)value.nowPlaying=[this]{return NowPlayingCover();};return value;}(),
             Notifier(ManagerPage::Dock),
-            [this]{Open(ManagerPage::Home);},[this]{Open(ManagerPage::Dock);},[this]{return ManagerShown();}),
+            [this]{Open(ManagerPage::Home);},[this](HWND owner){ShowWidgetSettings(WidgetKind::Dock,owner,ManagerPage::Dock);},[this]{return ManagerShown();}),
         systemMedia(),
         dynamicIsland(instance, IslandOptions()),
         desktopIcons(instance,this->options.desktopIconsPreferencesPath,
@@ -539,6 +562,7 @@ struct DesktopApplication::State {
             updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");
             updateNotifications.OnCheckCompleted(manual,result);
         });
+        applicationSettings.SetRestartHandler([this]{ return RestartForDataDirectoryMove(); });
         todos->SetChanged([this]{
             if(exiting)return;
             islandTodos.Changed();
@@ -594,6 +618,13 @@ struct DesktopApplication::State {
                     if(!exiting)Post(applicationSettings.State());
                 } else if(const auto reply=applicationSettings.HandlePage(*command,window.Handle()))Post(*reply);
             } else if(const auto accountCommand=ui::ParseAccountPageJson(message))account.HandlePage(*accountCommand,window.Handle());
+            else if(const auto weatherCommand=ui::ParseWeatherPageJson(message)) {
+                if(weatherCommand->action==ui::WeatherPageAction::SearchPlaces) {
+                    if(const auto reply=weather.SearchPlaces(weatherCommand->value))Post(*reply);
+                } else if(const auto reply=weather.SelectPlace(weatherCommand->value)) {
+                    Post(*reply);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();
+                }
+            }
             else if(const auto notificationReply=dynamicIsland.HandleNotifications(message))Post(*notificationReply);
             else if(const auto toolsReply=dynamicIsland.HandleTools(message))Post(*toolsReply);
             else if(const auto glassReply=glassSettings.Handle(message))Post(*glassReply);
@@ -969,36 +1000,81 @@ struct DesktopApplication::State {
     // the minute a closed manager lingers hidden.
     bool ManagerShown()const{return visible&&!window.Lingering();}
     bool EnglishInterface()const{return applicationSettings.Preferences().language==EnglishLanguage;}
-    // 打开设置 on an organizer window: its settings in a native panel, at once
-    // and without starting the manager's browser.
-    void ShowOrganizerSettings(){
+    // 打开设置 on a widget window: that widget's settings in a native panel,
+    // at once and without starting the manager's browser.
+    void ShowWidgetSettings(WidgetKind kind,HWND owner,ManagerPage page){
         if(exiting)return;
         POINT pointer{};
         GetCursorPos(&pointer);
-        auto content=OrganizerSettingsContent(organizer.State(),EnglishInterface());
-        const bool shown=!content.rows.empty()&&settingsPanel.Show(instance,organizer.SelectedHandle(),pointer,
-            std::move(content),[this](const std::string& row,int value){ApplyOrganizerSetting(row,value);});
+        auto content=WidgetSettingsContent(kind,WidgetSettingsState(kind),EnglishInterface());
+        const bool shown=!content.rows.empty()&&settingsPanel.Show(instance,owner,pointer,std::move(content),
+            [this](const std::string& row,int value){ApplyWidgetSetting(row,value);},
+            [this](const std::string& row,const std::wstring& text){ApplyWidgetSettingText(row,text);});
         // Without a panel the manager's page still offers every setting.
-        if(!shown)Open(ManagerPage::Organizer);
+        if(!shown){settingsPanelKind.reset();Open(page);return;}
+        settingsPanelKind=kind;
+        settingsPanelPage=page;
+        settingsPanelOwner=owner;
     }
-    void ApplyOrganizerSetting(const std::string& row,int value){
-        if(exiting)return;
-        if(row==OrganizerSettingsMoreRow){settingsPanel.Close();Open(ManagerPage::Organizer);return;}
-        const auto command=OrganizerSettingsCommand(row,value);
+    void ApplyWidgetSetting(const std::string& row,int value){
+        if(exiting||!settingsPanelKind)return;
+        if(row==WidgetSettingsMoreRow){
+            settingsPanel.Close();
+            const auto page=settingsPanelPage;
+            settingsPanelKind.reset();
+            Open(page);
+            return;
+        }
+        // A city result is not a page command: the weather session resolves it
+        // from the bundled table itself.
+        if(const auto place=WidgetSettingsPlace(*settingsPanelKind,row)){
+            if(const auto reply=weather.SelectPlace(*place))Post(*reply);
+            return;
+        }
+        const auto command=WidgetSettingsCommand(*settingsPanelKind,row,value);
         if(!command)return;
-        // The same route as a choice in the organizer's own menu; the
-        // organizer branch of Dispatch refreshes the panel.
-        Dispatch(*command,false,organizer.SelectedHandle());
+        // The same route as the widget's own menu; the message it posts
+        // refreshes the panel.
+        Dispatch(*command,false,IsWindow(settingsPanelOwner)?settingsPanelOwner:nullptr);
     }
-    // An open panel follows the organizer, wherever a setting was changed, and
-    // goes when the last organizer window does.
-    void RefreshOrganizerSettings(){
-        if(exiting||!settingsPanel.IsOpen())return;
-        if(!organizer.Running()){settingsPanel.Close();return;}
-        settingsPanel.Update(OrganizerSettingsContent(organizer.State(),EnglishInterface()));
+    // The weather panel's search field: the weather session looks the text up
+    // and answers with the state that lists what it found.
+    void ApplyWidgetSettingText(const std::string& row,const std::wstring& text){
+        if(exiting||!settingsPanelKind||*settingsPanelKind!=WidgetKind::Weather)return;
+        if(row!=WidgetSettingsSearchRow)return;
+        if(const auto reply=weather.SearchPlaces(Utf8FromText(text)))Post(*reply);
+    }
+    // An open panel follows its widget, wherever a setting was changed, and
+    // goes when the widget does.
+    void RefreshWidgetSettings(const std::wstring& message){
+        if(exiting||!settingsPanelKind||!settingsPanel.IsOpen())return;
+        if(!WidgetSettingsMatches(*settingsPanelKind,message))return;
+        auto content=WidgetSettingsContent(*settingsPanelKind,message,EnglishInterface());
+        if(content.rows.empty()){settingsPanel.Close();return;}
+        settingsPanel.Update(std::move(content));
+    }
+    std::wstring WidgetSettingsState(WidgetKind kind)const{
+        switch(kind){
+            case WidgetKind::Clock:return clock.State();
+            case WidgetKind::Calendar:return calendar.State();
+            case WidgetKind::Weather:return weather.State();
+            case WidgetKind::Performance:return performance.State();
+            case WidgetKind::Almanac:return almanac.State();
+            case WidgetKind::Spectrum:return spectrum.State();
+            case WidgetKind::TodayTodo:return todayTodo.State();
+            case WidgetKind::Organizer:return organizer.State();
+            case WidgetKind::Pomodoro:return pomodoro.State();
+            case WidgetKind::Countdown:return countdown.State();
+            case WidgetKind::Moments:return moments.State();
+            case WidgetKind::Dock:return dock.State();
+            case WidgetKind::Radial:return radial.State();
+            case WidgetKind::DynamicIsland:return dynamicIsland.State();
+        }
+        return {};
     }
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
     void Post(const std::wstring& message){
+        RefreshWidgetSettings(message);
         TraceState(message);
         bool newEvent=false;
         bool mismatchChanged=false;
@@ -1314,12 +1390,53 @@ struct DesktopApplication::State {
         if(window.Handle())window.RequestClose();else {awaitingQuit=true;PostQuitMessage(0);}
         Wake();
     }
+    // Restart requested by the settings page after a data-folder change: the
+    // watcher waits for this process to release the data and single-instance
+    // mutex, then starts a fresh shell that applies the pending move.
+    bool RestartForDataDirectoryMove(){
+        if(options.verification)return false;
+        if(!sillune::platform::windows::StartRestartWatcher())return false;
+        Exit();
+        return true;
+    }
     void Tray(TrayAction action){
         switch(action){case TrayAction::Exit:Exit();break;
         // The self-check notice (and the hidden legacy diagnostics notice).
         case TrayAction::OpenDiagnostics:openDiagnosticsOnNext=true;Open(ManagerPage::ApplicationSettings);break;
         case TrayAction::ExportDiagnostics:CreateReport({});break;
         case TrayAction::Open:Open(ManagerPage::Home);break;}
+    }
+    // Update polling and the startup self-check are deferred until after the
+    // first page paint. A tray-only launch reaches them from the fallback timer;
+    // the manager's Ready command reschedules it a little later.
+    inline static State* deferredWorkOwner=nullptr;
+    static void CALLBACK DeferredWorkTick(HWND,UINT,UINT_PTR timer,DWORD){
+        KillTimer(nullptr,timer);
+        auto* self=deferredWorkOwner;
+        if(!self)return;
+        self->startupWorkTimer=0;
+        self->RunDeferredStartupWork();
+    }
+    void RunDeferredStartupWork(){
+        if(startupWorkStarted||exiting||options.verification)return;
+        startupWorkStarted=true;deferredWorkOwner=nullptr;
+        // The session starts with deferInitialCheck; this is its first poll.
+        updateNotifications.Start();
+        updateNotifications.Tick();
+        // The self-check reports through the tray, as before.
+        if(diagnosticTray)StartDiagnosticJob(DiagnosticJob::StartupCheck,{});
+    }
+    void ScheduleDeferredStartupWork(unsigned delay){
+        if(startupWorkStarted||exiting||options.verification)return;
+        deferredWorkOwner=this;
+        const auto timer=SetTimer(nullptr,DeferredStartupWorkTimer,delay,&DeferredWorkTick);
+        if(!timer){
+            // Timers are effectively always available; keep the old immediate
+            // behavior rather than silently dropping updates and the check.
+            RunDeferredStartupWork();
+            return;
+        }
+        startupWorkTimer=timer;
     }
     void Dispatch(ui::PageCommand command,bool permissionChecked=false,HWND source=nullptr){
         if(exiting)return;
@@ -1330,8 +1447,10 @@ struct DesktopApplication::State {
         }
         if(command==ui::PageCommand::Ready){
             ready=true;dynamicIsland.SetToolsVisible(visible&&!exiting);PostCurrentState();
+            if(!exiting&&!options.verification)updateNotifications.Start();
             if(!exiting)Navigate();
             if(!exiting)updateNotifications.RetryPresentation();
+            if(!exiting)ScheduleDeferredStartupWork(DeferredStartupWorkAfterReadyMilliseconds);
             return;
         }
         if(command==ui::PageCommand::PerformanceResourceSnapshot) {
@@ -1354,7 +1473,7 @@ struct DesktopApplication::State {
         else if(const auto todayMessage=todayTodo.HandlePage(command)){Post(*todayMessage);Wake();}
         else if(const auto almanacMessage=almanac.HandlePage(command,source)){Post(*almanacMessage);Wake();}
         else if(const auto weatherMessage=weather.HandlePage(command,source)){Post(*weatherMessage);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();}
-        else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);RefreshOrganizerSettings();Wake();}
+        else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);Wake();}
         else if(const auto radialMessage=RadialReply(command)){Post(*radialMessage);Wake();}
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
         else if(const auto islandMessage=dynamicIsland.HandlePage(command)){Post(*islandMessage);Wake();}
@@ -1372,6 +1491,7 @@ struct DesktopApplication::State {
         externalMusicOwner=this;
         const UINT_PTR externalMusicTimer=options.verification?0:SetTimer(nullptr,0,1000,&ExternalMusicTick);
         struct StopExternalMusic{UINT_PTR timer;~StopExternalMusic(){if(timer)KillTimer(nullptr,timer);externalMusicOwner=nullptr;}} stopExternalMusic{externalMusicTimer};
+        struct StopDeferredWork{State* self;~StopDeferredWork(){if(self->startupWorkTimer)KillTimer(nullptr,self->startupWorkTimer);deferredWorkOwner=nullptr;}} stopDeferredWork{this};
         const auto initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);if(FAILED(initialized))return 1;
         // Display permissions must be ready before any restored widget can show.
         sillune::platform::windows::desktop_level::Watcher desktopLevel;
@@ -1397,7 +1517,10 @@ struct DesktopApplication::State {
             almanac.State(),todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
             taskbar.State(),minimize.State(),wallpaper.State(),applicationSettings.State()})
             RecordDiagnosticMessage(Utf8(snapshot));
-        updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Start();
+        updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");
+        // Verification keeps the original schedule; production starts the
+        // session quietly at Ready (or the tray fallback) and polls after that.
+        if(options.verification)updateNotifications.Start();
         reminders.UpdateAppearance(Appearance());remindersStarted=true;reminders.Start();
         // Restack desktop widgets when Explorer replaces the desktop host after
         // they were shown (late desktop at boot, wallpaper WorkerW, Explorer restart).
@@ -1408,7 +1531,9 @@ struct DesktopApplication::State {
         diagnosticTray=trayAvailable?&tray:nullptr;
         // The tray window lives on this UI thread: it answers the hang probe.
         if(trayAvailable&&!options.verification)sillune::platform::windows::diag::StartHangWatch(tray.Window());
-        if(trayAvailable&&!options.verification)StartDiagnosticJob(DiagnosticJob::StartupCheck,{});
+        // Covers a tray-only start that never opens the manager; a manager that
+        // does open reschedules this from its Ready command.
+        ScheduleDeferredStartupWork(DeferredStartupWorkMilliseconds);
         if(!options.initialLoginCallback.empty()) {
             account.HandleCallback(options.initialLoginCallback);
             options.initialLoginCallback.clear();Open(ManagerPage::Account);
@@ -1483,6 +1608,9 @@ struct DesktopApplication::State {
     WidgetInstances<WeatherSession> weather;
     // Before the organizer, whose callbacks refresh it.
     platform::windows::SettingsPanelWindow settingsPanel;
+    std::optional<WidgetKind> settingsPanelKind;
+    ManagerPage settingsPanelPage=ManagerPage::Clock;
+    HWND settingsPanelOwner=nullptr;
     OrganizerSession organizer;
     RadialSession radial;
     DockSession dock;
@@ -1547,6 +1675,8 @@ struct DesktopApplication::State {
     BalancedGamePolicy gamePolicy;
     bool desiredGameIdle=false,appliedGameIdle=false,managerCovered=false;
     bool visible=false,ready=false,opening=false,exiting=false,ran=false,awaitingQuit=false,remindersStarted=false;
+    bool startupWorkStarted=false;
+    UINT_PTR startupWorkTimer=0;
     bool islandWeatherConsumer=false,calendarWeatherConsumer=false;
     std::map<std::string,std::string> tracedStates;
     DiagnosticJobSession diagnosticJobs;
@@ -1591,6 +1721,8 @@ int RunDesktopApplication(HINSTANCE instance){
     sillune::platform::windows::diag::InstallCrashHandler();
     sillune::platform::windows::diag::Log("app",std::string("Sillune ")+sillune::application_settings::CurrentVersion+" started"+
         (launch.kind==sillune::platform::windows::ShellLaunchKind::TrayOnly?" at sign-in (tray only)":"")+", pid "+std::to_string(GetCurrentProcessId()));
+    if(!dataMoveError.empty())
+        sillune::platform::windows::diag::Log("app","user data folder was not moved: "+dataMoveError);
     // The environment once per run, off the startup path.
     std::thread([]{
         try {
@@ -1612,8 +1744,15 @@ int RunDesktopApplication(HINSTANCE instance){
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.
     options.applicationSettings.dataDirectory=sillune::platform::windows::GetUserDataRootPath();
-    options.applicationSettings.setDataDirectory=[](const std::string& chosen){
-        return sillune::platform::windows::SetDataDirectoryChoice(chosen);
+    // A move that failed at startup (or was saved by a previous run) stays
+    // visible so the page can offer the restart that performs it.
+    options.applicationSettings.pendingDataDirectory=sillune::platform::windows::PendingDataDirectory();
+    options.applicationSettings.setDataDirectory=[](const std::string& chosen)
+        ->std::optional<std::string>{
+        if(!sillune::platform::windows::SetDataDirectoryChoice(chosen))return std::nullopt;
+        // Report what is actually pending: picking the folder already in use
+        // clears it, so the page must not offer a pointless restart.
+        return sillune::platform::windows::PendingDataDirectory();
     };
     options.applicationSettings.wallpaperDirectory=[](const std::string& preferred){
         return sillune::platform::windows::GetWallpaperRootPath(preferred);

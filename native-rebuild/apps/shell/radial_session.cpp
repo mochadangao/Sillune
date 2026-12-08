@@ -24,12 +24,12 @@ const char* MaterialStatus(WidgetMaterialState state){
 }
 }
 struct RadialSession::Impl {
-    RadialSessionOptions options;Notify notify;std::function<void(bool)> settings;MaterialSelectionHandler materialSelection;
+    RadialSessionOptions options;Notify notify;std::function<void(bool,HWND)> settings;MaterialSelectionHandler materialSelection;
     LocalSettingsFileStore local;settings::IFileStore& files;radial::Preferences prefs;
     std::string load="fresh",error;bool stopped=false,applying=false,ready=false,capturing=false;
     ULONGLONG screenshotDeadline=0;
     RadialShortcut shortcut;RadialWindow window;capture::ScreenshotEditor screenshot;
-    Impl(HINSTANCE instance,RadialSessionOptions o,Notify n,std::function<void(bool)> s,settings::IFileStore* f):
+    Impl(HINSTANCE instance,RadialSessionOptions o,Notify n,std::function<void(bool,HWND)> s,settings::IFileStore* f):
         options(std::move(o)),notify(std::move(n)),settings(std::move(s)),files(f?*f:local),
         window(instance,[this](UINT command){Action(command);},[this]{Changed();}),screenshot(instance){Load();}
     ~Impl(){Shutdown();}
@@ -128,7 +128,7 @@ struct RadialSession::Impl {
                 (!shortcut.NeedsRelease()&&StartScreenshot(screenshot,prefs.shortcutCode&255)));
             if(!ok){error="runtime";Changed();}return;
         }
-        if(command==11||command==13){Hide();if(settings)settings(command==13);return;}
+        if(command==11||command==13){Hide();if(settings)settings(command==13,window.Handle());return;}
         const auto request=materialSelection;
         if(request&&(command==8||command==9)){
             request(command==8?ui::PageCommand::RadialLiquidGlass:ui::PageCommand::RadialFrostedGlass,window.Handle());return;
@@ -164,7 +164,7 @@ struct RadialSession::Impl {
     }
     void Shutdown(){if(stopped)return;stopped=true;ready=false;screenshotDeadline=0;shortcut.Stop();screenshot.Stop();window.Stop();}
 };
-RadialSession::RadialSession(HINSTANCE instance,RadialSessionOptions options,Notify notify,std::function<void(bool)> settings,settings::IFileStore* files):
+RadialSession::RadialSession(HINSTANCE instance,RadialSessionOptions options,Notify notify,std::function<void(bool,HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(options),std::move(notify),std::move(settings),files)){}
 RadialSession::~RadialSession()=default;
 bool RadialSession::Restore(){return impl_->Restore();}

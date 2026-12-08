@@ -134,6 +134,17 @@ public:
         return state;
     }
 
+    // The settings page's weather place search, routed like HandlePage to the
+    // widget it shows. Other widget kinds have no such command and return none.
+    std::optional<std::wstring> SearchPlaces(std::string_view query) {
+        auto reply = PlaceSearch(Selected(), query, 0);
+        return reply ? std::optional<std::wstring>(Tagged(*reply)) : std::nullopt;
+    }
+    std::optional<std::wstring> SelectPlace(std::string_view id) {
+        auto reply = PlaceSelect(Selected(), id, 0);
+        return reply ? std::optional<std::wstring>(Tagged(*reply)) : std::nullopt;
+    }
+
     // The settings page turns to the widget kept at `path` (the one whose
     // 打开设置 was chosen).
     void Show(const std::string& path) {
@@ -171,6 +182,12 @@ private:
         -> decltype(session.HandlePage(command, owner)) { return session.HandlePage(command, owner); }
     template<class S> static auto Page(S& session, ui::PageCommand command, HWND, long)
         -> decltype(session.HandlePage(command)) { return session.HandlePage(command); }
+    template<class S> static auto PlaceSearch(S& session, std::string_view query, int)
+        -> decltype(session.SearchPlaces(query)) { return session.SearchPlaces(query); }
+    template<class S> static std::optional<std::wstring> PlaceSearch(S&, std::string_view, long) { return {}; }
+    template<class S> static auto PlaceSelect(S& session, std::string_view id, int)
+        -> decltype(session.SelectPlace(id)) { return session.SelectPlace(id); }
+    template<class S> static std::optional<std::wstring> PlaceSelect(S&, std::string_view, long) { return {}; }
     // A reused slot starts from the defaults: its preferences go, and with
     // them everything stored beside them under the same name (the backup the
     // store would otherwise recover from, a style file, a cache).

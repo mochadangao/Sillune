@@ -36,7 +36,7 @@ struct DynamicIslandSessionOptions {
     std::function<std::optional<dynamic_island::Media>()> externalMedia;
     std::function<void(dynamic_island::Action)> externalControl;
     std::function<void(bool playing)> externalSetPlaying;
-    std::function<void()> openSettings;
+    std::function<void(HWND)> openSettings;
     platform::windows::IslandWindow::EditWidget editWidget;
     std::function<std::uint64_t()> monotonicMillis;
     // The calendar todo store shared with the calendar and today todo widgets.

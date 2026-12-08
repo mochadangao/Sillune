@@ -18,7 +18,7 @@ struct RadialSessionOptions {
 class RadialSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
-    RadialSession(HINSTANCE,RadialSessionOptions,Notify,std::function<void(bool)> settings,
+    RadialSession(HINSTANCE,RadialSessionOptions,Notify,std::function<void(bool,HWND)> settings,
                   settings::IFileStore* files=nullptr);
     ~RadialSession();
     bool Restore();

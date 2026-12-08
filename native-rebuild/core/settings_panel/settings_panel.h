@@ -17,6 +17,9 @@ enum class RowKind {
     Slider,   // value lies within minimum..maximum.
     Choice,   // value is an index into options.
     Button,   // Reports value 1 when pressed.
+    // A text field the window supplies its own edit control for; text is what
+    // it holds and placeholder is the cue shown while it is empty.
+    Input,
 };
 
 struct Row {
@@ -30,6 +33,9 @@ struct Row {
     // Shown after a slider's value, such as L"%".
     std::wstring unit;
     std::vector<std::wstring> options;
+    // An Input row's content and its cue while empty.
+    std::wstring text;
+    std::wstring placeholder;
 };
 
 struct Content {

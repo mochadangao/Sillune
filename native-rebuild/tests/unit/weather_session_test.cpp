@@ -76,7 +76,7 @@ int main(){
     const auto factory=[&]{return std::make_unique<Backend>(live,requests,block);};
     const auto clock=[] {return weather_fixture::Now;};
     {
-        shell::WeatherSession session(GetModuleHandleW(nullptr),"weather.json",{},[]{},&files,factory,clock);
+        shell::WeatherSession session(GetModuleHandleW(nullptr),"weather.json",{},[](HWND){},&files,factory,clock);
         Expect(session.Restore()&&!session.Running()&&live==0,"disabled restore does not allocate backend");
         auto reply=session.HandlePage(PageCommand::WeatherEnable);
         Expect(reply&&reply->find(L"\"saved\":true")!=std::wstring::npos&&session.Running(),"production native window enabled and saved");
@@ -135,10 +135,27 @@ int main(){
         Expect(!session.Reading().snapshot||session.Reading().snapshot->cityId=="shanghai","switch never displays old city");
         for(int i=0;i<100&&(!session.Reading().snapshot||session.Reading().snapshot->cityId!="shanghai");++i)Pump(10);
         Expect(session.Reading().snapshot&&session.Reading().snapshot->cityId=="shanghai","new city delivered");
+        auto places=session.SearchPlaces(u8"海淀");
+        Expect(places&&places->find(L"cn-110108")!=std::wstring::npos&&places->find(L"海淀区")!=std::wstring::npos,
+            "place search returns the bundled district");
+        places=session.SearchPlaces(std::string(41,'x'));
+        Expect(places&&places->find(L"placeQuery")==std::wstring::npos,"overlong place search returns an empty state");
+        reply=session.SelectPlace("cn-110108");
+        Expect(reply&&reply->find(L"\"city\":\"cn-110108\"")!=std::wstring::npos&&
+            reply->find(L"海淀区")!=std::wstring::npos&&reply->find(L"北京市")!=std::wstring::npos,
+            "place selection saves and labels the district");
+        Expect(session.Snapshot().city=="cn-110108","place selection persisted");
+        Expect(!session.SelectPlace("cn-999999")&&session.Snapshot().city=="cn-110108","unknown place rejected");
+        Expect(!session.SelectPlace("beijing")&&session.Snapshot().city=="cn-110108","legacy id rejected on the JSON path");
+        for(int i=0;i<100&&(!session.Reading().snapshot||session.Reading().snapshot->cityId!="cn-110108");++i)Pump(10);
+        Expect(session.Reading().snapshot&&session.Reading().snapshot->cityId=="cn-110108","bundled place reaches the worker");
+        session.HandlePage(PageCommand::WeatherCityShanghai);
+        for(int i=0;i<100&&(!session.Reading().snapshot||session.Reading().snapshot->cityId!="shanghai");++i)Pump(10);
+        Expect(session.Reading().snapshot&&session.Reading().snapshot->cityId=="shanghai","legacy city restored for later checks");
         const int calls=requests;session.HandlePage(PageCommand::WeatherFrostedGlass);Pump(30);
         Expect(session.Snapshot().window.frosted&&requests==calls,"material change retains weather backend and avoids fetch");
         block=true;session.HandlePage(PageCommand::WeatherRefresh);Pump(25);
-        Expect(session.Snapshot().city=="auto"&&session.Snapshot().window.frosted,"explicit refresh releases a hidden legacy fixed-city choice while retaining appearance");
+        Expect(session.Snapshot().city=="shanghai"&&session.Snapshot().window.frosted,"explicit refresh keeps the selected city while retaining appearance");
         const auto closePoint=MAKELPARAM(rect.right-MulDiv(16,static_cast<int>(dpi),96),MulDiv(14,static_cast<int>(dpi),96));
         const auto beforeClose=requests.load();const auto start=GetTickCount64();
         SendMessageW(hwnd,WM_MOUSEMOVE,0,closePoint);
@@ -162,10 +179,10 @@ int main(){
         Expect(live==0&&!session.Handle()&&!session.HandlePage(PageCommand::WeatherEnable),"shutdown cannot resurrect");
     }
     {
-        shell::WeatherSession restored(GetModuleHandleW(nullptr),"weather.json",{},[]{},&files,factory,clock);
-        Expect(restored.Restore()&&restored.Running()&&restored.Snapshot().city=="auto"&&restored.Snapshot().window.frosted,"relocated city mode, appearance and enabled restored");
-        shell::PerformanceSession performance(GetModuleHandleW(nullptr),"performance.json",{},[]{},&files);
-        shell::AlmanacSession almanac(GetModuleHandleW(nullptr),"almanac.json",{},[]{},&files);
+        shell::WeatherSession restored(GetModuleHandleW(nullptr),"weather.json",{},[](HWND){},&files,factory,clock);
+        Expect(restored.Restore()&&restored.Running()&&restored.Snapshot().city=="shanghai"&&restored.Snapshot().window.frosted,"relocated city choice, appearance and enabled restored");
+        shell::PerformanceSession performance(GetModuleHandleW(nullptr),"performance.json",{},[](HWND){},&files);
+        shell::AlmanacSession almanac(GetModuleHandleW(nullptr),"almanac.json",{},[](HWND){},&files);
         performance.HandlePage(PageCommand::PerformanceEnable);almanac.HandlePage(PageCommand::AlmanacEnable);
         Expect(performance.Running()&&almanac.Running()&&stats().users==3&&waitDevices(1),
             "weather, performance and almanac share one GPU device with independent business lifetimes");
@@ -181,7 +198,7 @@ int main(){
     {
         weather::Preferences sharedPrefs;sharedPrefs.city="auto";
         Expect(weather::EncodePreferences(sharedPrefs,files.data["shared-weather.json"]),"shared weather fixture");
-        shell::WeatherSession shared(GetModuleHandleW(nullptr),"shared-weather.json",{},[]{},&files,factory,clock);
+        shell::WeatherSession shared(GetModuleHandleW(nullptr),"shared-weather.json",{},[](HWND){},&files,factory,clock);
         Expect(shared.Restore()&&!shared.Running()&&!shared.Handle()&&live==0,"no consumer starts no worker");
         const auto saved=files.data["shared-weather.json"];
         Expect(shared.SetSharedConsumer(true),"island starts shared weather data");

@@ -63,7 +63,7 @@ bool Save(settings::IFileStore& files,const std::string& path,const Stored& stor
 const std::vector<std::wstring> kStyleNames{L"样式一",L"样式二"};
 }
 struct PomodoroSession::Impl{
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
         shell(instance,std::move(path),std::move(notify),std::move(settings),files,Ports()),
         filePath(shell.Path().empty()?std::string{}:shell.Path()+".timer"),stored(Load(shell.Files(),filePath)),timer(stored.settings){
         if(stored.day!=Today()){stored.completed=0;stored.day=Today();}
@@ -229,7 +229,7 @@ struct PomodoroSession::Impl{
     WidgetShell shell;
     std::string filePath;Stored stored;pomodoro::Timer timer;
 };
-PomodoroSession::PomodoroSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+PomodoroSession::PomodoroSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files)){}
 // The window goes first: stopping it reaches back into the timer.
 PomodoroSession::~PomodoroSession(){impl_->shell.Shutdown();}

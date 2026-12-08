@@ -55,7 +55,7 @@ bool SaveLook(settings::IFileStore& files,const std::string& path,const Performa
 }
 }
 struct PerformanceSession::Impl{
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles,Limits),loaded(Unified(store.Load(this->path))),prefs(loaded.value),
         lookFiles(files?*files:localFiles),lookPath(this->path.empty()?std::string{}:this->path+".look"),look(LoadLook(lookFiles,lookPath)),
@@ -157,7 +157,7 @@ struct PerformanceSession::Impl{
         if(request&&(action==WidgetAction::Liquid||action==WidgetAction::Frosted)){
             request(action==WidgetAction::Liquid?ui::PageCommand::PerformanceLiquidGlass:ui::PageCommand::PerformanceFrostedGlass,window.Handle());return;
         }
-        if(action==WidgetAction::Settings){if(openSettings)openSettings();return;}
+        if(action==WidgetAction::Settings){if(openSettings)openSettings(window.Handle());return;}
         const auto next=widget_session::ActionPreferences(action,prefs,bounds,Limits,false);
         if(!next)return;
         const bool ok=Apply(Fitted(*next,look.style,false));if(notify)notify(State(),!ok);
@@ -183,7 +183,7 @@ struct PerformanceSession::Impl{
         window.Paint();if(changed&&notify)notify(State(),false);
     }
     void Shutdown(){if(stopped)return;stopped=true;StopRuntime();}
-    std::string path;Notify notify;std::function<void()> openSettings;MaterialSelectionHandler materialSelection;
+    std::string path;Notify notify;std::function<void(HWND)> openSettings;MaterialSelectionHandler materialSelection;
     std::function<void()> create;
     LocalSettingsFileStore localFiles;widget::PreferencesStore store;widget::LoadedPreferences loaded;widget::Preferences prefs;
     settings::IFileStore& lookFiles;std::string lookPath;PerformanceLook look;
@@ -191,7 +191,7 @@ struct PerformanceSession::Impl{
     std::atomic<HWND> target{nullptr};std::atomic<bool> pending{false};
     NativeWidgetWindow window;PerformanceMonitor monitor;
 };
-PerformanceSession::PerformanceSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
+PerformanceSession::PerformanceSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files)){}
 PerformanceSession::~PerformanceSession()=default;
 bool PerformanceSession::Restore(){return impl_->Restore();}

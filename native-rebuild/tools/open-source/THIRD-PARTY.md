@@ -29,6 +29,7 @@ Sillune 客户端整体按 AGPL-3.0 发布（见 `LICENSE`）。其中包含的�
 | Tiptap、ProseMirror、marked、linkifyjs、orderedmap、rope-sequence、w3c-keyname、commander | MIT | `ui/vendor/notes-editor/` |
 | KaTeX | MIT | `ui/vendor/notes-math/` |
 | lunar-javascript 1.7.7 | MIT | 农历与黄历数据 |
+| AreaCity-JsSpider-StatsGov 2025.251231.260403 | MIT | 天气城市/区县搜索数据，生成 `core/weather/weather_city_data.inc`；来源与哈希见 `licenses/areacity-SOURCES.md` |
 | OpenCC 数据、opencc-js | Apache-2.0 / MIT | 简繁转换 |
 | nlohmann/json | MIT | `vendor/nlohmann/` |
 | @neteasecloudmusicapienhanced/api 4.41.1 | MIT | 网易云 xeapi 原生移植：`platform/windows/music_providers/netease_playback.cpp`；来源及原许可见同目录 `FOLIA-PLAYBACK-SOURCES.md`、`NETEASE-API-LICENSE.txt` |

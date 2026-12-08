@@ -20,7 +20,7 @@ class ClockSession final {
 public:
     using Notify = std::function<void(const std::wstring&, bool)>;
     ClockSession(HINSTANCE instance, settings::ClockSettings initial, clock::ClockController::Save save,
-                 Notify notify, std::function<void()> openSettings)
+                 Notify notify, std::function<void(HWND)> openSettings)
         : notify_(std::move(notify)), openSettings_(std::move(openSettings)),
           runtime_(instance, [this](clock::Action action) { Native(action); }),
           controller_(std::move(initial), runtime_, std::move(save)) {}
@@ -57,7 +57,7 @@ private:
     // What the widget's own window asks for: its menu, a drag, a resize.
     void Native(clock::Action action) {
         if (stopped_) return;
-        if (action.type == clock::ActionType::OpenSettings) { if (const auto open = openSettings_) open(); return; }
+        if (action.type == clock::ActionType::OpenSettings) { if (const auto open = openSettings_) open(runtime_.Handle()); return; }
         if (action.type == clock::ActionType::Create) { if (const auto another = create_) another(); return; }
         const bool ok = controller_.Handle(action);
         if (notify_) notify_(State(), !ok);
@@ -79,7 +79,8 @@ private:
     }
 
     Notify notify_;
-    std::function<void()> openSettings_, create_;
+    std::function<void(HWND)> openSettings_;
+    std::function<void()> create_;
     platform::windows::NativeClockRuntime runtime_;
     clock::ClockController controller_;
     bool stopped_ = false;

@@ -12,7 +12,7 @@ namespace sillune::shell {
 class PerformanceSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
-    PerformanceSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,
+    PerformanceSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,
                        settings::IFileStore* files=nullptr);
     ~PerformanceSession();
     bool Restore();

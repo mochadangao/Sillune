@@ -32,7 +32,7 @@ class DockSession final {
 public:
     using Notify = std::function<void(const std::wstring&, bool attention)>;
     DockSession(HINSTANCE, DockSessionOptions, Notify, std::function<void()> openManager,
-                std::function<void()> openSettings, std::function<bool()> managerVisible,
+                std::function<void(HWND)> openSettings, std::function<bool()> managerVisible,
                 settings::IFileStore* files = nullptr);
     ~DockSession();
     bool Restore();

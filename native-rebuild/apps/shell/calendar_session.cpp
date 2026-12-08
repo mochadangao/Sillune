@@ -17,11 +17,11 @@ private:
     bool ok_=false;
 };
 }
-CalendarSession::CalendarSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> openSettings,
+CalendarSession::CalendarSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> openSettings,
                                  std::shared_ptr<TodoSession> todos)
     : path_(std::move(path)),notify_(std::move(notify)),openSettings_(std::move(openSettings)),
       loaded_(store_.Load(path_)),todos_(todos?std::move(todos):std::make_shared<TodoSession>(path_)),runtime_(instance,[this](calendar::Action action){HandleNative(action);},
-          [this]{if(!stopped_ && openSettings_) openSettings_();}),
+          [this]{if(!stopped_ && openSettings_) openSettings_(runtime_.Handle());}),
       controller_(loaded_.value,runtime_,[this](const calendar::Preferences& value){
           if(stopped_ || !store_.Save(path_,value)) return false;
           loaded_.status=calendar::LoadStatus::Loaded;

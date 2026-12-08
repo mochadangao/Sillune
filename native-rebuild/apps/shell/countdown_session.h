@@ -19,7 +19,7 @@ public:
     // Opens the editor for a title and date over owner; save is called with
     // what the user confirmed and answers whether it could be kept.
     using Editor=std::function<void(HWND owner,const countdown::Event& current,std::function<bool(std::string title,int date)> save)>;
-    CountdownSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,settings::IFileStore* files=nullptr);
+    CountdownSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,settings::IFileStore* files=nullptr);
     ~CountdownSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);

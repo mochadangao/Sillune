@@ -16,7 +16,7 @@ constexpr UINT_PTR DateTimer=0xA11;
 SYSTEMTIME LocalNow(){SYSTEMTIME value{};GetLocalTime(&value);return value;}
 }
 struct AlmanacSession::Impl {
-    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,
+    Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,
          settings::IFileStore* files,Now now):
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         now(now?std::move(now):Now{LocalNow}),
@@ -101,7 +101,7 @@ struct AlmanacSession::Impl {
         if(request&&(action==WidgetAction::Liquid||action==WidgetAction::Frosted)){
             request(action==WidgetAction::Liquid?ui::PageCommand::AlmanacLiquidGlass:ui::PageCommand::AlmanacFrostedGlass,window.Handle());return;
         }
-        if(action==WidgetAction::Settings){if(openSettings)openSettings();return;}
+        if(action==WidgetAction::Settings){if(openSettings)openSettings(window.Handle());return;}
         const auto next=widget_session::ActionPreferences(action,prefs,bounds,Limits,false);
         if(!next)return;
         const bool ok=Apply(*next);if(notify)notify(State(),!ok);
@@ -145,13 +145,13 @@ struct AlmanacSession::Impl {
         return {};
     }
     void Shutdown(){if(stopped)return;stopped=true;StopRuntime();}
-    std::string path;Notify notify;std::function<void()> openSettings;Now now;MaterialSelectionHandler materialSelection;
+    std::string path;Notify notify;std::function<void(HWND)> openSettings;Now now;MaterialSelectionHandler materialSelection;
     std::function<void()> create;
     LocalSettingsFileStore localFiles;widget::PreferencesStore store;widget::LoadedPreferences loaded;widget::Preferences prefs;
     AlmanacView view;bool stopped=false,applying=false,timer=false;int focused=-1;std::wstring error;
     NativeWidgetWindow window;
 };
-AlmanacSession::AlmanacSession(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files,Now now):
+AlmanacSession::AlmanacSession(HINSTANCE instance,std::string path,Notify notify,std::function<void(HWND)> settings,settings::IFileStore* files,Now now):
     impl_(std::make_unique<Impl>(instance,std::move(path),std::move(notify),std::move(settings),files,std::move(now))){}
 AlmanacSession::~AlmanacSession()=default;
 bool AlmanacSession::Restore(){return impl_->Restore();}

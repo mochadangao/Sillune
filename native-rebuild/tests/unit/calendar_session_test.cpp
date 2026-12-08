@@ -84,7 +84,7 @@ int main() {
     const auto instance=GetModuleHandleW(nullptr);
     int notifications=0,settingsOpened=0;
     {
-        CalendarSession session(instance,path,[&](const std::wstring&,bool){++notifications;},[&]{++settingsOpened;});
+        CalendarSession session(instance,path,[&](const std::wstring&,bool){++notifications;},[&](HWND){++settingsOpened;});
         Check(session.Restore() && !session.Running(),"fresh disabled session restores");
         Check(!files.Exists(path) && session.LoadStatus()==calendar::LoadStatus::Fresh,"startup never saves defaults");
         Check(Has(session.HandlePage(P::Ready,nullptr),L"\"result\":\"snapshot\""),"ready snapshot");

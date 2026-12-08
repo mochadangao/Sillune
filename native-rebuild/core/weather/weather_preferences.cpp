@@ -1,4 +1,5 @@
 #include "core/weather/weather_preferences.h"
+#include "core/weather/weather_catalog.h"
 #include "vendor/nlohmann/json.hpp"
 #include <array>
 #include <set>
@@ -28,7 +29,14 @@ bool DecodePreferences(const std::string& text,Preferences& out){
             p.style=static_cast<int>(style);
         }
         p.city=value["city"].get<std::string>();
-        if(!ValidCity(p.city)||!widget::Decode(value["window"].dump(),p.window,WindowLimits))return false;
+        // A place id can disappear when the bundled table is refreshed. Keep
+        // the appearance and window settings, and fall back to automatic
+        // location instead of discarding the whole file.
+        if(!ValidCity(p.city)) {
+            if(!CityPlaceIdFormat(p.city))return false;
+            p.city="auto";
+        }
+        if(!widget::Decode(value["window"].dump(),p.window,WindowLimits))return false;
         out=std::move(p);return true;
     }catch(...){return false;}
 }

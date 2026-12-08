@@ -112,7 +112,7 @@ int main(){
     Files files;bool desktop=true;unsigned screenshots=0;bool shortcutSettings=false;HWND screenshotOwner=nullptr;
     shell::RadialSessionOptions options;options.preferencesPath="radial-test.json";options.verification=true;
     options.desktop=[&](POINT){return desktop;};options.screenshot=[&]{Expect(!IsWindowVisible(screenshotOwner),"screenshot callback always sees hidden popup");++screenshots;return true;};
-    shell::RadialSession session(GetModuleHandleW(nullptr),options,[](const auto&,bool){},[&](bool shortcut){shortcutSettings=shortcut;},&files);
+    shell::RadialSession session(GetModuleHandleW(nullptr),options,[](const auto&,bool){},[&](bool shortcut,HWND){shortcutSettings=shortcut;},&files);
     Expect(session.Restore()&&!session.Running(),"radial starts disabled");
     Expect(session.HandlePage(ui::PageCommand::RadialEnable).has_value()&&session.Running(),"enable persists and starts isolated runtime");
     screenshotOwner=session.Handle();

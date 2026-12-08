@@ -124,6 +124,10 @@ inline thread_local bool enabled = false, applying = false;
 inline thread_local std::function<void(HWND, Kind, bool)> observer;
 inline thread_local std::function<HWND()> applicationCeiling;
 inline thread_local std::function<bool()> desktopForeground;
+// Injected by the desktop level module. A resident widget is repaired by the
+// restack message above, but an editor has no module of its own: its restore
+// must join the desktop layer now instead of the bottom of the normal band.
+inline thread_local std::function<void(HWND, bool)> placement;
 // Injection seam for isolated tests; production always reads the actual desktop.
 inline thread_local std::function<Context()> contextReader;
 inline Context ReadContext() { return contextReader ? contextReader() : Capture(); }
@@ -259,13 +263,22 @@ inline void Apply(HWND window) {
     } else {
         RemovePropW(window, sillune::window_ids::LayerSuppressedProp);
         if (previous.wanted) {
-            // Reappear at the bottom first. The module's normal placement code
-            // repairs its band, without a one-frame jump over an application.
             const HWND ceiling = applicationCeiling ? applicationCeiling() : nullptr;
-            SetWindowPos(window, Overlay(previous)?HWND_TOPMOST:
-                previous.kind == Kind::Editor && ceiling ? ceiling : HWND_BOTTOM, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
-            PostMessageW(window, RestackMessage(), 0, 0);
+            if (previous.kind == Kind::Editor && !Overlay(previous) && placement) {
+                // Only resident desktop windows get the restack message; an
+                // editor has no module of its own, so the bottom of the band
+                // would be its final place forever. Put it back above the
+                // desktop layer, over the widget it was opened over.
+                placement(window, true);
+            } else {
+                // Reappear at the bottom first. The module's normal placement
+                // code repairs its band, without a one-frame jump over an
+                // application.
+                SetWindowPos(window, Overlay(previous)?HWND_TOPMOST:
+                    previous.kind == Kind::Editor && ceiling ? ceiling : HWND_BOTTOM, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+                PostMessageW(window, RestackMessage(), 0, 0);
+            }
         }
     }
     applying = wasApplying;
@@ -299,6 +312,7 @@ inline void Stop() {
     enabled = false;
     fullscreenProtection = true;
     balancedPolicy={}; balancedIdle=false; Update({}); observer = {}; desktopForeground = {};
+    placement = {};
 }
 inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR) {
     if (message == RestackMessage()) RestoreDesktop(window);

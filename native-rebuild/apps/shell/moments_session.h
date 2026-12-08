@@ -18,7 +18,7 @@ class MomentsSession final {
 public:
     using Notify=std::function<void(const std::wstring&,bool)>;
     static constexpr std::size_t Limit=60;  // Files in one widget.
-    MomentsSession(HINSTANCE,std::string path,Notify,std::function<void()> settings,settings::IFileStore* files=nullptr);
+    MomentsSession(HINSTANCE,std::string path,Notify,std::function<void(HWND)> settings,settings::IFileStore* files=nullptr);
     ~MomentsSession();
     bool Restore();
     void SetMaterialSelectionHandler(MaterialSelectionHandler);

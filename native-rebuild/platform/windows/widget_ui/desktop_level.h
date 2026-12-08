@@ -289,6 +289,40 @@ inline HWND ApplicationCeiling(HWND host) {
     }, reinterpret_cast<LPARAM>(&scan));
     return scan.last;
 }
+// A settings panel marks its window as sitting over the desktop layer: it is
+// an editor of a widget, not part of the layer. A restack computed while the
+// panel was hidden (hidden windows do not separate the layer) would otherwise
+// leave the panel under the widgets; the restack message reaches this window
+// too, so it rejoins the top of the layer after the widgets were placed.
+inline bool AboveLayerWindow(HWND window) {
+    return window &&
+        GetPropW(window, sillune::window_ids::LayerAboveProp) != nullptr;
+}
+inline void PlaceAboveLayer(HWND window, bool show) {
+    if (!window || window_layer::Suppressed(window)) return;
+    // Walk up from the desktop host: the last visible layer window is the
+    // anchor the panel is inserted after; the first window of another process
+    // above the layer is an application and becomes the ceiling, so the panel
+    // never rises over one. Sillune's own editors are skipped: a widget
+    // restacked over the panel must not push it down.
+    HWND anchor = nullptr;
+    for (HWND above = GetWindow(Host(), GW_HWNDPREV); above; above = GetWindow(above, GW_HWNDPREV)) {
+        if (!IsWindowVisible(above)) continue;
+        if (InDesktopLayer(above)) {
+            anchor = above;
+            continue;
+        }
+        DWORD pid = 0;
+        GetWindowThreadProcessId(above, &pid);
+        if (pid == GetCurrentProcessId()) continue;
+        // Directly below the first application above the layer.
+        anchor = above;
+        break;
+    }
+    const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER |
+                       (show ? SWP_SHOWWINDOW : 0);
+    SetWindowPos(window, anchor ? anchor : HWND_TOP, 0, 0, 0, 0, flags);
+}
 // Directly below a widget: its display window, then its glass.
 inline void KeepOwnedGlassBelow(HWND owner) {
     struct Search { HWND owner, glass, display; } search{owner, nullptr, nullptr};
@@ -566,8 +600,11 @@ inline void RequestAllImpl(bool immediate, HWND (WINAPI* foreground)()) {
         const auto& request = *reinterpret_cast<Request*>(data);
         DWORD pid = 0;
         const DWORD thread = GetWindowThreadProcessId(window, &pid);
+        // The settings panel takes part too but is not a desktop widget: it
+        // only repairs its own z-order and never starts a desktop restack.
+        const bool aboveLayer = AboveLayerWindow(window);
         if (pid != GetCurrentProcessId() || (!IsWindowVisible(window) && !window_layer::WantsDesktop(window)) ||
-            !IsDesktopWidget(window)) return TRUE;
+            (!aboveLayer && !IsDesktopWidget(window))) return TRUE;
         if (request.direct && thread == GetCurrentThreadId() && IsDesktopInteractionForeground(request.foreground(), Host()))
             SendMessageW(window, Message(), 0, 0);
         else PostMessageW(window, Message(), 0, 0);
@@ -599,6 +636,7 @@ public:
         current_ = this;
         window_layer::applicationCeiling=[] { return ApplicationCeiling(Host()); };
         window_layer::desktopForeground=[] { return DesktopForeground(Host()); };
+        window_layer::placement=[](HWND window, bool show) { PlaceAboveLayer(window, show); };
         window_layer::Start(protectFullscreen);
         // Sillune can start while the desktop already has the foreground; the
         // next foreground change would then be the desktop's own menu.
