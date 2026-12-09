@@ -487,9 +487,9 @@ int Scenario() {
               "passive full-monitor overlay must not hide Dock");
     }
     ShowWindow(passive,SW_HIDE);DestroyWindow(passive);
+    SetWindowPos(manager, HWND_TOP, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
     SetForegroundWindow(manager);
     desktop_level::Watcher::ForegroundChanged(manager);
-    SetWindowPos(manager, HWND_TOP, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
     SendMessageW(dock.Handle(), desktop_level::Message(), 0, 0);
     Check(IsWindowVisible(dock.Handle()) && IsWindowVisible(dock.BarHandle()), "own manager covers but never hides the Dock pair");
     BelowApplication(dock, manager, "switching back to application restores Dock ceiling");

@@ -682,9 +682,56 @@ void ShowDesktopTaskbarScenario(){
     Check(!desktop_level::IsDesktopInteractionForeground(taskbar,host),
           "a taskbar is no shell surface for a desktop outside the shell process");
     desktop_level::shellProcessOverride=0;
+    // Sillune's own tray icon: a right click makes the hidden callback window
+    // foreground before the panel opens. It is a shell surface of this process;
+    // ending the interaction there restacks every component under the raised
+    // host and leaves it hidden until the desktop regains the foreground.
+    HWND tray=Make(sillune::window_ids::TrayClass,{0,0,0,0},WS_EX_TOOLWINDOW,nullptr,WS_POPUP);
+    HWND panel=Make(L"SilluneTrayPanel",{600,300,780,560},WS_EX_TOOLWINDOW|WS_EX_TOPMOST,tray);
+    Check(tray&&panel&&!IsWindowVisible(tray),"the tray callback window stays hidden");
+    desktop_level::foregroundDesktop=host;
+    SetWindowPos(host,HWND_TOPMOST,0,0,0,0,flags);SetWindowPos(host,HWND_NOTOPMOST,0,0,0,0,flags);
+    Check(desktop_level::Above(host,widget),"the raised host covers the component before the tray click");
+    for(HWND surface:{tray,panel,tray}) {
+        desktop_level::Watcher::ForegroundChanged(surface);Pump();
+        Check(desktop_level::DesktopForeground(host)&&desktop_level::IsDesktopInteractionForeground(surface,host),
+              "Sillune's tray icon and its panel keep the desktop interaction");
+        Check(desktop_level::Above(widget,host)&&IsWindowVisible(widget)&&!IsIconic(widget),
+              "opening the tray panel never drops a component behind the raised desktop");
+    }
+    desktop_level::foregroundDesktop=nullptr;
+    Check(!desktop_level::IsDesktopInteractionForeground(tray,host),
+          "the tray cannot start a desktop interaction on its own");
+    // Another application's tray icon: its hidden callback window takes the
+    // foreground before the menu opens while Show Desktop keeps the desktop
+    // raised. A hidden window is no application the user switched to; taken
+    // as a switch away, it restacked every component under the covered
+    // windows, below the raised host, where it stayed hidden until the desktop
+    // came back.
+    HWND foreignTray=Make(L"SillunePolicyForeignTray",{0,0,0,0},WS_EX_TOOLWINDOW,nullptr,WS_POPUP);
+    desktop_level::foregroundDesktop=host;
+    Check(desktop_level::Above(widget,host),"the component sits above the raised host before the foreign tray click");
+    desktop_level::Watcher::ForegroundChanged(foreignTray);Pump();
+    Check(desktop_level::DesktopForeground(host)&&desktop_level::IsDesktopInteractionForeground(foreignTray,host),
+          "another application's hidden tray window keeps the desktop interaction");
+    Check(desktop_level::Above(widget,host)&&IsWindowVisible(widget)&&!IsIconic(widget),
+          "a foreign tray click never drops a component behind the raised desktop");
+    DestroyWindow(foreignTray);
+    // The other real shape is a visible topmost menu window (Electron's tray
+    // menu in Orca, the custom Win32 menu in Tools3000). The ceiling scan never
+    // takes a topmost window, so it must not end the interaction either.
+    HWND foreignMenu=Make(L"SillunePolicyForeignMenu",{600,300,740,470},WS_EX_TOOLWINDOW|WS_EX_TOPMOST);
+    desktop_level::foregroundDesktop=host;
+    Check(desktop_level::Above(widget,host),"the component sits above the raised host before the foreign menu");
+    desktop_level::Watcher::ForegroundChanged(foreignMenu);Pump();
+    Check(desktop_level::DesktopForeground(host)&&desktop_level::IsDesktopInteractionForeground(foreignMenu,host),
+          "a foreign topmost tray menu keeps the desktop interaction");
+    Check(desktop_level::Above(widget,host)&&IsWindowVisible(widget)&&!IsIconic(widget),
+          "a foreign tray menu never drops a component behind the raised desktop");
+    DestroyWindow(foreignMenu);
     desktop_level::foregroundDesktop=nullptr;
     desktop_level::desktopPlacementAnchor.Reset();
-    for(HWND window:{flyout,taskbar,widget,view,host,app,helper})DestroyWindow(window);
+    for(HWND window:{panel,tray,flyout,taskbar,widget,view,host,app,helper})DestroyWindow(window);
 }
 struct ImmediateRestackFixture { unsigned messages=0; bool nested=false; };
 HWND immediateForeground=nullptr;

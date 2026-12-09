@@ -144,6 +144,14 @@ inline bool OwnDesktopInteraction(HWND window) {
     for(unsigned depth=0;window&&depth<16;++depth) {
         DWORD pid=0;GetWindowThreadProcessId(window,&pid);
         if(pid!=GetCurrentProcessId())return false;
+        // The tray callback window is Sillune's own shell surface. A tray click
+        // makes it the foreground before the panel opens; taken for anything
+        // else, that click ends the desktop interaction and every component
+        // restacks under a desktop host raised by Show Desktop (its last
+        // ceiling lies below the host), where it stays until the desktop comes
+        // back. The panel is owned by this window, so it inherits the same
+        // continuation through the owner walk.
+        if(sillune::window_ids::IsClass(window,sillune::window_ids::TrayClass))return true;
         const auto found=window_layer::windows.find(window);
         if(found!=window_layer::windows.end()) {
             if(window_layer::ResidentDesktop(found->second))return true;
@@ -205,6 +213,12 @@ inline constexpr wchar_t TaskbarClass[] = L"Shell_TrayWnd";
 inline constexpr wchar_t SecondaryTaskbarClass[] = L"Shell_SecondaryTrayWnd";
 inline constexpr wchar_t TrayOverflowXamlClass[] = L"TopLevelWindowForOverflowXamlIsland";
 inline constexpr wchar_t TrayOverflowClass[] = L"NotifyIconOverflowWindow";
+inline bool IsTaskbarClass(HWND window) {
+    wchar_t name[64]{};
+    return GetClassNameW(window, name, 64) &&
+        (!lstrcmpiW(name, TaskbarClass) || !lstrcmpiW(name, SecondaryTaskbarClass) ||
+         !lstrcmpiW(name, TrayOverflowXamlClass) || !lstrcmpiW(name, TrayOverflowClass));
+}
 // The taskbar, Start, search and the tray flyouts are the shell's own surfaces,
 // not applications. Show Desktop leaves the desktop raised while one of them
 // has the foreground: only an application window ends it. Taken for an
@@ -226,10 +240,7 @@ inline bool IsShellSurfaceOfDesktop(HWND window, HWND host) {
     GetWindowThreadProcessId(surface, &surfacePid);
     if (surfacePid == shell) {
         // By class: a File Explorer window of the same process is an application.
-        wchar_t name[64]{};
-        if (!GetClassNameW(surface, name, 64)) return false;
-        return !lstrcmpiW(name, TaskbarClass) || !lstrcmpiW(name, SecondaryTaskbarClass) ||
-            !lstrcmpiW(name, TrayOverflowXamlClass) || !lstrcmpiW(name, TrayOverflowClass);
+        return IsTaskbarClass(surface);
     }
     // Start, search and the notification centre run in the shell's helper processes.
     return window_layer::ShellSurface(window);
@@ -245,6 +256,26 @@ inline bool IsDesktopInteractionForeground(HWND window,HWND host) {
     // Nor does a click on the taskbar or on Start end it; like a menu, a shell
     // surface reached from an application creates no exemption.
     if(foregroundDesktop==host&&IsShellSurfaceOfDesktop(window,host))return true;
+    // A hidden window shows no application the user switched to. Tray callback
+    // windows take the foreground right before their menu opens (any process's
+    // icon; this process's own tray included), and Show Desktop keeps the
+    // desktop raised. Ending the interaction there restacks every component
+    // under the covered windows, below the raised host, where it stays hidden
+    // until the desktop comes back. The shell's own process stays an
+    // application outside its taskbar surfaces: a hidden shell window is a
+    // handoff, not a tray callback.
+    DWORD hiddenPid=0;
+    if(window)GetWindowThreadProcessId(window,&hiddenPid);
+    if(foregroundDesktop==host&&window&&!IsWindowVisible(window)&&hiddenPid!=ShellProcessId())return true;
+    // A topmost window is an overlay, not an application the user switched to:
+    // the application ceiling scan never takes one either. Electron's tray menu
+    // (Orca) and custom Win32 tray menus (Tools3000) take the foreground as
+    // visible topmost tool windows while Show Desktop keeps the desktop
+    // raised; ending the interaction there restacks every component under the
+    // covered windows, behind the raised host. Taskbar surfaces keep their own
+    // rule above: they continue only while the host belongs to the shell.
+    if(foregroundDesktop==host&&window&&!IsTaskbarClass(window)&&
+       (GetWindowLongPtrW(window,GWL_EXSTYLE)&WS_EX_TOPMOST))return true;
     return foregroundDesktop==host&&OwnDesktopInteraction(window);
 }
 inline bool DesktopForeground(HWND host = Host()) {
