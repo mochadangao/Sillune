@@ -27,6 +27,7 @@
 #include <optional>
 #include <map>
 #include <mutex>
+#include <random>
 #include <set>
 #include <thread>
 namespace sillune::shell {
@@ -682,6 +683,44 @@ struct WallpaperSession::Impl {
             ApplyOnDisplays(command.id,targets);
         }else Download(command.id,std::move(targets));
     }
+    // The wallpaper 下一张 advances from: the primary display's, or the first
+    // display that plays one.
+    std::string CurrentWallpaperId()const {
+        const auto primary=std::find_if(displays.begin(),displays.end(),[](const auto& display){return display.primary;});
+        if(primary!=displays.end())
+            for(const auto& pref:preferences.displays)if(pref.display==primary->id)return pref.wallpaperId;
+        return preferences.displays.empty()?std::string{}:preferences.displays.front().wallpaperId;
+    }
+    // 下一张/随机壁纸: the whole desktop moves to one library wallpaper, chosen
+    // after the current one. Only stored media is used; catalog items would
+    // have to download first.
+    void Cycle(bool random) {
+        error.clear();
+        if(networkBusy){error="WALLPAPER_BUSY";Publish();return;}
+        std::error_code fileError;
+        std::vector<std::string> candidates;
+        for(const auto& entry:library.Items())
+            if(fs::is_regular_file(fs::u8path(entry.localPath),fileError))candidates.push_back(entry.item.id);
+        if(candidates.empty()){error="WALLPAPER_LIBRARY_NOT_FOUND";Publish();return;}
+        const auto at=std::find(candidates.begin(),candidates.end(),CurrentWallpaperId());
+        const bool known=at!=candidates.end();
+        const auto index=known?static_cast<std::size_t>(at-candidates.begin()):std::size_t{0};
+        std::size_t next=0;
+        if(!random){if(known)next=(index+1)%candidates.size();}
+        else if(candidates.size()>1) {
+            std::mt19937 generator(static_cast<std::uint32_t>(GetTickCount64()));
+            // Never the wallpaper already showing.
+            const auto offset=std::uniform_int_distribution<std::size_t>(known?1:0,candidates.size()-1)(generator);
+            next=(index+offset)%candidates.size();
+        }
+        std::vector<std::uint64_t> targets;
+        for(const auto& pref:preferences.displays)
+            if(std::any_of(displays.begin(),displays.end(),[&](const auto& display){return display.id==pref.display;}))
+                targets.push_back(pref.display);
+        if(targets.empty())for(const auto& display:displays)targets.push_back(display.id);
+        if(targets.empty()){error="WALLPAPER_DISPLAY_MISSING";Publish();return;}
+        ApplyOnDisplays(candidates[next],targets);
+    }
     void AcceptCatalog(sillune::wallpaper::CatalogResult result,bool loading=false) {
         catalogError=result.error;
         if(result.imageCatalogLoaded||result.videoCatalogLoaded) {
@@ -1302,6 +1341,10 @@ void WallpaperSession::HandlePage(const ui::WallpaperPageCommand& command,HWND o
     impl_->Enqueue([self=impl_.get(),command,path=std::move(path),requestCancellation]{
         self->Command(command,path,requestCancellation);
     });
+}
+bool WallpaperSession::CycleWallpaper(bool random){
+    if(impl_->stopping)return false;
+    return impl_->Enqueue([self=impl_.get(),random]{self->Cycle(random);});
 }
 void WallpaperSession::HandleDroppedFiles(std::vector<std::wstring> paths) {
     if(impl_->stopping||paths.empty())return;

@@ -1,6 +1,7 @@
 #include "platform/windows/application_tray.h"
 #include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
+#include <objbase.h>
 #include <cstdio>
 #include <vector>
 
@@ -13,6 +14,7 @@ void Check(bool value, const char* why) {
 enum class Operation { Select, Escape, Outside, HideOwner, Fullscreen };
 struct Driver {
     HWND owner = nullptr;
+    const wchar_t* windowClass = nullptr;
     bool application = false;
     Operation operation = Operation::Select;
     int down = 0;
@@ -20,7 +22,8 @@ struct Driver {
     window_layer::Context* context = nullptr;
 };
 thread_local Driver* driver = nullptr;
-thread_local unsigned createdMenus = 0, destroyedMenus = 0, cancelledMenus = 0;
+struct Tally { unsigned created = 0, destroyed = 0, cancelled = 0; };
+thread_local Tally menus, panels;
 LRESULT CALLBACK PreventActivation(int code, WPARAM w, LPARAM l) {
     // The fixture desktop is deliberately never made the input desktop.
     // Suppress OS activation there; visibility, capture, policy and selection
@@ -28,15 +31,17 @@ LRESULT CALLBACK PreventActivation(int code, WPARAM w, LPARAM l) {
     if (code == HCBT_ACTIVATE) return 1;
     return CallNextHookEx(nullptr, code, w, l);
 }
+void Observe(Tally& tally, const CWPSTRUCT& message) {
+    if (message.message == WM_CREATE) { ++tally.created; std::puts("menu created"); }
+    if (message.message == WM_DESTROY) ++tally.destroyed;
+    if (message.message == WM_CANCELMODE) ++tally.cancelled;
+    if (message.message == WM_SHOWWINDOW) std::puts("menu show requested");
+}
 LRESULT CALLBACK Trace(int code, WPARAM w, LPARAM l) {
     if (code >= 0) {
         const auto& message = *reinterpret_cast<const CWPSTRUCT*>(l);
-        if (sillune::window_ids::IsClass(message.hwnd, sillune::window_ids::WidgetMenuClass)) {
-            if (message.message == WM_CREATE) { ++createdMenus; std::puts("menu created"); }
-            if (message.message == WM_DESTROY) ++destroyedMenus;
-            if (message.message == WM_CANCELMODE) ++cancelledMenus;
-            if (message.message == WM_SHOWWINDOW) std::puts("menu show requested");
-        }
+        if (sillune::window_ids::IsClass(message.hwnd, sillune::window_ids::WidgetMenuClass)) Observe(menus, message);
+        else if (sillune::window_ids::IsClass(message.hwnd, TrayPanelClass)) Observe(panels, message);
     }
     return CallNextHookEx(nullptr, code, w, l);
 }
@@ -51,7 +56,7 @@ void CALLBACK Drive(HWND, UINT, UINT_PTR timer, DWORD) {
     KillTimer(nullptr, timer);
     HWND menu = nullptr;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
-        if (!sillune::window_ids::IsClass(window, sillune::window_ids::WidgetMenuClass) ||
+        if (!sillune::window_ids::IsClass(window, driver->windowClass) ||
             GetWindow(window, GW_OWNER) != driver->owner) return TRUE;
         *reinterpret_cast<HWND*>(data) = window;
         return FALSE;
@@ -68,6 +73,8 @@ void CALLBACK Drive(HWND, UINT, UINT_PTR timer, DWORD) {
         PostMessageW(menu, WM_KEYDOWN, VK_HOME, 1);
         for (int i = 0; i < driver->down; ++i) PostMessageW(menu, WM_KEYDOWN, VK_DOWN, 1);
         PostMessageW(menu, WM_KEYDOWN, VK_RETURN, 1);
+        // The tray panel stays open for a command it ran in place.
+        if (driver->application) PostMessageW(menu, WM_KEYDOWN, VK_ESCAPE, 1);
         break;
     case Operation::Escape: PostMessageW(menu, WM_KEYDOWN, VK_ESCAPE, 1); break;
     case Operation::Outside: PostMessageW(menu, WM_LBUTTONDOWN, 0, MAKELPARAM(-10, -10)); break;
@@ -97,43 +104,54 @@ void Scenario() {
     std::vector<TrayAction> actions;
     ApplicationTray tray;
     // Explorer is absent on the isolated desktop. The actual callback HWND is
-    // enough to test the production menu without adding an icon to the user's tray.
-    tray.Create(GetModuleHandleW(nullptr), [&](TrayAction action) { actions.push_back(action); });
+    // enough to test the production panel without adding an icon to the user's tray.
+    tray.Create(GetModuleHandleW(nullptr), [&](TrayAction action) { actions.push_back(action); }, {}, {}, [] {
+        TrayPanelState state;
+        state.version = L"1.1.8";
+        state.beautification = true;
+        state.taskbar = true;
+        state.dock = true;
+        return state;
+    });
     Check(tray.Window() && !IsWindowVisible(tray.Window()), "real tray callback owner remains hidden");
     if (!tray.Window()) return;
+    // The panel's targets in keyboard order: master, four modules, two wallpaper
+    // buttons, Open, Diagnostics, Exit.
     const auto callback = [&](UINT message, int down, Operation operation, TrayAction expected) {
         std::printf("tray begin message=%u selection=%d operation=%d fullscreen=%d\n",
                     message, down, static_cast<int>(operation), context.allDisplays);
-        Driver state{tray.Window(), true, operation, down, false, &context};
+        Driver state{tray.Window(), TrayPanelClass, true, operation, down, false, &context};
         const auto count = actions.size();
-        const auto created = createdMenus, destroyed = destroyedMenus, cancelled = cancelledMenus;
+        const auto created = panels.created, destroyed = panels.destroyed, cancelled = panels.cancelled;
         const auto timer = Begin(state);
         SendMessageW(tray.Window(), WM_APP + 41, 1, message);
         End(timer);
-        Check(state.seen, "right click opens the actual tray menu with layer policy enabled");
-        Check(createdMenus == created + 1 && destroyedMenus == destroyed + 1 && cancelledMenus == cancelled,
-              "tray menu is created and destroyed once without policy cancellation");
+        Check(state.seen, "right click opens the actual tray panel with layer policy enabled");
+        Check(panels.created == created + 1 && panels.destroyed == destroyed + 1 && panels.cancelled == cancelled,
+              "tray panel is created and destroyed once without policy cancellation");
         if (operation == Operation::Select)
             Check(actions.size() == count + 1 && actions.back() == expected, "tray selection dispatches exactly the chosen action");
         else Check(actions.size() == count, "dismissal does not dispatch a tray action");
-        Check(!IsWindowVisible(tray.Window()), "menu does not show the hidden background owner");
-        Check(window_layer::windows.empty(), "destroyed tray menus leave no policy entries");
+        Check(!IsWindowVisible(tray.Window()), "panel does not show the hidden background owner");
+        Check(window_layer::windows.empty(), "destroyed tray panels leave no policy entries");
         std::puts("tray end");
     };
-    callback(WM_RBUTTONUP, 0, Operation::Select, TrayAction::Open);
+    callback(WM_RBUTTONUP, 0, Operation::Select, TrayAction::ToggleBeautification);
+    callback(WM_RBUTTONUP, 4, Operation::Select, TrayAction::ToggleIsland);
     HWND app = CreateWindowExW(0, L"STATIC", L"Ordinary application fixture", WS_POPUP | WS_VISIBLE,
                               0, 0, 800, 500, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Check(app != nullptr, "create ordinary application ceiling");
     context.foreignForeground = true; context.foreground = app;
     window_layer::applicationCeiling = [=] { return app; };
-    callback(WM_CONTEXTMENU, 1, Operation::Select, TrayAction::ExportDiagnostics);
-    callback(WM_RBUTTONUP, 2, Operation::Select, TrayAction::Exit);
+    callback(WM_CONTEXTMENU, 6, Operation::Select, TrayAction::RandomWallpaper);
+    callback(WM_RBUTTONUP, 9, Operation::Select, TrayAction::Exit);
     callback(WM_RBUTTONUP, 0, Operation::Escape, TrayAction::Open);
     callback(WM_CONTEXTMENU, 0, Operation::Outside, TrayAction::Open);
     // This explicit user action remains reachable even when desktop widgets are
     // protected, so the user can still open or exit the application from its tray.
     context.allDisplays = true;
-    callback(WM_RBUTTONUP, 0, Operation::Select, TrayAction::Open);
+    callback(WM_RBUTTONUP, 7, Operation::Select, TrayAction::Open);
+    callback(WM_RBUTTONUP, 8, Operation::Select, TrayAction::OpenDiagnostics);
     context = {}; window_layer::applicationCeiling = {}; DestroyWindow(app);
 
     HWND widget = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"Desktop widget fixture", WS_POPUP,
@@ -146,13 +164,13 @@ void Scenario() {
     };
     const auto desktopMenu = [&](Operation operation, bool visible, UINT expected) {
         std::printf("desktop begin operation=%d expectedVisible=%d\n", static_cast<int>(operation), visible);
-        Driver state{widget, false, operation, 0, false, &context};
-        const auto created = createdMenus, destroyed = destroyedMenus;
+        Driver state{widget, sillune::window_ids::WidgetMenuClass, false, operation, 0, false, &context};
+        const auto created = menus.created, destroyed = menus.destroyed;
         const auto timer = Begin(state);
         const auto result = SilluneWidgetMenu::ShowItems(widget, {100, 100}, {{L"Action", 7}}, true);
         End(timer);
         Check(state.seen == visible && result == expected, "desktop menu keeps its normal visibility and cancellation rules");
-        Check(createdMenus == created + 1 && destroyedMenus == destroyed + 1, "desktop menu always cleans up its window");
+        Check(menus.created == created + 1 && menus.destroyed == destroyed + 1, "desktop menu always cleans up its window");
         std::puts("desktop end");
     };
     desktopMenu(Operation::Select, false, 0);
@@ -181,9 +199,14 @@ int main() {
     if (!desktop) { std::fprintf(stderr, "FAIL: create isolated desktop\n"); return 2; }
     const auto original = GetThreadDesktop(GetCurrentThreadId());
     if (!SetThreadDesktop(desktop)) { CloseDesktop(desktop); return 2; }
+    // The shell's UI thread has an apartment before the tray exists; the panel's
+    // canvas needs one for its imaging factory.
+    Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM apartment for the panel canvas");
     Scenario();
+    // The apartment's own windows must go before the thread can leave the desktop.
+    CoUninitialize();
     Check(SetThreadDesktop(original) != FALSE, "restore the test thread desktop after closing all windows");
     Check(CloseDesktop(desktop) != FALSE, "release the isolated desktop");
-    if (!failures) std::puts("PASS tray right-click/context menus: Open, Export, Exit, dismiss, app ceiling, fullscreen; desktop menu protections retained");
+    if (!failures) std::puts("PASS tray right-click/context panel: toggles, wallpapers, Open, Diagnostics, Exit, dismiss, app ceiling, fullscreen; desktop menu protections retained");
     return failures ? 1 : 0;
 }

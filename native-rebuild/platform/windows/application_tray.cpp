@@ -1,6 +1,5 @@
 #include "platform/windows/application_tray.h"
 #include "platform/windows/sillune_window_ids.h"
-#include "platform/windows/widget_ui/SilluneWidgetMenu.h"
 #include "platform/windows/sillune_resource.h"
 #include "platform/windows/shell_activation.h"
 #include <shellapi.h>
@@ -11,12 +10,6 @@ constexpr UINT kTrayMessage = WM_APP + 41;
 constexpr UINT kLoginMessage = WM_APP + 44;
 constexpr UINT_PTR kHeartbeatTimer = 0x7b5;
 constexpr const wchar_t* kTrayClass = sillune::window_ids::TrayClass;
-}
-std::optional<TrayAction> MapTrayCommand(UINT command) {
-    if (command == 1) return TrayAction::Open;
-    if (command == 2) return TrayAction::Exit;
-    if (command == 3) return TrayAction::ExportDiagnostics;
-    return std::nullopt;
 }
 bool ApplicationTray::AddIcon() {
     NOTIFYICONDATAW icon{};
@@ -49,10 +42,12 @@ bool ApplicationTray::ShowNotice(const std::wstring& title, const std::wstring& 
     return Shell_NotifyIconW(NIM_MODIFY,&notice)!=FALSE;
 }
 bool ApplicationTray::Create(HINSTANCE instance, std::function<void(TrayAction)> handler,
-    std::function<void(const std::wstring&)> loginCallback,std::function<void()> heartbeat) {
+    std::function<void(const std::wstring&)> loginCallback,std::function<void()> heartbeat,
+    std::function<TrayPanelState()> panelState) {
     handler_ = std::move(handler);
     loginCallback_ = std::move(loginCallback);
     heartbeat_ = std::move(heartbeat);
+    panelState_ = std::move(panelState);
     WNDCLASSW wc{}; wc.hInstance=instance; wc.lpfnWndProc=WindowProc; wc.lpszClassName=kTrayClass;
     if (!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return false;
     window_=CreateWindowExW(WS_EX_TOOLWINDOW,kTrayClass,L"Sillune background",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,this);
@@ -97,12 +92,12 @@ LRESULT CALLBACK ApplicationTray::WindowProc(HWND hwnd,UINT message,WPARAM wpara
         else if(lparam == NIN_BALLOONUSERCLICK) { if(self->handler_) self->handler_(TrayAction::OpenDiagnostics); }
         else if(lparam == WM_RBUTTONUP || lparam == WM_CONTEXTMENU) {
             POINT point{}; GetCursorPos(&point); SetForegroundWindow(hwnd);
-            const UINT result=SilluneWidgetMenu::ShowItems(hwnd,point,
-                {{L"打开 Sillune",1},{L"导出诊断报告",3},{L"",0},{L"退出 Sillune",2}},true,SilluneWidgetMenu::Scope::Application);
+            const auto action=ShowTrayPanel(hwnd,point,self->panelState_,self->handler_);
             PostMessageW(hwnd,WM_NULL,0,0);
-            if (self->handler_) {
-                if (const auto action = MapTrayCommand(result)) self->handler_(*action);
-            }
+            // The panel's own loop consumed the shell's wake message for the
+            // commands it ran in place; ask for one more so queued work drains.
+            PostThreadMessageW(GetCurrentThreadId(),sillune::window_ids::ShellWakeMessage,0,0);
+            if (self->handler_ && action) self->handler_(*action);
         }
         return 0;
     }

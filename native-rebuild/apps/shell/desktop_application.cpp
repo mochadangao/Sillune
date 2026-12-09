@@ -97,6 +97,10 @@ constexpr unsigned ManagerLingerMilliseconds=60000;
 constexpr unsigned DeferredStartupWorkMilliseconds=30000;
 constexpr unsigned DeferredStartupWorkAfterReadyMilliseconds=10000;
 constexpr UINT_PTR DeferredStartupWorkTimer=1;
+// The tray panel's four module tiles, in the order the panel draws them.
+enum class BeautificationModule { Taskbar, Icons, Dock, Island };
+constexpr std::array<BeautificationModule,4> BeautificationModules{
+    BeautificationModule::Taskbar,BeautificationModule::Icons,BeautificationModule::Dock,BeautificationModule::Island};
 TaskbarPaths TaskbarConfiguration(const DesktopApplicationOptions& options) {
     auto paths=options.taskbarPaths;
     if(options.verification)paths.allowSystemEffects=false;
@@ -1141,7 +1145,6 @@ struct DesktopApplication::State {
         input.modules=ModuleStates();
         return input;
     }
-    void CreateReport(const std::string& note){StartDiagnosticJob(DiagnosticJob::Report,note);}
     void StartDiagnosticJob(DiagnosticJob kind,const std::string& note) {
         const bool page=kind!=DiagnosticJob::StartupCheck;
         if(diagnosticJobs.Running()){if(page)PostReportState({{"status","working"},{"action",JobAction(kind)}});return;}
@@ -1403,8 +1406,75 @@ struct DesktopApplication::State {
         switch(action){case TrayAction::Exit:Exit();break;
         // The self-check notice (and the hidden legacy diagnostics notice).
         case TrayAction::OpenDiagnostics:openDiagnosticsOnNext=true;Open(ManagerPage::ApplicationSettings);break;
-        case TrayAction::ExportDiagnostics:CreateReport({});break;
-        case TrayAction::Open:Open(ManagerPage::Home);break;}
+        case TrayAction::Open:Open(ManagerPage::Home);break;
+        case TrayAction::Update:UpdateFromTray();break;
+        case TrayAction::NextWallpaper:wallpaper.CycleWallpaper(false);break;
+        case TrayAction::RandomWallpaper:wallpaper.CycleWallpaper(true);break;
+        case TrayAction::ToggleBeautification:ToggleBeautification();break;
+        case TrayAction::ToggleTaskbar:ToggleModule(BeautificationModule::Taskbar);break;
+        case TrayAction::ToggleIcons:ToggleModule(BeautificationModule::Icons);break;
+        case TrayAction::ToggleDock:ToggleModule(BeautificationModule::Dock);break;
+        case TrayAction::ToggleIsland:ToggleModule(BeautificationModule::Island);break;}
+    }
+    // The panel's update button: download the installer and launch it, or
+    // launch the one a previous download already prepared.
+    void UpdateFromTray(){
+        ui::ApplicationSettingsPageCommand command;
+        command.action=applicationSettings.UpdateState().status=="ready"
+            ?ui::ApplicationSettingsAction::InstallUpdate:ui::ApplicationSettingsAction::DownloadUpdate;
+        applicationSettings.HandlePage(command);
+    }
+    void ToggleModule(BeautificationModule module){SetModule(module,!ModuleEnabled(module));}
+    bool ModuleEnabled(BeautificationModule module)const{
+        switch(module){
+        case BeautificationModule::Taskbar:return taskbar.Preferences().enabled;
+        case BeautificationModule::Icons:return desktopIcons.Enabled();
+        case BeautificationModule::Dock:return dock.Snapshot().enabled;
+        case BeautificationModule::Island:return dynamicIsland.Snapshot().enabled;}
+        return false;
+    }
+    void SetModule(BeautificationModule module,bool enabled){
+        switch(module){
+        case BeautificationModule::Taskbar:Dispatch(enabled?ui::PageCommand::TaskbarEnable:ui::PageCommand::TaskbarDisable);break;
+        case BeautificationModule::Icons:Dispatch(enabled?ui::PageCommand::IconsEnable:ui::PageCommand::IconsDisable);break;
+        case BeautificationModule::Dock:Dispatch(enabled?ui::PageCommand::DockEnable:ui::PageCommand::DockDisable);break;
+        case BeautificationModule::Island:Dispatch(enabled?ui::PageCommand::IslandEnable:ui::PageCommand::IslandDisable);break;}
+    }
+    // One switch for all four modules: off pauses every module and remembers
+    // which were on, on restores exactly those (all four when none were).
+    void ToggleBeautification(){
+        if(TrayPanel().beautification) {
+            std::array<bool,4> current{};
+            for(std::size_t index=0;index<BeautificationModules.size();++index)
+                current[index]=ModuleEnabled(BeautificationModules[index]);
+            pausedModules=current;
+            for(const auto module:BeautificationModules)SetModule(module,false);
+            return;
+        }
+        const auto remembered=pausedModules.value_or(std::array<bool,4>{true,true,true,true});
+        pausedModules.reset();
+        for(std::size_t index=0;index<BeautificationModules.size();++index)
+            SetModule(BeautificationModules[index],remembered[index]);
+    }
+    TrayPanelState TrayPanel(){
+        TrayPanelState state;
+        state.version=Wide(application_settings::CurrentVersion);
+        state.signedIn=account.SignedIn();
+        state.taskbar=taskbar.Preferences().enabled;
+        state.icons=desktopIcons.Enabled();
+        state.dock=dock.Snapshot().enabled;
+        state.island=dynamicIsland.Snapshot().enabled;
+        state.beautification=state.taskbar||state.icons||state.dock||state.island;
+        // A module switched on elsewhere ends the pause the switch remembers.
+        if(state.beautification)pausedModules.reset();
+        const auto update=applicationSettings.UpdateState();
+        state.update=update.status=="available"?TrayPanelUpdate::Available
+            :update.status=="downloading"?TrayPanelUpdate::Downloading
+            :update.status=="ready"?TrayPanelUpdate::Ready
+            :update.status=="installing"?TrayPanelUpdate::Installing:TrayPanelUpdate::None;
+        state.updateVersion=Wide(update.version);
+        state.updateProgress=update.progress;
+        return state;
     }
     // Update polling and the startup self-check are deferred until after the
     // first page paint. A tray-only launch reaches them from the fallback timer;
@@ -1527,7 +1597,8 @@ struct DesktopApplication::State {
         ApplicationTray tray;
         const bool trayAvailable=tray.Create(instance,[this](TrayAction action){Tray(action);},
             [this](const std::wstring& callback){if(!exiting){account.HandleCallback(callback);Open(ManagerPage::Account);}},
-            diagnostics::FeatureEnabled?std::function<void()>([this]{ObserveNativeEffects();}):std::function<void()>{});
+            diagnostics::FeatureEnabled?std::function<void()>([this]{ObserveNativeEffects();}):std::function<void()>{},
+            [this]{return TrayPanel();});
         diagnosticTray=trayAvailable?&tray:nullptr;
         // The tray window lives on this UI thread: it answers the hang probe.
         if(trayAvailable&&!options.verification)sillune::platform::windows::diag::StartHangWatch(tray.Window());
@@ -1667,6 +1738,9 @@ struct DesktopApplication::State {
     ApplicationTray* diagnosticTray=nullptr;
     ULONGLONG lastDiagnosticNotice=0;
     bool openDiagnosticsOnNext=false;
+    // Modules the 桌面美化 switch paused, to restore when it is switched back
+    // on. Empty while no module is paused.
+    std::optional<std::array<bool,4>> pausedModules;
     ULONGLONG dockNotRunningSince=0;
     bool radialShortcutSettings=false;
     std::string islandSettingsSection;

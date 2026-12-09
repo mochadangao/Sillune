@@ -61,6 +61,10 @@ public:
     void SetGameIdle(bool idle);  // UI thread, transient across all displays
     bool SetBalancedMode(bool enabled);
     void HandlePage(const ui::WallpaperPageCommand&,HWND owner=nullptr);
+    // UI thread. Moves every display that plays a wallpaper (all displays when
+    // none does) to the next library wallpaper, or to a different random one.
+    // False when the request could not be queued; a failure shows in the page.
+    bool CycleWallpaper(bool random);
     // Batch-local path deduplication, at most 32 successful imports, first error retained.
     // Verification permits explicit file imports, but does not enable system playback.
     void HandleDroppedFiles(std::vector<std::wstring> paths);

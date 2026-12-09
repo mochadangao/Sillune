@@ -17,6 +17,9 @@ public:
     bool Restore();
     std::optional<std::wstring> HandlePage(ui::PageCommand);
     std::wstring State() const;
+    // The module switch the tray panel shows: the running runtime's when it
+    // has taken over, the persisted preference otherwise.
+    bool Enabled() const;
     bool Running() const;
     bool HasRecovery() const;
     bool Shutdown();

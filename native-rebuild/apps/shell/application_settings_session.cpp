@@ -538,6 +538,10 @@ application_settings::Preferences ApplicationSettingsSession::Preferences() cons
     std::lock_guard<std::mutex> lock(impl_->mutex);
     return impl_->snapshot.preferences;
 }
+application_settings::UpdateState ApplicationSettingsSession::UpdateState() const {
+    std::lock_guard<std::mutex> lock(impl_->mutex);
+    return impl_->snapshot.update;
+}
 bool ApplicationSettingsSession::BalancedMode() const { return Preferences().balancedMode; }
 void ApplicationSettingsSession::Shutdown() { impl_->Shutdown(); }
 void ApplicationSettingsSession::FlushPreferences() { impl_->FlushPreferences(); }

@@ -178,6 +178,10 @@ DesktopIconsSession::~DesktopIconsSession() = default;
 bool DesktopIconsSession::Restore() { return impl_->Restore(); }
 std::optional<std::wstring> DesktopIconsSession::HandlePage(ui::PageCommand c) { return impl_->HandlePage(c); }
 std::wstring DesktopIconsSession::State() const { return impl_->State(); }
+bool DesktopIconsSession::Enabled() const {
+    const auto state = impl_->runtime.Snapshot();
+    return (state.running ? state.preferences : impl_->preferences).enabled;
+}
 bool DesktopIconsSession::Running() const { return impl_->runtime.Snapshot().running; }
 bool DesktopIconsSession::HasRecovery() const { return impl_->runtime.Snapshot().pendingRestores != 0; }
 bool DesktopIconsSession::Shutdown() { return impl_->Shutdown(); }

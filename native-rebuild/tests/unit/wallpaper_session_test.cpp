@@ -682,6 +682,44 @@ void FailedStaticSwitchKeepsSessionPlaying(const fs::path& base) {
     }),
         "production session leaves the recovered player alive with all previous options");
 }
+void CycleWallpaper(const fs::path& base) {
+    PlaybackFixture fixture(base,true);
+    const auto source=base/"second.mp4";
+    Write(source,"second cycle fixture");
+    sillune::wallpaper::Library library(fixture.root.u8string());
+    Expect(library.Load().ok,"load isolated cycle library");
+    const auto imported=library.ImportLocal(source.u8string());
+    Expect(imported.ok,"import the second cycle fixture");
+    const auto items=library.Items();
+    Expect(items.size()==2,"the cycle library holds the playing wallpaper and the next one");
+    const std::string first=items[0].item.id,second=items[1].item.id;
+    Expect(fixture.session->Restore(),"restore the cycle session");
+    fixture.Ready();
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
+    const auto playing=[&](const std::string& id) {
+        return Screen(State(*fixture.session),displays.front().id).value("wallpaperId","")==id;
+    };
+    Expect(playing(first),"the restored display plays the first library wallpaper");
+    Expect(fixture.session->CycleWallpaper(false),"next wallpaper request is queued");
+    Expect(Wait([&]{return playing(second);},5000),"next advances to the following library wallpaper");
+    Expect(fixture.session->CycleWallpaper(false),"next wallpaper request is queued again");
+    Expect(Wait([&]{return playing(first);},5000),"next wraps around to the first library wallpaper");
+    Expect(fixture.session->CycleWallpaper(true),"random wallpaper request is queued");
+    Expect(Wait([&]{return playing(second);},5000),"random never keeps the wallpaper already showing");
+    Expect(Read(fixture.root/"preferences.json").find(second)!=std::string::npos,
+        "the cycled wallpaper is persisted");
+}
+void CycleWithoutWallpaper(const fs::path& base) {
+    ImportFixture fixture(base);
+    Expect(fixture.session.CycleWallpaper(true),"random wallpaper request is queued without media");
+    Expect(Wait([&]{return State(fixture.session).value("error",std::string{})=="WALLPAPER_LIBRARY_NOT_FOUND";}),
+        "an empty library reports that there is nothing to cycle to");
+    const auto source=fixture.Source("only.jpg");
+    fixture.Drop({source.wstring()});
+    Expect(fixture.session.CycleWallpaper(false),"next wallpaper request is queued without a playing wallpaper");
+    Expect(Wait([&]{return fixture.session.State().find(L"WALLPAPER_SYSTEM_EFFECTS_DISABLED")!=std::wstring::npos;}),
+        "cycling with nothing playing applies on every display");
+}
 void NativeStaticWithoutPlayer(const fs::path& base,bool official) {
     fs::create_directories(base);
     const auto source=base/"native.bmp";
@@ -974,6 +1012,8 @@ int main(int argc,char** argv) {
     run("balanced-playback",BalancedPlayback);
     run("early-resume-playback",EarlyResumePlayback);
     run("failed-static-switch",FailedStaticSwitchKeepsSessionPlaying);
+    run("cycle-wallpaper",CycleWallpaper);
+    run("cycle-without-wallpaper",CycleWithoutWallpaper);
     run("native-static-no-player",[](const auto& root){NativeStaticWithoutPlayer(root,false);});
     run("native-protected-no-player",[](const auto& root){NativeStaticWithoutPlayer(root,true);});
     run("balanced-playback-timeout",BalancedPlaybackTimeout);

@@ -177,7 +177,7 @@ target_link_libraries(sillune-widget-settings-panel PUBLIC sillune-core sillune-
 sillune_enable_native_warnings(sillune-widget-settings-panel)
 
 add_library(sillune-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
-  platform/windows/shell_activation.cpp platform/windows/restart_watcher.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
+  platform/windows/tray_panel.cpp platform/windows/shell_activation.cpp platform/windows/restart_watcher.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
 add_library(sillune-desktop-service-lifecycle STATIC apps/shell/desktop_service_lifecycle.cpp)
 target_include_directories(sillune-desktop-service-lifecycle PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
