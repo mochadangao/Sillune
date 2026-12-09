@@ -5,7 +5,7 @@
 #error OutputDir must be supplied by package-original-pages.ps1
 #endif
 #ifndef OutputBaseFilename
-#define OutputBaseFilename "SilluneSetup-1.1.7"
+#define OutputBaseFilename "SilluneSetup-1.1.8"
 #endif
 #ifndef IconFile
 #error IconFile must be supplied by package-original-pages.ps1
@@ -38,7 +38,7 @@ SignToolRetryCount=1
 #endif
 AppId={{8B29B016-65A4-4F35-8F0A-F6D7B9C10101}
 AppName=Sillune
-AppVersion=1.1.7
+AppVersion=1.1.8
 AppPublisher=Sillune
 AppPublisherURL=https://lumedesktop.com/
 AppSupportURL=https://lumedesktop.com/
@@ -74,11 +74,11 @@ CloseApplications=no
 RestartApplications=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
-VersionInfoVersion=1.1.7
+VersionInfoVersion=1.1.8
 VersionInfoCompany=Sillune
 VersionInfoDescription=Sillune Setup
 VersionInfoProductName=Sillune
-VersionInfoProductVersion=1.1.7
+VersionInfoProductVersion=1.1.8
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "{#SourcePath}\installer-languages\ChineseSimplified.isl"
