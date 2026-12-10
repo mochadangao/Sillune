@@ -217,7 +217,6 @@ int Run(const std::filesystem::path& phasePath, int rounds, DWORD dwell, DWORD c
     options.desktopIconsPreferencesPath = (config / "icons.json").u8string();
     options.minimizePreferencesPath = (config / "minimize.json").u8string();
     options.applicationSettings.preferencesPath = (config / "application.json").u8string();
-    options.accountOptions.storageDirectory = (config / "account").u8string();
     options.updateNotification.statePath = (config / "updates.json").u8string();
     options.wallpaperOptions.root = (config / "wallpaper").u8string();
     options.wallpaperOptions.executable = L"";

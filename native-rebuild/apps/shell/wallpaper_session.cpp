@@ -1,4 +1,5 @@
 #include "apps/shell/wallpaper_session.h"
+#include "platform/windows/wallpaper/asset_proxy.h"
 #include "apps/shell/wallpaper_resource_monitor.h"
 #include "platform/windows/text_util.h"
 #include "platform/windows/shell_surface.h"
@@ -278,14 +279,21 @@ struct WallpaperSession::Impl {
     Json download={{"id",""},{"status","idle"},{"received",0},{"total",0},{"error",""}};
     bool writable=true,networkBusy=false,playerAvailable=false,catalogDirty=true,libraryDirty=true;
     bool imageCatalogKnown=false,videoCatalogKnown=false;
-    std::vector<std::pair<std::string,std::string>> pendingDownloadRecords;
-    struct Admission { std::string id, source; std::uint64_t generation = 0; };
-    std::vector<Admission> pendingAdmissions;
-    std::shared_ptr<bool> admissionAlive = std::make_shared<bool>(true); // UI-thread gate.
     std::uint64_t revision=0;
+    // Display-only relay for a configured repository. Native downloads keep
+    // using the intranet origin; the page gets trusted loopback URLs.
+    std::unique_ptr<platform::windows::WallpaperAssetProxy> assetProxy;
     Impl(HINSTANCE instance,WallpaperSessionOptions options,Notify notify)
         :instance(instance),options(std::move(options)),notify(std::move(notify)),
-        library(this->options.root),catalogCache(this->options.root){}
+        library(this->options.root),catalogCache(this->options.root,this->options.catalogSource) {
+        if(!this->options.catalogSource.empty()) {
+            auto proxy=std::make_unique<platform::windows::WallpaperAssetProxy>(this->options.catalogSource);
+            if(proxy->Start())assetProxy=std::move(proxy);
+        }
+    }
+    std::string DisplayUrl(const std::string& remote)const {
+        return assetProxy?assetProxy->Map(remote):remote;
+    }
     std::string SettingsPath()const{return (fs::u8path(options.root)/"preferences.json").u8string();}
     static LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM w,LPARAM l) {
         auto self=reinterpret_cast<Impl*>(GetWindowLongPtrW(window,GWLP_USERDATA));
@@ -296,39 +304,12 @@ struct WallpaperSession::Impl {
         if(!self)return DefWindowProcW(window,message,w,l);
         if(message==NotifyMessage) {
             std::wstring update;
-            std::vector<std::pair<std::string,std::string>> records;
-            std::vector<Admission> admissions;
             {
                 std::lock_guard<std::mutex> lock(self->snapshotMutex);
                 update=self->fullNotification?Wide(self->pendingSnapshot.dump()):Wide(Json{{"version",1},{"type","wallpaper-progress"},
                     {"download",self->latestProgress}}.dump());
                 self->pendingSnapshot=Json::object();
                 self->notifyPending=false;self->fullNotification=false;
-                records.swap(self->pendingDownloadRecords);
-                admissions.swap(self->pendingAdmissions);
-            }
-            if(!self->stopping&&self->options.downloadCompleted)for(auto& record:records) {
-                try {self->options.downloadCompleted(std::move(record.first),std::move(record.second));}
-                catch (...) {}
-            }
-            if (!self->stopping) for (auto& request : admissions) {
-                const auto alive = self->admissionAlive;
-                const auto id = request.id; const auto generation = request.generation;
-                self->options.authorizeDownload(std::move(request.id), std::move(request.source),
-                    [self, alive, id, generation](std::string failure) {
-                        if (!*alive) return;
-                        self->Complete([self, id, generation, failure=std::move(failure)] {
-                            if (generation != self->downloadGeneration) return;
-                            if (self->cancel || !failure.empty()) {
-                                self->networkBusy=false; self->pendingApplyTargets.clear();
-                                self->download["status"]=self->cancel || failure=="WALLPAPER_CANCELLED" ? "cancelled" : "failed";
-                                self->download["error"]=self->cancel ? "WALLPAPER_CANCELLED" : failure;
-                                self->Publish(); return;
-                            }
-                            const auto item=std::find_if(self->catalog.begin(),self->catalog.end(),[&](const auto& i){return i.id==id;});
-                            if(item!=self->catalog.end())self->StartDownload(*item,generation);
-                        });
-                    });
             }
             if(!self->stopping&&self->notify)self->notify(update);
             return 0;
@@ -541,20 +522,20 @@ struct WallpaperSession::Impl {
             // A video not downloaded yet previews from its short clip when the
             // catalog has one; the page only shows this URL, never downloads it.
             const auto& remote=item.previewUrl.empty()?item.mediaUrl:item.previewUrl;
-            Json record={{"id",item.id},{"title",item.title},{"kind",Kind(item.kind)},{"thumbnail",item.thumbnailUrl},
-                {"url",stored?Url(*stored):remote},{"width",item.width},{"height",item.height},{"bytes",item.sizeBytes},
+            Json record={{"id",item.id},{"title",item.title},{"kind",Kind(item.kind)},{"thumbnail",DisplayUrl(item.thumbnailUrl)},
+                {"url",stored?Url(*stored):DisplayUrl(remote)},{"width",item.width},{"height",item.height},{"bytes",item.sizeBytes},
                 {"libraryId",stored?item.id:""}};
-            if(!item.heroThumbnailUrl.empty())record["heroThumbnail"]=item.heroThumbnailUrl;
+            if(!item.heroThumbnailUrl.empty())record["heroThumbnail"]=DisplayUrl(item.heroThumbnailUrl);
             if(item.homeOrder)record["homeOrder"]=*item.homeOrder;
             items.push_back(std::move(record));
         }
         if(libraryDirty)for(const auto& entry:library.Items()) {
             std::error_code ec;
             Json record={{"id",entry.item.id},{"title",entry.item.title},{"kind",Kind(entry.item.kind)},
-                {"thumbnail",entry.item.thumbnailUrl},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
+                {"thumbnail",DisplayUrl(entry.item.thumbnailUrl)},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
                 {"official",!entry.imported},{"width",entry.item.width},{"height",entry.item.height},
                 {"missing",!fs::is_regular_file(fs::u8path(entry.localPath),ec)}};
-            if(!entry.item.heroThumbnailUrl.empty())record["heroThumbnail"]=entry.item.heroThumbnailUrl;
+            if(!entry.item.heroThumbnailUrl.empty())record["heroThumbnail"]=DisplayUrl(entry.item.heroThumbnailUrl);
             if(entry.item.homeOrder)record["homeOrder"]=*entry.item.homeOrder;
             local.push_back(std::move(record));
         }
@@ -580,7 +561,6 @@ struct WallpaperSession::Impl {
             {"pauseFullscreen",preferences.pauseFullscreen}};
         if(catalogDirty){update["catalog"]=std::move(items);catalogDirty=false;}
         if(libraryDirty){update["library"]=std::move(local);libraryDirty=false;}
-        if(complete||!snapshot.contains("likedIds"))update["likedIds"]=Json::array();
         bool post=false;
         {
             std::lock_guard<std::mutex> lock(snapshotMutex);
@@ -865,6 +845,11 @@ struct WallpaperSession::Impl {
         network=std::thread([this,videoOnly] {
             net::CatalogFetchOptions fetchOptions;
             fetchOptions.videoOnly=videoOnly;
+            fetchOptions.sourceBase=options.catalogSource;
+            if(!options.catalogSource.empty()) {
+                fetchOptions.videoUrl=options.catalogSource+"/official/manifest.local.json";
+                fetchOptions.imageUrl=options.catalogSource+"/static/manifest.local.json";
+            }
             auto result=net::FetchCatalog(cancel,fetchOptions,[this](const auto& videos) {
                 // New installs can preview videos while image metadata is
                 // still loading. Do not join the network worker at this point.
@@ -888,22 +873,12 @@ struct WallpaperSession::Impl {
         networkBusy=true;cancel=false;pendingApplyTargets=std::move(applyTargets);
         const auto generation=++downloadGeneration;
         download={{"id",id},{"status","running"},{"received",0},{"total",item.sizeBytes},{"error",""}};Publish();
-        if (options.authorizeDownload) {
-            auto source=item.mediaUrl;
-            constexpr std::string_view cos="https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com";
-            if(source.compare(0,cos.size(),cos)==0)source.replace(0,cos.size(),"https://static.lumedesktop.com");
-            { std::lock_guard<std::mutex> lock(snapshotMutex); pendingAdmissions.push_back({id,std::move(source),generation}); }
-            Publish();return;
-        }
-        if (!options.verification) {
-            networkBusy=false;pendingApplyTargets.clear();download["status"]="failed";
-            download["error"]="WALLPAPER_DOWNLOAD_AUTHORIZATION";Publish();return;
-        }
         StartDownload(item,generation);
     }
     void StartDownload(sillune::wallpaper::CatalogItem item,std::uint64_t generation) {
         network=std::thread([this,item,generation] {
             net::DownloadOptions setup;setup.protectedWriter=net::MakeProtectedWriterFactory(options.root);
+            setup.sourceBase=options.catalogSource;
             ULONGLONG last=0;
             const auto destination=(fs::u8path(options.root)/"media"/(item.id+".apk")).u8string();
             auto result=net::Download(item,destination,cancel,[this,&last,generation](const net::DownloadProgress& progress){
@@ -923,14 +898,6 @@ struct WallpaperSession::Impl {
                     if(!registered.ok){download["status"]="failed";download["error"]=registered.error;}
                     else {
                         catalogDirty=true;libraryDirty=true;
-                        if(options.downloadCompleted && !options.authorizeDownload) {
-                            auto source=item.mediaUrl;
-                            constexpr std::string_view cos="https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com";
-                            if(source.compare(0,cos.size(),cos)==0)
-                                source.replace(0,cos.size(),"https://static.lumedesktop.com");
-                            std::lock_guard<std::mutex> lock(snapshotMutex);
-                            pendingDownloadRecords.emplace_back(item.id,std::move(source));
-                        }
                         if(!cancel&&!applyTargets.empty())ApplyOnDisplays(item.id,applyTargets,true);
                     }
                 }
@@ -1005,15 +972,6 @@ struct WallpaperSession::Impl {
         case Action::RefreshVideos:Refresh(true);break;
         case Action::Download:Download(command.id);break;
         case Action::Apply:case Action::ApplyAll:RequestApply(command);break;
-        case Action::Like: {
-            const auto stored=library.Find(command.id);
-            const bool known=(stored&&!stored->imported)||
-                std::any_of(catalog.begin(),catalog.end(),[&](const auto& item){return item.id==command.id;});
-            if(!known){error="WALLPAPER_CATALOG_NOT_FOUND";Publish();break;}
-            error="WALLPAPER_AUTH_REQUIRED";
-            Publish();break;
-        }
-        case Action::Stats:case Action::EndStats:break;
         case Action::Cancel:cancel=true;pendingApplyTargets.clear();Publish();break;
         case Action::Import:case Action::ImportWeb: {
             if(imported.empty())break;
@@ -1194,16 +1152,20 @@ struct WallpaperSession::Impl {
                     }
                 }
             }
+            // A web page paints after playback starts; capture its still then.
+            // ApplySignInStill returns at once once the current key is stored.
+            if(web&&!pref.paused&&!shouldPause)ApplySignInStill(pref);
         }
         UpdateResourceMonitor();
         Heartbeat();
         ReleaseMedia();if(changed)Publish();
     }
     // Windows shows its own desktop wallpaper from sign-in until Sillune starts.
-    // Make that a still of the Sillune wallpaper (a video's first frame), so the
-    // desktop looks right at once and the live wallpaper simply takes over.
-    // frames.json keeps which still each display has and the user's own
-    // wallpaper, put back when the Sillune wallpaper is removed.
+    // Make that a still of the Sillune wallpaper (a video's first frame or a web
+    // page's preview), so the desktop looks right at once and the live wallpaper
+    // simply takes over. The desktop glass also samples this wallpaper behind
+    // the widgets. frames.json keeps which still each display has and the user's
+    // own wallpaper, put back when the Sillune wallpaper is removed.
     fs::path FramesDirectory()const{return fs::u8path(options.root)/"frames";}
     Json& Frames(){
         if(!framesLoaded){
@@ -1222,10 +1184,14 @@ struct WallpaperSession::Impl {
     }
     void ApplySignInStill(const sillune::wallpaper::PlaybackPreference& pref){
         if(options.verification)return;
-        // A web page has no frame the mpv controller can save; keep the user's
-        // Windows wallpaper untouched until the page itself paints.
         const auto stored=library.Find(pref.wallpaperId);
-        if(!stored||stored->item.kind==sillune::wallpaper::MediaKind::Web)return;
+        if(!stored)return;
+        // The desktop glass samples the desktop host, which shows the Windows
+        // wallpaper rather than Sillune's host window. Keep that wallpaper a
+        // still of the current media so the backdrop behind the organizer and
+        // widgets follows every kind: mpv saves a frame, WebView2 a preview of
+        // the page once it has painted.
+        const bool web=stored->item.kind==sillune::wallpaper::MediaKind::Web;
         const auto display=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
         if(display==displays.end())return;
         const auto key=pref.wallpaperId+(pref.cover?"|cover":"|fit");
@@ -1238,8 +1204,13 @@ struct WallpaperSession::Impl {
         // A new name per still: Windows keeps its cached copy for an unchanged path.
         const auto stamp=std::to_string(GetTickCount64());
         const auto image=FramesDirectory()/("display-"+std::to_string(pref.display)+"-"+stamp+".jpg");
-        if(!controller->SaveFrame(pref.display,image.wstring())||!fs::is_regular_file(image,fsError)){
-            diag::Log("wallpaper","display "+std::to_string(pref.display)+" sign-in still not captured: "+controller->LastError());
+        const bool saved=web?(webController&&webController->SavePreview(pref.display,image.wstring())):
+            controller->SaveFrame(pref.display,image.wstring());
+        if(!saved||!fs::is_regular_file(image,fsError)){
+            // A page usually has not painted on the first attempt; Poll retries
+            // quietly, so only a real capture failure is worth a line.
+            const std::string reason=web?(webController?webController->LastError():std::string{}):controller->LastError();
+            if(!web||!reason.empty())diag::Log("wallpaper","display "+std::to_string(pref.display)+" sign-in still not captured: "+reason);
             return;
         }
         if(!entry.contains("original")){
@@ -1446,7 +1417,6 @@ struct WallpaperSession::Impl {
         return true;
     }
     void Shutdown() {
-        *admissionAlive=false;
         {
             std::lock_guard<std::mutex> lock(queueMutex);
             stopping=true;cancel=true;CancelBalancedRequests();if(wake)SetEvent(wake);
@@ -1463,6 +1433,7 @@ struct WallpaperSession::Impl {
             actor.join();
         }
         if(network.joinable())network.join();
+        if(assetProxy){assetProxy->Stop();assetProxy.reset();}
         media.Stop();work=false;pendingCommands=0;initializing=false;
         if(power){UnregisterPowerSettingNotification(power);power=nullptr;}
         if(window){WTSUnRegisterSessionNotification(window);DestroyWindow(window);window=nullptr;}
@@ -1513,17 +1484,6 @@ void WallpaperSession::HandleDroppedFiles(std::vector<std::wstring> paths) {
     });
 }
 std::wstring WallpaperSession::State()const{return impl_->Snapshot();}
-bool WallpaperSession::IsOfficialId(std::string_view id)const {
-    if(!ui::ValidWallpaperId(id)||impl_->stopping)return false;
-    std::lock_guard<std::mutex> lock(impl_->snapshotMutex);
-    for(const auto* key:{"catalog","library"}) {
-        const auto records=impl_->snapshot.find(key);
-        if(records==impl_->snapshot.end()||!records->is_array())continue;
-        for(const auto& item:*records)if(item.value("id",std::string{})==id&&
-            (std::string_view(key)=="catalog"||item.value("official",false)))return true;
-    }
-    return false;
-}
 std::wstring WallpaperSession::MediaDirectory()const {
     return impl_->options.root.empty()?std::wstring{}:(fs::u8path(impl_->options.root)/"media").wstring();
 }

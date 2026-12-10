@@ -313,9 +313,15 @@ std::string Narrow(const std::wstring& value) {
     WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()),
         result.data(), length, nullptr, nullptr); return result;
 }
-struct Url { std::wstring host, path; INTERNET_PORT port = 443; bool secure = true, local = false; };
-std::optional<Url> ParseUrl(const std::string& value, bool loopback) {
-    auto normalized = sillune::wallpaper::NormalizeOfficialUrl(value);
+struct Url { std::wstring host, path; INTERNET_PORT port = 443; bool secure = true, local = false, noProxy = false; };
+std::optional<Url> ParseUrl(const std::string& value, bool loopback, const std::string& sourceBase) {
+    std::string normalized;
+    if (sourceBase.empty()) {
+        normalized = sillune::wallpaper::NormalizeOfficialUrl(value);
+    } else if (sillune::wallpaper::ResolveCatalogUrl(
+                   value, sillune::wallpaper::CatalogOrigin{sourceBase, {}}).empty()) {
+        return {};
+    }
     const auto input = Wide(normalized.empty() ? value : normalized);
     if (input.empty() || value.find_first_of("\\\r\n\t#") != std::string::npos) return {};
     URL_COMPONENTS parts{}; parts.dwStructSize = sizeof(parts);
@@ -328,7 +334,10 @@ std::optional<Url> ParseUrl(const std::string& value, bool loopback) {
     if (parts.dwExtraInfoLength) url.path.append(parts.lpszExtraInfo, parts.dwExtraInfoLength);
     url.port = parts.nPort; url.secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
     url.local = loopback && parts.nScheme == INTERNET_SCHEME_HTTP && url.host == L"127.0.0.1";
-    if (!url.local && normalized.empty()) return {};
+    // An explicit repository is reached directly: corporate proxy discovery
+    // must not intercept a private address that the user configured.
+    url.noProxy = url.local || !sourceBase.empty();
+    if (!url.local && normalized.empty() && sourceBase.empty()) return {};
     return url;
 }
 class Operation {
@@ -397,12 +406,12 @@ using Sink = std::function<bool(const unsigned char*, std::size_t, std::string&)
 // A byte range [first, last] of a file whose full size is `total`.
 struct ByteRange { std::uint64_t first = 0, last = 0, total = 0; };
 TransferResult Transfer(std::string urlText, const std::atomic<bool>& cancel, bool loopback,
-    bool manifest, std::uint64_t limit, std::uint64_t expected, const Sink& sink,
+    const std::string& sourceBase, bool manifest, std::uint64_t limit, std::uint64_t expected, const Sink& sink,
     std::optional<ByteRange> range = std::nullopt) {
-    auto url = ParseUrl(urlText, loopback);
+    auto url = ParseUrl(urlText, loopback, sourceBase);
     if (!url) return {false, false, 0, 0, "WALLPAPER_DOWNLOAD_URL_INVALID"};
-    Internet session(WinHttpOpen(L"Sillune/1.1.9 (Windows wallpaper)",
-        url->local ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    Internet session(WinHttpOpen(L"Sillune/1.1.10 (Windows wallpaper)",
+        url->noProxy ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     if (!session.value) return {false, true, 0, 0, "WALLPAPER_HTTP_SESSION"};
     WinHttpSetTimeouts(session.value, 15000, 15000, 15000, 15000);
@@ -449,7 +458,7 @@ TransferResult Transfer(std::string urlText, const std::atomic<bool>& cancel, bo
             if (!location.empty() && location.front() == '/' && location.rfind("//", 0) != 0)
                 location = (url->secure ? "https://" : "http://") + Narrow(url->host) +
                     (url->local ? ":" + std::to_string(url->port) : "") + location;
-            auto next = ParseUrl(location, loopback);
+            auto next = ParseUrl(location, loopback, sourceBase);
             if (!next || redirects == 3 || (!url->local && next->local))
                 return {false, false, status, 0, "WALLPAPER_HTTP_REDIRECT"};
             url = std::move(next); continue;
@@ -508,7 +517,8 @@ TransferResult Transfer(std::string urlText, const std::atomic<bool>& cancel, bo
 // Range. Gives up after `stallBudget` failures in a row without progress.
 // `plainFirst` makes a request for the whole file use no Range (servers
 // without range support still work when nothing goes wrong).
-TransferResult Resume(const std::string& url, const std::atomic<bool>& cancel, bool loopback, std::uint64_t total,
+TransferResult Resume(const std::string& url, const std::atomic<bool>& cancel, bool loopback,
+    const std::string& sourceBase, std::uint64_t total,
     std::uint64_t first, std::uint64_t last, bool plainFirst, unsigned stallBudget, const Sink& sink,
     std::uint64_t& position) {
     unsigned stalls = 0;
@@ -521,8 +531,8 @@ TransferResult Resume(const std::string& url, const std::atomic<bool>& cancel, b
         };
         const bool plain = plainFirst && position == 0 && first == 0 && last + 1 == total;
         const auto remaining = last - position + 1;
-        auto result = plain ? Transfer(url, cancel, loopback, false, total, total, counted)
-                            : Transfer(url, cancel, loopback, false, remaining, remaining, counted,
+        auto result = plain ? Transfer(url, cancel, loopback, sourceBase, false, total, total, counted)
+                            : Transfer(url, cancel, loopback, sourceBase, false, remaining, remaining, counted,
                                   ByteRange{position, last, total});
         result.received = position - first;
         if (result.ok || cancel.load() || !result.retry) return result;
@@ -541,7 +551,8 @@ TransferResult Resume(const std::string& url, const std::atomic<bool>& cancel, b
 constexpr std::uint64_t kSegment = 2u * 1024u * 1024u;
 constexpr unsigned kConnections = 8, kWindow = 16;
 TransferResult ParallelTransfer(const std::string& url, const std::atomic<bool>& cancel, bool loopback,
-    std::uint64_t total, std::uint64_t start, const Sink& sink, const std::function<void(std::uint64_t)>& downloaded) {
+    const std::string& sourceBase, std::uint64_t total, std::uint64_t start, const Sink& sink,
+    const std::function<void(std::uint64_t)>& downloaded) {
     const auto count = static_cast<std::size_t>((total - start + kSegment - 1) / kSegment);
     std::mutex mutex;
     std::condition_variable changed;
@@ -565,7 +576,7 @@ TransferResult ParallelTransfer(const std::string& url, const std::atomic<bool>&
             data.reserve(static_cast<std::size_t>(last - first + 1));
             std::uint64_t position = first;
             // A short segment continues from where it stopped (see Resume).
-            auto result = Resume(url, stop, loopback, total, first, last, false, 3,
+            auto result = Resume(url, stop, loopback, sourceBase, total, first, last, false, 3,
                 [&](const unsigned char* bytes, std::size_t length, std::string&) {
                     data.insert(data.end(), bytes, bytes + length);
                     fetched += length;
@@ -714,6 +725,8 @@ sillune::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, 
         for (std::size_t index = 0; index < urls.size(); ++index) {
             if (options.videoOnly && index != 0) break;
             if (cancel.load()) { combined.error = "WALLPAPER_CANCELLED"; return combined; }
+            std::string url = urls[index];
+            bool manifestFallback = false;
             std::string text;
             TransferResult transfer;
             sillune::wallpaper::CatalogResult parsed;
@@ -725,15 +738,32 @@ sillune::wallpaper::CatalogResult FetchCatalog(const std::atomic<bool>& cancel, 
                 if (attempt) std::this_thread::sleep_for(std::chrono::milliseconds(500 * attempt));
                 if (cancel.load()) break;
                 text.clear();
-                transfer = Transfer(urls[index], cancel, options.allowLoopbackForTests, true, sillune::wallpaper::kMaxCatalogBytes, 0,
+                transfer = Transfer(url, cancel, options.allowLoopbackForTests, options.sourceBase, true,
+                    sillune::wallpaper::kMaxCatalogBytes, 0,
                     [&text](const unsigned char* bytes, std::size_t size, std::string&) {
                         text.append(reinterpret_cast<const char*>(bytes), size); return true;
                     });
                 if (!transfer.ok) {
+                    // Local mirrors may only ship manifest.local.json; fall
+                    // back to the standard name before treating the source as
+                    // broken.
+                    constexpr std::string_view localManifest = "manifest.local.json";
+                    if (!manifestFallback && transfer.status == 404 && url.size() >= localManifest.size() &&
+                        url.compare(url.size() - localManifest.size(), localManifest.size(), localManifest) == 0) {
+                        url.replace(url.size() - localManifest.size(), localManifest.size(), "manifest.json");
+                        manifestFallback = true;
+                        continue;
+                    }
                     if (!transfer.retry || attempt == 2) break;
                     continue;
                 }
-                parsed = sillune::wallpaper::ParseCatalog(text);
+                sillune::wallpaper::CatalogOrigin origin;
+                origin.base = options.sourceBase;
+                if (!origin.base.empty()) {
+                    const auto slash = url.find_last_of('/');
+                    if (slash != std::string::npos) origin.manifestDirectory = url.substr(0, slash + 1);
+                }
+                parsed = sillune::wallpaper::ParseCatalog(text, origin);
                 if (parsed.error.empty() || options.allowLoopbackForTests || attempt == 2) break;
             }
             if (!transfer.ok) {
@@ -785,7 +815,7 @@ DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::
     auto cleanup = [&] { if (!staging.empty()) { std::error_code ignored; fs::remove(staging, ignored); } };
     try {
         if (cancel.load()) return {false, true, {}, "WALLPAPER_CANCELLED", 0};
-        if (!ParseUrl(item.mediaUrl, options.allowLoopbackForTests))
+        if (!ParseUrl(item.mediaUrl, options.allowLoopbackForTests, options.sourceBase))
             return {false, false, {}, "WALLPAPER_DOWNLOAD_URL_INVALID", 0};
         if (!sillune::wallpaper::IsSafeWallpaperId(item.id) || !item.sizeBytes ||
             item.sizeBytes > sillune::wallpaper::kMaxWallpaperBytes || item.sha256.size() != 64 ||
@@ -801,7 +831,9 @@ DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::
         // Small files gain nothing from splitting; tests on loopback keep one stream.
         bool parallel = item.sizeBytes > 2 * kSegment && !options.allowLoopbackForTests;
         // Retries stay on the CDN: a direct COS read is billed as COS egress.
-        const auto normalized = sillune::wallpaper::NormalizeOfficialUrl(item.mediaUrl);
+        // A configured repository is already the final address.
+        const auto normalized = options.sourceBase.empty()
+            ? sillune::wallpaper::NormalizeOfficialUrl(item.mediaUrl) : std::string{};
         const auto& requestUrl = normalized.empty() ? item.mediaUrl : normalized;
         // One staging file, hash and byte count across attempts: a failed attempt
         // keeps what it verified-in-order wrote, and the next continues from there.
@@ -841,7 +873,8 @@ DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::
             if (cancel.load()) { writer.reset(); cleanup(); return {false, true, {}, "WALLPAPER_CANCELLED", received}; }
             const auto before = received;
             if (parallel) {
-                transfer = ParallelTransfer(requestUrl, cancel, options.allowLoopbackForTests, item.sizeBytes, received, feed,
+                transfer = ParallelTransfer(requestUrl, cancel, options.allowLoopbackForTests, options.sourceBase,
+                    item.sizeBytes, received, feed,
                     [&](std::uint64_t fetched) {
                         if (progress) { try { progress({fetched, item.sizeBytes, attempt}); } catch (...) {} }
                     });
@@ -854,7 +887,7 @@ DownloadResult Download(const sillune::wallpaper::CatalogItem& item, const std::
                 }
             } else {
                 std::uint64_t position = received;
-                transfer = Resume(requestUrl, cancel, options.allowLoopbackForTests, item.sizeBytes,
+                transfer = Resume(requestUrl, cancel, options.allowLoopbackForTests, options.sourceBase, item.sizeBytes,
                     received, item.sizeBytes - 1, true, 1, feed, position);
                 if (!transfer.ok && transfer.error == "WALLPAPER_RANGE_UNSUPPORTED") {
                     // Cut short by a server without ranges: only a full restart can recover.

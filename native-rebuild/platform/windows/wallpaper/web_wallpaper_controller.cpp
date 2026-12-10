@@ -40,9 +40,13 @@ constexpr auto kEnvironmentHandlerId = L"{4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d}"
 constexpr auto kControllerHandlerId = L"{6c4819f3-c9b7-4260-8127-c9f5bde7f68c}";
 constexpr auto kNavigationStartingId = L"{9adbe429-f36d-432b-9ddc-f8881fbd76e3}";
 constexpr auto kNavigationCompletedId = L"{d33a35bf-1c49-4f98-93ab-006e0533fe1c}";
+constexpr auto kCapturePreviewCompletedId = L"{697e05e9-3d8f-45fa-96f4-8ffe1ededaf5}";
 constexpr auto kNewWindowRequestedId = L"{d4c185fe-c81c-4989-97af-2d3fa7ab5651}";
 constexpr auto kPermissionRequestedId = L"{15e1c6a3-c72a-4df3-91d7-d097fbec6bfd}";
 constexpr auto kDownloadStartingId = L"{efedc989-c396-41ca-83f7-07f845a55724}";
+constexpr unsigned kPreviewTimeoutMs = 2000;
+// A still is written to the user's data folder; refuse anything implausible.
+constexpr ULONGLONG kMaxPreviewBytes = 64ull << 20;
 
 using CreateEnvironment = HRESULT(STDAPICALLTYPE*)(PCWSTR, PCWSTR,
     ICoreWebView2EnvironmentOptions*, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
@@ -567,6 +571,60 @@ bool WebWallpaperController::Command(std::uint64_t displayId,
         if (!display) return false;
         if (!impl_->Attach(state, *display, true)) return false;
         ApplyViewBounds(state);
+    }
+    impl_->error.clear();
+    return true;
+}
+
+bool WebWallpaperController::SavePreview(std::uint64_t displayId, const std::wstring& path) {
+    if (!impl_->CheckThread()) return false;
+    const auto found = impl_->displays.find(displayId);
+    if (found == impl_->displays.end() || !found->second || !found->second->controller ||
+        !found->second->view || !OwnedWindow(found->second->host)) {
+        return impl_->Fail("WEB_NOT_RUNNING");
+    }
+    auto& state = *found->second;
+    // Keep LastError empty for the quiet retries below, so the session does not
+    // report "not painted yet" as a capture failure.
+    impl_->error.clear();
+    // A page that has not painted yet, or is hidden while paused, would only
+    // produce a blank or stale still; the session retries on its next poll.
+    if (!state.loaded || state.paused) return false;
+    ComPtr<IStream> stream;
+    if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, stream.Put()))) return false;
+    bool completed = false;
+    HRESULT capture = E_FAIL;
+    auto handler = Handler<ICoreWebView2CapturePreviewCompletedHandler, HRESULT>(
+        kCapturePreviewCompletedId, [&](HRESULT result) {
+            capture = result;
+            completed = true;
+            return S_OK;
+        });
+    if (FAILED(state.view->CapturePreview(COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG,
+            stream.Get(), handler.Get()))) {
+        return impl_->Fail("WEBVIEW_PREVIEW_FAILED");
+    }
+    if (!impl_->WaitUntil([&] { return completed; }, kPreviewTimeoutMs) || FAILED(capture))
+        return false;
+    STATSTG description{};
+    if (FAILED(stream->Stat(&description, STATFLAG_NONAME))) return false;
+    const auto bytes = description.cbSize.QuadPart;
+    if (!bytes || bytes > kMaxPreviewBytes) return false;
+    HGLOBAL memory = nullptr;
+    if (FAILED(GetHGlobalFromStream(stream.Get(), &memory)) || !memory) return false;
+    const auto data = GlobalLock(memory);
+    if (!data) return false;
+    const auto file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL, nullptr);
+    DWORD written = 0;
+    const bool wrote = file != INVALID_HANDLE_VALUE && bytes <= MAXDWORD &&
+        WriteFile(file, data, static_cast<DWORD>(bytes), &written, nullptr) != FALSE &&
+        written == static_cast<DWORD>(bytes);
+    if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+    GlobalUnlock(memory);
+    if (!wrote) {
+        DeleteFileW(path.c_str());
+        return impl_->Fail("WEBVIEW_PREVIEW_WRITE_FAILED");
     }
     impl_->error.clear();
     return true;

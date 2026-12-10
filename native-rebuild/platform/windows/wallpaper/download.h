@@ -41,6 +41,9 @@ struct DownloadOptions {
     ProtectedWriterFactory protectedWriter;
     // Explicit fixture-only escape hatch. Production callers leave this false.
     bool allowLoopbackForTests = false;
+    // Configured repository root; empty keeps the official CDN policy. Kept
+    // last so existing aggregate initialization stays source-compatible.
+    std::string sourceBase;
 };
 
 struct CatalogFetchOptions {
@@ -50,6 +53,8 @@ struct CatalogFetchOptions {
     bool allowLoopbackForTests = false;
     // Refresh short-preview metadata without fetching the much larger image catalog.
     bool videoOnly = false;
+    // Configured repository root; empty keeps the official CDN policy.
+    std::string sourceBase;
 };
 
 // Native authenticated cache v2. A per-library 32-byte key is protected using

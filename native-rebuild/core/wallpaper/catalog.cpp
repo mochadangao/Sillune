@@ -109,6 +109,158 @@ std::string NormalizeOfficialUrl(const std::string& value) noexcept {
     } catch (...) { return {}; }
 }
 
+namespace {
+struct HttpParts {
+    std::string scheme, host, path;
+    unsigned port = 0;
+    bool ok = false;
+};
+int HexValue(unsigned char ch) {
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+    if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+    return -1;
+}
+// Splits an absolute http(s) URL. The product only serves hostnames and IPv4
+// literals, so brackets, userinfo and spaces are rejected instead of guessed.
+HttpParts SplitHttp(const std::string& value) {
+    HttpParts parts;
+    if (value.size() > 4096) return parts;
+    const auto schemeEnd = value.find("://");
+    if (schemeEnd == std::string::npos || schemeEnd == 0) return parts;
+    parts.scheme = Lower(value.substr(0, schemeEnd));
+    if (parts.scheme != "http" && parts.scheme != "https") return parts;
+    const auto authorityStart = schemeEnd + 3;
+    const auto boundary = value.find_first_of("/?#", authorityStart);
+    const auto authority = value.substr(authorityStart,
+        boundary == std::string::npos ? std::string::npos : boundary - authorityStart);
+    if (authority.empty() || authority.find('@') != std::string::npos) return parts;
+    std::string host = authority;
+    unsigned port = parts.scheme == "https" ? 443u : 80u;
+    const auto colon = authority.rfind(':');
+    if (colon != std::string::npos) {
+        host = authority.substr(0, colon);
+        const auto number = authority.substr(colon + 1);
+        if (number.empty() || number.size() > 5) return parts;
+        unsigned parsed = 0;
+        for (const char ch : number) {
+            if (ch < '0' || ch > '9') return parts;
+            parsed = parsed * 10 + static_cast<unsigned>(ch - '0');
+        }
+        if (!parsed || parsed > 65535) return parts;
+        port = parsed;
+    }
+    if (host.empty()) return parts;
+    for (const unsigned char ch : host)
+        if (ch <= 32 || ch == 127 || ch == '/' || ch == '\\' || ch == '[' || ch == ']') return parts;
+    parts.host = Lower(host);
+    parts.port = port;
+    if (boundary == std::string::npos) {
+        parts.path = "/";
+        parts.ok = true;
+        return parts;
+    }
+    if (value[boundary] != '/') return parts;
+    const auto pathEnd = value.find_first_of("?#", boundary);
+    parts.path = value.substr(boundary,
+        pathEnd == std::string::npos ? std::string::npos : pathEnd - boundary);
+    parts.ok = true;
+    return parts;
+}
+// A catalog path is safe when no segment is "." or ".." and no encoded byte
+// can turn into a separator or traversal marker after the server decodes it.
+bool SafeCatalogPath(const std::string& path) {
+    if (path.empty() || path.front() != '/') return false;
+    std::string decoded;
+    decoded.reserve(path.size());
+    for (std::size_t index = 0; index < path.size(); ++index) {
+        const auto ch = static_cast<unsigned char>(path[index]);
+        if (ch < 32 || ch == 127 || ch == '\\') return false;
+        if (ch != '%') { decoded.push_back(static_cast<char>(ch)); continue; }
+        if (index + 2 >= path.size()) return false;
+        const auto high = HexValue(static_cast<unsigned char>(path[index + 1]));
+        const auto low = HexValue(static_cast<unsigned char>(path[index + 2]));
+        if (high < 0 || low < 0) return false;
+        const auto value = static_cast<unsigned char>((high << 4) | low);
+        if (value < 32 || value == 127 || value == '/' || value == '\\' || value == '%' ||
+            value == '?' || value == '#') return false;
+        decoded.push_back(static_cast<char>(value));
+        index += 2;
+    }
+    for (std::size_t start = 0; start <= decoded.size();) {
+        const auto end = decoded.find('/', start);
+        const auto segment = decoded.substr(start,
+            end == std::string::npos ? std::string::npos : end - start);
+        if (segment == "." || segment == "..") return false;
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return true;
+}
+bool SameBase(const HttpParts& parts, const HttpParts& base) {
+    if (parts.scheme != base.scheme || parts.host != base.host || parts.port != base.port) return false;
+    const auto basePath = base.path == "/" ? std::string{} : base.path;
+    if (basePath.empty()) return true;
+    return parts.path == basePath ||
+        (parts.path.size() > basePath.size() &&
+         parts.path.compare(0, basePath.size(), basePath) == 0 && parts.path[basePath.size()] == '/');
+}
+}
+
+std::string ResolveCatalogUrl(const std::string& value, const CatalogOrigin& origin) noexcept {
+    try {
+        if (value.empty() || value.size() > 4096 ||
+            value.find_first_of("\\\r\n\t#") != std::string::npos) return {};
+        for (const unsigned char ch : value) if (ch < 32 || ch == 127) return {};
+        const bool absolute = value.find("://") != std::string::npos;
+        if (origin.base.empty()) {
+            std::string candidate = value;
+            if (!absolute) {
+                if (origin.manifestDirectory.empty() || value.front() == '/' ||
+                    value.find('?') != std::string::npos) return {};
+                candidate = origin.manifestDirectory + value;
+            }
+            return NormalizeOfficialUrl(candidate);
+        }
+        const auto base = SplitHttp(origin.base);
+        if (!base.ok) return {};
+        std::string candidate = value;
+        if (!absolute) {
+            if (origin.manifestDirectory.empty() || value.front() == '/' ||
+                value.find('?') != std::string::npos) return {};
+            candidate = origin.manifestDirectory + value;
+        }
+        if (candidate.find('?') != std::string::npos) return {};
+        const auto parts = SplitHttp(candidate);
+        if (!parts.ok || !SameBase(parts, base)) return {};
+        if (!SafeCatalogPath(parts.path)) return {};
+        return candidate;
+    } catch (...) { return {}; }
+}
+
+std::string NormalizeCatalogSource(const std::string& value) noexcept {
+    try {
+        std::string trimmed = value;
+        const auto first = std::find_if(trimmed.begin(), trimmed.end(),
+            [](unsigned char ch) { return ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n'; });
+        const auto last = std::find_if(trimmed.rbegin(), trimmed.rend(),
+            [](unsigned char ch) { return ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n'; }).base();
+        if (first >= last) return {};
+        trimmed = std::string(first, last);
+        if (trimmed.find_first_of("?#") != std::string::npos) return {};
+        const auto parts = SplitHttp(trimmed);
+        if (!parts.ok) return {};
+        auto path = parts.path;
+        while (path.size() > 1 && path.back() == '/') path.pop_back();
+        if (path != "/" && !SafeCatalogPath(path)) return {};
+        std::string normalized = parts.scheme + "://" + parts.host;
+        const unsigned defaultPort = parts.scheme == "https" ? 443u : 80u;
+        if (parts.port != defaultPort) normalized += ":" + std::to_string(parts.port);
+        if (path != "/") normalized += path;
+        return normalized;
+    } catch (...) { return {}; }
+}
+
 std::string MediaExtension(const CatalogItem& item) noexcept {
     try {
         const auto url = item.mediaUrl.substr(0, item.mediaUrl.find_first_of("?#"));
@@ -122,6 +274,10 @@ std::string MediaExtension(const CatalogItem& item) noexcept {
 }
 
 CatalogResult ParseCatalog(const std::string& json) noexcept {
+    return ParseCatalog(json, CatalogOrigin{});
+}
+
+CatalogResult ParseCatalog(const std::string& json, const CatalogOrigin& origin) noexcept {
     try {
         if (json.empty() || json.size() > kMaxCatalogBytes) return {{}, "WALLPAPER_CATALOG_SIZE"};
         auto root = Json::parse(json, [](int depth, Json::parse_event_t, Json&) {
@@ -157,14 +313,14 @@ CatalogResult ParseCatalog(const std::string& json) noexcept {
             item.title = First(record, {"displayName", "title"});
             if (item.title.empty()) item.title = item.id;
             if (item.title.size() > 512) return {{}, "WALLPAPER_CATALOG_TITLE"};
-            item.mediaUrl = NormalizeOfficialUrl(First(record,
-                {"downloadUrl", "fullImageUrl", "imageUrl", "originalUrl", "sourceUrl"}));
+            item.mediaUrl = ResolveCatalogUrl(First(record,
+                {"downloadUrl", "fullImageUrl", "imageUrl", "originalUrl", "sourceUrl"}), origin);
             const auto thumbnail = First(record, {"previewThumbnailUrl", "thumbnailUrl", "heroThumbnailUrl"});
-            item.thumbnailUrl = thumbnail.empty() ? std::string{} : NormalizeOfficialUrl(thumbnail);
+            item.thumbnailUrl = thumbnail.empty() ? std::string{} : ResolveCatalogUrl(thumbnail, origin);
             const auto hero = Text(record, "heroThumbnailUrl");
-            item.heroThumbnailUrl = hero.empty() ? std::string{} : NormalizeOfficialUrl(hero);
+            item.heroThumbnailUrl = hero.empty() ? std::string{} : ResolveCatalogUrl(hero, origin);
             const auto preview = Text(record, "previewUrl");
-            item.previewUrl = preview.empty() ? std::string{} : NormalizeOfficialUrl(preview);
+            item.previewUrl = preview.empty() ? std::string{} : ResolveCatalogUrl(preview, origin);
             if (item.mediaUrl.empty() || (!thumbnail.empty() && item.thumbnailUrl.empty()) ||
                 (!hero.empty() && item.heroThumbnailUrl.empty()) || (!preview.empty() && item.previewUrl.empty()))
                 return {{}, "WALLPAPER_CATALOG_URL"};
@@ -249,8 +405,9 @@ bool ReplaceCache(const fs::path& from, const fs::path& to) {
 }
 }
 
-CatalogCache::CatalogCache(std::string root) {
+CatalogCache::CatalogCache(std::string root, std::string sourceBase) {
     try {
+        sourceBase_ = std::move(sourceBase);
         if (!root.empty() && root.find('\0') == std::string::npos)
             root_ = fs::absolute(fs::u8path(root)).lexically_normal().u8string();
     } catch (...) {}
@@ -281,7 +438,16 @@ CatalogCacheStatus CatalogCache::Load() noexcept {
         const auto images = root["imageCatalogLoaded"].get<bool>();
         const auto videos = root["videoCatalogLoaded"].get<bool>();
         if (!images && !videos) return CacheError("WALLPAPER_CATALOG_CACHE_SCHEMA");
-        auto parsed = ParseCatalog(text);
+        // A cache written for another repository (or an old cache without a
+        // source marker while a source is configured) must not leak entries
+        // from the previous origin into the new catalog.
+        if (root.contains("source")) {
+            if (!root["source"].is_string() || root["source"].get<std::string>() != sourceBase_)
+                return {true, false, {}};
+        } else if (!sourceBase_.empty()) {
+            return {true, false, {}};
+        }
+        auto parsed = ParseCatalog(text, CatalogOrigin{sourceBase_, {}});
         if (!parsed.error.empty()) return CacheError("WALLPAPER_CATALOG_CACHE_CATALOG");
         for (const auto& item : parsed.items) {
             if ((item.kind == MediaKind::Image && !images) || (item.kind == MediaKind::Video && !videos))
@@ -320,8 +486,8 @@ CatalogCacheStatus CatalogCache::Save(const CatalogResult& refreshed) noexcept {
         const auto images = imageCatalogLoaded_ || refreshed.imageCatalogLoaded;
         const auto videos = videoCatalogLoaded_ || refreshed.videoCatalogLoaded;
         auto snapshot = Json{{"version", 1}, {"imageCatalogLoaded", images},
-            {"videoCatalogLoaded", videos}, {"wallpapers", records}};
-        auto parsed = ParseCatalog(snapshot.dump());
+            {"videoCatalogLoaded", videos}, {"source", sourceBase_}, {"wallpapers", records}};
+        auto parsed = ParseCatalog(snapshot.dump(), CatalogOrigin{sourceBase_, {}});
         if (!parsed.error.empty()) return CacheError("WALLPAPER_CATALOG_CACHE_CATALOG");
         ApplyOfficialCatalogPolicy(parsed.items);
         snapshot["wallpapers"] = Json::array();

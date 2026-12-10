@@ -1,5 +1,7 @@
 #pragma once
+#include "core/ui/tray_menu.h"
 #include <windows.h>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -7,11 +9,13 @@
 namespace sillune::platform::windows {
 // The panel's window class; the tray menu test finds the panel by this name.
 inline constexpr wchar_t TrayPanelClass[] = L"SilluneTrayPanel";
-// What the shell does when the tray's panel asks for it. Open, OpenDiagnostics
-// and Exit close the panel; the rest run while it stays open.
+// What the shell does when the tray's panel asks for it. Open, OpenDiagnostics,
+// OpenWidgets, OpenTraySettings and Exit close the panel; the rest run while it
+// stays open.
 enum class TrayAction {
-    Open, OpenDiagnostics, Exit, Update, NextWallpaper, RandomWallpaper,
-    ToggleBeautification, ToggleTaskbar, ToggleIcons, ToggleDock, ToggleIsland
+    Open, OpenDiagnostics, OpenWidgets, OpenTraySettings, Exit, Update, NextWallpaper,
+    RandomWallpaper, ToggleBeautification, ToggleTaskbar, ToggleIcons, ToggleDock,
+    ToggleIsland, ToggleOrganizer
 };
 // The update row's state. Every other update status has no row at all.
 enum class TrayPanelUpdate { None, Available, Downloading, Ready, Installing };
@@ -20,10 +24,13 @@ enum class TrayPanelUpdate { None, Available, Downloading, Ready, Installing };
 struct TrayPanelState {
     // Version chip text, without the leading "v".
     std::wstring version;
-    bool signedIn = false;
-    // The 桌面美化 master switch: on while any module runs, off once all are paused.
+    // The 桌面美化 master switch: on while any of its four modules runs.
     bool beautification = false;
     bool taskbar = false, icons = false, dock = false, island = false;
+    bool organizer = false;
+    // Which items the user left visible in the settings page. Exit and the
+    // custom-menu row are fixed and have no bit here.
+    std::uint32_t visibleItems = ui::TrayMenuItemsAll;
     TrayPanelUpdate update = TrayPanelUpdate::None;
     std::wstring updateVersion;
     int updateProgress = 0;

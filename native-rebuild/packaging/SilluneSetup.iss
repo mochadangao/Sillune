@@ -5,7 +5,7 @@
 #error OutputDir must be supplied by package-original-pages.ps1
 #endif
 #ifndef OutputBaseFilename
-#define OutputBaseFilename "SilluneSetup-1.1.9"
+#define OutputBaseFilename "SilluneSetup-1.1.10"
 #endif
 #ifndef IconFile
 #error IconFile must be supplied by package-original-pages.ps1
@@ -38,7 +38,7 @@ SignToolRetryCount=1
 #endif
 AppId={{8B29B016-65A4-4F35-8F0A-F6D7B9C10101}
 AppName=Sillune
-AppVersion=1.1.9
+AppVersion=1.1.10
 AppPublisher=Sillune
 AppPublisherURL=https://lumedesktop.com/
 AppSupportURL=https://lumedesktop.com/
@@ -67,18 +67,17 @@ LZMAUseSeparateProcess=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 PrivilegesRequired=admin
-ChangesAssociations=yes
 DisableDirPage=no
 DirExistsWarning=no
 CloseApplications=no
 RestartApplications=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
-VersionInfoVersion=1.1.9
+VersionInfoVersion=1.1.10
 VersionInfoCompany=Sillune
 VersionInfoDescription=Sillune Setup
 VersionInfoProductName=Sillune
-VersionInfoProductVersion=1.1.9
+VersionInfoProductVersion=1.1.10
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "{#SourcePath}\installer-languages\ChineseSimplified.isl"
@@ -150,12 +149,6 @@ Source: "{#SourceDir}\ui-integrity.stamp"; DestDir: "{app}"; Flags: ignoreversio
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式："
-
-[Registry]
-Root: HKLM; Subkey: "Software\Classes\lume"; ValueType: string; ValueName: ""; ValueData: "URL:Sillune"
-Root: HKLM; Subkey: "Software\Classes\lume"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKLM; Subkey: "Software\Classes\lume\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\SilluneShell.exe,0"
-Root: HKLM; Subkey: "Software\Classes\lume\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\SilluneShell.exe"" --login-callback ""%1"""
 
 [InstallDelete]
 ; 在线音乐运行时整体替换：先删掉旧目录再解出新文件，避免更名前的
@@ -273,6 +266,7 @@ begin
   InstallPreparedForLaunch := True;
 end;
 
+{ 旧版本注册过 lume:// 登录协议；当前版本不再使用，仅在确认归属本安装目录时清理。 }
 procedure RemoveOwnedLoginProtocol(RootKey: Integer);
 var
   ProtocolCommand: String;

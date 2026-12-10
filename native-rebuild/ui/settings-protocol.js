@@ -7,16 +7,8 @@ const text = (value, max) => typeof value === "string" && value.length <= max &&
   ![...value].some((character) => /^[\ud800-\udfff]$/u.test(character));
 const errorCode = (value) => typeof value === "string" && /^[a-z0-9-]{0,64}$/.test(value);
 
-export function validAccountName(value) {
-  return text(value, 64) && [...value.trim()].length >= 2 && [...value].length <= 32;
-}
-
-export function validAccountCommand(action, fields) {
-  if (action === "updateName")
-    return exact(fields, ["value"]) && validAccountName(fields.value);
-  return ["snapshot", "login", "cancelLogin", "logout", "refresh", "chooseAvatar"].includes(action) &&
-    exact(fields, []);
-}
+export const trayMenuItemIds = ["beautification", "taskbar", "icons", "dock", "island", "organizer",
+  "widgets", "nextWallpaper", "randomWallpaper", "open", "diagnostics"];
 
 export function validApplicationSettingsCommand(action, fields) {
   if (action==="removeGame") return exact(fields,["value"]) && integer(fields.value) && fields.value<16;
@@ -24,30 +16,18 @@ export function validApplicationSettingsCommand(action, fields) {
     return exact(fields,["value"]) && Number.isInteger(fields.value) && fields.value>=50 && fields.value<=75;
   if (action === "language")
     return exact(fields, ["value"]) && ["zh-CN", "zh-TW", "en"].includes(fields.value);
+  if (action === "wallpaperSource")
+    return exact(fields, ["value"]) && text(fields.value, 512);
   if (action === "uiTheme")
     return exact(fields, ["value"]) && ["dark-violet", "light-blue"].includes(fields.value);
   if (["balancedMode", "autostart"].includes(action))
     return exact(fields, ["value"]) && typeof fields.value === "boolean";
+  if (action === "trayItem")
+    return exact(fields, ["id", "value"]) && trayMenuItemIds.includes(fields.id) &&
+      typeof fields.value === "boolean";
   return ["snapshot", "checkUpdate", "downloadUpdate", "installUpdate",
-    "chooseWallpaperDirectory", "chooseDataDirectory", "restartApplication", "chooseGame"].includes(action) && exact(fields, []);
-}
-
-function validAvatar(value) {
-  return typeof value === "string" && (value === "" ||
-    (value.length <= 2_796_244 &&
-      /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)));
-}
-
-export function validAccountState(message) {
-  if (!exact(message, ["version", "type", "revision", "status", "busy", "error", "profile"]) ||
-    message.version !== 1 || message.type !== "account-state" || !integer(message.revision) ||
-    !["signed-out", "restoring", "authorizing", "signed-in"].includes(message.status) ||
-    typeof message.busy !== "boolean" || !errorCode(message.error)) return false;
-  if (message.status !== "signed-in") return message.profile === null;
-  const p = message.profile;
-  return exact(p, ["id", "displayName", "avatarUrl", "vip", "vipExpiresAt"]) &&
-    text(p.id, 512) && p.id.length > 0 && text(p.displayName, 256) &&
-    validAvatar(p.avatarUrl) && typeof p.vip === "boolean" && text(p.vipExpiresAt, 64);
+    "chooseWallpaperDirectory", "chooseDataDirectory", "restartApplication", "chooseGame",
+    "resetTrayItems"].includes(action) && exact(fields, []);
 }
 
 export function validApplicationSettingsState(message) {
@@ -64,10 +44,20 @@ export function validApplicationSettingsState(message) {
   // Older states carry no paths; accept both shapes so a host upgrade cannot
   // lock the page out, but validate the paths whenever they are present.
   const withScale=Object.hasOwn(message||{},'interfaceScale');
-  const shapes=[base,withPaths,withPending].flatMap(set=>withScale?[set,[...set,'interfaceScale']]:[set]);
+  const withTray=Object.hasOwn(message||{},'trayHidden');
+  const shapes=[base,withPaths,withPending].flatMap(set=>{
+    const scaled=withScale?[set,[...set,'interfaceScale']]:[set];
+    return withTray?scaled.flatMap(shape=>[shape,[...shape,'trayHidden']]):scaled;
+  });
+  const hasSource=Object.hasOwn(message||{},'wallpaperSource');
   const validShapes=hasTheme?shapes.map(shape=>[...shape,"uiTheme"]):shapes;
-  if (!validShapes.some(shape=>exact(message,shape))) return false;
+  const acceptedShapes=hasSource?validShapes.map(shape=>[...shape,"wallpaperSource"]):validShapes;
+  if (!acceptedShapes.some(shape=>exact(message,shape))) return false;
+  if (hasSource && !text(message.wallpaperSource, 2048)) return false;
   if (withScale && (!Number.isInteger(message.interfaceScale)||message.interfaceScale<50||message.interfaceScale>75))return false;
+  if (withTray && (!Array.isArray(message.trayHidden)||message.trayHidden.length>trayMenuItemIds.length||
+    new Set(message.trayHidden).size!==message.trayHidden.length||
+    !message.trayHidden.every(id=>trayMenuItemIds.includes(id))))return false;
   if (Object.hasOwn(message||{},"dataDirectory") &&
     !(text(message.dataDirectory, 260) && text(message.wallpaperDirectory, 260))) return false;
   if (Object.hasOwn(message||{},"dataDirectoryPending") &&

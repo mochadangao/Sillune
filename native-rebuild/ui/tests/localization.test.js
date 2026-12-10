@@ -325,8 +325,6 @@ test("translated apply labels still require confirmed playback and preserve disa
     assert.ok(html.includes(expected), expected);
     assert.match(html, /data-wallpaper-panel="targets"[^>]* disabled>/);
   }
-  state.wallpaperEngagement = { ...state.wallpaperEngagement, id: "custom-1", status: "ready", liked: true };
-  assert.match(pages.wallpaperDetail(state), /aria-label="Unlike"/);
 });
 
 test("empty, unavailable and static wallpaper surfaces translate only their owned copy", () => {
@@ -437,8 +435,6 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["WALLPAPER_RUNTIME_FAILED"], "壁纸服务异常，请重新启动 Sillune", "The wallpaper service failed. Restart Sillune."],
     [["WALLPAPER_BUSY", "busy"], "正在处理壁纸，请稍候", "Processing wallpaper. Please wait."],
     [["WALLPAPER_SAVE_FAILED", "save"], "壁纸设置保存失败，请重试", "Could not save wallpaper settings. Please try again."],
-    [["WALLPAPER_FAVORITES_LOAD"], "本地喜欢记录读取失败，请重试", "Could not load local likes. Please try again."],
-    [["WALLPAPER_FAVORITES_SAVE"], "本地喜欢记录保存失败，请重试", "Could not save local likes. Please try again."],
     [["WALLPAPER_CATALOG_CONFLICT"], "官方壁纸信息已更改，请刷新目录后重试", "Official wallpaper information has changed. Refresh the catalog and try again."],
     [["WALLPAPER_MEDIA_IN_USE"], "这张壁纸正在使用，请先停止壁纸和预览", "This wallpaper is in use. Stop wallpaper playback and its preview first."],
     [["WALLPAPER_FILE_BUSY"], "壁纸文件正在使用，请停止播放后重试", "The wallpaper file is in use. Stop playback and try again."],

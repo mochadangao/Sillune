@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(SilluneNativeRebuild VERSION 1.1.9 LANGUAGES CXX)
+project(SilluneNativeRebuild VERSION 1.1.10 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,10 +52,7 @@ set(sillune_acceptance_probe_targets
   sillune-application-settings-update-observer-test
   sillune-update-notification-policy-test sillune-update-notification-session-test sillune-update-presenter-test
   sillune-desktop-update-notification-test
-  sillune-account-security-test sillune-account-jwt-test sillune-account-storage-test sillune-account-avatar-test
-  sillune-account-http-test sillune-account-backend-test sillune-account-session-test sillune-account-protocol-test
-  sillune-account-rotation-test sillune-account-background-test sillune-account-engagement-test
-  sillune-shell-activation-test sillune-webview-application-commands-test sillune-desktop-settings-account-test
+  sillune-shell-activation-test sillune-webview-application-commands-test
   sillune-installer-shutdown-test
   sillune-music-model-test sillune-music-cache-test sillune-music-provider-test sillune-music-local-files-test
   sillune-music-host-protocol-test sillune-music-host-runtime-test sillune-music-audio-engine-test sillune-music-http-stream-test

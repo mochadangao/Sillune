@@ -129,7 +129,6 @@ int main(){
     options.diagnosticsPath=(root/L"diagnostics.json").u8string();
     options.applicationSettings.preferencesPath=(root/L"application-settings.json").u8string();
     options.wallpaperOptions.root=(root/L"wallpaper").u8string();
-    options.accountOptions.storageDirectory=(root/L"account").u8string();
     options.radial.preferencesPath=(root/L"radial.json").u8string();
     options.radialVisible=options.notesVisible=options.minimizeVisible=false;
     options.dock.preferencesPath=probe.preferences.u8string();

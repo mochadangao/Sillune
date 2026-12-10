@@ -82,10 +82,13 @@ class GlassScene {
     std::vector<RECT> uncovered = {lens};
     for (HWND hwnd = GetWindow(owner, GW_HWNDNEXT); hwnd; hwnd = GetWindow(hwnd, GW_HWNDNEXT)) {
       const bool isDesktopHost = hwnd == desktopHost;
-      // Add Explorer's desktop layers explicitly below. Their child view is
-      // not part of the top-level Z-order walk, and treating the parent as a
-      // normal opaque window can hide the icon layer from the lens.
-      if (isDesktopHost) continue;
+      // Explorer's desktop layers are appended explicitly below: the icon view
+      // is not part of the top-level Z-order walk. Anything under the desktop
+      // host is behind the wallpaper and can never be visible, but Show Desktop
+      // raises that host above ordinary windows. Continuing past it sampled
+      // those windows into the glass, which then showed a closed application's
+      // last frame (a login window's ghost) on the bare desktop.
+      if (isDesktopHost) break;
       if (hwnd == surface || !IsWindow(hwnd) || IsIconic(hwnd) ||
           (!IsWindowVisible(hwnd) && !isDesktopHost)) continue;
       const bool glassOwner = GetPropW(hwnd, sillune::window_ids::GlassOwnerProp) != nullptr;

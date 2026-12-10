@@ -1,7 +1,7 @@
 /* Application settings reuse the component management frame and palette. */
 .application-settings { width: 100%; height: 100%; min-width: 0; color: #f4f6fa; letter-spacing: 0; }
-.application-settings *, .application-account * { box-sizing: border-box; }
-.application-settings[hidden], .application-settings [hidden], .application-account [hidden] { display: none !important; }
+.application-settings * { box-sizing: border-box; }
+.application-settings[hidden], .application-settings [hidden] { display: none !important; }
 .application-settings__title-row { min-width: 0; }
 .application-settings__nav .settings-side-nav__links button.active { background: var(--beauty-accent); color: #fff; }
 .application-settings__nav .settings-side-nav__links button > svg { color: currentColor; }
@@ -132,8 +132,7 @@
   font-weight: 650;
 }
 .application-settings__update-actions button:hover:not(:disabled) { background: color-mix(in srgb,var(--beauty-accent) 85%,white); }
-.application-settings__update-actions button svg,
-.application-account button svg { width: 14px; height: 14px; flex: 0 0 14px; }
+.application-settings__update-actions button svg { width: 14px; height: 14px; flex: 0 0 14px; }
 .application-settings [data-update-status] { font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .72); }
 .application-settings [data-update-status][role="alert"] { color: #ff9f9b; }
 .application-settings [data-update-progress] { width: min(100%, 280px); height: 8px; accent-color: var(--beauty-accent); }
@@ -171,63 +170,11 @@
 .application-settings__support-help a { color: var(--beauty-accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .application-settings__support-help a:hover { color: color-mix(in srgb,var(--beauty-accent) 70%,white); }
 .application-settings__support-help a:focus-visible { outline: 2px solid var(--beauty-accent); outline-offset: 4px; border-radius: 2px; }
-.application-account { width: min(100%, 720px); display: grid; gap: 22px; letter-spacing: 0; }
-.application-account [data-account-profile] { display: grid; gap: 22px; }
-/* 给外扩 5px 的 VIP 圆框留出空间，避免被设置面板的滚动边界裁切。 */
-.application-account__header { display: flex; align-items: center; gap: 18px; padding-left: 6px; }
-.application-account__avatar-frame {
-  position: relative;
-  width: 88px;
-  height: 88px;
-  flex: 0 0 88px;
-  border-radius: 50%;
-  background: #0b0d11;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .16);
-}
-.application-account__avatar-frame.vip { box-shadow: 0 0 0 2px #f2c85b, 0 0 0 5px rgba(242, 200, 91, .2); }
-.application-account [data-account-avatar],
-.application-account [data-account-avatar-fallback],
-.application-account [data-account-avatar-fallback] svg { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; color: #fff; }
-.application-account__avatar-badge { position: absolute; right: -8px; bottom: -2px; width: 24px; height: 24px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
-.application-account__avatar-badge img { width: 100%; height: 100%; display: block; object-fit: contain; }
-.application-account__summary { min-width: 0; display: grid; gap: 6px; }
-.application-account__name { overflow: hidden; color: #fff; font-size: 20px; line-height: 1.3; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.application-account__vip { display: grid; gap: 3px; color: rgba(255, 224, 155, .82); font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
-.application-account__vip-label { width: fit-content; padding: 2px 7px; border: 1px solid rgba(255, 206, 92, .7); border-radius: 999px; color: #211707; background: linear-gradient(180deg, #ffe6a0, #eebc45); font-size: 11px; line-height: 1.25; font-weight: 800; }
-.application-account__signed-in { display: flex; align-items: center; gap: 7px; color: rgba(255, 255, 255, .58); font-size: 13px; }
-.application-account__signed-in::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #4ac982; }
-.application-account__section { display: grid; gap: 14px; padding: 20px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 7px; background: rgba(255, 255, 255, .035); }
-.application-account__section h3 { margin: 0; color: #fff; font-size: 16px; line-height: 1.35; font-weight: 650; }
-.application-account__section p { margin: -6px 0 0; color: rgba(255, 255, 255, .52); font-size: 13px; line-height: 1.5; }
-.application-account__field { width: min(100%, 460px); display: grid; gap: 8px; color: rgba(255, 255, 255, .72); font-size: 13px; }
-.application-account__field input { min-width: 0; width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 4px; color: #fff; background: #101318; font: inherit; font-size: 14px; }
-.application-account__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.application-account button { max-width: 100%; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 13px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 5px; color: #fff; background: rgba(255, 255, 255, .055); font: inherit; font-size: 13px; cursor: pointer; }
-.application-account button.primary { border-color: var(--beauty-accent); background: var(--beauty-accent); }
-.application-account button.danger { border-color: rgba(255, 100, 112, .35); color: #ff9da5; }
-.application-account button:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
-.application-account button.primary:hover:not(:disabled) { background: color-mix(in srgb,var(--beauty-accent) 85%,white); }
-.application-account button.danger:hover:not(:disabled) { background: rgba(255, 83, 96, .12); }
-.application-account__message { min-height: 18px; margin: 0; color: #78d99f; font-size: 13px; }
-.application-account__message.error { color: #ff929b; }
-.application-account__empty { width: min(100%, 520px); min-height: 240px; display: grid; place-items: center; align-content: center; gap: 14px; color: rgba(255, 255, 255, .62); text-align: center; }
-.application-account__empty > svg { width: 42px; height: 42px; color: rgba(255, 255, 255, .5); }
-.application-settings :is(button, select, input):focus-visible,
-.application-account :is(button, input):focus-visible { outline: 2px solid var(--beauty-accent); outline-offset: 2px; }
-.application-settings [aria-disabled="true"],
-.application-account [aria-disabled="true"] { opacity: .5; cursor: default; }
-.application-settings .application-account { width: 100%; gap: 24px; }
-.application-settings .application-account__header,.application-settings .application-account__section,.application-settings .application-account__empty { width: 100%; padding: 24px; border: 1px solid #ffffff0b; border-radius: 26px; background: var(--beauty-panel); }
-.application-settings .application-account__header { min-width: 0; flex-wrap: wrap; }
-.application-settings .application-account__summary { flex: 1 1 160px; }
-.application-settings .application-account__field { width: 100%; }
-.application-settings .application-account__field input { height: 44px; border-radius: 14px; background: var(--beauty-control); }
-.application-settings .application-account button { min-height: 42px; border-radius: 14px; background-color: var(--beauty-control); }
-.application-settings .application-account button.primary { background-color: var(--beauty-accent); }
+.application-settings :is(button, select, input):focus-visible { outline: 2px solid var(--beauty-accent); outline-offset: 2px; }
+.application-settings [aria-disabled="true"] { opacity: .5; cursor: default; }
 @media (max-width: 820px) {
   .application-settings__content { padding: 16px 14px 0; }
-  .application-settings__field,.application-settings__diagnostics-intro,.application-settings__brand,.application-settings__copyright,
-  .application-settings .application-account__header,.application-settings .application-account__section,.application-settings .application-account__empty { padding: 20px; border-radius: 22px; }
+  .application-settings__field,.application-settings__diagnostics-intro,.application-settings__brand,.application-settings__copyright { padding: 20px; border-radius: 22px; }
   .application-settings__path-row { flex-wrap: wrap; }
   .application-settings__path { flex-basis: 100%; }
 }
@@ -237,3 +184,19 @@
 
 .application-settings__diagnostics-evidence-item[data-check-status="problem"] { color: #ff9b8f; }
 .application-settings__diagnostics-evidence-item[data-check-status="unknown"] { color: rgba(255, 255, 255, .5); }
+
+/* 托盘菜单：分组列表 + 紧凑开关行，隐藏项立即保存。 */
+.application-settings__tray { display: grid; gap: 22px; }
+.application-settings__tray-group { display: grid; gap: 10px; }
+.application-settings__tray-list { border: 1px solid #ffffff0b; border-radius: 22px; background: var(--beauty-panel); overflow: hidden; }
+.application-settings__tray-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; padding: 12px 18px; border-bottom: 1px solid #ffffff0b; cursor: pointer; }
+.application-settings__tray-row:last-child { border-bottom: 0; }
+.application-settings__tray-text { min-width: 0; display: grid; gap: 3px; }
+.application-settings__tray-row .application-settings__label { font-size: 15px; }
+.application-settings__tray-hint { color: #949baa; font-size: 12.5px; line-height: 1.5; }
+.application-settings__tray-row input[type="checkbox"] { flex: none; }
+.application-settings__tray-note { margin: 0; color: #949baa; font-size: 13px; line-height: 1.6; }
+.application-settings__tray-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.application-settings__tray-actions button { border: 1px solid #ffffff14; background: var(--beauty-control); color: #edf0f6; font: inherit; font-size: 13px; border-radius: 12px; padding: 9px 16px; cursor: pointer; }
+.application-settings__tray-actions button:hover { border-color: var(--beauty-accent); }
+.application-settings__tray-saved { color: #8bd17c; font-size: 12.5px; }

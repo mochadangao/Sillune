@@ -63,9 +63,8 @@ function nativePayload() {
   const initial=[
     {version:1,type:'app-settings-state',revision:1,language:'zh-CN',balancedMode:true,autostart:false,
       busy:false,error:'',update:{status:'idle',version:'',progress:0}},
-    {version:1,type:'account-state',revision:1,status:'signed-out',busy:false,error:'',profile:null},
     {version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',
-      playerAvailable:true,catalogStatus:'ready',catalogError:'',likedIds:[],catalog:[],library:[],displays:[],
+      playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog:[],library:[],displays:[],
       download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false},
   ];
   for(const message of [...initial,...Object.values(messages).flatMap(Object.values)])

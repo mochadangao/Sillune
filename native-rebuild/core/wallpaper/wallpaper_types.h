@@ -48,6 +48,10 @@ public:
     virtual bool Navigate(std::uint64_t displayId, const std::string& entryPath) = 0;
     virtual void Stop(std::uint64_t displayId) = 0;
     virtual bool Recover(std::uint64_t displayId) = 0;
+    // Writes a still of the current page (JPEG) for the Windows wallpaper,
+    // which is what the desktop glass samples behind widgets. Returns false
+    // while the page has not painted or is paused; the caller retries.
+    virtual bool SavePreview(std::uint64_t displayId, const std::wstring& path) = 0;
     // True after the current navigation completed with an error. The caller
     // must not keep reporting a blank page as playing.
     virtual bool Failed(std::uint64_t displayId) const = 0;

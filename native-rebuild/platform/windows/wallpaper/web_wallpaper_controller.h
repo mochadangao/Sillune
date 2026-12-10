@@ -36,6 +36,7 @@ public:
     bool Navigate(std::uint64_t displayId, const std::string& entryPath) override;
     void Stop(std::uint64_t displayId) override;
     bool Recover(std::uint64_t displayId) override;
+    bool SavePreview(std::uint64_t displayId, const std::wstring& path) override;
     void Pump() override;
 
     bool IsActive(std::uint64_t displayId) const;

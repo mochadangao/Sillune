@@ -39,6 +39,17 @@ int main() {
     }
     Check(ParseApplicationSettingsPageJson(
         LR"({"version":1,"scope":"app-settings","action":"autostart","value":true})").has_value(), "autostart is boolean");
+    const auto trayHide=ParseApplicationSettingsPageJson(
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"dock","value":true})");
+    Check(trayHide&&trayHide->action==ApplicationSettingsAction::TrayItem&&trayHide->trayItemId=="dock"&&
+          trayHide->flag,"tray items carry their id and requested visibility");
+    const auto trayShow=ParseApplicationSettingsPageJson(
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"widgets","value":false})");
+    Check(trayShow&&trayShow->trayItemId=="widgets"&&!trayShow->flag,"showing a tray item is a typed boolean");
+    const auto trayReset=ParseApplicationSettingsPageJson(
+        LR"({"version":1,"scope":"app-settings","action":"resetTrayItems"})");
+    Check(trayReset&&trayReset->action==ApplicationSettingsAction::ResetTrayItems,
+          "restoring tray defaults needs no value");
     for (const auto* input : {
         LR"({"version":1,"scope":"app-settings","action":"language","value":"fr"})",
         LR"({"version":1,"scope":"app-settings","action":"uiTheme","value":"bright-red"})",
@@ -47,6 +58,12 @@ int main() {
         LR"({"version":1,"scope":"app-settings","action":"autostart","value":1})",
         LR"({"version":1,"scope":"app-settings","action":"autostart","value":null})",
         LR"({"version":1,"scope":"app-settings","action":"language"})",
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"dock"})",
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"exit","value":true})",
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"Dock","value":true})",
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"dock","value":"true"})",
+        LR"({"version":1,"scope":"app-settings","action":"trayItem","id":"dock","value":true,"extra":0})",
+        LR"({"version":1,"scope":"app-settings","action":"resetTrayItems","value":true})",
         LR"({"version":1,"scope":"app-settings","action":"snapshot","value":false})",
         LR"({"version":1,"scope":"app-settings","action":"snapshot","extra":0})",
         LR"({"version":1,"scope":"app-settings","action":"checkUpdate","url":"https://evil.test"})",

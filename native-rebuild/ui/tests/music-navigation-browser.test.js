@@ -43,7 +43,7 @@ test('production browser toggles music and wallpaper surfaces through repeated a
       loadStatus:'loaded',playerAvailable:true,catalogStatus:'ready',catalogError:'',
       catalog:[{id:'fixture-wallpaper',title:'Forest preview',kind:'video',
         thumbnail:'https://static.lumedesktop.com/forest.jpg',url:'https://static.lumedesktop.com/forest.mp4',
-        width:1920,height:1080,bytes:1024,libraryId:''}],library:[],likedIds:[],
+        width:1920,height:1080,bytes:1024,libraryId:''}],library:[],
       displays:[{id:'1',name:'Main display',width:1920,height:1080,primary:true,wallpaperId:'',state:'stopped',
         autoPaused:false,fit:'cover',volume:0,error:''}],
       download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false}));

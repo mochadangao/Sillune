@@ -26,12 +26,6 @@ int main() {
     const auto webImport=ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"importWeb"})");
     Expect(webImport&&webImport->action==WallpaperAction::ImportWeb,
         "web folder import is a distinct, path-free action");
-    Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"stats","id":"official-a"})").has_value(),
-        "public engagement selects a safe official ID");
-    Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"endStats"})").has_value(),
-        "leaving detail cancels selected engagement");
-    const auto like=ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"like","id":"official-a","value":true})");
-    Expect(like&&like->id=="official-a"&&like->flag,"favorites declare an explicit desired value");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"applyAll","id":"official-a"})").has_value(),
         "all-display application accepts only an internal media ID");
     Expect(sillune::wallpaper::IsSafeWallpaperId("official.v2")&&ValidWallpaperId("official.v2"),
@@ -54,10 +48,6 @@ int main() {
         LR"({"version":2,"scope":"wallpaper","action":"snapshot"})",
         LR"({"version":1,"scope":"wallpaper","action":"snapshot","nested":{}})",
         LR"({"version":1,"scope":"wallpaper","action":"pauseFullscreen","value":1})",
-        LR"({"version":1,"scope":"wallpaper","action":"like","id":"official-a","value":1})",
-        LR"({"version":1,"scope":"wallpaper","action":"stats","id":"../x"})",
-        LR"({"version":1,"scope":"wallpaper","action":"stats","id":"official-a","bearer":"secret"})",
-        LR"({"version":1,"scope":"wallpaper","action":"endStats","id":"official-a"})",
         LR"({"version":1,"scope":"wallpaper","action":"applyAll","id":"official-a","displays":["1"]})",
         LR"(["wallpaper","snapshot"])"}) {
         Expect(!ParseWallpaperPageJson(input),"reject invalid or over-capable page message");

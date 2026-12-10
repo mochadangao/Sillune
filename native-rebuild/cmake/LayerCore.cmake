@@ -56,7 +56,6 @@ add_library(sillune-core STATIC
   core/wallpaper/playback_preferences.cpp
   core/wallpaper/catalog.cpp
   core/wallpaper/library.cpp
-  core/wallpaper/favorites.cpp
   core/ui/home_screen_model.cpp
   core/ui/page_bridge.cpp
   core/ui/weather_page_protocol.cpp

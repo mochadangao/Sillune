@@ -47,7 +47,7 @@ test('cached wallpaper catalog upgrades an active preview and loops without relo
       window.previewCommands=[];
       window.previewState={version:1,type:'wallpaper-state',revision:0,status:'idle',error:'',loadStatus:'fresh',
         playerAvailable:true,catalogStatus:fresh?'idle':'ready',catalogError:fresh?'':'WALLPAPER_CATALOG_CACHED',catalog:fresh?[]:[item],
-        library:[],displays:[],download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false,likedIds:[]};
+        library:[],displays:[],download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false};
       window.emitPreview=fields=>{
         window.previewState={...window.previewState,...fields,revision:window.previewState.revision+1};
         for(const fn of listeners)fn({data:window.previewState});

@@ -30,10 +30,9 @@ struct WallpaperSessionOptions {
     HWND verificationParent=nullptr;
     // Supply the restored AppSettings value before Restore starts any player.
     bool balancedMode=false;
-    // UI-thread notification after an official download is successfully registered.
-    std::function<void(std::string id,std::string sourceUrl)> downloadCompleted;
-    // UI-thread admission; completion is delivered on that same UI thread.
-    std::function<void(std::string id,std::string sourceUrl,std::function<void(std::string)> completed)> authorizeDownload;
+    // Configured wallpaper repository root, e.g. http://10.0.0.5:9099/sillune.
+    // Empty follows the official CDN.
+    std::string catalogSource;
     // Actor-thread memory probe for isolated watchdog tests only. Ignored unless
     // verification and an owned verificationParent are both supplied.
     std::function<std::uint64_t(std::uint64_t display)> verificationPrivateBytes;
@@ -69,7 +68,6 @@ public:
     // Verification permits explicit file imports, but does not enable system playback.
     void HandleDroppedFiles(std::vector<std::wstring> paths);
     std::wstring State()const;
-    bool IsOfficialId(std::string_view id)const;
     std::wstring MediaDirectory()const;
     bool HasWork()const;
     void Shutdown();

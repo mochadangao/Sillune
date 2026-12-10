@@ -70,20 +70,14 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
           state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""},
           {id:"18446744073709551615",name:"第二显示器",width:1920,height:1080,primary:false,wallpaperId:"",
             state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""}],
-        download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false,likedIds:[]};
+        download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false};
       window.wallpaperCommands=[];
       window.emitHost=value=>listeners.forEach(listener=>listener({data:value}));
-      window.engagementFixture={version:1,type:"wallpaper-engagement-state",revision:0,id:"",
-        status:"idle",likes:null,downloads:null,liked:false,canLike:false,busy:false,error:""};
-      window.emitEngagement=fields=>{
-        window.engagementFixture={...window.engagementFixture,...fields,revision:window.engagementFixture.revision+1};
-        window.emitHost(window.engagementFixture);
-      };
       window.emitWallpaper=fields=>{
         window.wallpaperFixture={...window.wallpaperFixture,...fields,revision:window.wallpaperFixture.revision+1};
-        const {catalog,library,likedIds,...partial}=window.wallpaperFixture;
+        const {catalog,library,...partial}=window.wallpaperFixture;
         window.emitHost({...partial,...(Object.hasOwn(fields,"catalog")?{catalog}:{}),
-          ...(Object.hasOwn(fields,"library")?{library}:{}),...(Object.hasOwn(fields,"likedIds")?{likedIds}:{})});
+          ...(Object.hasOwn(fields,"library")?{library}:{})});
       };
       window.finishWallpaperDownload=()=>{
         const command=window.pendingNativeApply;
@@ -107,8 +101,6 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
         postMessage(command){
           window.wallpaperCommands.push(command);
           if(command==="v1|ready") queueMicrotask(()=>{
-            window.emitHost({version:1,type:"account-state",revision:0,status:"signed-in",busy:false,error:"",
-              profile:{id:"fixture-account",displayName:"Fixture",avatarUrl:"",vip:false,vipExpiresAt:""}});
             window.emitHost(window.wallpaperFixture);
           });
           if(command?.scope==="wallpaper") queueMicrotask(()=>{
@@ -281,7 +273,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       return preview.readyState>=2 && !preview.paused && preview.currentTime>0;
     });
     assert.deepEqual(await page.locator(".wallpaper-detail-bar").evaluate(bar=>
-      [...bar.querySelectorAll(":scope > button, :scope > .wallpaper-detail-engagement button, :scope > .wallpaper-detail-actions .wallpaper-apply")]
+      [...bar.querySelectorAll(":scope > button, :scope > .wallpaper-detail-actions .wallpaper-apply")]
         .map(button=>button.dataset.action || button.dataset.wallpaperAction || button.dataset.wallpaperPanel)),
     ["back","download","remove","settings","like","targets"]);
     assert.equal(await page.locator(".wallpaper-detail-bar .wallpaper-preview-button").count(),0);
@@ -737,282 +729,3 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
   }
 });
 
-for (const width of [1536,390]) {
-  test(`wallpaper engagement sidebar and lifecycle at ${width}px`,{skip:!enabled},async()=>{
-    const root=fileURLToPath(new URL("../",import.meta.url));
-    const playwrightDirectory=process.env.SILLUNE_PLAYWRIGHT_DIR ||
-      path.join(homedir(),".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-    const {chromium}=await import(pathToFileURL(path.join(playwrightDirectory,"index.mjs")).href);
-    const {PNG}=createRequire(path.join(playwrightDirectory,"package.json"))("pngjs");
-    const image=new PNG({width:3840,height:1620});
-    const colors=[[229,55,74],[40,184,170],[100,140,230]];
-    for (let y=0;y<image.height;y++) for (let x=0;x<image.width;x++) {
-      const offset=(y*image.width+x)*4,color=colors[Math.floor(x/1280)];
-      image.data[offset]=color[0];image.data[offset+1]=color[1];image.data[offset+2]=color[2];image.data[offset+3]=255;
-    }
-    const cover=PNG.sync.write(image);
-    const server=createServer(async(request,response)=>{
-      try {
-        const pathname=decodeURIComponent(new URL(request.url,"http://localhost").pathname);
-        const target=path.resolve(root,pathname==="/"?"index.html":pathname.slice(1));
-        if(!target.startsWith(`${path.resolve(root)}${path.sep}`)){response.writeHead(403).end();return;}
-        const type={".html":"text/html",".js":"text/javascript",".css":"text/css"}[path.extname(target)];
-        response.writeHead(200,{"Content-Type":type || "application/octet-stream"}).end(await readFile(target));
-      } catch {response.writeHead(404).end();}
-    });
-    await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
-    let browser;
-    try {
-      browser=await chromium.launch({headless:true,
-        ...(process.env.SILLUNE_BROWSER_EXECUTABLE?{executablePath:process.env.SILLUNE_BROWSER_EXECUTABLE}:{})});
-      const page=await browser.newPage({viewport:{width,height:width===390?844:864}});
-      const errors=[],remoteRequests=[];
-      page.on("pageerror",error=>errors.push(error.message));
-      await page.route(/^https:\/\//,route=>{
-        remoteRequests.push(route.request().url());
-        return route.fulfill({status:200,contentType:"image/png",body:cover});
-      });
-      await page.addInitScript(()=>{
-        const listeners=new Set(),url="https://static.lumedesktop.com/wide.png";
-        const official={id:"official-a",title:"Wide Wallpaper With A Very Long Title Across Mountains And Lakes And A Quiet Morning",
-          kind:"image",thumbnail:url,url,width:3840,height:1620,bytes:2048,libraryId:"downloaded-a"};
-        window.wallpaperFixture={version:1,type:"wallpaper-state",revision:0,status:"idle",error:"",loadStatus:"fresh",
-          playerAvailable:true,catalogStatus:"ready",catalogError:"",
-          catalog:[official,{...official,id:"official-b",title:"Second wallpaper",libraryId:""}],
-          library:[{id:"downloaded-a",title:official.title,kind:"image",thumbnail:url,
-            url:"https://sillune-wallpaper.localhost/wide.png",bytes:2048,missing:false,official:true,width:3840,height:1620},
-            {id:"imported-a",title:"Imported image",kind:"image",thumbnail:url,
-              url:"https://sillune-wallpaper.localhost/imported.png",bytes:2048,missing:false,official:false}],
-          displays:[{id:"1",name:"Screen",width:1920,height:1080,primary:true,wallpaperId:"",
-            state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""}],
-          download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false,likedIds:["official-a"]};
-        window.engagementFixture={version:1,type:"wallpaper-engagement-state",revision:0,id:"",
-          status:"idle",likes:null,downloads:null,liked:false,canLike:false,busy:false,error:""};
-        window.accountFixture={version:1,type:"account-state",revision:0,status:"signed-out",profile:null,busy:false,error:""};
-        window.wallpaperCommands=[];
-        window.emitHost=value=>listeners.forEach(listener=>listener({data:value}));
-        window.emitEngagement=fields=>{
-          window.engagementFixture={...window.engagementFixture,...fields,revision:window.engagementFixture.revision+1};
-          window.emitHost(window.engagementFixture);
-        };
-        window.emitWallpaper=fields=>{
-          window.wallpaperFixture={...window.wallpaperFixture,...fields,revision:window.wallpaperFixture.revision+1};
-          window.emitHost(window.wallpaperFixture);
-        };
-        window.emitAccount=id=>{
-          window.accountFixture={...window.accountFixture,revision:window.accountFixture.revision+1,
-            status:id?"signed-in":"signed-out",profile:id?{id,displayName:"Fixture",avatarUrl:"",vip:false,vipExpiresAt:""}:null};
-          window.emitHost(window.accountFixture);
-        };
-        window.finishStats=fields=>window.emitEngagement({status:"ready",likes:0,downloads:0,
-          liked:false,canLike:window.accountFixture.status==="signed-in",busy:false,error:"",...fields});
-        window.finishLike=()=>window.finishStats({liked:window.pendingLike.value,likes:window.pendingLike.value?1:0});
-        window.chrome={webview:{
-          addEventListener(name,listener){if(name==="message")listeners.add(listener);},
-          removeEventListener(name,listener){listeners.delete(listener);},
-          postMessage(command){
-            window.wallpaperCommands.push(command);
-            if(command==="v1|ready")queueMicrotask(()=>{
-              window.emitHost(window.accountFixture);window.emitHost(window.wallpaperFixture);
-            });
-            if(command?.scope!=="wallpaper")return;
-            queueMicrotask(()=>{
-              if(command.action==="stats")window.emitEngagement({id:command.id,status:"loading",
-                likes:null,downloads:null,liked:false,canLike:false,busy:false,error:""});
-              else if(command.action==="endStats")window.emitEngagement({id:"",status:"idle",
-                likes:null,downloads:null,liked:false,canLike:false,busy:false,error:""});
-              else if(command.action==="like"){
-                window.pendingLike=command;window.emitEngagement({busy:true});
-              } else window.emitWallpaper({});
-            });
-          },
-        }};
-      });
-      await page.goto(`http://127.0.0.1:${server.address().port}/`);
-      await page.locator('.HomeHero [data-wallpaper-id="official-a"]').click();
-      await page.waitForFunction(()=>window.wallpaperCommands.some(c=>c.action==="stats"),null,{timeout:1500});
-      assert.deepEqual(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats")),
-        [{version:1,scope:"wallpaper",action:"stats",id:"official-a"}]);
-      const heart=page.locator('[data-wallpaper-action="like"]');
-      await page.locator('[data-wallpaper-panel="settings"]').click();
-      const totals=()=>page.locator(".wallpaper-info-meta [data-wallpaper-count] strong").allTextContents();
-      const screenshot=async name=>{
-        if(!process.env.SILLUNE_UI_SCREENSHOT_DIR)return;
-        await mkdir(process.env.SILLUNE_UI_SCREENSHOT_DIR,{recursive:true});
-        await page.screenshot({path:path.join(process.env.SILLUNE_UI_SCREENSHOT_DIR,`wallpaper-engagement-${width}-${name}.png`)});
-      };
-      assert.deepEqual(await totals(),["--","--"]);
-      assert.ok(await heart.isDisabled());
-      await screenshot("unknown");
-      await page.evaluate(()=>window.finishStats());
-      assert.deepEqual(await totals(),["0","0"]);
-      assert.ok(await heart.isDisabled(),"guests may read totals but cannot like");
-      assert.match(await heart.getAttribute("title"),/登录/);
-      assert.equal(await heart.getAttribute("aria-pressed"),"false","legacy likedIds are not a fallback");
-      assert.equal(await heart.textContent(),"","the heart is a command without a count");
-      assert.equal(await page.locator("[data-wallpaper-count]").count(),2);
-      assert.equal(await page.locator(".wallpaper-detail-bar [data-wallpaper-count]").count(),0);
-      await screenshot("zero");
-      await page.evaluate(()=>window.finishStats({likes:Number.MAX_SAFE_INTEGER,downloads:Number.MAX_SAFE_INTEGER}));
-      assert.deepEqual(await totals(),["9007199254740991","9007199254740991"]);
-      const layout=await page.locator(".wallpaper-info-thumbnail").evaluate(async area=>{
-        const image=area.querySelector("img");await image.decode();
-        const box=element=>{const r=element.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
-        const meta=area.querySelector(".wallpaper-info-meta"),title=area.querySelector("h3");
-        return {area:box(area),image:box(image),meta:box(meta),title:box(title),overlay:box(title.parentElement),
-          natural:[image.naturalWidth,image.naturalHeight],fit:getComputedStyle(image).objectFit,
-          position:getComputedStyle(image).position,center:getComputedStyle(image).objectPosition,
-          overflow:meta.scrollWidth>meta.clientWidth,wrap:getComputedStyle(meta).flexWrap,
-          fonts:[...meta.querySelectorAll("strong,span")].map(e=>getComputedStyle(e).fontSize),
-          rows:new Set([...meta.children].map(e=>e.getBoundingClientRect().y)).size,
-          documentOverflow:document.documentElement.scrollWidth>innerWidth};
-      });
-      assert.deepEqual(layout.natural,[3840,1620]);
-      assert.equal(layout.fit,"cover");assert.equal(layout.center,"50% 50%");assert.equal(layout.position,"absolute");
-      assert.deepEqual(layout.image,layout.area,"the decoded wide image occupies the full fixed area");
-      assert.ok(Math.abs(layout.area.height-layout.area.width*9/16)<1,"intrinsic image dimensions cannot grow the grid");
-      assert.equal(layout.overflow,false);assert.equal(layout.wrap,"wrap");
-      assert.ok(layout.fonts.every(font=>font==="11px"));assert.ok(layout.rows>1,"large totals wrap");
-      assert.ok(layout.overlay.y>=layout.area.y && layout.overlay.bottom<=layout.area.bottom+1,
-        `long title and wrapped totals stay inside the cover: ${JSON.stringify(layout)}`);
-      assert.ok(layout.title.right<=layout.area.right && layout.meta.right<=layout.area.right);
-      assert.equal(layout.documentOverflow,false);
-      const pixels=PNG.sync.read(await page.locator(".wallpaper-info-thumbnail").screenshot());
-      for (const [x,color] of [[3,colors[0]],[Math.floor(pixels.width/2),colors[1]],[pixels.width-4,colors[2]]]) {
-        const offset=(2*pixels.width+x)*4;
-        const actual=[...pixels.data.subarray(offset,offset+3)];
-        assert.ok(actual.every((value,index)=>Math.abs(value-color[index])<=3),
-          `cover has no top letterbox and remains centered at x=${x}: ${actual}`);
-      }
-      await screenshot("counts-cover-long-title");
-      await page.evaluate(()=>{
-        window.videoOrImageBeforeProgress=document.querySelector(".wallpaper-detail-poster");
-        window.emitWallpaper({download:{id:"official-a",status:"running",received:10,total:100,error:""}});
-        window.emitHost({version:1,type:"wallpaper-progress",
-          download:{id:"official-a",status:"running",received:50,total:100,error:""}});
-      });
-      assert.deepEqual(await totals(),["9007199254740991","9007199254740991"]);
-      assert.ok(await page.evaluate(()=>window.videoOrImageBeforeProgress===document.querySelector(".wallpaper-detail-poster")));
-      await page.evaluate(()=>window.emitWallpaper({download:{id:"",status:"idle",received:0,total:0,error:""}}));
-      assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats").length),1,
-        "host snapshots and progress do not refetch or form a cycle");
-      await page.evaluate(()=>window.emitAccount("account-1"));
-      assert.ok(await heart.isDisabled(),"account changes disable immediately before native refetch");
-      await page.evaluate(()=>window.finishStats({liked:true,likes:10,downloads:20}));
-      assert.ok(await heart.isEnabled());assert.equal(await heart.getAttribute("aria-pressed"),"true");
-      await heart.click();
-      assert.deepEqual(await page.evaluate(()=>window.pendingLike),
-        {version:1,scope:"wallpaper",action:"like",id:"official-a",value:false});
-      assert.ok(await heart.isDisabled());assert.ok(await page.locator(".wallpaper-apply").isEnabled());
-      await heart.evaluate(button=>button.click());
-      assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="like").length),1);
-      await page.evaluate(()=>window.finishLike());
-      assert.ok(await heart.isEnabled());assert.equal(await heart.getAttribute("aria-pressed"),"false");
-      await page.evaluate(()=>{
-        window.emitEngagement({busy:true});
-        window.emitWallpaper({status:"busy",download:{id:"official-a",status:"complete",received:100,total:100,error:""}});
-        window.controlsBeforeRecordingNotice=document.querySelector(".wallpaper-detail-bar");
-        window.posterBeforeRecordingNotice=document.querySelector(".wallpaper-detail-poster");
-        window.emitHost({version:1,type:"wallpaper-engagement-notice",id:"official-b",error:"WALLPAPER_DOWNLOAD_STATS_FAILED"});
-      });
-      assert.ok(await page.locator("#notice").isVisible(),"recording notices are independent of selection and busy state");
-      assert.equal(await page.locator("#notice").textContent(),"壁纸已下载，下载数量记录失败");
-      assert.doesNotMatch(await page.locator("#notice").textContent(),/喜欢操作失败|Like operation failed|WALLPAPER_|\d/);
-      assert.deepEqual(await totals(),["0","0"]);
-      assert.ok(await heart.isDisabled());
-      assert.ok(await page.locator(".wallpaper-apply").isDisabled(),"a recording notice does not settle wallpaper busy state");
-      assert.ok(await page.evaluate(()=>window.controlsBeforeRecordingNotice===document.querySelector(".wallpaper-detail-bar") &&
-        window.posterBeforeRecordingNotice===document.querySelector(".wallpaper-detail-poster")));
-      assert.equal(await page.evaluate(()=>window.wallpaperFixture.library.some(item=>item.id==="downloaded-a")),true);
-      assert.equal(await page.evaluate(()=>window.wallpaperFixture.download.status),"complete");
-      await screenshot("recording-notice-busy-other-selection");
-      await page.evaluate(()=>{
-        window.emitEngagement({busy:false});
-        window.emitWallpaper({status:"idle",download:{id:"",status:"idle",received:0,total:0,error:""}});
-        window.emitEngagement({status:"failed",likes:null,downloads:null,error:"WALLPAPER_STATS_UNAVAILABLE"});
-      });
-      assert.deepEqual(await totals(),["--","--"]);assert.ok(await heart.isDisabled());
-      assert.equal(await page.locator(".wallpaper-detail-notice").textContent(),"统计暂不可用，请稍后重试");
-      await screenshot("failed");
-      await page.evaluate(()=>window.finishStats({liked:true}));
-      await page.evaluate(()=>window.emitAccount(""));
-      assert.equal(await heart.getAttribute("aria-pressed"),"false");assert.ok(await heart.isDisabled());
-      await page.evaluate(()=>window.finishStats());
-      await page.evaluate(()=>window.emitAccount("account-2"));
-      assert.ok(await heart.isDisabled());
-      await page.evaluate(()=>window.finishStats({liked:true}));
-      await page.evaluate(()=>window.emitAccount("account-3"));
-      assert.equal(await heart.getAttribute("aria-pressed"),"false");assert.ok(await heart.isDisabled());
-      await page.evaluate(()=>window.finishStats({likes:15,downloads:25}));
-      await page.evaluate(()=>window.emitHost({...window.engagementFixture,revision:window.engagementFixture.revision-1,likes:777}));
-      assert.deepEqual(await totals(),["15","25"]);
-      assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats").length),1,
-        "account publications never cause JS polling or account resend");
-      await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-      await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
-      await page.selectOption("#wallpaper-kind","image");
-      assert.equal(await page.locator(".wallpaper-card [data-wallpaper-count]").count(),0);
-      for (const [language,texts] of [
-        ["zh-CN",["壁纸已下载，下载数量记录失败","今日下载额度已用尽"]],
-        ["en",["Wallpaper downloaded, but recording the download count failed.",
-          "Today's download quota is used up"]],
-      ]) {
-        await page.evaluate(language=>window.emitHost({version:1,type:"app-settings-state",
-          revision:(window.noticeLanguageRevision=(window.noticeLanguageRevision || 0)+1),
-          language,balancedMode:true,autostart:false,busy:false,error:"",
-          update:{status:"idle",version:"",progress:0}}),language);
-        for (const [index,error] of ["WALLPAPER_DOWNLOAD_STATS_FAILED","WALLPAPER_DOWNLOAD_STATS_QUOTA"].entries()) {
-          await page.evaluate(error=>{
-            window.gridBeforeRecordingNotice=document.querySelector(".wallpaper-grid");
-            window.recordingNotice={version:1,type:"wallpaper-engagement-notice",id:"official-a",error};
-            window.emitHost(window.recordingNotice);
-          },error);
-          const feedback=page.locator(index===0?"#notice":"[data-sillune-modal-title]");
-          assert.ok(await feedback.isVisible());
-          assert.equal(await feedback.textContent(),texts[index]);
-          assert.doesNotMatch(await feedback.textContent(),/喜欢操作失败|Like operation failed|WALLPAPER_|\d/);
-          assert.ok(await page.evaluate(()=>window.gridBeforeRecordingNotice===document.querySelector(".wallpaper-grid")));
-          await page.evaluate(()=>{
-            window.emitHost({...window.recordingNotice,token:"private"});
-            window.emitHost({...window.recordingNotice,error:"WALLPAPER_LIKE_FAILED"});
-            window.emitHost({...window.recordingNotice,error:"UNKNOWN_PUBLIC_ERROR"});
-            window.emitHost({...window.recordingNotice,likes:1234567,downloads:7654321});
-          });
-          assert.equal(await feedback.textContent(),texts[index],"invalid notices cannot replace public feedback");
-        }
-        await screenshot(`recording-notice-library-${language}`);
-        await page.keyboard.press("Escape");
-      }
-      await page.evaluate(()=>window.emitHost({version:1,type:"app-settings-state",
-        revision:++window.noticeLanguageRevision,language:"zh-CN",balancedMode:true,autostart:false,busy:false,error:"",
-        update:{status:"idle",version:"",progress:0}}));
-      await page.locator('.wallpaper-card[data-wallpaper-id="official-b"]').click();
-      await page.locator('[data-wallpaper-panel="settings"]').click();
-      assert.deepEqual(await totals(),["--","--"]);
-      await page.evaluate(()=>window.emitEngagement({id:"official-a",status:"ready",likes:777,downloads:888,liked:true,canLike:true}));
-      assert.deepEqual(await totals(),["--","--"]);assert.equal(await heart.getAttribute("aria-pressed"),"false");
-      await page.evaluate(()=>window.finishStats({id:"official-b",likes:2,downloads:3}));
-      assert.deepEqual(await totals(),["2","3"]);
-      await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-      await page.getByRole("button",{name:"我的壁纸",exact:true}).click();
-      await page.locator('.wallpaper-card[data-wallpaper-id="downloaded-a"]').click();
-      await page.locator('[data-wallpaper-panel="settings"]').click();
-      await page.evaluate(()=>window.finishStats({id:"official-a",likes:4,downloads:5}));
-      assert.deepEqual(await totals(),["4","5"]);
-      assert.deepEqual(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats").map(c=>c.id)),
-        ["official-a","official-b","official-a"],"downloaded official artwork uses its canonical catalog ID");
-      await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-      await page.locator('.wallpaper-card[data-wallpaper-id="imported-a"]').click();
-      await page.locator('[data-wallpaper-panel="settings"]').click();
-      assert.equal(await heart.count(),0);assert.equal(await page.locator("[data-wallpaper-count]").count(),0);
-      assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats").length),3);
-      assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="endStats").length),3);
-      assert.ok(remoteRequests.every(url=>/\/(?:wide|imported)\.png$/.test(url)),
-        "the UI requests artwork only, never engagement HTTP or credentials");
-      assert.deepEqual(errors,[]);
-    } finally {
-      await browser?.close();
-      await new Promise(resolve=>server.close(resolve));
-    }
-  });
-}

@@ -119,7 +119,7 @@ const wchar_t kReadyScript[] = LR"JS(
   let stage = "", overSent = false, expectedHit = null;
   const motionStages = ["blank","input","button","scroll","scrollbar"];
   const report = id => chrome.webview.postMessage({
-    version:1, scope:"wallpaper", action:"like", id:"probe-" + id, value:true
+    version:1, scope:"wallpaper", action:"preview", id:"probe-" + id
   });
   const reportError = error => report("error-" + stage + "-" +
     String(error.message).replace(/[^A-Za-z0-9_.-]/g,"_").slice(0,60));
@@ -350,7 +350,7 @@ struct Probe {
             {"version",1},{"type","wallpaper-state"},{"revision",revision},{"status","idle"},
             {"error",""},{"loadStatus","fresh"},{"playerAvailable",false},
             {"catalogStatus","ready"},{"catalogError",""},{"displays",Json::array()},
-            {"pauseFullscreen",false},{"likedIds",Json::array()},
+            {"pauseFullscreen",false},
             {"download",{{"id",""},{"status","idle"},{"received",0},{"total",0},{"error",""}}},
             {"catalog",Json::array({{{"id","fixture-official"},{"title","Official fixture"},
                 {"kind","video"},{"thumbnail",media},{"url",media},{"width",1},{"height",1},
@@ -368,7 +368,7 @@ struct Probe {
     }
 
     void OnWallpaper(const sillune::ui::WallpaperPageCommand& command) {
-        if (command.action != sillune::ui::WallpaperAction::Like ||
+        if (command.action != sillune::ui::WallpaperAction::Preview ||
             command.id.rfind("probe-", 0) != 0) return;
         std::cout << "DOM " << command.id << '\n';
         if (closing) {

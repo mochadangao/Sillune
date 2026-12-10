@@ -1,5 +1,6 @@
 #include "core/application_settings/application_settings.h"
 #include "core/application_settings/json_codec.h"
+#include "core/ui/tray_menu.h"
 #include <algorithm>
 #include <cstring>
 
@@ -9,18 +10,26 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         const auto json = detail::ParseObject(bytes);
         if (!json.contains("version") || !json["version"].is_number_integer())
             return {{}, "preferences-invalid"};
-        // Version 3 adds interfaceScale; version 4 adds the interface theme.
-        if (json["version"] != 1 && json["version"] != 2 && json["version"] != 3 && json["version"] != 4)
+        // Version 3 adds interfaceScale; version 4 adds the interface theme;
+        // version 5 adds the tray menu's hidden items; version 6 adds the
+        // wallpaper repository root.
+        if (json["version"] != 1 && json["version"] != 2 && json["version"] != 3 &&
+            json["version"] != 4 && json["version"] != 5 && json["version"] != 6)
             return {{}, "preferences-version"};
         const bool hasDirectory = json.contains("wallpaperDirectory");
         const bool hasScale = json.contains("interfaceScale");
         const bool hasTheme = json.contains("uiTheme");
+        const bool hasTrayHidden = json.contains("trayHidden");
+        const bool hasSource = json.contains("wallpaperSource");
         if ((json["version"] >= 3 && (!hasScale || !hasDirectory)) ||
-            (json["version"] < 3 && hasScale) || (json["version"] == 4 && !hasTheme) ||
-            (json["version"] < 4 && hasTheme)) return {{}, "preferences-invalid"};
+            (json["version"] < 3 && hasScale) || (json["version"] >= 4 && !hasTheme) ||
+            (json["version"] < 4 && hasTheme) || (json["version"] >= 5 && !hasTrayHidden) ||
+            (json["version"] < 5 && hasTrayHidden) || (json["version"] >= 6 && !hasSource) ||
+            (json["version"] < 6 && hasSource)) return {{}, "preferences-invalid"};
         const bool hasGames=json.contains("gamePrograms");
         if (json.size() != 4u + (hasGames ? 1u : 0u) + (hasDirectory ? 1u : 0u) + (hasScale ? 1u : 0u) +
-                (hasTheme ? 1u : 0u) || !json.at("language").is_string() ||
+                (hasTheme ? 1u : 0u) + (hasTrayHidden ? 1u : 0u) + (hasSource ? 1u : 0u) ||
+            !json.at("language").is_string() ||
             !json.at("balancedMode").is_boolean() || !json.at("autostart").is_boolean())
             return {{}, "preferences-invalid"};
         Preferences preferences;
@@ -60,14 +69,37 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
                 preferences.gamePrograms.push_back(path);
             }
         }
+        if (hasTrayHidden) {
+            const auto& hidden = json.at("trayHidden");
+            if (!hidden.is_array() || hidden.size() > ui::TrayMenuItemCount)
+                return {{}, "preferences-invalid"};
+            for (const auto& item : hidden) {
+                if (!item.is_string()) return {{}, "preferences-invalid"};
+                const auto id = item.get<std::string>();
+                if (!ui::ParseTrayMenuItem(id)) return {{}, "preferences-invalid"};
+                if (std::find(preferences.trayHidden.begin(), preferences.trayHidden.end(), id) !=
+                    preferences.trayHidden.end()) return {{}, "preferences-invalid"};
+                preferences.trayHidden.push_back(id);
+            }
+        }
+        if (hasSource) {
+            const auto& source = json.at("wallpaperSource");
+            if (!source.is_string()) return {{}, "preferences-invalid"};
+            preferences.wallpaperSource = source.get<std::string>();
+            if (preferences.wallpaperSource.size() > 2048) return {{}, "preferences-invalid"};
+            for (const auto c : preferences.wallpaperSource)
+                if (static_cast<unsigned char>(c) < 32) return {{}, "preferences-invalid"};
+        }
         return {preferences, {}};
     } catch (...) { return {{}, "preferences-invalid"}; }
 }
 std::string EncodePreferences(const Preferences& preferences) {
-    auto json=nlohmann::json{{"version", 4}, {"language", preferences.language},
+    auto json=nlohmann::json{{"version", 6}, {"language", preferences.language},
         {"balancedMode", preferences.balancedMode}, {"autostart", preferences.autostart},
-        {"wallpaperDirectory", preferences.wallpaperDirectory}, {"interfaceScale", preferences.interfaceScale},
-        {"uiTheme", preferences.uiTheme}};
+        {"wallpaperDirectory", preferences.wallpaperDirectory},
+        {"wallpaperSource", preferences.wallpaperSource},
+        {"interfaceScale", preferences.interfaceScale},
+        {"uiTheme", preferences.uiTheme}, {"trayHidden", preferences.trayHidden}};
     if (!preferences.gamePrograms.empty()) json["gamePrograms"]=preferences.gamePrograms;
     return json.dump();
 }
@@ -76,9 +108,10 @@ std::wstring SerializeSnapshot(const Snapshot& state) {
         {"revision", state.revision}, {"language", state.preferences.language},
         {"balancedMode", state.preferences.balancedMode}, {"autostart", state.preferences.autostart},
         {"interfaceScale", state.preferences.interfaceScale}, {"gamePrograms", state.preferences.gamePrograms},
-        {"uiTheme", state.preferences.uiTheme},
+        {"uiTheme", state.preferences.uiTheme}, {"trayHidden", state.preferences.trayHidden},
         {"dataDirectory", state.dataDirectory}, {"dataDirectoryPending", state.dataDirectoryPending},
         {"wallpaperDirectory", state.wallpaperDirectory},
+        {"wallpaperSource", state.preferences.wallpaperSource},
         {"busy", state.busy}, {"error", state.error}, {"update", {
             {"status", state.update.status}, {"version", state.update.version},
             {"progress", std::clamp(state.update.progress, 0, 100)}}}}.dump(-1, ' ', true);

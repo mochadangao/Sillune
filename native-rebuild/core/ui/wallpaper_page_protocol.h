@@ -7,7 +7,7 @@
 namespace sillune::ui {
 enum class WallpaperAction {
     Snapshot, Refresh, Import, StopAll, Download, Cancel, Remove, Apply,
-    Pause, Resume, Stop, Fit, Volume, PauseFullscreen, Preview, EndPreview, Like, ApplyAll, Stats, EndStats,
+    Pause, Resume, Stop, Fit, Volume, PauseFullscreen, Preview, EndPreview, ApplyAll,
     RefreshVideos,
     // Appended last so existing numerics stay stable for objects that are
     // compiled against an older copy of this header.

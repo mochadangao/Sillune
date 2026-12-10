@@ -463,7 +463,7 @@ int main(int argc, char** argv) {
     }
     Fixture external;
     Check(external.service.Load(), "load new preferences");
-    external.file.value = {ReadStatus::Loaded, R"({"version":5})"};
+    external.file.value = {ReadStatus::Loaded, R"({"version":7})"};
     Check(!external.service.SetLanguage("en") && external.file.writes == 0 &&
           external.service.State().error == "preferences-version", "revalidate externally upgraded file before every save");
 
@@ -531,7 +531,7 @@ int main(int argc, char** argv) {
 
     Fixture disabledUpdates;
     Check(disabledUpdates.service.Load() && disabledUpdates.service.BeginCheck(), "load compatible update fixture");
-    disabledUpdates.service.FinishCheck({{"available", "1.1.9", 0}, {}});
+    disabledUpdates.service.FinishCheck({{"available", "1.1.10", 0}, {}});
     Check(disabledUpdates.service.State().update.status == "available",
           "compatible release remains available for the native downloader");
     disabledUpdates.service.UnsupportedUpdate();
@@ -540,10 +540,12 @@ int main(int argc, char** argv) {
     Check(disabledUpdates.service.State().error == "update-disabled", "repeated disabled operations do not mislabel a compatible source");
     const auto jsonText = SerializeSnapshot(startup.service.State());
     const auto json = nlohmann::json::parse(jsonText);
-    Check(json.size() == 15 && json.at("gamePrograms").is_array() && json.at("uiTheme") == "dark-violet" &&
+    Check(json.size() == 17 && json.at("gamePrograms").is_array() && json.at("uiTheme") == "dark-violet" &&
+          json.at("trayHidden").is_array() &&
           json.at("version") == 1 && json.at("type") == "app-settings-state" &&
           json.at("revision").is_number_unsigned() && json.at("update").size() == 3 &&
           json.at("dataDirectory").is_string() && json.at("wallpaperDirectory").is_string() &&
+          json.at("wallpaperSource").is_string() &&
           json.at("dataDirectoryPending").is_string(),
           "fixed public snapshot contract");
     Fixture scale;
@@ -576,6 +578,34 @@ int main(int argc, char** argv) {
         const auto bytes=std::string(R"({"version":4,"language":"en","balancedMode":true,"autostart":false,"wallpaperDirectory":"","interfaceScale":)")+invalid+R"(,"uiTheme":"dark-violet"})";
         Check(!DecodePreferences(bytes).error.empty(),"persisted scale is a bounded integer");
     }
+    Fixture tray;
+    Check(tray.service.Load(),"load tray menu preferences");
+    const auto trayBytes=tray.file.value.bytes;
+    Check(!tray.service.SetTrayItemHidden("exit",true)&&tray.file.value.bytes==trayBytes,
+          "fixed tray items cannot be hidden");
+    Check(tray.service.SetTrayItemHidden("dock",true)&&
+          tray.service.State().preferences.trayHidden==std::vector<std::string>{"dock"},
+          "hiding a tray item persists");
+    Check(tray.service.SetTrayItemHidden("widgets",true)&&
+          tray.service.State().preferences.trayHidden==std::vector<std::string>{"dock","widgets"},
+          "tray items keep their insertion order");
+    Check(tray.service.SetTrayItemHidden("dock",false)&&
+          tray.service.State().preferences.trayHidden==std::vector<std::string>{"widgets"},
+          "showing a tray item again removes it from the hidden list");
+    Check(tray.service.SetTrayItemHidden("widgets",false)&&
+          tray.service.State().preferences.trayHidden.empty(),
+          "hiding then showing leaves no stale entry");
+    Check(tray.service.SetTrayItemHidden("organizer",true)&&tray.service.ResetTrayItems()&&
+          tray.service.State().preferences.trayHidden.empty(),
+          "restoring defaults shows every tray item");
+    const auto invalidTray=R"({"version":5,"language":"en","balancedMode":true,"autostart":false,"wallpaperDirectory":"","interfaceScale":75,"uiTheme":"dark-violet","trayHidden":["exit"]})";
+    Check(DecodePreferences(invalidTray).error.empty()==false,"unknown tray ids are rejected");
+    const auto v4WithTray=R"({"version":4,"language":"en","balancedMode":true,"autostart":false,"wallpaperDirectory":"","interfaceScale":75,"uiTheme":"dark-violet","trayHidden":[]})";
+    Check(DecodePreferences(v4WithTray).error.empty()==false,"version 4 never carries tray items");
+    const auto v5WithoutTray=R"({"version":5,"language":"en","balancedMode":true,"autostart":false,"wallpaperDirectory":"","interfaceScale":75,"uiTheme":"dark-violet"})";
+    Check(DecodePreferences(v5WithoutTray).error.empty()==false,"version 5 requires the hidden list");
+    const auto v5WithoutTheme=R"({"version":5,"language":"en","balancedMode":true,"autostart":false,"wallpaperDirectory":"","interfaceScale":75,"trayHidden":[]})";
+    Check(DecodePreferences(v5WithoutTheme).error.empty()==false,"version 5 still requires the interface theme");
     const std::vector<std::string> games={"C:/Games/Example.exe"};
     Check(scale.service.SetGamePrograms(games)&&DecodePreferences(scale.file.value.bytes).preferences.gamePrograms==games,
           "windowed game list survives persistence");

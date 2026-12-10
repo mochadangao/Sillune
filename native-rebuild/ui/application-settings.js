@@ -1,7 +1,7 @@
 import {titlebarBackIcon} from './dom.js';
 import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
-import {mountAccount,SILLUNE_LOGO,REFRESH_ICON} from './account.js';
-import {validApplicationSettingsState} from './settings-account-protocol.js';
+import {SILLUNE_LOGO,REFRESH_ICON} from './brand.js';
+import {validApplicationSettingsState} from './settings-protocol.js';
 import {DIAGNOSTICS_ENABLED} from './diagnostics.js';
 import {settingsRange} from './settings-range.js';
 import {mountInterfaceScaleControl} from './interface-scale-control.js';
@@ -9,10 +9,10 @@ import {localizeChinese} from './localization.js';
 
 export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
-const sections=['general','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
+const sections=['general','tray',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
 const text={
   'zh-CN':{
-    settings:'设置',categories:'设置分类',back:'返回',general:'通用',user:'用户设置',autostart:'开机启动',diagnostics:'诊断与维护',support:'问题反馈',about:'关于',agreement:'用户协议',
+    settings:'设置',categories:'设置分类',back:'返回',general:'通用',autostart:'开机启动',diagnostics:'诊断与维护',support:'问题反馈',about:'关于',agreement:'用户协议',
     supportDescription:'遇到组件不显示、材质失效、任务栏异常、壁纸卡顿或程序崩溃时，生成一份诊断报告发给我们，我们可以据此直接定位原因。',
     supportPrivacy:'报告包含系统与显卡信息、各组件状态、运行日志和崩溃记录，不包含账号密码、登录凭据和位置信息。报告只保存在你的桌面，由你决定发给谁。',
     supportCreate:'生成诊断报告',supportLogs:'打开日志文件夹',supportWorking:'正在生成诊断报告…',
@@ -24,10 +24,12 @@ const text={
     interfaceScale:'界面缩放',interfaceScaleRatio:'缩放比例',
     interfaceScaleDescription:'等比例调整管理界面的窗口、文字和控件大小，默认 75%。',
     balancedDescription:'动态壁纸以 30 fps 播放。',autostartLabel:'开机时自动启动 Sillune',
-    dataFolder:'用户数据目录',dataFolderDescription:'账号、待办、音乐库和设置保存在这里；更改后会在下次启动时搬移并生效。',
+    dataFolder:'用户数据目录',dataFolderDescription:'待办、音乐库、音乐账号和设置保存在这里；更改后会在下次启动时搬移并生效。',
     dataFolderRestart:'数据目录已更改，重启后迁移到：',restartNow:'立即重启',
     restartFailed:'重启失败，请手动退出并重新打开 Sillune。',
     wallpaperFolder:'壁纸下载目录',wallpaperFolderDescription:'壁纸文件保存在这里；更改后从下次启动开始，只影响之后下载的壁纸。',
+    wallpaperSource:'壁纸仓库地址',wallpaperSourcePlaceholder:'留空使用官方服务器',
+    wallpaperSourceDescription:'留空使用官方服务器；填写内网地址（如 http://10.0.0.5:9099/sillune）后从该仓库加载壁纸目录，下次启动生效。',
     changeFolder:'更改…',
     autostartDescription:'登录 Windows 后自动启动 Sillune。',version:'版本',checkUpdate:'检查更新',
     downloadUpdate:'下载并安装',installUpdate:'立即安装',loading:'正在读取设置...',saving:'正在保存...',
@@ -51,9 +53,19 @@ const text={
     diagnosticCopied:'诊断摘要已复制，可直接发给 AI 或开发者。',
     diagnosticExported:'诊断包已导出。',diagnosticCleared:'本地诊断记录已清除。',diagnosticClearFailed:'原生记录暂不可清除，请稍后重试。',
     diagnosticClearConfirm:'确定清除问题记录和运行事件吗？',
+    tray:'托盘菜单',trayDescription:'选择托盘面板显示的内容。隐藏一项不会关闭对应功能；「退出」与「自定义托盘菜单…」固定显示，保证始终能退出和回到本页。',
+    traySwitches:'开关',trayShortcuts:'快捷操作',trayEntries:'入口',
+    trayBeautification:'桌面美化',trayBeautificationHint:'仅任务栏、图标隐藏、Dock 与灵动岛的总开关',
+    trayTaskbar:'任务栏美化',trayIcons:'图标隐藏',trayDock:'Dock 栏',trayIsland:'灵动岛',
+    trayOrganizer:'图标收纳',trayOrganizerHint:'收纳盒总开关，独立于桌面美化',
+    trayNextWallpaper:'下一张壁纸',trayRandomWallpaper:'随机壁纸',
+    trayWidgets:'桌面组件',trayWidgetsHint:'点击打开组件列表页，没有开关状态',
+    trayOpen:'打开设置',trayDiagnostics:'诊断与维护',
+    trayFixed:'「退出」固定显示，避免托盘菜单失去退出入口。面板底部的「自定义托盘菜单…」也固定显示，不在上表中。',
+    trayReset:'恢复默认',traySaved:'更改会自动保存',
   },
   en:{
-    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',user:'User settings',autostart:'Startup',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
+    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',autostart:'Startup',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
     supportDescription:'If a component does not show, materials stop working, the taskbar misbehaves, the wallpaper stutters or Sillune crashes, create a diagnostic report and send it to us so the cause can be found directly.',
     supportPrivacy:'The report contains system and graphics information, component states, runtime logs and crash records. It never includes passwords, sign-in credentials or your location. It is saved on your desktop and you decide who receives it.',
     supportCreate:'Create diagnostic report',supportLogs:'Open log folder',supportWorking:'Creating the diagnostic report…',
@@ -65,10 +77,12 @@ const text={
     interfaceScale:'Interface scale',interfaceScaleRatio:'Scale',
     interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
     balancedDescription:'Play animated wallpapers at 30 fps.',autostartLabel:'Start Sillune with Windows',
-    dataFolder:'User data folder',dataFolderDescription:'Account, to-dos, music library and settings are stored here. A change is moved and applied at the next launch.',
+    dataFolder:'User data folder',dataFolderDescription:'To-dos, the music library, music accounts and settings are stored here. A change is moved and applied at the next launch.',
     dataFolderRestart:'The data folder has changed. Restart to move it to:',restartNow:'Restart now',
     restartFailed:'Could not restart. Quit Sillune and open it again.',
     wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'Wallpaper files are stored here. A change applies from the next launch and only to wallpapers downloaded afterwards.',
+    wallpaperSource:'Wallpaper repository',wallpaperSourcePlaceholder:'Empty for the official server',
+    wallpaperSourceDescription:'Leave empty to use the official server. Enter an intranet address such as http://10.0.0.5:9099/sillune; the catalog is loaded from it at the next launch.',
     changeFolder:'Change…',
     autostartDescription:'Start Sillune automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
     downloadUpdate:'Download and install',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
@@ -96,13 +110,23 @@ const text={
     diagnosticCopied:'Diagnostic summary copied. You can send it to the developer or AI.',
     diagnosticExported:'Diagnostic package exported.',diagnosticCleared:'Local diagnostic records cleared.',
     diagnosticClearFailed:'Native records could not be cleared. Try again later.',diagnosticClearConfirm:'Clear the issue note and runtime events?',
+    tray:'Tray menu',trayDescription:'Choose what the tray panel shows. Hiding an item does not turn off its feature; Exit and Customize tray menu… stay visible so you can always quit or return here.',
+    traySwitches:'Switches',trayShortcuts:'Shortcuts',trayEntries:'Entries',
+    trayBeautification:'Desktop beautification',trayBeautificationHint:'Master switch for the taskbar, hidden icons, Dock and Dynamic Island only',
+    trayTaskbar:'Taskbar style',trayIcons:'Hide desktop icons',trayDock:'Dock',trayIsland:'Dynamic Island',
+    trayOrganizer:'Icon organizer',trayOrganizerHint:'Master switch for organizer collections; independent of desktop beautification',
+    trayNextWallpaper:'Next wallpaper',trayRandomWallpaper:'Random wallpaper',
+    trayWidgets:'Desktop widgets',trayWidgetsHint:'Opens the widget list; no on/off state',
+    trayOpen:'Open settings',trayDiagnostics:'Diagnostics & maintenance',
+    trayFixed:'Exit stays visible so the tray menu always has a way out. Customize tray menu… at the bottom is fixed too and is not listed above.',
+    trayReset:'Restore defaults',traySaved:'Changes save automatically',
   },
 };
 text['zh-TW']=Object.fromEntries(Object.entries(text['zh-CN']).map(([key,value])=>[
   key,typeof value==='string'?localizeChinese(value,'zh-TW'):value,
 ]));
 const errorKeys={
-  save:'save',storage:'save',language:'save','balanced-mode':'save','preferences-save':'save',
+  save:'save',storage:'save',language:'save','balanced-mode':'save','preferences-save':'save','wallpaper-source-invalid':'save',
   'preferences-read':'readError','preferences-load':'readError','preferences-invalid':'readError','preferences-version':'readError','not-restored':'readError',
   autostart:'startupError',startup:'startupError','autostart-read':'startupError','autostart-write':'startupError',
   'autostart-command':'startupError','autostart-rollback':'startupRollback','balanced-runtime':'balancedError','balanced-rollback':'balancedRollback',
@@ -119,26 +143,37 @@ const errorKeys={
 const icon=(name,path,width=512)=>`<svg data-icon="${name}" viewBox="0 0 ${width} 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const sectionIcon={
   general:icon('sliders','M32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 224zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384z'),
-  user:icon('user-gear','M256.5 8a120 120 0 1 1 0 240 120 120 0 1 1 0-240zM226.7 304l59.4 0 1.5 0c-12.9 26.8-7.8 58.2 11.5 79.5-20.2 22.3-24.8 55.8-9.4 83.4l22.5 40.4c.9 1.6 1.9 3.2 2.9 4.7l-237 0c-16.4 0-29.7-13.3-29.7-29.7 0-98.5 79.8-178.3 178.3-178.3zm205.9-56.4c0-13.3 10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 6.1c0 18.9 24.1 32.8 40.5 23.4l5-2.9c11.6-6.7 26.5-2.6 33 9.1l22.4 40.2c6.2 11.2 2.6 25.2-8.2 32l-4.7 2.9c-16.2 10.1-16.2 39.9 0 50.1l4.6 2.9c10.8 6.8 14.5 20.8 8.3 32L607 483.8c-6.5 11.7-21.4 15.9-33 9.1l-4.9-2.9c-16.4-9.5-40.5 4.5-40.5 23.4l0 6.1c0 13.3-10.7 24-24 24l-48 0c-13.3 0-24-10.7-24-24l0-5.9c0-19-24.2-33-40.7-23.5l-4.8 2.8c-11.6 6.7-26.4 2.6-33-9.1l-22.6-40.4c-6.2-11.2-2.6-25.3 8.3-32.1l4.4-2.7c16.3-10.1 16.3-40.1 0-50.2l-4.5-2.8c-10.9-6.8-14.5-20.9-8.3-32.1l22.5-40.3c6.5-11.7 21.4-15.8 32.9-9.1l4.8 2.8c16.5 9.5 40.7-4.5 40.7-23.5l0-5.9zm99.9 136.2a52 52 0 1 0 -104 0 52 52 0 1 0 104 0z',640),
   autostart:icon('rocket','M128 320L24.5 320c-24.9 0-40.2-27.1-27.4-48.5L50 183.3C58.7 168.8 74.3 160 91.2 160l95 0c76.1-128.9 189.6-135.4 265.5-124.3 12.8 1.9 22.8 11.9 24.6 24.6 11.1 75.9 4.6 189.4-124.3 265.5l0 95c0 16.9-8.8 32.5-23.3 41.2l-88.2 52.9c-21.3 12.8-48.5-2.6-48.5-27.4L192 384c0-35.3-28.7-64-64-64l-.1 0zM400 160a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z'),
   diagnostics:icon('wrench','M497.9 115.7c-13.1-13.1-34.4-13.1-47.5 0l-59.1 59.1-44.1-44.1 59.1-59.1c13.1-13.1 13.1-34.4 0-47.5-57.6-57.6-151-57.6-208.6 0-37.8 37.8-50.2 91.7-37.3 140.3L29.8 334.9c-39.7 39.7-39.7 104 0 143.7s104 39.7 143.7 0l170.5-170.5c48.6 12.9 102.5.5 140.3-37.3 57.6-57.6 57.6-151 0-208.6zM125.6 435.8c-16 0-29-13-29-29s13-29 29-29 29 13 29 29-13 29-29 29z'),
   support:icon('message-exclamation','M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l96 0 0 80c0 6.1 3.4 11.6 8.8 14.3s11.9 2.1 16.8-1.5L309.3 416 448 416c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM256 96c13.3 0 24 10.7 24 24l0 112c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-112c0-13.3 10.7-24 24-24zM224 320a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z'),
   about:icon('circle-info','M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zM224 160a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm-8 64l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24z'),
+  tray:icon('bars','M32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l448 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l448 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 224zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l448 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 384z'),
 };
+const trayGroups=[
+  {title:'traySwitches',items:[
+    ['beautification','trayBeautification','trayBeautificationHint'],
+    ['taskbar','trayTaskbar'],['icons','trayIcons'],['dock','trayDock'],['island','trayIsland'],
+    ['organizer','trayOrganizer','trayOrganizerHint']]},
+  {title:'trayShortcuts',items:[
+    ['nextWallpaper','trayNextWallpaper'],['randomWallpaper','trayRandomWallpaper']]},
+  {title:'trayEntries',items:[
+    ['widgets','trayWidgets','trayWidgetsHint'],
+    ['open','trayOpen'],['diagnostics','trayDiagnostics']]},
+];
+const trayRowMarkup=([id,label,hint])=>`<label class="application-settings__tray-row"><span class="application-settings__tray-text"><span class="application-settings__label" data-settings-text="${label}"></span>${hint?`<span class="application-settings__tray-hint" data-settings-text="${hint}"></span>`:''}</span><input type="checkbox" role="switch" data-tray-item="${id}"></label>`;
+const trayMarkup=trayGroups.map(group=>`<div class="application-settings__tray-group"><div class="application-settings__label" data-settings-text="${group.title}"></div><div class="application-settings__tray-list">${group.items.map(trayRowMarkup).join('')}</div></div>`).join('');
 
 /**
  * 主线程接口：mountApplicationSettings(host,{bridge,onBack,onLanguage})。
  * render(section?) 复用/重新挂接现有 DOM；show(section='general') 显示并首次请求两个 snapshot；
- * hide() 保留分栏滚动及草稿；handleMessage(message) 对有效设置/账号快照返回 true（陈旧消息仅消费）；
+ * hide() 保留分栏滚动及草稿；handleMessage(message) 对有效设置快照返回 true（陈旧消息仅消费）；
  * requestSnapshot() 手动重试；dispose() 释放子控制器与事件，之后调用不再操作 DOM。
- * logout() 委托同一个账号子控制器，供标题栏复用请求与忙碌保护，不改变页面。
- * onAccountBusyChange(boolean) 透传账号子控制器的忙碌变化，由组合层同步其他账号入口。
  * onBack() 只负责回到原页面；onLanguage(language) 随有效显示语言变化调用，包括失败回退；
  * onUpdateChange(update,busy) 同步更新状态及请求锁，由组合层管理内部弹窗。
  * 主线程应加载 application-settings.css，并将 onLanguage 连接 titlebar.setLanguage。
- * DOM：button[data-settings-section]、[data-settings-panel] 使用 general/user/autostart/diagnostics/about。
+ * DOM：button[data-settings-section]、[data-settings-panel] 使用 general/tray/autostart/diagnostics/support/about。
  */
-export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
+export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onUpdateChange=()=>{},
   diagnostics=null,getDiagnosticsContext=()=>({})}={}) {
   const doc=host.ownerDocument,root=doc.createElement('div');
   root.className='application-settings';root.dataset.applicationSettings='';
@@ -166,8 +201,15 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <button type="button" class="application-settings__path-button" data-settings-action="restartApplication" data-settings-text="restartNow"></button></div></div>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="wallpaperFolder"></div>
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="wallpaper">—</code>
-    <button type="button" class="application-settings__path-button" data-settings-action="chooseWallpaperDirectory" data-settings-text="changeFolder"></button></div></div></div></div>
-    <div class="application-settings__panel" data-settings-panel="user" hidden><div data-account-host></div></div>
+    <button type="button" class="application-settings__path-button" data-settings-action="chooseWallpaperDirectory" data-settings-text="changeFolder"></button></div></div>
+    <div class="application-settings__field"><label class="application-settings__label" for="wallpaper-source" data-settings-text="wallpaperSource"></label>
+    <input id="wallpaper-source" type="text" data-setting="wallpaperSource" maxlength="512" spellcheck="false" autocomplete="off" data-settings-placeholder="wallpaperSourcePlaceholder">
+    <p class="application-settings__description" data-settings-text="wallpaperSourceDescription"></p></div></div></div>
+    <div class="application-settings__panel" data-settings-panel="tray" hidden><div class="application-settings__tray">
+    <p class="application-settings__description" data-settings-text="trayDescription"></p>${trayMarkup}
+    <p class="application-settings__tray-note" data-settings-text="trayFixed"></p>
+    <div class="application-settings__tray-actions"><button type="button" data-settings-action="resetTrayItems" data-settings-text="trayReset"></button><span class="application-settings__tray-saved" data-settings-text="traySaved"></span></div>
+    </div></div>
     <div class="application-settings__panel application-settings__diagnostics" data-settings-panel="support" hidden>
     <div class="application-settings__diagnostics-intro"><div class="application-settings__label" data-settings-text="support"></div>
     <p class="application-settings__description" data-settings-text="supportDescription"></p>
@@ -200,15 +242,14 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     </div>
     <div class="application-settings__panel application-settings__about" data-settings-panel="about" hidden>
     <div class="application-settings__brand"><div class="application-settings__logo">${SILLUNE_LOGO}</div><div class="application-settings__brand-name">Sillune</div>
-    <div class="application-settings__version"><span data-settings-text="version"></span> 1.1.9</div>
+    <div class="application-settings__version"><span data-settings-text="version"></span> 1.1.10</div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
     <div class="application-settings__copyright">Copyright 2026 Sillune · <button type="button" class="application-settings__legal" data-settings-legal data-settings-text="agreement"></button></div><div class="application-settings__legal-text" data-settings-legal-text hidden></div></div></div>
     <p class="application-settings__message" data-settings-message role="status" aria-live="polite"></p></section>`;
   host.replaceChildren(root);
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
-  const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
-  let state={revision:-1,language:'zh-CN',balancedMode:true,autostart:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
+  let state={revision:-1,language:'zh-CN',balancedMode:true,autostart:true,trayHidden:[],busy:false,error:'',update:{status:'idle',version:'',progress:0}};
   let confirmed={language:'zh-CN',balancedMode:true,autostart:true,interfaceScale:75};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
     displayLanguage='zh-CN',pendingDiagnosticClear=null;
@@ -247,6 +288,9 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     // 两个目录只读显示：数据目录固定，壁纸目录由宿主解析后下发。
     $('[data-settings-path="data"]').textContent=state.dataDirectory || '—';
     $('[data-settings-path="wallpaper"]').textContent=state.wallpaperDirectory || '—';
+    const wallpaperSource=root.querySelector('[data-setting="wallpaperSource"]');
+    if(wallpaperSource && doc.activeElement!==wallpaperSource)wallpaperSource.value=state.wallpaperSource || '';
+    syncSettingsControlBusy(wallpaperSource,busy);
     // 选完目录到真正搬移之间，宿主会记住待生效的目录并允许立即重启。
     const pendingData=state.dataDirectoryPending || '';
     $('[data-settings-restart]').hidden=!pendingData;
@@ -259,6 +303,17 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       else {control.checked=effective(key);control.setAttribute('aria-checked',String(effective(key)));}
       syncSettingsControlBusy(control,busy);
     }
+    const hiddenTray=new Set(Array.isArray(state.trayHidden)?state.trayHidden:[]);
+    if(pending?.action==='trayItem') {
+      if(pending.fields.value)hiddenTray.add(pending.fields.id);
+      else hiddenTray.delete(pending.fields.id);
+    } else if(pending?.action==='resetTrayItems') hiddenTray.clear();
+    root.querySelectorAll('[data-tray-item]').forEach(control=>{
+      const shown=!hiddenTray.has(control.dataset.trayItem);
+      control.checked=shown;control.setAttribute('aria-checked',String(shown));
+      syncSettingsControlBusy(control,busy);
+    });
+    syncSettingsControlBusy($('[data-settings-action="resetTrayItems"]'),busy);
     const u=state.update,updateBusy=busy || ['checking','downloading','installing'].includes(u.status);
     for(const action of ['checkUpdate','downloadUpdate','installUpdate']) {
       const button=$(`[data-settings-action="${action}"]`);
@@ -277,7 +332,6 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     message.textContent=localNotice || (error?t[errorKey]:state.revision<0?t.loading:pending?.action==='checkUpdate'?t.checking:'');
     message.hidden=!message.textContent;message.classList.toggle('error',!!error && !localNotice);
     message.setAttribute('role',error?'alert':'status');
-    account.setLanguage(language);
     if(displayLanguage!==language) {displayLanguage=language;onLanguage(language);}
     onUpdateChange({...u},updateBusy);
     if (diagnostics) {
@@ -380,7 +434,6 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   }
   function handleMessage(message) {
     if(disposed) return false;
-    if(message?.type==='account-state')return account.handleMessage(message);
     if(message?.type==='diagnostic-report-state') {
       const t=text[effective('language')];
       const action=message.action||'create';
@@ -511,7 +564,20 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     } catch {setDiagnosticMessage(text[effective('language')].failure);}
   };
   const onChange=event=>{
+    const trayItem=event.target.dataset.trayItem;
+    if(trayItem) {
+      if(event.target.getAttribute('aria-disabled')==='true') {sync();return;}
+      request('trayItem',{id:trayItem,value:event.target.checked});
+      return;
+    }
     const key=event.target.dataset.setting;
+    if(key==='wallpaperSource') {
+      if(event.target.getAttribute('aria-disabled')==='true') {sync();return;}
+      const value=event.target.value.trim();
+      if(value===(state.wallpaperSource || ''))return;
+      request('wallpaperSource',{value});
+      return;
+    }
     if(!['language','balancedMode','autostart'].includes(key))return;
     if(event.target.getAttribute('aria-disabled')==='true') {sync();return;}
     const value=key==='language'?event.target.value:event.target.checked;
@@ -524,10 +590,10 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   const onScroll=event=>{if(event.target.hasAttribute?.('data-settings-panel'))scroll.set(event.target.dataset.settingsPanel,event.target.scrollTop);};
   function hide() {if(disposed)return;interfaceScale.cancel();captureScroll();root.hidden=true;}
   function requestSnapshot() {
-    const settingsSent=request('snapshot'),accountSent=account.requestSnapshot();
+    const settingsSent=request('snapshot');
     let diagnosticsSent=true;
     if(DIAGNOSTICS_ENABLED)try { diagnosticsSent=bridge?.diagnostics?.('snapshot') !== false; } catch { diagnosticsSent=false; }
-    return settingsSent && accountSent && diagnosticsSent;
+    return settingsSent && diagnosticsSent;
   }
   root.addEventListener('click',onClick);root.addEventListener('change',onChange);root.addEventListener('input',onInput);root.addEventListener('scroll',onScroll,true);
   render();
@@ -535,7 +601,6 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     render,handleMessage,hide,requestSnapshot,
     downloadUpdate:()=>request('downloadUpdate'),
     installUpdate:()=>request('installUpdate'),
-    logout:()=>account.logout(),
     show(nextSection='general') {
       if(disposed)return null;
       render(nextSection);root.hidden=false;
@@ -547,7 +612,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       if(disposed)return;
       interfaceScale.dispose();
       disposed=true;root.removeEventListener('click',onClick);root.removeEventListener('change',onChange);
-      root.removeEventListener('scroll',onScroll,true);root.removeEventListener('input',onInput);account.dispose();pending=null;scroll.clear();root.remove();
+      root.removeEventListener('scroll',onScroll,true);root.removeEventListener('input',onInput);pending=null;scroll.clear();root.remove();
     },
   };
 }

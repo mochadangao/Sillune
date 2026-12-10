@@ -17,7 +17,7 @@ function fixture(){
     sessionStorage.setItem('warm-fixture-started','1');
   }
   let current={version:1,type:'wallpaper-state',revision:0,status:'idle',error:'',loadStatus:'loaded',
-    playerAvailable:true,catalogStatus:'loading',catalogError:'',catalog:[],library:[],displays:[],likedIds:[],
+    playerAvailable:true,catalogStatus:'loading',catalogError:'',catalog:[],library:[],displays:[],
     download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false};
   const emit=message=>listeners.forEach(listener=>listener({data:message}));
   window.homeFixture={commands,

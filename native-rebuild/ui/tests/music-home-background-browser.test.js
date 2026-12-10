@@ -52,7 +52,7 @@ test('desktop entry uses the bundled static forest independently of home posters
         url:`https://static.lumedesktop.com/lume/wallpapers/official/${id}.mp4`,
         width:1920,height:1080,bytes:1024,libraryId:''}));
       harness.receive({version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'loaded',
-        playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog,library:[],likedIds:[],displays:[],
+        playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog,library:[],displays:[],
         download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false});
       const {initialMusicState}=await import('./music.js'),{query,nav,lyrics,score,...native}=initialMusicState();
       const {validHostMessage}=await import('./bridge.js');

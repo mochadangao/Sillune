@@ -24,20 +24,20 @@ constexpr UINT kRefreshMilliseconds = 400;
 // Layout in DIPs, taken from the approved 296px design.
 constexpr float kWidth = 296, kPadding = 12, kGap = 10, kCornerRadius = 16;
 constexpr float kHeaderHeight = 24, kMasterHeight = 64, kTileHeight = 56, kTileGap = 8;
-constexpr float kButtonHeight = 40, kRowHeight = 38, kGroupPadding = 4, kFooterHeight = 34;
+constexpr float kButtonHeight = 40, kRowHeight = 38, kGroupPadding = 4, kFooterHeight = 34, kCustomHeight = 34;
 constexpr float kIcon = 18, kLogo = 24, kUpdateButtonHeight = 31, kUpdatePadding = 9, kUpdateTitleLine = 18;
 // A subtitle line's smallest height, so the update row keeps its shape even if
 // measuring the wrapped text fails.
 constexpr float kSmallSize = 11, kSmallLine = 15, kBodySize = 13, kButtonSize = 12.5f;
 // The canvas is taller than the tallest panel, so measuring the update row
 // never resizes the render target; only the measured height is composed.
-constexpr float kCanvasHeight = 600;
+constexpr float kCanvasHeight = 680;
 
 constexpr std::uint32_t kPanel = 0x1a1b20, kAccent = 0x0a84ff, kWhite = 0xffffff;
 constexpr std::uint32_t kGreen = 0x30d158, kGreenInk = 0x06210f, kReadyInk = 0x64b5ff;
 constexpr std::uint32_t kExitTint = 0xff5c5c, kExitInk = 0xff8a80;
 
-enum class Glyph { Sparkle, Taskbar, Icons, Dock, Island, Settings, Diagnostics, Exit, Next, Shuffle, Update, Install };
+enum class Glyph { Sparkle, Taskbar, Icons, Dock, Island, Organizer, Widgets, Pencil, Settings, Diagnostics, Exit, Next, Shuffle, Update, Install };
 struct Segment { float x0, y0, x1, y1; };
 
 // The design's 24-unit stroke icons as line segments; round caps come from Stroke.
@@ -52,6 +52,10 @@ constexpr Segment kShuffle[] = {{3, 7, 7, 7}, {7, 7, 17, 17}, {17, 17, 21, 17}, 
     {14, 10, 17, 7}, {17, 7, 21, 7}, {18, 4, 21, 7}, {21, 7, 18, 10}, {18, 14, 21, 17}, {21, 17, 18, 20}};
 constexpr Segment kUpdate[] = {{12, 4, 12, 14}, {7.5f, 10, 12, 14.5f}, {12, 14.5f, 16.5f, 10}, {5, 19, 19, 19}};
 constexpr Segment kInstall[] = {{5, 4, 5, 20}, {9, 12, 20, 12}, {15.5f, 7.5f, 20, 12}, {20, 12, 15.5f, 16.5f}};
+constexpr Segment kOrganizer[] = {{3, 5, 21, 5}, {21, 5, 21, 19}, {21, 19, 3, 19}, {3, 19, 3, 5},
+    {12, 9, 12, 15}, {9.5f, 12.5f, 12, 15}, {12, 15, 14.5f, 12.5f}};
+constexpr Segment kPencil[] = {{4, 20, 8, 20}, {8, 20, 19, 9}, {19, 9, 15, 5}, {15, 5, 4, 16},
+    {4, 16, 4, 20}, {13.5f, 6.5f, 17.5f, 10.5f}};
 
 // A round-capped stroke. The canvas line has square ends, while the design's
 // icons use round caps and joins, so each end gets a dot of the stroke's width.
@@ -102,6 +106,12 @@ void DrawGlyph(WidgetCanvas& canvas, Glyph glyph, float x, float y, std::uint32_
         canvas.AnnularSector(x + 17 * unit, y + 12 * unit, 3.1f * unit, 4.9f * unit, 90, 180, rgb);
         box(6.8f, 10.8f, 2.4f, 2.4f, 1.2f);
         break;
+    case Glyph::Widgets:
+        box(3, 4, 8, 8, 2); box(13.5f, 4, 7.5f, 4, 1.6f);
+        box(13.5f, 10.5f, 7.5f, 9.5f, 2); box(3, 14.5f, 8, 5.5f, 1.6f);
+        break;
+    case Glyph::Organizer: strokes(kOrganizer, std::size(kOrganizer)); break;
+    case Glyph::Pencil: strokes(kPencil, std::size(kPencil)); break;
     case Glyph::Settings: strokes(kSettings, std::size(kSettings)); ring(15, 7, 2); ring(9, 17, 2); break;
     case Glyph::Diagnostics: strokes(kDiagnostics, std::size(kDiagnostics)); break;
     case Glyph::Exit: strokes(kExit, std::size(kExit)); break;
@@ -125,15 +135,19 @@ bool Elevated() {
 }
 
 bool Same(const TrayPanelState& left, const TrayPanelState& right) {
-    return left.version == right.version && left.signedIn == right.signedIn &&
+    return left.version == right.version &&
         left.beautification == right.beautification && left.taskbar == right.taskbar && left.icons == right.icons &&
-        left.dock == right.dock && left.island == right.island && left.update == right.update &&
+        left.dock == right.dock && left.island == right.island && left.organizer == right.organizer &&
+        left.visibleItems == right.visibleItems && left.update == right.update &&
         left.updateVersion == right.updateVersion && left.updateProgress == right.updateProgress;
 }
 
 struct Hit { WidgetRect rect; float radius = 0; TrayAction action = TrayAction::Open; };
 // Where the sections start, in DIPs from the panel's top edge.
-struct Sections { float header = 0, update = 0, master = 0, grid = 0, pair = 0, group = 0, footer = 0, height = 0; };
+struct Sections {
+    float header = 0, update = 0, updateHeight = 0, master = 0, grid = 0;
+    float pair = 0, group = 0, custom = 0, footer = 0, height = 0;
+};
 // Where the update row's text and button sit; the text width decides how many
 // lines the subtitle wraps to.
 struct UpdateLayout { float textLeft = 0, textWidth = 0, buttonWidth = 0; };
@@ -199,12 +213,34 @@ struct Panel {
         return {};
     }
 
+    bool Visible(ui::TrayMenuItem item) const {
+        return (model.visibleItems & ui::TrayMenuItemBit(item)) != 0;
+    }
+    int VisibleTiles() const {
+        int count = 0;
+        count += Visible(ui::TrayMenuItem::Taskbar) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::Icons) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::Dock) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::Island) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::Organizer) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::Widgets) ? 1 : 0;
+        return count;
+    }
+    int VisibleWallpaperButtons() const {
+        return (Visible(ui::TrayMenuItem::NextWallpaper) ? 1 : 0) +
+            (Visible(ui::TrayMenuItem::RandomWallpaper) ? 1 : 0);
+    }
+    int VisibleRows() const {
+        return (Visible(ui::TrayMenuItem::Open) ? 1 : 0) +
+            (Visible(ui::TrayMenuItem::OpenDiagnostics) ? 1 : 0);
+    }
+
     // Requires an open canvas: both the button and the wrapped subtitle are measured.
     Sections Measure() {
         Sections sections;
         sections.header = kPadding;
         sections.update = sections.header + kHeaderHeight + kGap;
-        sections.master = sections.update;
+        float top = sections.update;
         if (HasUpdate()) {
             updateLayout = {};
             updateLayout.textLeft = kPadding + 12 + kIcon + 10;
@@ -212,13 +248,26 @@ struct Panel {
             updateLayout.textWidth = kWidth - kPadding - 10 -
                 (updateLayout.buttonWidth > 0 ? updateLayout.buttonWidth + 10 : 0) - updateLayout.textLeft;
             const auto subtitle = canvas->MeasureWrappedText(UpdateSubtitle(), updateLayout.textWidth, kSmallSize);
-            sections.master += 2 * kUpdatePadding + kUpdateTitleLine + std::max(subtitle, kSmallLine) + kGap;
+            sections.updateHeight = 2 * kUpdatePadding + kUpdateTitleLine + std::max(subtitle, kSmallLine);
+            top += sections.updateHeight + kGap;
         }
-        sections.grid = sections.master + kMasterHeight + kGap;
-        sections.pair = sections.grid + 2 * kTileHeight + kTileGap + kGap;
-        sections.group = sections.pair + kButtonHeight + kGap;
-        sections.footer = sections.group + 2 * kGroupPadding + 2 * kRowHeight + kGap;
-        sections.height = sections.footer + kFooterHeight + kPadding;
+        sections.master = top;
+        if (Visible(ui::TrayMenuItem::Beautification)) top += kMasterHeight + kGap;
+        sections.grid = top;
+        const int tiles = VisibleTiles();
+        if (tiles > 0) {
+            const int rows = (tiles + 1) / 2;
+            top += rows * kTileHeight + (rows - 1) * kTileGap + kGap;
+        }
+        sections.pair = top;
+        if (VisibleWallpaperButtons() > 0) top += kButtonHeight + kGap;
+        sections.group = top;
+        const int rows = VisibleRows();
+        if (rows > 0) top += 2 * kGroupPadding + rows * kRowHeight + kGap;
+        sections.custom = top;
+        top += kCustomHeight + kGap;
+        sections.footer = top;
+        sections.height = top + kFooterHeight + kPadding;
         return sections;
     }
 
@@ -266,7 +315,7 @@ struct Panel {
         canvas->Ellipse({kPadding + 14, top + 15, 34, 34}, kWhite, .2f);
         DrawGlyph(*canvas, Glyph::Sparkle, kPadding + 22, top + 23, kWhite);
         Text(L"桌面美化", {kPadding + 60, top + 12, 150, 22}, 15, kWhite, .94f, true);
-        Text(model.beautification ? L"一键开关全部美化模块" : L"已暂停全部美化模块", {kPadding + 60, top + 35, 150, 17},
+        Text(model.beautification ? L"一键开关四项美化模块" : L"已暂停四项美化模块", {kPadding + 60, top + 35, 150, 17},
              11.5f, kWhite, .82f);
         const float switchLeft = kPadding + width - 14 - 40, switchTop = top + (kMasterHeight - 22) / 2;
         canvas->Rounded({switchLeft, switchTop, 40, 22}, 11, kWhite, model.beautification ? 1.f : .35f);
@@ -275,61 +324,107 @@ struct Panel {
         hits.push_back({{kPadding, top, width, kMasterHeight}, 16, TrayAction::ToggleBeautification});
     }
 
-    void Modules(float top) {
-        struct Tile { const wchar_t* title; Glyph glyph; bool on; TrayAction action; };
-        const Tile tiles[] = {
-            {L"任务栏美化", Glyph::Taskbar, model.taskbar, TrayAction::ToggleTaskbar},
-            {L"图标隐藏", Glyph::Icons, model.icons, TrayAction::ToggleIcons},
-            {L"Dock 栏", Glyph::Dock, model.dock, TrayAction::ToggleDock},
-            {L"灵动岛", Glyph::Island, model.island, TrayAction::ToggleIsland}};
-        const float width = (kWidth - 2 * kPadding - kTileGap) / 2;
-        for (std::size_t index = 0; index < std::size(tiles); ++index) {
+    void Items(float top) {
+        struct Tile {
+            const wchar_t* title;
+            Glyph glyph;
+            bool on, entry, module;
+            TrayAction action;
+        };
+        std::vector<Tile> tiles;
+        if (Visible(ui::TrayMenuItem::Taskbar))
+            tiles.push_back({L"任务栏美化", Glyph::Taskbar, model.beautification && model.taskbar, false, true, TrayAction::ToggleTaskbar});
+        if (Visible(ui::TrayMenuItem::Icons))
+            tiles.push_back({L"图标隐藏", Glyph::Icons, model.beautification && model.icons, false, true, TrayAction::ToggleIcons});
+        if (Visible(ui::TrayMenuItem::Dock))
+            tiles.push_back({L"Dock 栏", Glyph::Dock, model.beautification && model.dock, false, true, TrayAction::ToggleDock});
+        if (Visible(ui::TrayMenuItem::Island))
+            tiles.push_back({L"灵动岛", Glyph::Island, model.beautification && model.island, false, true, TrayAction::ToggleIsland});
+        if (Visible(ui::TrayMenuItem::Organizer))
+            tiles.push_back({L"图标收纳", Glyph::Organizer, model.organizer, false, false, TrayAction::ToggleOrganizer});
+        if (Visible(ui::TrayMenuItem::Widgets))
+            tiles.push_back({L"桌面组件", Glyph::Widgets, false, true, false, TrayAction::OpenWidgets});
+        const float half = (kWidth - 2 * kPadding - kTileGap) / 2;
+        for (std::size_t index = 0; index < tiles.size(); ++index) {
             const auto& tile = tiles[index];
-            const float left = kPadding + static_cast<float>(index % 2) * (width + kTileGap);
+            const bool fullRow = index + 1 == tiles.size() && tiles.size() % 2 == 1;
+            const float width = fullRow ? kWidth - 2 * kPadding : half;
+            const float left = kPadding + static_cast<float>(index % 2) * (half + kTileGap);
             const float y = top + static_cast<float>(index / 2) * (kTileHeight + kTileGap);
-            const bool on = model.beautification && tile.on;
-            canvas->Rounded({left, y, width, kTileHeight}, 16, on ? kAccent : kWhite, on ? .92f : .075f);
-            canvas->Ellipse({left + 10, y + 13, 30, 30}, kWhite, on ? .22f : .12f);
+            canvas->Rounded({left, y, width, kTileHeight}, 16, tile.on ? kAccent : kWhite, tile.on ? .92f : .075f);
+            canvas->Ellipse({left + 10, y + 13, 30, 30}, kWhite, tile.on ? .22f : .12f);
             DrawGlyph(*canvas, tile.glyph, left + 16, y + 19, kWhite);
             Text(tile.title, {left + 50, y + 9, width - 60, 20}, kBodySize, kWhite, .94f, true);
-            Text(model.beautification ? (tile.on ? L"已开启" : L"已关闭") : L"已暂停",
-                 {left + 50, y + 30, width - 60, 16}, kSmallSize, kWhite, on ? .88f : .6f);
-            // Paused modules only move again through the master switch.
-            if (model.beautification) hits.push_back({{left, y, width, kTileHeight}, 16, tile.action});
+            if (tile.entry) {
+                Text(L"组件列表", {left + 50, y + 30, width - 72, 16}, kSmallSize, kWhite, .6f);
+                canvas->Line(left + width - 18, y + 22, left + width - 13, y + 28, kWhite, .5f, 1.8f);
+                canvas->Line(left + width - 13, y + 28, left + width - 18, y + 34, kWhite, .5f, 1.8f);
+            } else {
+                const auto subtitle = tile.module && !model.beautification ? L"已暂停"
+                    : tile.on ? L"已开启" : L"已关闭";
+                Text(subtitle, {left + 50, y + 30, width - 60, 16}, kSmallSize, kWhite, tile.on ? .88f : .6f);
+            }
+            // Paused modules only move again through the master switch; the
+            // organizer and the widgets entry stay reachable.
+            if (tile.entry || !tile.module || model.beautification)
+                hits.push_back({{left, y, width, kTileHeight}, 16, tile.action});
         }
     }
 
     void WallpaperButtons(float top) {
-        const std::pair<const wchar_t*, Glyph> buttons[] = {{L"下一张壁纸", Glyph::Next}, {L"随机壁纸", Glyph::Shuffle}};
-        const float width = (kWidth - 2 * kPadding - kTileGap) / 2;
-        for (std::size_t index = 0; index < std::size(buttons); ++index) {
-            const float left = kPadding + static_cast<float>(index) * (width + kTileGap);
+        struct Button { const wchar_t* title; Glyph glyph; TrayAction action; };
+        std::vector<Button> buttons;
+        if (Visible(ui::TrayMenuItem::NextWallpaper))
+            buttons.push_back({L"下一张壁纸", Glyph::Next, TrayAction::NextWallpaper});
+        if (Visible(ui::TrayMenuItem::RandomWallpaper))
+            buttons.push_back({L"随机壁纸", Glyph::Shuffle, TrayAction::RandomWallpaper});
+        const float half = (kWidth - 2 * kPadding - kTileGap) / 2;
+        for (std::size_t index = 0; index < buttons.size(); ++index) {
+            const bool fullRow = buttons.size() == 1;
+            const float width = fullRow ? kWidth - 2 * kPadding : half;
+            const float left = kPadding + static_cast<float>(index) * (half + kTileGap);
             canvas->Rounded({left, top, width, kButtonHeight}, 14, kWhite, .075f);
-            const float textWidth = canvas->MeasureText(buttons[index].first, kButtonSize);
+            const float textWidth = canvas->MeasureText(buttons[index].title, kButtonSize);
             const float start = left + (width - kIcon - 8 - textWidth) / 2;
-            DrawGlyph(*canvas, buttons[index].second, start, top + (kButtonHeight - kIcon) / 2, kWhite);
-            Text(buttons[index].first, {start + kIcon + 8, top, textWidth, kButtonHeight}, kButtonSize, kWhite, .94f);
-            hits.push_back({{left, top, width, kButtonHeight}, 14,
-                            index ? TrayAction::RandomWallpaper : TrayAction::NextWallpaper});
+            DrawGlyph(*canvas, buttons[index].glyph, start, top + (kButtonHeight - kIcon) / 2, kWhite);
+            Text(buttons[index].title, {start + kIcon + 8, top, textWidth, kButtonHeight}, kButtonSize, kWhite, .94f);
+            hits.push_back({{left, top, width, kButtonHeight}, 14, buttons[index].action});
         }
     }
 
     void Rows(float top) {
-        const std::pair<const wchar_t*, Glyph> rows[] = {{L"打开设置", Glyph::Settings}, {L"诊断与维护", Glyph::Diagnostics}};
+        struct Row { const wchar_t* title; Glyph glyph; TrayAction action; };
+        std::vector<Row> rows;
+        if (Visible(ui::TrayMenuItem::Open))
+            rows.push_back({L"打开设置", Glyph::Settings, TrayAction::Open});
+        if (Visible(ui::TrayMenuItem::OpenDiagnostics))
+            rows.push_back({L"诊断与维护", Glyph::Diagnostics, TrayAction::OpenDiagnostics});
+        if (rows.empty()) return;
+        const auto count = static_cast<float>(rows.size());
         const float width = kWidth - 2 * kPadding;
-        canvas->Rounded({kPadding, top, width, 2 * kGroupPadding + 2 * kRowHeight}, 14, kWhite, .06f);
-        for (std::size_t index = 0; index < std::size(rows); ++index) {
+        canvas->Rounded({kPadding, top, width, 2 * kGroupPadding + count * kRowHeight}, 14, kWhite, .06f);
+        for (std::size_t index = 0; index < rows.size(); ++index) {
             const float y = top + kGroupPadding + static_cast<float>(index) * kRowHeight;
-            DrawGlyph(*canvas, rows[index].second, kPadding + 14, y + (kRowHeight - kIcon) / 2, kWhite);
-            Text(rows[index].first, {kPadding + 42, y, width - 56, kRowHeight}, kBodySize, kWhite, .92f);
-            hits.push_back({{kPadding + 4, y, width - 8, kRowHeight}, 7,
-                            index ? TrayAction::OpenDiagnostics : TrayAction::Open});
+            DrawGlyph(*canvas, rows[index].glyph, kPadding + 14, y + (kRowHeight - kIcon) / 2, kWhite);
+            Text(rows[index].title, {kPadding + 42, y, width - 56, kRowHeight}, kBodySize, kWhite, .92f);
+            hits.push_back({{kPadding + 4, y, width - 8, kRowHeight}, 7, rows[index].action});
         }
     }
 
+    // The settings shortcut stays at the bottom of the panel. It is never
+    // hidden, so the panel always has a way back to its own configuration.
+    void CustomMenu(float top) {
+        const float width = kWidth - 2 * kPadding;
+        canvas->Rounded({kPadding, top, width, kCustomHeight}, 12, kWhite, .045f);
+        DrawGlyph(*canvas, Glyph::Pencil, kPadding + 10, top + (kCustomHeight - kIcon) / 2, kWhite);
+        Text(L"自定义托盘菜单…", {kPadding + 38, top, width - 60, kCustomHeight}, kBodySize, kWhite, .78f);
+        canvas->Line(kPadding + width - 18, top + 13, kPadding + width - 13, top + 17, kWhite, .42f, 1.8f);
+        canvas->Line(kPadding + width - 13, top + 17, kPadding + width - 18, top + 21, kWhite, .42f, 1.8f);
+        hits.push_back({{kPadding, top, width, kCustomHeight}, 12, TrayAction::OpenTraySettings});
+    }
+
     void Footer(float top) {
-        std::wstring status = model.signedIn ? L"已登录" : L"未登录";
-        if (elevated) status += L" · 管理员模式";
+        std::wstring status = elevated ? L"管理员模式" : L"";
         Text(status, {kPadding + 4, top, 180, kFooterHeight - 4}, 12, kWhite, .62f);
         const float width = canvas->MeasureText(L"退出", 12, true) + kIcon + 6 + 24;
         const float left = kWidth - kPadding - 4 - width, y = top + 2;
@@ -367,11 +462,12 @@ struct Panel {
         canvas->Rounded({0, 0, kWidth, sections.height}, kCornerRadius, kWhite, .1f);
         canvas->Rounded({1, 1, kWidth - 2, sections.height - 2}, kCornerRadius - 1, kPanel, .92f);
         Header(sections.header);
-        if (HasUpdate()) UpdateRow(sections.update, sections.master - kGap - sections.update);
-        Master(sections.master);
-        Modules(sections.grid);
+        if (HasUpdate()) UpdateRow(sections.update, sections.updateHeight);
+        if (Visible(ui::TrayMenuItem::Beautification)) Master(sections.master);
+        Items(sections.grid);
         WallpaperButtons(sections.pair);
         Rows(sections.group);
+        CustomMenu(sections.custom);
         Footer(sections.footer);
         if (focus >= 0 && focus < static_cast<int>(hits.size())) {
             const auto& hit = hits[static_cast<std::size_t>(focus)];
@@ -393,6 +489,8 @@ struct Panel {
         switch (action) {
         case TrayAction::Open:
         case TrayAction::OpenDiagnostics:
+        case TrayAction::OpenWidgets:
+        case TrayAction::OpenTraySettings:
         case TrayAction::Exit:
             closing = action;
             done = true;

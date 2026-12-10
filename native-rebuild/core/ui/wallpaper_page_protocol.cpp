@@ -40,9 +40,6 @@ std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view inp
         else if(name=="remove"){command.action=WallpaperAction::Remove;hasId=true;}
         else if(name=="apply"){command.action=WallpaperAction::Apply;hasId=hasDisplay=true;}
         else if(name=="applyAll"){command.action=WallpaperAction::ApplyAll;hasId=true;}
-        else if(name=="like"){command.action=WallpaperAction::Like;hasId=hasValue=true;}
-        else if(name=="stats"){command.action=WallpaperAction::Stats;hasId=true;}
-        else if(name=="endStats")command.action=WallpaperAction::EndStats;
         else if(name=="pause"){command.action=WallpaperAction::Pause;hasDisplay=true;}
         else if(name=="resume"){command.action=WallpaperAction::Resume;hasDisplay=true;}
         else if(name=="stop"){command.action=WallpaperAction::Stop;hasDisplay=true;}

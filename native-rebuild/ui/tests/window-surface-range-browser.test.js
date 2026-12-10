@@ -23,7 +23,7 @@ function nativeFixture({theme}) {
       if(command==='v1|ready')queueMicrotask(()=>{
         emit(settings);emit(dock);
         emit({version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',
-          playerAvailable:true,catalogStatus:'ready',catalogError:'',likedIds:[],catalog:[],library:[],displays:[],
+          playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog:[],library:[],displays:[],
           download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false});
       });
       if(command?.scope==='app-settings'&&command.action==='snapshot')queueMicrotask(()=>emit(settings));

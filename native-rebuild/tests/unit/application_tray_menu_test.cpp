@@ -103,20 +103,20 @@ void Scenario() {
     Check(trace && activation, "install isolated menu observation and activation hooks");
     std::vector<TrayAction> actions;
     ApplicationTray tray;
+    TrayPanelState panelState;
+    panelState.version = L"1.1.10";
+    panelState.beautification = true;
+    panelState.taskbar = true;
+    panelState.dock = true;
     // Explorer is absent on the isolated desktop. The actual callback HWND is
     // enough to test the production panel without adding an icon to the user's tray.
-    tray.Create(GetModuleHandleW(nullptr), [&](TrayAction action) { actions.push_back(action); }, {}, {}, [] {
-        TrayPanelState state;
-        state.version = L"1.1.9";
-        state.beautification = true;
-        state.taskbar = true;
-        state.dock = true;
-        return state;
+    tray.Create(GetModuleHandleW(nullptr), [&](TrayAction action) { actions.push_back(action); }, {}, [&] {
+        return panelState;
     });
     Check(tray.Window() && !IsWindowVisible(tray.Window()), "real tray callback owner remains hidden");
     if (!tray.Window()) return;
-    // The panel's targets in keyboard order: master, four modules, two wallpaper
-    // buttons, Open, Diagnostics, Exit.
+    // The panel's targets in keyboard order: master, four modules, organizer,
+    // widgets entry, two wallpaper buttons, Open, Diagnostics, custom menu, Exit.
     const auto callback = [&](UINT message, int down, Operation operation, TrayAction expected) {
         std::printf("tray begin message=%u selection=%d operation=%d fullscreen=%d\n",
                     message, down, static_cast<int>(operation), context.allDisplays);
@@ -138,20 +138,32 @@ void Scenario() {
     };
     callback(WM_RBUTTONUP, 0, Operation::Select, TrayAction::ToggleBeautification);
     callback(WM_RBUTTONUP, 4, Operation::Select, TrayAction::ToggleIsland);
+    callback(WM_RBUTTONUP, 5, Operation::Select, TrayAction::ToggleOrganizer);
+    callback(WM_RBUTTONUP, 6, Operation::Select, TrayAction::OpenWidgets);
     HWND app = CreateWindowExW(0, L"STATIC", L"Ordinary application fixture", WS_POPUP | WS_VISIBLE,
                               0, 0, 800, 500, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Check(app != nullptr, "create ordinary application ceiling");
     context.foreignForeground = true; context.foreground = app;
     window_layer::applicationCeiling = [=] { return app; };
-    callback(WM_CONTEXTMENU, 6, Operation::Select, TrayAction::RandomWallpaper);
-    callback(WM_RBUTTONUP, 9, Operation::Select, TrayAction::Exit);
+    callback(WM_CONTEXTMENU, 8, Operation::Select, TrayAction::RandomWallpaper);
+    callback(WM_RBUTTONUP, 12, Operation::Select, TrayAction::Exit);
     callback(WM_RBUTTONUP, 0, Operation::Escape, TrayAction::Open);
     callback(WM_CONTEXTMENU, 0, Operation::Outside, TrayAction::Open);
     // This explicit user action remains reachable even when desktop widgets are
     // protected, so the user can still open or exit the application from its tray.
     context.allDisplays = true;
-    callback(WM_RBUTTONUP, 7, Operation::Select, TrayAction::Open);
-    callback(WM_RBUTTONUP, 8, Operation::Select, TrayAction::OpenDiagnostics);
+    callback(WM_RBUTTONUP, 9, Operation::Select, TrayAction::Open);
+    callback(WM_RBUTTONUP, 10, Operation::Select, TrayAction::OpenDiagnostics);
+    callback(WM_RBUTTONUP, 11, Operation::Select, TrayAction::OpenTraySettings);
+    // Hidden items leave the keyboard order: taskbar, icons, organizer, random,
+    // Open, Diagnostics, custom menu, Exit.
+    panelState.visibleItems = sillune::ui::TrayMenuItemsAll &
+        ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Dock) &
+        ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Island) &
+        ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Widgets) &
+        ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::NextWallpaper);
+    callback(WM_RBUTTONUP, 8, Operation::Select, TrayAction::Exit);
+    panelState.visibleItems = sillune::ui::TrayMenuItemsAll;
     context = {}; window_layer::applicationCeiling = {}; DestroyWindow(app);
 
     HWND widget = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"Desktop widget fixture", WS_POPUP,
@@ -207,6 +219,6 @@ int main() {
     CoUninitialize();
     Check(SetThreadDesktop(original) != FALSE, "restore the test thread desktop after closing all windows");
     Check(CloseDesktop(desktop) != FALSE, "release the isolated desktop");
-    if (!failures) std::puts("PASS tray right-click/context panel: toggles, wallpapers, Open, Diagnostics, Exit, dismiss, app ceiling, fullscreen; desktop menu protections retained");
+    if (!failures) std::puts("PASS tray right-click/context panel: toggles, organizer, widgets entry, wallpapers, Open, Diagnostics, custom menu, Exit, dismiss, app ceiling, fullscreen; desktop menu protections retained");
     return failures ? 1 : 0;
 }

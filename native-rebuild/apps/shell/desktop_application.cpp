@@ -9,6 +9,7 @@
 #include "platform/windows/calendar/todo_sheet_window.h"
 #include "platform/windows/control_center/control_center_window.h"
 #include "core/todo/todo_time.h"
+#include "core/wallpaper/catalog.h"
 #include "apps/shell/performance_session.h"
 #include "apps/shell/pomodoro_session.h"
 #include "apps/shell/countdown_session.h"
@@ -113,21 +114,14 @@ MinimizeAnimationScope AnimationScope(const DesktopApplicationOptions& options) 
     if(!scope.threadId){scope.threadId=GetCurrentThreadId();scope.processId=GetCurrentProcessId();}
     return scope;
 }
-WallpaperSessionOptions WallpaperOptions(const DesktopApplicationOptions& options,bool balancedMode,
-    std::function<void(std::string,std::string)> downloaded,
-    std::function<void(std::string,std::string,std::function<void(std::string)>)> authorize) {
+WallpaperSessionOptions WallpaperOptions(const DesktopApplicationOptions& options,bool balancedMode) {
     auto wallpaper=options.wallpaperOptions;
     wallpaper.verification=options.verification;
     wallpaper.balancedMode=balancedMode;
-    if(!wallpaper.downloadCompleted)wallpaper.downloadCompleted=std::move(downloaded);
-    if(!options.verification)wallpaper.authorizeDownload=std::move(authorize);
     return wallpaper;
 }
 ApplicationSettingsOptions SettingsOptions(const DesktopApplicationOptions& options) {
     auto settings=options.applicationSettings;settings.verification=options.verification;return settings;
-}
-AccountSessionOptions AccountOptions(const DesktopApplicationOptions& options) {
-    auto account=options.accountOptions;account.verification=options.verification;return account;
 }
 MusicSessionOptions MusicOptions(const DesktopApplicationOptions& options,
                                  std::function<void()> wake) {
@@ -531,15 +525,9 @@ struct DesktopApplication::State {
                 if(!exiting){dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");sillune::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");sillune::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](bool balanced){return wallpaper.SetBalancedMode(balanced);}),
-        wallpaper(instance,WallpaperOptions(this->options,applicationSettings.BalancedMode(),
-            [this](std::string id,std::string source){if(!exiting)account.RecordWallpaperDownload(std::move(id),std::move(source));},
-            [this](std::string id,std::string source,std::function<void(std::string)> completed){
-                if(exiting){completed("WALLPAPER_CANCELLED");return;}
-                account.AuthorizeWallpaperDownload(std::move(id),std::move(source),std::move(completed));}),
+        wallpaper(instance,WallpaperOptions(this->options,applicationSettings.BalancedMode()),
             Poster()),
         musicBackground(MusicBackgroundOptions(this->options,[this]{Wake();}),files),
-        account(instance,AccountOptions(this->options),
-            Poster()),
         music(PlaybackOptions()),
         musicAccounts(MusicAccountOptions(this->options,[this]{Wake();})),
         musicOnline(OnlineOptions()),
@@ -577,14 +565,7 @@ struct DesktopApplication::State {
         window.ConfigureWallpaper(
             [this](const ui::WallpaperPageCommand& command){
                 if(exiting)return;
-                if(command.action==ui::WallpaperAction::Stats||command.action==ui::WallpaperAction::Like||
-                    command.action==ui::WallpaperAction::EndStats) {
-                    if(command.action!=ui::WallpaperAction::EndStats&&!wallpaper.IsOfficialId(command.id)) {
-                        account.HandleWallpaper({ui::WallpaperAction::EndStats});return;
-                    }
-                    account.HandleWallpaper(command);
-                }
-                else wallpaper.HandlePage(command,window.Handle());
+                wallpaper.HandlePage(command,window.Handle());
             },
             wallpaper.MediaDirectory(),
             [this](std::vector<std::wstring> paths){wallpaper.HandleDroppedFiles(std::move(paths));});
@@ -621,8 +602,7 @@ struct DesktopApplication::State {
                 if(command->action==ui::ApplicationSettingsAction::CheckUpdate&&updateNotifications.RequestManual()) {
                     if(!exiting)Post(applicationSettings.State());
                 } else if(const auto reply=applicationSettings.HandlePage(*command,window.Handle()))Post(*reply);
-            } else if(const auto accountCommand=ui::ParseAccountPageJson(message))account.HandlePage(*accountCommand,window.Handle());
-            else if(const auto weatherCommand=ui::ParseWeatherPageJson(message)) {
+            } else if(const auto weatherCommand=ui::ParseWeatherPageJson(message)) {
                 if(weatherCommand->action==ui::WeatherPageAction::SearchPlaces) {
                     if(const auto reply=weather.SearchPlaces(weatherCommand->value))Post(*reply);
                 } else if(const auto reply=weather.SelectPlace(weatherCommand->value)) {
@@ -972,7 +952,6 @@ struct DesktopApplication::State {
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
         lifecycle.Add({"notes",60,[this]{if(options.notesVisible)notes.Restore();},stop(notes),[this]{return notes.Active();}});
         lifecycle.Add({"application-settings",142,start(applicationSettings),stop(applicationSettings),[this]{return applicationSettings.HasWork();}});
-        lifecycle.Add({"account",143,start(account),stop(account),[this]{return account.HasWork();}});
         lifecycle.Add({"diagnostic-jobs",10,{},stop(diagnosticJobs),{}});
         lifecycle.Add({"material-permission",20,{},[this]{materialPermission.Cancel();return true;},{}});
         lifecycle.Add({"music-fonts",80,{},stop(musicFonts),{}});
@@ -1274,6 +1253,9 @@ struct DesktopApplication::State {
         if(!ready||!navigation)return;
         const auto page=*navigation;navigation.reset();
         if(page==ManagerPage::Home)return;
+        if(page==ManagerPage::Widgets){
+            Post(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"widgets\"}");return;
+        }
         if(page==ManagerPage::DynamicIsland){
             const auto section=std::exchange(islandSettingsSection,{});
             if(section.empty())Post(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"dynamicIsland\"}");
@@ -1288,9 +1270,11 @@ struct DesktopApplication::State {
         if(page==ManagerPage::MusicDesktop) {
             Post(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"music\",\"section\":\"desktop\"}");return;
         }
-        if(page==ManagerPage::ApplicationSettings||page==ManagerPage::Account) {
-            const auto section=page==ManagerPage::Account?L"user":openDiagnosticsOnNext?(diagnostics::FeatureEnabled?L"diagnostics":L"support"):L"general";
+        if(page==ManagerPage::ApplicationSettings) {
+            const auto section=openTraySettingsOnNext?L"tray"
+                :openDiagnosticsOnNext?(diagnostics::FeatureEnabled?L"diagnostics":L"support"):L"general";
             openDiagnosticsOnNext=false;
+            openTraySettingsOnNext=false;
             Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"applicationSettings\",\"section\":\"")+
                 section+L"\"}");return;
         }
@@ -1367,8 +1351,6 @@ struct DesktopApplication::State {
         if(!wallpaperState.empty())Post(wallpaperState);
         Post(musicBackground.State());
         Post(applicationSettings.State());
-        Post(account.State());
-        Post(account.WallpaperState());
         Post(music.State());
         Post(musicAccounts.State());
         Post(musicDesktop.State());
@@ -1407,6 +1389,8 @@ struct DesktopApplication::State {
         // The self-check notice (and the hidden legacy diagnostics notice).
         case TrayAction::OpenDiagnostics:openDiagnosticsOnNext=true;Open(ManagerPage::ApplicationSettings);break;
         case TrayAction::Open:Open(ManagerPage::Home);break;
+        case TrayAction::OpenWidgets:Open(ManagerPage::Widgets);break;
+        case TrayAction::OpenTraySettings:openTraySettingsOnNext=true;Open(ManagerPage::ApplicationSettings);break;
         case TrayAction::Update:UpdateFromTray();break;
         case TrayAction::NextWallpaper:wallpaper.CycleWallpaper(false);break;
         case TrayAction::RandomWallpaper:wallpaper.CycleWallpaper(true);break;
@@ -1414,7 +1398,8 @@ struct DesktopApplication::State {
         case TrayAction::ToggleTaskbar:ToggleModule(BeautificationModule::Taskbar);break;
         case TrayAction::ToggleIcons:ToggleModule(BeautificationModule::Icons);break;
         case TrayAction::ToggleDock:ToggleModule(BeautificationModule::Dock);break;
-        case TrayAction::ToggleIsland:ToggleModule(BeautificationModule::Island);break;}
+        case TrayAction::ToggleIsland:ToggleModule(BeautificationModule::Island);break;
+        case TrayAction::ToggleOrganizer:ToggleOrganizer();break;}
     }
     // The panel's update button: download the installer and launch it, or
     // launch the one a previous download already prepared.
@@ -1425,6 +1410,12 @@ struct DesktopApplication::State {
         applicationSettings.HandlePage(command);
     }
     void ToggleModule(BeautificationModule module){SetModule(module,!ModuleEnabled(module));}
+    // The organizer is its own switch, outside the 桌面美化 master: it hides or
+    // restores the default collection through the same commands as its page.
+    void ToggleOrganizer(){
+        const auto command=organizer.Enabled()?ui::PageCommand::OrganizerDisable:ui::PageCommand::OrganizerEnable;
+        if(const auto message=organizer.HandlePage(command)){Post(*message);Wake();}
+    }
     bool ModuleEnabled(BeautificationModule module)const{
         switch(module){
         case BeautificationModule::Taskbar:return taskbar.Preferences().enabled;
@@ -1459,12 +1450,16 @@ struct DesktopApplication::State {
     TrayPanelState TrayPanel(){
         TrayPanelState state;
         state.version=Wide(application_settings::CurrentVersion);
-        state.signedIn=account.SignedIn();
         state.taskbar=taskbar.Preferences().enabled;
         state.icons=desktopIcons.Enabled();
         state.dock=dock.Snapshot().enabled;
         state.island=dynamicIsland.Snapshot().enabled;
+        state.organizer=organizer.Enabled();
         state.beautification=state.taskbar||state.icons||state.dock||state.island;
+        state.visibleItems=ui::TrayMenuItemsAll;
+        for(const auto& id:applicationSettings.Preferences().trayHidden)
+            if(const auto item=ui::ParseTrayMenuItem(id))
+                state.visibleItems&=~ui::TrayMenuItemBit(*item);
         // A module switched on elsewhere ends the pause the switch remembers.
         if(state.beautification)pausedModules.reset();
         const auto update=applicationSettings.UpdateState();
@@ -1596,7 +1591,6 @@ struct DesktopApplication::State {
         // they were shown (late desktop at boot, wallpaper WorkerW, Explorer restart).
         ApplicationTray tray;
         const bool trayAvailable=tray.Create(instance,[this](TrayAction action){Tray(action);},
-            [this](const std::wstring& callback){if(!exiting){account.HandleCallback(callback);Open(ManagerPage::Account);}},
             diagnostics::FeatureEnabled?std::function<void()>([this]{ObserveNativeEffects();}):std::function<void()>{},
             [this]{return TrayPanel();});
         diagnosticTray=trayAvailable?&tray:nullptr;
@@ -1605,10 +1599,6 @@ struct DesktopApplication::State {
         // Covers a tray-only start that never opens the manager; a manager that
         // does open reschedules this from its Ready command.
         ScheduleDeferredStartupWork(DeferredStartupWorkMilliseconds);
-        if(!options.initialLoginCallback.empty()) {
-            account.HandleCallback(options.initialLoginCallback);
-            options.initialLoginCallback.clear();Open(ManagerPage::Account);
-        }
         int result=0;
         bool showManager=!options.startHidden||opening;
         // Started in the tray: check the UI files now, so that the first time
@@ -1633,7 +1623,6 @@ struct DesktopApplication::State {
                 visible=false;ready=false;dynamicIsland.SetToolsVisible(false);dynamicIsland.ReleasePreview();radial.CancelCapture();calendar.ForEach([](CalendarSession& session){session.CancelEditor();});dock.Refresh();
                 ui::WallpaperPageCommand releasePreview;releasePreview.action=ui::WallpaperAction::EndPreview;
                 wallpaper.HandlePage(releasePreview);
-                account.HandleWallpaper({ui::WallpaperAction::EndStats});
             }
             // WebView Run consumes its own WM_QUIT and releases all COM ownership.
             // Retain this same native composition until its final widget closes.
@@ -1704,7 +1693,6 @@ struct DesktopApplication::State {
     ApplicationSettingsSession applicationSettings;
     WallpaperSession wallpaper;
     MusicBackgroundSession musicBackground;
-    AccountSession account;
     MusicSession music;
     MusicProviderAccountSession musicAccounts;
     MusicOnlineSession musicOnline;
@@ -1738,6 +1726,7 @@ struct DesktopApplication::State {
     ApplicationTray* diagnosticTray=nullptr;
     ULONGLONG lastDiagnosticNotice=0;
     bool openDiagnosticsOnNext=false;
+    bool openTraySettingsOnNext=false;
     // Modules the 桌面美化 switch paused, to restore when it is switched back
     // on. Empty while no module is paused.
     std::optional<std::array<bool,4>> pausedModules;
@@ -1777,12 +1766,6 @@ int RunDesktopApplication(HINSTANCE instance){
     if(!singleton)return 1;
     if(GetLastError()==ERROR_ALREADY_EXISTS){
         HWND existing=FindWindowW(sillune::window_ids::TrayClass,nullptr);
-        if(launch.kind==sillune::platform::windows::ShellLaunchKind::LoginCallback) {
-            const auto deadline=GetTickCount64()+2000;
-            while(!existing&&GetTickCount64()<deadline){Sleep(40);existing=FindWindowW(sillune::window_ids::TrayClass,nullptr);}
-            const bool forwarded=sillune::platform::windows::ForwardLoginActivation(existing,launch.callback);
-            CloseHandle(singleton);return forwarded?0:2;
-        }
         if(existing&&launch.kind!=sillune::platform::windows::ShellLaunchKind::TrayOnly)PostMessageW(existing,sillune::window_ids::TrayOpenMessage,0,0);
         CloseHandle(singleton);return 0;
     }
@@ -1813,7 +1796,6 @@ int RunDesktopApplication(HINSTANCE instance){
     // The macOS minimize animation is likewise set aside for now: no entry, not
     // started, its preferences kept.
     options.minimizeVisible=false;
-    options.initialLoginCallback=launch.callback;
     options.applicationSettings.preferencesPath=sillune::platform::windows::GetApplicationSettingsPath();
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.
@@ -1836,7 +1818,6 @@ int RunDesktopApplication(HINSTANCE instance){
         options.glassSettingsPath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"glass-settings.json").u8string();
     if(!options.applicationSettings.preferencesPath.empty())
         options.updateNotification.statePath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"update-notification.json").u8string();
-    options.accountOptions.storageDirectory=sillune::platform::windows::GetAccountRootPath();
     options.clockPreferencesPath=sillune::platform::windows::GetUiPreferencesPath();
     options.calendarPreferencesPath=sillune::platform::windows::GetCalendarPreferencesPath();
     options.performancePreferencesPath=sillune::platform::windows::GetPerformancePreferencesPath();
@@ -1891,15 +1872,22 @@ int RunDesktopApplication(HINSTANCE instance){
     // The wallpaper folder is resolved once, before any window exists: an
     // explicit choice from Settings wins, otherwise it follows the program.
     std::string wallpaperDirectory;
+    std::string wallpaperSource;
     if(!options.applicationSettings.preferencesPath.empty()){
         sillune::platform::windows::LocalSettingsFileStore settingsFile;
         std::string bytes;
         if(settingsFile.Read(options.applicationSettings.preferencesPath,bytes)){
             const auto decoded=sillune::application_settings::DecodePreferences(bytes);
-            if(decoded.error.empty())wallpaperDirectory=decoded.preferences.wallpaperDirectory;
+            if(decoded.error.empty()){
+                wallpaperDirectory=decoded.preferences.wallpaperDirectory;
+                wallpaperSource=decoded.preferences.wallpaperSource;
+            }
         }
     }
     options.wallpaperOptions.root=sillune::platform::windows::GetWallpaperRootPath(wallpaperDirectory);
+    // A malformed hand-edited value is ignored rather than allowed to widen
+    // the URL policy; Settings rejects it before saving.
+    options.wallpaperOptions.catalogSource=sillune::wallpaper::NormalizeCatalogSource(wallpaperSource);
     int result=1;
     {sillune::shell::DesktopApplication app(instance,std::move(options));result=app.Run();}
     sillune::platform::windows::diag::Log("app","exited, code "+std::to_string(result));

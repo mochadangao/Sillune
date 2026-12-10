@@ -21,7 +21,6 @@
 41           local     platform/windows/application_tray.cpp
 42           shared    platform/windows/sillune_window_ids.h
 43           shared    platform/windows/sillune_window_ids.h
-44           local     platform/windows/application_tray.cpp
 111          local     apps/shell/wallpaper_session.cpp
 137          local     apps/shell/desktop_icons_session.cpp
 141          local     apps/shell/taskbar_session.cpp
@@ -40,7 +39,6 @@
 0x392        local     apps/shell/update_notification_session.cpp
 0x392        local     platform/windows/reminder/local_reminder_runtime.cpp
 0x393        local     platform/windows/reminder/local_reminder_runtime.cpp
-0x3a1        local     apps/shell/account_session.cpp
 0x3a1        local     platform/windows/update_notification/update_presenter.cpp
 0x471        local     platform/windows/clock/native_clock_window.cpp
 0x581        local     platform/windows/calendar/native_calendar_window.cpp

@@ -122,18 +122,18 @@ int main(int argc,char** argv) {
         await document.fonts.ready;
         const routes=['home','wallpaperLocal','wallpaperOfficial','desktopBeauty','widgets',
           'clock','calendar','performance','spectrum','almanac','todayTodo','weather','organizer','icons','taskbar','minimize','music','dock','dynamicIsland',
-          'applicationSettings','user','autostart','support','about','modal'];
+          'applicationSettings','tray','diagnostics','support','about','modal'];
         for(const page of routes){
           if(page==='modal'){
             const {createSilluneModalController}=await import('https://sillune.localhost/sillune-modal.js');
-            createSilluneModalController(document).showQuota(false);
+            createSilluneModalController(document).showUpdate({status:'available',version:'1.1.10'});
           }else if(['home','wallpaperLocal','wallpaperOfficial','desktopBeauty','widgets'].includes(page)){
             if(page!=='home'){
               const link=document.querySelector(`[data-view="${page}"],[data-open="${page}"]`);
               if(!link)throw Error('missing real navigation '+page);link.click();
             }
           }else{
-            const section=['user','autostart','support','about'].includes(page)?page:'general';
+            const section=['tray','diagnostics','support','about'].includes(page)?page:'general';
             await send('navigate',{message:{version:1,type:'navigate',page:page==='applicationSettings'||section!=='general'?'applicationSettings':page,
               ...(page==='applicationSettings'||section!=='general'?{section}:{})}});
           }

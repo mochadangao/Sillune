@@ -39,6 +39,8 @@ public:
     std::wstring State()const;
     void Shutdown();
     bool Running()const;
+    // Whether the default collection (the tray's 图标收纳 switch) is enabled.
+    bool Enabled()const;
     HWND Handle()const;
     HWND Handle(std::string_view collectionId)const;
     bool AddPaths(const std::vector<std::string>&);

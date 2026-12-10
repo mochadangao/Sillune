@@ -28,8 +28,7 @@ function installHost({theme,preferences}) {
   window.chrome={webview:{addEventListener:(_,listener)=>listeners.add(listener),removeEventListener:(_,listener)=>listeners.delete(listener),postMessage(command) {
     commands.push(command);
     if(command==='v1|ready')queueMicrotask(()=>[settings,island,
-      {version:1,type:'account-state',revision:1,status:'signed-out',busy:false,error:'',profile:null},
-      {version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',playerAvailable:true,catalogStatus:'ready',catalogError:'',likedIds:[],catalog:[],library:[],displays:[],download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false},
+      {version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog:[],library:[],displays:[],download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false},
     ].forEach(emit));
     if(command?.scope==='app-settings'&&command.action==='snapshot')queueMicrotask(()=>emit(settings));
     if(command?.scope!=='island-tools')return;

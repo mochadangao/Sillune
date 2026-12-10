@@ -1209,36 +1209,6 @@ select {
 .wallpaper-icon-action.delete { grid-area: feature; }
 .wallpaper-icon-action.settings { grid-area: toggle; }
 .wallpaper-icon-action.settings[aria-expanded="true"] { color: #8cc8ff; background: #0a84ff26; }
-.wallpaper-detail-engagement {
-  grid-area: like;
-  align-self: center;
-  min-width: 30px;
-  display: flex;
-  justify-content: flex-start;
-  overflow: visible;
-}
-.wallpaper-detail-engagement button {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  overflow: visible;
-  color: rgba(255, 255, 255, 0.82);
-  background: transparent;
-}
-.wallpaper-detail-engagement button svg {
-  width: 1em;
-  height: 1em;
-  overflow: visible;
-  fill: transparent;
-  stroke: currentColor;
-  stroke-width: 22px;
-}
-.wallpaper-detail-engagement [aria-pressed="true"] { color: #ff3b30; }
-.wallpaper-detail-engagement [aria-pressed="true"] svg { fill: currentColor; }
 .wallpaper-detail-actions { grid-area: actions; margin: 0; min-width: 110px; display: flex; }
 .wallpaper-detail-apply-wrap { position: relative; width: 110px; }
 .wallpaper-detail-back:hover,

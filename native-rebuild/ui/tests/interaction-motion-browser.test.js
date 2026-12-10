@@ -24,7 +24,7 @@ function installHost({language}){
       if(command==='v1|ready')queueMicrotask(()=>{
         receive(settings());receive(island);
         receive({version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',playerAvailable:true,
-          catalogStatus:'ready',catalogError:'',likedIds:[],catalog:[],library:[],displays:[],
+          catalogStatus:'ready',catalogError:'',catalog:[],library:[],displays:[],
           download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false});
       });
       else if(typeof command==='string'&&command.startsWith('v1|dynamicIsland|')){

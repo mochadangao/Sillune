@@ -49,11 +49,28 @@ inline constexpr const char* kOfficialCatalogUrl =
 inline constexpr const char* kStaticCatalogUrl =
     "https://static.lumedesktop.com/lume/wallpapers/static/manifest.json";
 
+// URL policy for one catalog source. `base` is the configured repository root
+// (scheme + host + optional path, no trailing slash); empty selects the CDN.
+// `manifestDirectory` is the directory URL of the manifest being parsed, used
+// to resolve relative entries; empty rejects relative entries (cache snapshots
+// always contain absolute URLs).
+struct CatalogOrigin {
+    std::string base;
+    std::string manifestDirectory;
+};
+
+// Accepts an absolute URL under the configured origin, or a path relative to
+// the manifest directory. Returns empty when the value is rejected.
+std::string ResolveCatalogUrl(const std::string& value, const CatalogOrigin& origin) noexcept;
+// Normalizes a repository root typed in Settings; empty for "use the CDN".
+// An invalid value also returns empty, so callers validate before saving.
+std::string NormalizeCatalogSource(const std::string& value) noexcept;
 // Empty means rejected. Only the original CDN's legacy HTTP is upgraded, and
 // COS bucket URLs are rewritten to the CDN host.
 std::string NormalizeOfficialUrl(const std::string& value) noexcept;
 std::string MediaExtension(const CatalogItem& item) noexcept;
 CatalogResult ParseCatalog(const std::string& json) noexcept;
+CatalogResult ParseCatalog(const std::string& json, const CatalogOrigin& origin) noexcept;
 // Apply only to fully validated official listings, never to the local library.
 void ApplyOfficialCatalogPolicy(std::vector<CatalogItem>& items);
 
@@ -68,7 +85,9 @@ struct CatalogCacheStatus {
 // Load/Save leave the current snapshot intact on invalid data or an I/O error.
 class CatalogCache final {
 public:
-    explicit CatalogCache(std::string root);
+    // `sourceBase` marks the cache with the repository it came from; loading a
+    // cache written for another source reports "not found" instead.
+    explicit CatalogCache(std::string root, std::string sourceBase = {});
     CatalogCacheStatus Load() noexcept;
     CatalogCacheStatus Save(const CatalogResult& refreshed) noexcept;
     const std::vector<CatalogItem>& Items() const noexcept { return items_; }
@@ -76,6 +95,7 @@ public:
     bool HasVideoCatalog() const noexcept { return videoCatalogLoaded_; }
 private:
     std::string root_;
+    std::string sourceBase_;
     std::vector<CatalogItem> items_;
     bool imageCatalogLoaded_ = false;
     bool videoCatalogLoaded_ = false;

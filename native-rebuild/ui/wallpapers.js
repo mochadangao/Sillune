@@ -212,17 +212,6 @@ export function selectedWallpaper(state) {
     missing:!!(item.missing || libraryItem?.missing)};
 }
 
-export function selectedWallpaperEngagement(state,item=selectedWallpaper(state)) {
-  const engagement=state.wallpaperEngagement;
-  return item?.officialId && engagement?.id===item.officialId ? engagement : null;
-}
-
-export function canLikeWallpaper(state,item=selectedWallpaper(state)) {
-  const engagement=selectedWallpaperEngagement(state,item);
-  return !!(engagement?.status==="ready" && !engagement.error && engagement.canLike && !engagement.busy &&
-    state.wallpaper.status!=="busy" && !["loading","saving","unavailable"].includes(state.wallpaperStatus));
-}
-
 export function selectedWallpaperDisplay(state) {
   return state.wallpaper.displays.find(display=>display.id === state.wallpaperDisplay) || null;
 }
@@ -252,33 +241,11 @@ export function wallpaperNotice(state) {
   return "";
 }
 
-export function wallpaperEngagementError(error) {
-  if (!error) return "";
-  const code=typeof error==="string" ? error.replace(/^WALLPAPER_/,"") : "";
-  switch (code) {
-    case "STATS_UNAVAILABLE":
-      return t("统计暂不可用，请稍后重试","Statistics are unavailable. Please try again later.");
-    case "LIKE_FAILED":
-      return t("喜欢操作失败，请稍后重试","Like operation failed. Please try again later.");
-    case "AUTH_REQUIRED":
-      return t("登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers");
-    case "DOWNLOAD_STATS_FAILED":
-      return t("壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed.");
-    case "DOWNLOAD_STATS_QUOTA":
-      return t("壁纸已下载，下载数量记录受服务端每日额度限制",
-        "Wallpaper downloaded, but recording the download count is limited by the server's daily quota.");
-    default:
-      return t("互动信息暂不可用，请稍后重试","Engagement information is unavailable. Please try again later.");
-  }
-}
-
 export function wallpaperError(error) {
   if (error==="WALLPAPER_CATALOG_CACHED") return "";
   const category=/^(video|image):/.exec(error);
   if (category) return `${category[1]==="video"?t("动态壁纸：","Dynamic wallpapers: "):t("静态壁纸：","Static wallpapers: ")}${wallpaperError(error.slice(category[0].length))}`;
   const messages={
-    "WALLPAPER_DOWNLOAD_QUOTA":t("今日下载额度已用尽","Today's download quota is used up"),
-    "WALLPAPER_DOWNLOAD_AUTHORIZATION":t("下载额度校验失败，请检查网络后重试","Could not verify the download allowance. Check your connection and retry."),
     "WALLPAPER_CATALOG_OFFLINE":t("暂时无法更新官方目录，正在显示已缓存的壁纸","Cannot update the official catalog. Showing cached wallpapers."),
     "WALLPAPER_CATALOG_CACHE_SAVE":t("官方目录已更新，但本地缓存保存失败","The official catalog was updated, but its local cache could not be saved."),
     "WALLPAPER_PLAYER_EXITED":t("壁纸播放器意外退出，请点击“应用”重试",'The wallpaper player exited unexpectedly. Click "Apply" to try again.'),
@@ -302,8 +269,6 @@ export function wallpaperError(error) {
     "WALLPAPER_RUNTIME_FAILED":t("壁纸服务异常，请重新启动 Sillune","The wallpaper service failed. Restart Sillune."),
     "WALLPAPER_BUSY":t("正在处理壁纸，请稍候","Processing wallpaper. Please wait."),
     "WALLPAPER_SAVE_FAILED":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
-    "WALLPAPER_FAVORITES_LOAD":t("本地喜欢记录读取失败，请重试","Could not load local likes. Please try again."),
-    "WALLPAPER_FAVORITES_SAVE":t("本地喜欢记录保存失败，请重试","Could not save local likes. Please try again."),
     "WALLPAPER_CATALOG_CONFLICT":t("官方壁纸信息已更改，请刷新目录后重试","Official wallpaper information has changed. Refresh the catalog and try again."),
     "WALLPAPER_MEDIA_IN_USE":t("这张壁纸正在使用，请先停止壁纸和预览","This wallpaper is in use. Stop wallpaper playback and its preview first."),
     "WALLPAPER_FILE_BUSY":t("壁纸文件正在使用，请停止播放后重试","The wallpaper file is in use. Stop playback and try again."),

@@ -7,7 +7,6 @@ const dom=new JSDOM('<header></header><main></main>',{url:'https://sillune.local
 const {document,Event}=dom.window,host=document.querySelector('main'),commands=[],languages=[];
 let sent=true,backs=0;
 const bridge={applicationSettings:(action,fields={})=>{commands.push([action,fields]);return sent;},
-  account:(action,fields={})=>{commands.push(['account',action,fields]);return sent;},
   diagnosticReport:(action,note='')=>{commands.push(['diagnostic-report',action,note]);return sent;},send:()=>true};
 const titlebar=mountTitlebar(document.querySelector('header'),bridge,()=>{});
 const controller=mountApplicationSettings(host,{bridge,onBack:()=>backs++,onLanguage:language=>{
@@ -25,9 +24,9 @@ const change=(selector,value)=>{
 try {
   controller.show();
   assert.deepEqual([...host.querySelectorAll('button[data-settings-section] svg')].map(e=>e.dataset.icon),
-    ['sliders','user-gear','message-exclamation','circle-info'],'开机启动并入通用页，保留问题反馈入口');
+    ['sliders','bars','message-exclamation','circle-info'],'托盘菜单加入设置导航，问题反馈入口保留');
   assert.deepEqual([...host.querySelectorAll('button[data-settings-section]')].map(e=>e.dataset.settingsSection),
-    ['general','user','support','about'],'开机启动不再占用独立导航项');
+    ['general','tray','support','about'],'托盘菜单紧跟通用设置');
   assert.equal(host.firstElementChild.dataset.settingsSection,'general');
   assert.equal(find('[data-setting="balancedMode"]').checked,true);
   assert.equal(find('[data-setting="balancedMode"]').disabled,true,'初次确认前不允许保存');
@@ -81,22 +80,18 @@ try {
   assert.equal(find('[data-settings-heading]').textContent,'通用');
   assert.equal(find('[data-settings-text="language"]').textContent,'語言');
   controller.handleMessage(snapshot(14,{language:'zh-CN',uiTheme:'light-blue'}));
-  controller.handleMessage({version:1,type:'account-state',revision:1,status:'signed-in',busy:false,error:'',
-    profile:{id:'1',displayName:'原昵称',avatarUrl:'',vip:false,vipExpiresAt:''}});
-  controller.show('user');
-  const input=find('[data-account-name-input]'),panel=find('[data-settings-panel="user"]');
-  input.value='未保存草稿';input.dispatchEvent(new Event('input',{bubbles:true}));
+  controller.show('tray');
+  const panel=find('[data-settings-panel="tray"]');
   panel.scrollTop=117;panel.dispatchEvent(new Event('scroll'));
   find('[data-settings-back]').click();
   assert.equal(backs,1);
   host.replaceChildren(document.createElement('div'));
-  controller.show('user');
+  controller.show('tray');
   assert.equal(host.firstElementChild,root,'主线程替换页面后复用原节点');
-  assert.equal(find('[data-account-name-input]'),input);
-  assert.equal(input.value,'未保存草稿');
+  assert.equal(find('[data-settings-panel="tray"]'),panel);
   assert.equal(panel.scrollTop,117);
   controller.render();
-  assert.equal(input.value,'未保存草稿');
+  assert.equal(panel.scrollTop,117);
   controller.show('about');
   find('[data-settings-action="checkUpdate"]').click();
   assert.deepEqual(commands.at(-1),['checkUpdate',{}]);
@@ -187,6 +182,22 @@ try {
   find('[data-settings-action="chooseDataDirectory"]').click();
   assert.deepEqual(commands.at(-1),['chooseDataDirectory',{}]);
   assert.equal(find('[data-setting="language"]').disabled,false,'选择目录后仍可继续操作');
+  recovered.show('tray');
+  assert.equal(find('[data-settings-heading]').textContent,'托盘菜单');
+  assert.equal(host.querySelector('[data-tray-item="exit"]'),null,'退出固定显示，不参与隐藏');
+  const trayDock=find('[data-tray-item="dock"]');
+  assert.equal(trayDock.checked,true);
+  change('[data-tray-item="dock"]',false);
+  assert.deepEqual(commands.at(-1),['trayItem',{id:'dock',value:false}],'托盘项开关发送独立命令');
+  recovered.handleMessage(snapshot(65,{trayHidden:['dock']}));
+  assert.equal(trayDock.checked,false,'隐藏状态由宿主快照确认');
+  find('[data-settings-action="resetTrayItems"]').click();
+  assert.deepEqual(commands.at(-1),['resetTrayItems',{}],'恢复默认发出重置命令');
+  recovered.handleMessage(snapshot(66,{trayHidden:[]}));
+  assert.equal(trayDock.checked,true,'重置后所有项重新显示');
+  assert.equal(recovered.handleMessage(snapshot(67,{trayHidden:['dock','dock']})),false,'重复的托盘隐藏项被拒绝');
+  assert.equal(recovered.handleMessage(snapshot(67,{trayHidden:['exit']})),false,'固定项不能出现在托盘隐藏列表');
+  assert.equal(trayDock.checked,true,'被拒绝的快照不改变已确认状态');
   recovered.dispose();
   console.log('设置 DOM：自启归入通用、旧主题兼容、繁体切换、pending/错误回退、账号草稿、更新与反馈回归通过。');
 } finally {

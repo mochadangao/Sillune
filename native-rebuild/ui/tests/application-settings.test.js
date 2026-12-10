@@ -21,7 +21,7 @@ test('独立设置模块验证固定快照，不接受旧更新协议或凭据',
   const shared=readFileSync(new URL('../settings-frame.css',import.meta.url),'utf8');
   assert.match(shared,/\.settings--sidebar, \.application-settings\s*\{/);
   assert.doesNotMatch(css,/grid-template-columns:\s*(?:220|190)px/,'application settings reuse the shared responsive sidebar');
-  assert.match(css,/width:\s*88px/);
+  assert.doesNotMatch(css,/account/i,'登录账号面板样式已随账号体系移除');
   assert.equal(isApplicationSettingsSnapshot({...message,uiTheme:'light-blue'}),true,'旧云白快照的其他设置仍可读取');
   const withPaths={...message,dataDirectory:'C:\\Data',wallpaperDirectory:'C:\\W'};
   assert.equal(isApplicationSettingsSnapshot(withPaths),true,'目录快照仍可读取');
@@ -31,6 +31,17 @@ test('独立设置模块验证固定快照，不接受旧更新协议或凭据',
     '待迁移目录必须是字符串');
   assert.match(await readFileSync(new URL('../application-settings.js',import.meta.url),'utf8'),/data-setting="autostart"/);
   assert.doesNotMatch(await readFileSync(new URL('../application-settings.js',import.meta.url),'utf8'),/data-support-note/);
+});
+test('托盘菜单的宿主跳转消息通过桥接白名单',async()=>{
+  const {validHostMessage}=await import(new URL('../bridge.js',import.meta.url));
+  assert.equal(validHostMessage({version:1,type:'navigate',page:'widgets'}),true,
+    '托盘「桌面组件」必须能打开组件列表');
+  assert.equal(validHostMessage({version:1,type:'navigate',page:'applicationSettings',section:'tray'}),true,
+    '托盘「自定义托盘菜单…」必须能打开设置-托盘菜单');
+  assert.equal(validHostMessage({version:1,type:'navigate',page:'applicationSettings',section:'widget'}),false,
+    '设置分区仍受白名单约束');
+  assert.equal(validHostMessage({version:1,type:'navigate',page:'applicationSettings'}),false,
+    '设置跳转必须带分区');
 });
 test('设置 DOM 的 pending、语言、返回与更新兼容性回归',t=>{
   const jsdom=process.env.SILLUNE_JSDOM_PATH || process.env.SILLUNE_JSDOM;

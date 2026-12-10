@@ -246,12 +246,6 @@ test('production Edge music clock retains display-only anchors and accepts nativ
         await color.waitFor({state:'visible'});
         await check('panel-open',after,5.3,2,'classic',{lightweight:true});
 
-        after=await mark('account-state');
-        await page.evaluate(()=>harness.receive({version:1,type:'account-state',revision:1,
-          status:'signed-in',busy:false,error:'',profile:{id:'clock-account',displayName:'Clock Account',
-            avatarUrl:'',vip:false,vipExpiresAt:''}}));
-        await page.waitForFunction(()=>document.querySelector('[data-sillune-account-label]')?.textContent==='Clock Account');
-        await check('account-state',after,5.3,2,'classic',{lightweight:true});
         after=await mark('late-lyrics');
         await page.evaluate(()=>{
           clockLyrics={...clockLyrics,lines:clockLyrics.lines.map((line,index)=>

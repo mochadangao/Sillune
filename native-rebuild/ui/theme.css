@@ -87,8 +87,7 @@
   .settings--sidebar:not(.settings--island) .settings-group__body,
   .settings--sidebar .settings-details,
   .application-settings__field, .application-settings__brand, .application-settings__copyright,
-  .application-settings__diagnostics-intro, .application-account [data-account-profile],
-  .application-account__empty) {
+  .application-settings__diagnostics-intro) {
   border-color: #e1e1e6;
   background: #ffffff;
 }
@@ -1030,17 +1029,13 @@
 
 /* User settings: keep every field and action legible on white surfaces. */
 :root[data-ui-theme="light-blue"] .application-settings,
-:root[data-ui-theme="light-blue"] .application-settings__content,
-:root[data-ui-theme="light-blue"] .application-account {
+:root[data-ui-theme="light-blue"] .application-settings__content {
   color: var(--ui-text);
 }
 :root[data-ui-theme="light-blue"] .application-settings__field,
 :root[data-ui-theme="light-blue"] .application-settings__brand,
 :root[data-ui-theme="light-blue"] .application-settings__copyright,
-:root[data-ui-theme="light-blue"] .application-settings__diagnostics-intro,
-:root[data-ui-theme="light-blue"] .application-settings .application-account__header,
-:root[data-ui-theme="light-blue"] .application-settings .application-account__section,
-:root[data-ui-theme="light-blue"] .application-settings .application-account__empty {
+:root[data-ui-theme="light-blue"] .application-settings__diagnostics-intro {
   border-color: var(--ui-line);
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -1052,62 +1047,38 @@
 :root[data-ui-theme="light-blue"] .application-settings__version,
 :root[data-ui-theme="light-blue"] .application-settings [data-update-status],
 :root[data-ui-theme="light-blue"] .application-settings__diagnostics-events,
-:root[data-ui-theme="light-blue"] .application-settings__diagnostics-evidence-item,
-:root[data-ui-theme="light-blue"] .application-account__field,
-:root[data-ui-theme="light-blue"] .application-account__section p {
+:root[data-ui-theme="light-blue"] .application-settings__diagnostics-evidence-item {
   color: var(--ui-muted);
 }
 :root[data-ui-theme="light-blue"] .application-settings__label,
-:root[data-ui-theme="light-blue"] .application-settings__content > h2,
-:root[data-ui-theme="light-blue"] .application-account__name,
-:root[data-ui-theme="light-blue"] .application-account__section h3 {
+:root[data-ui-theme="light-blue"] .application-settings__content > h2 {
   color: var(--ui-text);
 }
 :root[data-ui-theme="light-blue"] .application-settings select,
 :root[data-ui-theme="light-blue"] .application-settings__path,
 :root[data-ui-theme="light-blue"] .application-settings__path-button,
 :root[data-ui-theme="light-blue"] .application-settings__diagnostics textarea,
-:root[data-ui-theme="light-blue"] .application-settings__diagnostics input[type="datetime-local"],
-:root[data-ui-theme="light-blue"] .application-account__field input {
+:root[data-ui-theme="light-blue"] .application-settings__diagnostics input[type="datetime-local"] {
   border-color: var(--ui-line);
   color: var(--ui-text);
   background: var(--ui-surface-alt);
 }
 :root[data-ui-theme="light-blue"] .application-settings__path-button,
-:root[data-ui-theme="light-blue"] .application-account button,
 :root[data-ui-theme="light-blue"] .application-settings__diagnostics-actions button {
   border-color: var(--ui-line);
   color: var(--ui-text);
   background: var(--ui-control);
 }
 :root[data-ui-theme="light-blue"] .application-settings__path-button:hover,
-:root[data-ui-theme="light-blue"] .application-account button:hover:not(:disabled),
 :root[data-ui-theme="light-blue"] .application-settings__diagnostics-actions button:hover:not(:disabled) {
   background: var(--ui-hover);
 }
-:root[data-ui-theme="light-blue"] .application-account button.primary,
 :root[data-ui-theme="light-blue"] .application-settings__diagnostics-actions button:first-child,
 :root[data-ui-theme="light-blue"] .application-settings__update-actions button {
   border-color: var(--beauty-accent);
   color: #ffffff;
   background: var(--beauty-accent);
 }
-:root[data-ui-theme="light-blue"] .application-account button.danger {
-  border-color: #f0b7bd;
-  color: #b42332;
-  background: #fff5f6;
-}
-:root[data-ui-theme="light-blue"] .application-account__signed-in {
-  color: var(--ui-muted);
-}
-:root[data-ui-theme="light-blue"] .application-account__empty,
-:root[data-ui-theme="light-blue"] .application-account__empty > svg {
-  color: var(--ui-muted);
-}
-:root[data-ui-theme="light-blue"] .application-account__message {
-  color: #16834b;
-}
-:root[data-ui-theme="light-blue"] .application-account__message.error,
 :root[data-ui-theme="light-blue"] .application-settings__message.error {
   color: #b42332;
 }

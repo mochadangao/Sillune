@@ -93,6 +93,15 @@ int main(int argc, char** argv) {
             "start the web wallpaper");
         Expect(controller.IsActive(displayId), "the display reports an active web view");
         Expect(controller.WaitForLoad(displayId, 15000), "the page finishes loading");
+        // The session writes this preview as the Windows wallpaper so the
+        // desktop glass backdrop follows a web wallpaper like image/video kinds.
+        const auto stillPath = fixture / "sign-in-still.jpg";
+        Expect(controller.SavePreview(displayId, stillPath.wstring()),
+            "capture a still of the painted page");
+        std::error_code stillError;
+        Expect(fs::is_regular_file(stillPath, stillError) &&
+            fs::file_size(stillPath, stillError) > 0,
+            "the sign-in still is a non-empty image");
         // Report the P2 budget measurement; a cold profile can be slower than a
         // warm one, so the number is evidence rather than a hard gate here.
         std::cout << "web wallpaper first load: " << GetTickCount64() - startTime << " ms\n";

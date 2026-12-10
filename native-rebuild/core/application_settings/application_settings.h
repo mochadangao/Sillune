@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace sillune::application_settings {
-inline constexpr char CurrentVersion[] = "1.1.9";
+inline constexpr char CurrentVersion[] = "1.1.10";
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr char ManifestUrl[] = "https://lumedesktop.com/updates.json";
@@ -21,10 +21,16 @@ struct Preferences {
     // Empty follows the installation folder; a value overrides the wallpaper
     // library root for future downloads (read at start-up).
     std::string wallpaperDirectory;
+    // Wallpaper repository root, e.g. http://10.0.0.5:9099/sillune. Empty uses
+    // the official CDN. Read at start-up, like the library root.
+    std::string wallpaperSource;
     // 75 preserves the current manager layout; smaller values scale it as a whole.
     int interfaceScale = 75;
     std::vector<std::string> gamePrograms;
     std::string uiTheme = "dark-violet";
+    // Tray menu items the user hid in Settings. Ids are validated by the
+    // settings codec; an empty list shows every item.
+    std::vector<std::string> trayHidden;
 };
 enum class ReadStatus { Missing, Loaded, Failed };
 struct FileRead {
@@ -125,6 +131,9 @@ public:
     bool SetBalancedMode(bool enabled);
     bool SetAutostart(bool enabled);
     bool SetWallpaperDirectory(const std::string& directory);
+    bool SetWallpaperSource(const std::string& source);
+    bool SetTrayItemHidden(const std::string& id, bool hidden);
+    bool ResetTrayItems();
     bool BeginCheck();
     void FinishCheck(const ManifestResult& result);
     void UnsupportedUpdate();

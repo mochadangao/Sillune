@@ -1,4 +1,5 @@
 #include "core/ui/application_settings_page_protocol.h"
+#include "core/ui/tray_menu.h"
 #include "vendor/nlohmann/json.hpp"
 #include <set>
 #include <stdexcept>
@@ -23,7 +24,7 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
             json["version"] != 1 || json.value("scope", std::string{}) != "app-settings") return {};
         const auto action = json.at("action").get<std::string>();
         ApplicationSettingsPageCommand command;
-        bool hasValue = false;
+        bool hasValue = false, hasId = false;
         if (action == "snapshot") command.action = ApplicationSettingsAction::Snapshot;
         else if (action == "checkUpdate") command.action = ApplicationSettingsAction::CheckUpdate;
         else if (action == "downloadUpdate") command.action = ApplicationSettingsAction::DownloadUpdate;
@@ -31,16 +32,26 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
         else if (action == "chooseWallpaperDirectory") command.action = ApplicationSettingsAction::ChooseWallpaperDirectory;
         else if (action == "chooseDataDirectory") command.action = ApplicationSettingsAction::ChooseDataDirectory;
         else if (action == "restartApplication") command.action = ApplicationSettingsAction::RestartApplication;
+        else if (action == "resetTrayItems") command.action = ApplicationSettingsAction::ResetTrayItems;
         else if (action == "language") { command.action = ApplicationSettingsAction::Language; hasValue = true; }
         else if (action == "uiTheme") { command.action = ApplicationSettingsAction::UiTheme; hasValue = true; }
+        else if (action == "wallpaperSource") { command.action = ApplicationSettingsAction::WallpaperSource; hasValue = true; }
         else if (action == "balancedMode") { command.action = ApplicationSettingsAction::BalancedMode; hasValue = true; }
         else if (action == "chooseGame") command.action=ApplicationSettingsAction::ChooseGame;
         else if (action == "removeGame") { command.action=ApplicationSettingsAction::RemoveGame; hasValue=true; }
         else if (action == "autostart") { command.action = ApplicationSettingsAction::Autostart; hasValue = true; }
         else if (action == "interfaceScale") { command.action = ApplicationSettingsAction::InterfaceScale; hasValue = true; }
         else if (action == "previewInterfaceScale") { command.action = ApplicationSettingsAction::PreviewInterfaceScale; hasValue = true; }
+        else if (action == "trayItem") {
+            command.action = ApplicationSettingsAction::TrayItem; hasValue = true; hasId = true;
+        }
         else return {};
-        if (json.size() != (hasValue ? 4u : 3u)) return {};
+        if (json.size() != 3u + (hasValue ? 1u : 0u) + (hasId ? 1u : 0u)) return {};
+        if (hasId) {
+            if (!json.at("id").is_string()) return {};
+            command.trayItemId = json.at("id").get<std::string>();
+            if (!ParseTrayMenuItem(command.trayItemId)) return {};
+        }
         if (hasValue) {
             const auto& value = json.at("value");
             if (command.action == ApplicationSettingsAction::Language) {
@@ -51,6 +62,12 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
                 if (!value.is_string()) return {};
                 command.uiTheme = value.get<std::string>();
                 if (command.uiTheme != "dark-violet" && command.uiTheme != "light-blue") return {};
+            } else if (command.action == ApplicationSettingsAction::WallpaperSource) {
+                if (!value.is_string()) return {};
+                command.source = value.get<std::string>();
+                if (command.source.size() > 2048) return {};
+                for (const auto c : command.source)
+                    if (static_cast<unsigned char>(c) < 32) return {};
             } else if (command.action == ApplicationSettingsAction::RemoveGame) {
                 if (!value.is_number_unsigned() || value>=16) return {};
                 command.gameIndex=value.get<unsigned>();

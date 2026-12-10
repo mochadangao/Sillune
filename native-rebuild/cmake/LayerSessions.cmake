@@ -144,8 +144,6 @@ include(cmake/ApplicationSettings.cmake)
 
 include(cmake/UpdateNotification.cmake)
 
-include(cmake/Account.cmake)
-
 include(cmake/Radial.cmake)
 
 include(cmake/Dock.cmake)
@@ -217,14 +215,14 @@ target_compile_definitions(sillune-island-media-adapter PRIVATE UNICODE _UNICODE
 target_compile_features(sillune-island-media-adapter PUBLIC cxx_std_17)
 sillune_enable_native_warnings(sillune-island-media-adapter)
 
-add_library(sillune-wallpaper-session STATIC apps/shell/wallpaper_session.cpp platform/windows/wallpaper/download.cpp)
+add_library(sillune-wallpaper-session STATIC apps/shell/wallpaper_session.cpp platform/windows/wallpaper/download.cpp platform/windows/wallpaper/asset_proxy.cpp)
 target_include_directories(sillune-wallpaper-session PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(sillune-wallpaper-session PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(sillune-wallpaper-session PUBLIC sillune-platform-windows sillune-wallpaper-diagnostics sillune-web-wallpaper PRIVATE ole32 shell32 wtsapi32 dwmapi winhttp bcrypt crypt32)
+target_link_libraries(sillune-wallpaper-session PUBLIC sillune-platform-windows sillune-wallpaper-diagnostics sillune-web-wallpaper PRIVATE ole32 shell32 wtsapi32 dwmapi winhttp bcrypt crypt32 ws2_32)
 sillune_enable_native_warnings(sillune-wallpaper-session)
 target_include_directories(sillune-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(sillune-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(sillune-desktop-application PUBLIC sillune-calendar-session sillune-today-todo-session sillune-performance-session sillune-pomodoro-session sillune-countdown-session sillune-moments-session sillune-spectrum-session sillune-almanac-session sillune-weather-session sillune-organizer-session sillune-desktop-icons-session sillune-taskbar-session sillune-minimize-animation-session sillune-wallpaper-session sillune-native-clock sillune-page-window sillune-native-reminder sillune-application-settings-session sillune-account-session sillune-update-notification-session sillune-music-host-client sillune-music-local sillune-music-preferences sillune-music-accounts sillune-music-score-source sillune-settings-panel sillune-organizer-settings-panel sillune-widget-settings-panel PRIVATE shell32 ole32 bcrypt)
+target_link_libraries(sillune-desktop-application PUBLIC sillune-calendar-session sillune-today-todo-session sillune-performance-session sillune-pomodoro-session sillune-countdown-session sillune-moments-session sillune-spectrum-session sillune-almanac-session sillune-weather-session sillune-organizer-session sillune-desktop-icons-session sillune-taskbar-session sillune-minimize-animation-session sillune-wallpaper-session sillune-native-clock sillune-page-window sillune-native-reminder sillune-application-settings-session sillune-update-notification-session sillune-music-host-client sillune-music-local sillune-music-preferences sillune-music-accounts sillune-music-score-source sillune-settings-panel sillune-organizer-settings-panel sillune-widget-settings-panel PRIVATE shell32 ole32 bcrypt)
 sillune_enable_native_warnings(sillune-desktop-application)
 target_link_libraries(sillune-desktop-application PUBLIC sillune-music-online)
 target_link_libraries(sillune-desktop-application PUBLIC sillune-radial-session sillune-dock-session)

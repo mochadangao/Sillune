@@ -69,7 +69,7 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'SilluneSetup-1.1.9.exe'
+$outputName = 'SilluneSetup-1.1.10.exe'
 $output = Join-Path $OutputDirectory $outputName
 # SILLUNE_ISCC / SILLUNE_INNOUNP select other installs of Inno Setup 6 and innounp.
 # The pre-rename LUME_* names remain supported for existing build environments.
@@ -224,10 +224,7 @@ $settingsAccountProbes = @(
   'sillune-diagnostics-collector-test',
   'sillune-application-settings-protocol-test', 'sillune-application-settings-service-test',
   'sillune-application-settings-update-test', 'sillune-application-settings-file-test', 'sillune-application-settings-session-test',
-  'sillune-account-security-test', 'sillune-account-jwt-test', 'sillune-account-storage-test', 'sillune-account-avatar-test',
-  'sillune-account-http-test', 'sillune-account-backend-test', 'sillune-account-session-test', 'sillune-account-protocol-test',
-  'sillune-account-rotation-test', 'sillune-account-background-test', 'sillune-account-engagement-test',
-  'sillune-shell-activation-test', 'sillune-webview-application-commands-test', 'sillune-desktop-settings-account-test',
+  'sillune-shell-activation-test', 'sillune-webview-application-commands-test',
   'sillune-material-capture-permission-test', 'sillune-material-capture-permission-session-test',
   'sillune-desktop-service-lifecycle-test', 'sillune-music-library-coordinator-test',
   'sillune-island-media-adapter-test', 'sillune-diagnostic-job-session-test',
@@ -913,13 +910,13 @@ Complete-PackagePhase 'acceptance-probes'
 $previousHash = $null
 if (Test-Path -LiteralPath $output -PathType Leaf) {
     $previousHash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
-    $previous = Join-Path $packageRoot 'previous-SilluneSetup-1.1.9.exe'
+    $previous = Join-Path $packageRoot 'previous-SilluneSetup-1.1.10.exe'
     Copy-Item -LiteralPath $output -Destination $previous
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Previous installer backup verification failed' }
 }
 foreach ($suffix in @('.sha256.txt', '.验收说明.txt')) {
     if (Test-Path -LiteralPath ($output + $suffix) -PathType Leaf) {
-        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-SilluneSetup-1.1.9.exe' + $suffix))
+        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-SilluneSetup-1.1.10.exe' + $suffix))
     }
 }
 # Prepare and verify on the destination volume, then replace the installer in

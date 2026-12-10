@@ -9,16 +9,6 @@ import {getLanguage,setLanguage} from "../localization.js";
 import {escapeHTML} from "../dom.js";
 
 const localUrl = "https://sillune-wallpaper.localhost/library-1.mp4";
-test("download admission distinguishes hard daily quota from authorization failure",()=>{
-  const previous=getLanguage();
-  try {
-    setLanguage("zh-CN");
-    assert.equal(model.wallpaperError("WALLPAPER_DOWNLOAD_QUOTA"),"今日下载额度已用尽");
-    assert.match(model.wallpaperError("WALLPAPER_DOWNLOAD_AUTHORIZATION"),/额度校验失败/);
-    setLanguage("en");
-    assert.equal(model.wallpaperError("WALLPAPER_DOWNLOAD_QUOTA"),"Today's download quota is used up");
-  } finally {setLanguage(previous);}
-});
 test("a temporary CDN failure allows retry on reopening",()=>{
   const url="https://static.lumedesktop.com/lume/wallpapers/official/thumbnails/reopen.jpg";
   model.rememberWallpaperAssetFailure(url,url);
@@ -81,246 +71,6 @@ const message = (fields = {}) => ({
   download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false,...fields,
 });
 const ready = fields => reduce(initialState(),{type:"host",message:message(fields)});
-const engagement = (fields = {}) => ({
-  version:1,type:"wallpaper-engagement-state",revision:0,id:"official-1",status:"ready",
-  likes:0,downloads:0,liked:false,canLike:true,busy:false,error:"",...fields,
-});
-const engaged = (state,fields) => reduce(state,{type:"host",message:engagement(fields)});
-const account = (fields = {}) => ({
-  version:1,type:"account-state",revision:0,status:"signed-in",busy:false,error:"",
-  profile:{id:"account-1",displayName:"Fixture",avatarUrl:"",vip:false,vipExpiresAt:""},...fields,
-});
-const sidebarOf = state => wallpaperDetail(state).match(/<aside[\s\S]*?<\/aside>/)?.[0] || "";
-const engagementNotice = (fields = {}) => ({
-  version:1,type:"wallpaper-engagement-notice",id:"official-1",error:"WALLPAPER_DOWNLOAD_STATS_FAILED",...fields,
-});
-
-test("public recording notices require exact fields and only the two recording failure codes", () => {
-  for (const error of ["WALLPAPER_DOWNLOAD_STATS_FAILED","WALLPAPER_DOWNLOAD_STATS_QUOTA"]) {
-    assert.equal(validHostMessage(engagementNotice({error})),true);
-    assert.equal(validHostMessage(engagementNotice({error,id:"4k-retrolake-v.13.6"})),true);
-  }
-  for (const fields of [
-    {version:2},{version:"1"},{type:"engagement-notice"},{id:""},{id:1},{id:"../x"},
-    {id:"CON.txt"},{id:"x".repeat(97)},{error:""},{error:null},{error:1},
-    {error:"WALLPAPER_LIKE_FAILED"},{error:"WALLPAPER_STATS_UNAVAILABLE"},{error:"AUTH_REQUIRED"},
-    {error:"DOWNLOAD_STATS_FAILED"},{error:"network"},{error:"UNKNOWN_PUBLIC_ERROR"},
-    {token:"private"},{accessToken:"private"},{profile:{id:"private"}},{revision:1},
-    {likes:1234567},{downloads:7654321},{extra:true},
-  ]) assert.equal(validHostMessage(engagementNotice(fields)),false,JSON.stringify(fields));
-  for (const key of Object.keys(engagementNotice())) {
-    const value=engagementNotice();
-    delete value[key];
-    assert.equal(validHostMessage(value),false,key);
-  }
-});
-
-test("validated recording notices are delivered without reducing wallpaper success or engagement", () => {
-  let receive;
-  const messages=[],bridge=createBridge({addEventListener:(_name,listener)=>{receive=listener;}});
-  const unsubscribe=bridge.subscribe(value=>messages.push(value));
-  const notice=engagementNotice();
-  receive({data:notice});
-  receive({data:engagementNotice({token:"private"})});
-  receive({data:engagementNotice({error:"WALLPAPER_LIKE_FAILED"})});
-  assert.deepEqual(messages,[notice]);
-  const successful=engaged(ready({catalog:[item({libraryId:"library-1"})],
-    download:{id:"official-1",status:"complete",received:100,total:100,error:""}}),
-    {likes:12,downloads:34});
-  for (const state of [successful,reduce(successful,{type:"request",scope:"wallpaper",key:"apply"})]) {
-    assert.equal(reduce(state,{type:"host",message:notice}),state);
-  }
-  unsubscribe();
-});
-
-const engagementFeedback=[
-  ["WALLPAPER_STATS_UNAVAILABLE","统计暂不可用，请稍后重试","Statistics are unavailable. Please try again later."],
-  ["WALLPAPER_LIKE_FAILED","喜欢操作失败，请稍后重试","Like operation failed. Please try again later."],
-  ["AUTH_REQUIRED","登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers"],
-  ["WALLPAPER_AUTH_REQUIRED","登录 Sillune 后可喜欢壁纸","Sign in to Sillune to like wallpapers"],
-  ["WALLPAPER_DOWNLOAD_STATS_FAILED","壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed."],
-  ["DOWNLOAD_STATS_FAILED","壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed."],
-  ["WALLPAPER_DOWNLOAD_STATS_QUOTA","壁纸已下载，下载数量记录受服务端每日额度限制","Wallpaper downloaded, but recording the download count is limited by the server's daily quota."],
-  ["DOWNLOAD_STATS_QUOTA","壁纸已下载，下载数量记录受服务端每日额度限制","Wallpaper downloaded, but recording the download count is limited by the server's daily quota."],
-  ["UNKNOWN_PUBLIC_ERROR","互动信息暂不可用，请稍后重试","Engagement information is unavailable. Please try again later."],
-];
-for (const [error,chinese,english] of engagementFeedback) {
-  test(`detail engagement feedback distinguishes ${error} without exposing codes or counts`,t=>{
-    const language=getLanguage();
-    t.after(()=>setLanguage(language));
-    const state=engaged(reduce(ready({catalog:[item({libraryId:"library-1"})],
-      download:{id:"official-1",status:"complete",received:100,total:100,error:""}}),
-      {type:"wallpaper-select",source:"official",id:"official-1"}),
-      {status:"failed",likes:null,downloads:null,error});
-    assert.equal(validHostMessage(engagement({status:"failed",likes:null,downloads:null,error})),true);
-    for (const [locale,expected] of [["zh-CN",chinese],["en",english]]) {
-      setLanguage(locale);
-      const html=wallpaperDetail(state);
-      const note=html.match(/class="wallpaper-detail-notice" role="status">([^<]*)<\/div>/)?.[1];
-      const text=model.wallpaperEngagementError(error);
-      assert.equal(text,expected);
-      assert.equal(note,escapeHTML(expected));
-      assert.doesNotMatch(text,/WALLPAPER_|STATS_|AUTH_REQUIRED|UNKNOWN_PUBLIC_ERROR|\d/);
-      if(error!=="WALLPAPER_LIKE_FAILED")assert.doesNotMatch(text,/喜欢操作失败|Like operation failed/);
-      assert.equal((sidebarOf(state).match(/<strong>--<\/strong>/g)||[]).length,2);
-      assert.equal(state.wallpaperStatus,"idle");
-      assert.equal(state.wallpaper.download.status,"complete");
-      assert.doesNotMatch(html,/data-wallpaper-panel="targets"[^>]*disabled/);
-    }
-  });
-}
-
-test("engagement messages accept only public fields, valid IDs and nullable safe unsigned totals", () => {
-  for (const status of ["idle","loading","ready","failed"]) {
-    for (const count of [null,0,Number.MAX_SAFE_INTEGER]) {
-      assert.equal(validHostMessage(engagement({status,likes:count,downloads:count})),true);
-    }
-  }
-  assert.equal(validHostMessage(engagement({id:""})),true);
-  assert.equal(validHostMessage(engagement({id:"4k-retrolake-v.13.6",error:"network"})),true);
-  for (const fields of [
-    {version:2},{revision:-1},{revision:1.5},{revision:Number.MAX_SAFE_INTEGER+1},
-    {id:"../x"},{id:"CON.txt"},{id:"x".repeat(97)},{status:"busy"},
-    {likes:-1},{likes:0.5},{likes:"0"},{likes:Number.MAX_SAFE_INTEGER+1},
-    {downloads:-1},{downloads:NaN},{downloads:Infinity},{downloads:true},
-    {liked:1},{canLike:1},{busy:1},{error:1},{error:"https://private.invalid/token"},
-    {error:"private\nmessage"},{token:"secret"},{profile:{id:"private"}},{extra:true},
-  ]) assert.equal(validHostMessage(engagement(fields)),false,JSON.stringify(fields));
-  for (const key of Object.keys(engagement())) {
-    const value=engagement();
-    delete value[key];
-    assert.equal(validHostMessage(value),false,key);
-  }
-});
-
-test("engagement reduction rejects stale revisions and survives wallpaper progress", () => {
-  const start=initialState();
-  assert.deepEqual(start.wallpaperEngagement,{
-    revision:-1,id:"",status:"idle",likes:null,downloads:null,liked:false,canLike:false,busy:false,error:"",
-  });
-  let state=engaged(ready({download:{id:"official-1",status:"running",received:1,total:10,error:""}}),
-    {revision:7,likes:12,downloads:34,liked:true});
-  assert.equal(state.wallpaperEngagement.likes,12);
-  assert.equal(state.wallpaperEngagement.liked,true);
-  assert.equal(engaged(state,{revision:6,likes:99}),state);
-  const previous=state.wallpaperEngagement;
-  state=reduce(state,{type:"host",message:{version:1,type:"wallpaper-progress",
-    download:{id:"official-1",status:"running",received:5,total:10,error:""}}});
-  assert.equal(state.wallpaperEngagement,previous);
-  state=reduce(state,{type:"host",message:message({revision:1})});
-  assert.equal(state.wallpaperEngagement,previous);
-});
-
-test("selection and leaving detail clear engagement without losing its revision floor", () => {
-  let state=reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"});
-  state=reduce(state,{type:"navigate",view:"wallpaperDetail"});
-  state=engaged(state,{revision:8,likes:12,liked:true});
-  assert.equal(reduce(state,{type:"wallpaper-select",source:"official",id:"official-1"}).wallpaperEngagement,
-    state.wallpaperEngagement,"selecting the same item preserves its native state");
-  state=reduce(state,{type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.equal(state.wallpaperEngagement.likes,null);
-  assert.equal(state.wallpaperEngagement.liked,false);
-  assert.equal(state.wallpaperEngagement.revision,8);
-  assert.equal(engaged(state,{revision:7,liked:true}),state);
-  state=engaged(state,{revision:9});
-  state=reduce(state,{type:"back"});
-  assert.equal(state.wallpaperEngagement.id,"");
-  assert.equal(state.wallpaperEngagement.canLike,false);
-  assert.equal(state.wallpaperEngagement.revision,9);
-});
-
-test("music clears detail engagement without changing idempotent music reentry", () => {
-  let state=engaged({...ready(),view:"wallpaperDetail"},{revision:8,liked:true});
-  state=reduce(state,{type:"navigate",view:"music"});
-  assert.equal(state.wallpaperEngagement.liked,false);
-  assert.equal(state.wallpaperEngagement.revision,8);
-  assert.equal(reduce(state,{type:"navigate",view:"music"}),state);
-});
-
-test("account changes immediately clear account likes but repeated or stale accounts do not", () => {
-  let state=reduce(ready(),{type:"host",message:account()});
-  state=engaged(state,{revision:3,likes:12,liked:true});
-  state=reduce(state,{type:"host",message:account({revision:1})});
-  assert.equal(state.wallpaperEngagement.liked,true,"a profile refresh is not an account change");
-  state=reduce(state,{type:"host",message:account({revision:2,profile:{...account().profile,id:"account-2"}})});
-  assert.equal(state.wallpaperEngagement.liked,false);
-  assert.equal(state.wallpaperEngagement.canLike,false);
-  assert.equal(state.wallpaperEngagement.likes,12,"public totals do not belong to the account");
-  state=engaged(state,{revision:4,liked:true});
-  const previous=state;
-  assert.equal(reduce(state,{type:"host",message:account({revision:1,status:"signed-out",profile:null})}),previous);
-  state=reduce(state,{type:"host",message:account({revision:3,status:"signed-out",profile:null})});
-  assert.equal(state.wallpaperEngagement.liked,false);
-  assert.equal(state.wallpaperEngagement.canLike,false);
-});
-
-test("duplicate engagement cannot restore the previous account heart after logout", () => {
-  let state=reduce(ready(),{type:"host",message:account()});
-  const previous=engagement({revision:3,liked:true,canLike:true});
-  state=reduce(state,{type:"host",message:previous});
-  state=reduce(state,{type:"host",message:account({revision:1,status:"signed-out",profile:null})});
-  assert.equal(reduce(state,{type:"host",message:previous}),state);
-  assert.equal(engaged(state,{revision:4,liked:false,canLike:false}).wallpaperEngagement.canLike,false);
-});
-
-test("only matching ready native totals appear in the sidebar, including zero", () => {
-  const selected=reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"});
-  for (const fields of [
-    {likes:0,downloads:0},{likes:1234567,downloads:7654321},
-    {likes:Number.MAX_SAFE_INTEGER,downloads:null},
-  ]) {
-    const state=engaged(selected,fields),html=wallpaperDetail(state),sidebar=sidebarOf(state);
-    for (const key of ["likes","downloads"]) {
-      assert.match(sidebar,new RegExp(`data-wallpaper-count="${key}"[^>]*>[\\s\\S]*?<strong>${fields[key] ?? "--"}<\\/strong>`));
-    }
-    assert.doesNotMatch(html.replace(sidebar,""),/data-wallpaper-count=/);
-    assert.doesNotMatch(wallpaperCard(item()),/data-wallpaper-count=|1234567|7654321/);
-  }
-});
-
-test("unknown, failed and mismatched engagement never leaks totals or another wallpaper heart", () => {
-  const selected=reduce(ready({likedIds:["official-1"]}),{type:"wallpaper-select",source:"official",id:"official-1"});
-  for (const fields of [
-    {status:"idle"},{status:"loading"},{status:"failed",error:"network"},
-    {error:"network"},{id:"official-2"},
-  ]) {
-    const state=engaged(selected,{...fields,likes:1234567,downloads:7654321,liked:true});
-    assert.equal((sidebarOf(state).match(/<strong>--<\/strong>/g)||[]).length,2);
-    assert.doesNotMatch(wallpaperDetail(state),/1234567|7654321/);
-    assert.match(wallpaperDetail(state),/data-wallpaper-action="like"[^>]*aria-pressed="false"[^>]*disabled/);
-  }
-  assert.match(wallpaperDetail(selected),/data-wallpaper-action="like"[^>]*aria-pressed="false"[^>]*disabled/);
-  assert.doesNotMatch(wallpaperDetail(selected),/保存在本机|saved on this device/);
-  const imported=reduce(selected,{type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.doesNotMatch(sidebarOf(imported),/data-wallpaper-count=/);
-});
-
-test("native ready account capability and both busy states gate the heart", () => {
-  const selected=reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"});
-  const state=engaged(selected,{liked:true});
-  assert.match(wallpaperDetail(state),/data-wallpaper-action="like"[^>]*aria-pressed="true"/);
-  assert.doesNotMatch(wallpaperDetail(state),/data-wallpaper-action="like"[^>]*disabled/);
-  const guest=engaged(selected,{canLike:false});
-  assert.match(wallpaperDetail(guest),/data-wallpaper-action="like"[^>]*title="[^"]*登录[^"]*"[^>]*disabled/);
-  for (const busy of [
-    engaged(selected,{busy:true}),reduce(state,{type:"request",scope:"wallpaper"}),
-    reduce(state,{type:"unavailable",scope:"wallpaper"}),
-    {...state,wallpaper:{...state.wallpaper,status:"busy"}},
-  ]) assert.match(wallpaperDetail(busy),/data-wallpaper-action="like"[^>]*disabled/);
-});
-
-test("a like request locks only engagement until native settlement, not wallpaper controls", () => {
-  let state=engaged(reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"}));
-  state=reduce(state,{type:"wallpaper-like-request",id:"official-1"});
-  assert.equal(state.wallpaperEngagement.busy,true);
-  assert.equal(state.wallpaperStatus,"idle");
-  assert.match(wallpaperDetail(state),/data-wallpaper-action="like"[^>]*disabled/);
-  assert.doesNotMatch(wallpaperDetail(state),/data-wallpaper-panel="targets"[^>]*disabled/);
-  state=engaged(state,{revision:1,liked:true,likes:1});
-  assert.equal(state.wallpaperEngagement.busy,false);
-  assert.equal(state.wallpaperEngagement.liked,true);
-});
-
 test("sidebar artwork is absolute centered cover and small metadata wraps without horizontal scrolling", async () => {
   const css=await readFile(new URL("../app.css",import.meta.url),"utf8");
   assert.match(css,/\.wallpaper-info-thumbnail img\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0[^}]*width:\s*100%[^}]*height:\s*100%[^}]*object-fit:\s*cover[^}]*object-position:\s*center/s);
@@ -341,14 +91,6 @@ test("wallpaper and desktop beauty scroll containers use the original per-surfac
   assert.match(css,/:where\([^)]*\.CardGrid[^)]*\)/s);
 });
 
-test("wallpaper detail like action reserves the full original icon box without clipping the SVG", async () => {
-  const css=await readFile(new URL("../app.css",import.meta.url),"utf8");
-  assert.match(css, /\.wallpaper-detail-engagement\s+button\s*\{[^}]*width:\s*30px[^}]*height:\s*30px/s);
-  assert.match(css, /\.wallpaper-detail-engagement\s+button\s*\{[^}]*overflow:\s*visible/s);
-  assert.match(css, /\.wallpaper-detail-engagement\s+button\s+svg\s*\{[^}]*width:\s*1em[^}]*height:\s*1em/s);
-  assert.match(css, /\.wallpaper-detail-engagement\s+button\s+svg\s*\{[^}]*overflow:\s*visible/s);
-});
-
 test("wallpaper commands are structured objects with only the defined action fields", () => {
   const sent=[],bridge=createBridge({postMessage:value=>sent.push(value)});
   assert.equal(typeof bridge.wallpaper,"function");
@@ -359,8 +101,7 @@ test("wallpaper commands are structured objects with only the defined action fie
     ["fit",{display:"1",value:"cover"}],["fit",{display:"1",value:"contain"}],
     ["volume",{display:"1",value:0}],["volume",{display:"1",value:100}],
     ["pauseFullscreen",{value:false}],["pauseFullscreen",{value:true}],["preview",{id:"library-1"}],["endPreview"],
-    ["like",{id:"official-1",value:true}],["like",{id:"official-1",value:false}],["applyAll",{id:"official-1"}],
-    ["stats",{id:"official-1"}],["endStats"],
+    ["applyAll",{id:"official-1"}],
   ];
   for(const args of commands) assert.equal(bridge.wallpaper(...args),true,JSON.stringify(args));
   assert.deepEqual(sent,commands.map(([action,fields={}])=>({version:1,scope:"wallpaper",action,...fields})));
@@ -378,12 +119,9 @@ test("wallpaper commands reject paths, URLs, extra fields and non-uint64 display
     ["fit",{display:"1",value:"stretch"}],["volume",{display:"1",value:0.5}],
     ["volume",{display:"1",value:-1}],["volume",{display:"1",value:101}],
     ["pauseFullscreen",{value:1}],["preview",{id:"../media"}],["endPreview",{id:"x"}],
-    ["like",{id:"official-1",value:1}],["like",{id:"official-1",value:true,extra:1}],
     ["applyAll",{id:"official-1",display:"1"}],
     ["snapshot",{extra:true}],["unknown"],["import",null],["importWeb",{path:"C:\\private"}],
     ["importWeb",{url:officialUrl}],
-    ["stats",{id:""}],["stats",{id:"../outside"}],["stats",{id:"x",token:"private"}],
-    ["stats",{}],["endStats",{id:"x"}],
   ];
   for(const args of invalid) assert.equal(bridge.wallpaper(...args),false,JSON.stringify(args));
   assert.equal(sends,0);
@@ -396,7 +134,6 @@ test("wallpaper snapshots validate complete records and approved media origins",
   assert.equal(validHostMessage(message({
     catalog:[item({id:"4k-retrolake-v.13.6"})],
     library:[local({id:"library.4k-retrolake-v.13.6"})],
-    likedIds:["4k-retrolake-v.13.6"],
     displays:[display({wallpaperId:"library.4k-retrolake-v.13.6"})],
     download:{id:"4k-retrolake-v.13.6",status:"idle",received:0,total:0,error:""},
   })),true,"official IDs may contain dots just like the native catalog policy");
@@ -458,54 +195,6 @@ test("partial wallpaper snapshots retain omitted collections and require complet
   assert.deepEqual(state.wallpaper.library,[]);
 });
 
-test("legacy liked IDs remain protocol-compatible but are not authoritative engagement", () => {
-  assert.equal(validHostMessage(message({likedIds:["official-1"]})),true);
-  for (const likedIds of [null,["official-1","official-1"],["../x"],[1]]) {
-    assert.equal(validHostMessage(message({likedIds})),false);
-  }
-  let state=ready({likedIds:["official-1"]});
-  const previous=state.wallpaper.likedIds;
-  state=reduce(state,{type:"request",scope:"wallpaper",key:"like"});
-  assert.deepEqual(state.wallpaper.likedIds,["official-1"]);
-  const {catalog,library,...partial}=message({revision:2});
-  state=reduce(state,{type:"host",message:partial});
-  assert.equal(state.wallpaper.likedIds,previous);
-  state=reduce(state,{type:"host",message:{...partial,revision:3,likedIds:[]}});
-  assert.deepEqual(state.wallpaper.likedIds,[]);
-});
-
-test("original detail controls keep liking and target selection separate from the preview control", () => {
-  const state=engaged(reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"}),{liked:true});
-  const html=wallpaperDetail(state);
-  assert.match(html,/data-wallpaper-action="like"[^>]*aria-pressed="true"/);
-  assert.match(html,/data-wallpaper-panel="targets"[^>]*>[\s\S]*?下载并应用/);
-  assert.doesNotMatch(html,/data-wallpaper-action="applyAll"/);
-  assert.match(html,/data-wallpaper-action="apply"[^>]*data-wallpaper-display="18446744073709551615"/);
-  assert.match(html,/wallpaper-info-sidebar/);
-  assert.match(html,/data-wallpaper-panel="settings"/);
-  assert.match(html,/data-icon="faArrowLeft"/);
-  assert.match(html,/data-icon="faDownload"/);
-  assert.match(html,/data-icon="faTrashCan"/);
-  assert.match(html,/data-icon="Settings2"/);
-  assert.match(html,/data-icon="faHeart"/);
-  assert.match(html,/data-icon="faCropSimple"/);
-  assert.match(html,/data-icon="faHardDrive"/);
-  assert.doesNotMatch(html,/data-icon="faClock"/);
-  assert.doesNotMatch(html,/深度强度|景深开关/);
-  const localState=reduce(ready(),{type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.doesNotMatch(wallpaperDetail(localState),/data-wallpaper-action="like"/);
-  const downloaded=engaged(reduce(ready({catalog:[item({libraryId:"library-1"})]}),
-    {type:"wallpaper-select",source:"local",id:"library-1"}),{liked:true});
-  assert.match(wallpaperDetail(downloaded),/data-wallpaper-action="like"[^>]*data-wallpaper-id="official-1"[^>]*aria-pressed="true"/);
-  const archivedOfficial=reduce(ready({catalog:[],library:[local({official:true,width:3840,height:2160})]}),
-    {type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.match(wallpaperDetail(archivedOfficial),/data-wallpaper-action="like"[^>]*data-wallpaper-id="library-1"/);
-  assert.match(wallpaperDetail(archivedOfficial),/>3840x2160<\/strong>/);
-  const imported=reduce(ready({catalog:[item({libraryId:"library-1"})],library:[local({official:false})]}),
-    {type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.doesNotMatch(wallpaperDetail(imported),/data-wallpaper-action="like"/);
-});
-
 test("wallpaper info sidebar mirrors the original metadata-only surface", () => {
   const state=reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"});
   const html=wallpaperDetail(state);
@@ -563,7 +252,7 @@ test("protected media URLs accept the native supported extensions with the same 
     const url=`http://127.0.0.1:49152/${"a".repeat(64)}/media.${extension}`;
     assert.equal(validHostMessage(message({library:[local({url})]})),true,extension);
   }
-  for (const suffix of ["html","svg","exe","mp4?key=1","mp4#fragment","../media.mp4"]) {
+  for (const suffix of ["html","svg","exe","mp4#fragment","../media.mp4"]) {
     const url=`http://127.0.0.1:49152/${"a".repeat(64)}/media.${suffix}`;
     assert.equal(validHostMessage(message({library:[local({url})]})),false,suffix);
   }
@@ -1047,8 +736,6 @@ test("native wallpaper failures present clear recovery actions in Simplified Chi
     WALLPAPER_RUNTIME_FAILED:"壁纸服务异常，请重新启动 Sillune",
     WALLPAPER_BUSY:"正在处理壁纸，请稍候",
     WALLPAPER_SAVE_FAILED:"壁纸设置保存失败，请重试",
-    WALLPAPER_FAVORITES_LOAD:"本地喜欢记录读取失败，请重试",
-    WALLPAPER_FAVORITES_SAVE:"本地喜欢记录保存失败，请重试",
     WALLPAPER_CATALOG_CONFLICT:"官方壁纸信息已更改，请刷新目录后重试",
     WALLPAPER_MEDIA_IN_USE:"这张壁纸正在使用，请先停止壁纸和预览",
     WALLPAPER_DISPLAY_MISSING:"所选显示器已断开，请重新选择显示器",

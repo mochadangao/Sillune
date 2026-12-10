@@ -1,8 +1,62 @@
 #include "core/application_settings/application_settings.h"
+#include "core/ui/tray_menu.h"
 #include <utility>
 #include <algorithm>
+#include <cctype>
+#include <string>
 
 namespace sillune::application_settings {
+namespace {
+std::string NormalizeWallpaperSource(const std::string& value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) return {};
+    const auto last = value.find_last_not_of(" \t\r\n");
+    auto text = value.substr(first, last - first + 1);
+    if (text.empty() || text.size() > 512 || text.find_first_of("?#\\") != std::string::npos) return {};
+    for (const unsigned char ch : text)
+        if (ch < 32 || ch == 127) return {};
+    const auto schemeEnd = text.find("://");
+    if (schemeEnd == std::string::npos) return {};
+    auto scheme = text.substr(0, schemeEnd);
+    std::transform(scheme.begin(), scheme.end(), scheme.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    if (scheme != "http" && scheme != "https") return {};
+    const auto authorityStart = schemeEnd + 3;
+    const auto pathStart = text.find('/', authorityStart);
+    const auto authority = text.substr(authorityStart,
+        pathStart == std::string::npos ? std::string::npos : pathStart - authorityStart);
+    if (authority.empty() || authority.find('@') != std::string::npos) return {};
+    auto host = authority;
+    unsigned port = scheme == "https" ? 443u : 80u;
+    const auto colon = authority.rfind(':');
+    if (colon != std::string::npos) {
+        host = authority.substr(0, colon);
+        const auto number = authority.substr(colon + 1);
+        if (number.empty() || number.size() > 5) return {};
+        unsigned parsed = 0;
+        for (const char ch : number) {
+            if (ch < '0' || ch > '9') return {};
+            parsed = parsed * 10 + static_cast<unsigned>(ch - '0');
+        }
+        if (!parsed || parsed > 65535) return {};
+        port = parsed;
+    }
+    if (host.empty()) return {};
+    for (const unsigned char ch : host)
+        if (ch <= 32 || ch == 127 || ch == '/' || ch == '\\' || ch == '[' || ch == ']') return {};
+    std::transform(host.begin(), host.end(), host.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    auto path = pathStart == std::string::npos ? std::string{} : text.substr(pathStart);
+    while (path.size() > 1 && path.back() == '/') path.pop_back();
+    if (path.find("..") != std::string::npos) return {};
+    std::string normalized = scheme + "://" + host;
+    const unsigned defaultPort = scheme == "https" ? 443u : 80u;
+    if (port != defaultPort) normalized += ":" + std::to_string(port);
+    if (path != "/" && !path.empty()) normalized += path;
+    return normalized;
+}
+}
+
 Service::Service(IPreferencesFile& file, IStartupRegistration& startup, std::wstring executable,
                  std::function<bool(bool)> apply, const Cancellation* cancellation, bool restoreStartup)
     : file_(file), startup_(startup), executable_(std::move(executable)), command_(StartupCommand(executable_)),
@@ -230,6 +284,30 @@ bool Service::SetWallpaperDirectory(const std::string& directory) {
         if (static_cast<unsigned char>(c) < 32) { Fail("wallpaper-directory-invalid"); return false; }
     auto next = state_.preferences;
     next.wallpaperDirectory = directory;
+    return Save(next);
+}
+bool Service::SetWallpaperSource(const std::string& source) {
+    if (!Ready()) return false;
+    const auto normalized = NormalizeWallpaperSource(source);
+    const bool empty = source.find_first_not_of(" \t\r\n") == std::string::npos;
+    if (normalized.empty() && !empty) { Fail("wallpaper-source-invalid"); return false; }
+    auto next = state_.preferences;
+    next.wallpaperSource = normalized;
+    return Save(next);
+}
+bool Service::SetTrayItemHidden(const std::string& id, bool hidden) {
+    if (!Ready()) return false;
+    if (!ui::ParseTrayMenuItem(id)) { Fail("tray-item-invalid"); return false; }
+    auto next = state_.preferences;
+    const auto found = std::find(next.trayHidden.begin(), next.trayHidden.end(), id);
+    if (hidden && found == next.trayHidden.end()) next.trayHidden.push_back(id);
+    else if (!hidden && found != next.trayHidden.end()) next.trayHidden.erase(found);
+    return Save(next);
+}
+bool Service::ResetTrayItems() {
+    if (!Ready()) return false;
+    auto next = state_.preferences;
+    next.trayHidden.clear();
     return Save(next);
 }
 bool Service::ApplyAutostart(bool enabled, bool restoring) {

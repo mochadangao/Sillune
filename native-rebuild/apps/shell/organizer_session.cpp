@@ -1997,6 +1997,10 @@ std::optional<std::wstring> OrganizerSession::HandlePage(ui::PageCommand c){retu
 std::wstring OrganizerSession::State()const{return impl_->State();}
 void OrganizerSession::Shutdown(){impl_->Shutdown();}
 bool OrganizerSession::Running()const{return impl_->Running();}
+bool OrganizerSession::Enabled()const{
+    const auto* collection=organizer::Find(impl_->state,organizer::DefaultCollectionId);
+    return collection&&collection->enabled;
+}
 HWND OrganizerSession::Handle()const{return Handle(organizer::DefaultCollectionId);}
 HWND OrganizerSession::Handle(std::string_view id)const{return impl_->Handle(id);}
 bool OrganizerSession::AddPaths(const std::vector<std::string>& paths){return AddPaths(organizer::DefaultCollectionId,paths);}

@@ -3,10 +3,9 @@ import {validIslandToolsCommand,validIslandToolsState} from './island-tools-prot
 import {validGlassSettingsCommand,validGlassSettingsState} from './glass-settings-protocol.js';
 import {validTodoBoardCommand,validTodoBoardState} from "./todo-board.js";
 import {
-  validAccountCommand, validAccountState,
   validApplicationSettingsCommand, validApplicationSettingsState,
   validUpdateNotice,
-} from "./settings-account-protocol.js";
+} from "./settings-protocol.js";
 import {validMusicPreferencesCommand,validMusicPreferencesMessage} from './music-preferences.js';
 import {validMusicBackgroundCommand,validMusicBackgroundMessage,validMusicBackgroundCatalogMessage} from './music-background.js';
 import {validMusicProviderAccountCommand,validMusicProviderAccountMessage} from './music-provider-account.js';
@@ -62,6 +61,11 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
   if (value === "") return allowEmpty;
   const lease=value.match(/^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/[a-f0-9]{64}\/media\.(?:mp4|webm|mov|m4v|mkv|avi|jpg|jpeg|png|webp|gif|bmp|avif)$/);
   if (lease) return Number(lease[1])<=65535;
+  // Configured intranet repositories are relayed by the native asset proxy so
+  // an HTTP origin can be displayed from the HTTPS page without mixed content.
+  const relayed=value.match(/^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})(\/[^\s\\#]+\/[^\s\\#]+)$/);
+  if (relayed) return Number(relayed[1])<=65535 && !/(^|\/)\.\.?(\/|$)/.test(relayed[2]) &&
+    !/^\/[a-f0-9]{64}\/media\./.test(relayed[2]);
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password &&
@@ -74,7 +78,7 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
 }
 function validWallpaperState(m) {
   if (!exactKeys(m,["version","type","revision","status","error","loadStatus","playerAvailable",
-    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library","likedIds"])) return false;
+    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library"])) return false;
   const text = value => typeof value === "string";
   const count = value => integerIn(value,0,Number.MAX_SAFE_INTEGER);
   if (!count(m.revision) || !["idle","busy"].includes(m.status) ||
@@ -86,8 +90,6 @@ function validWallpaperState(m) {
     new Set(items.map(item=>item.id)).size === items.length;
   const media = item => wallpaperId(item.id) && text(item.title) &&
     ["video","image","web"].includes(item.kind) && validWallpaperMediaUrl(item.thumbnail,true) && count(item.bytes);
-  if (Object.hasOwn(m,"likedIds") && (!Array.isArray(m.likedIds) ||
-    !m.likedIds.every(wallpaperId) || new Set(m.likedIds).size!==m.likedIds.length)) return false;
   if (Object.hasOwn(m,"catalog") && !unique(m.catalog, item => exactKeys(item,["id","title","kind","thumbnail","url","width","height","bytes","libraryId"],["heroThumbnail","homeOrder"]) &&
     media(item) && validWallpaperMediaUrl(item.url,wallpaperId(item.libraryId)) && count(item.width) && count(item.height) &&
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
@@ -116,18 +118,9 @@ function validWallpaperDownload(download) {
     integerIn(download.received,0,Number.MAX_SAFE_INTEGER) &&
     integerIn(download.total,0,Number.MAX_SAFE_INTEGER) && typeof download.error === "string";
 }
-function validWallpaperEngagement(m) {
-  const count=value=>value===null || integerIn(value,0,Number.MAX_SAFE_INTEGER);
-  return exactKeys(m,["version","type","revision","id","status","likes","downloads","liked","canLike","busy","error"]) &&
-    integerIn(m.revision,0,Number.MAX_SAFE_INTEGER) && (m.id==="" || wallpaperId(m.id)) &&
-    ["idle","loading","ready","failed"].includes(m.status) && count(m.likes) && count(m.downloads) &&
-    ["liked","canLike","busy"].every(key=>typeof m[key]==="boolean") &&
-    typeof m.error==="string" && /^[A-Za-z0-9_-]{0,64}$/.test(m.error);
-}
 function validWallpaperCommand(action, fields) {
-  if (["snapshot","refresh","refreshVideos","import","importWeb","stopAll","cancel","endPreview","endStats"].includes(action)) return exactKeys(fields,[]);
-  if (["download","remove","preview","applyAll","stats"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
-  if (action === "like") return exactKeys(fields,["id","value"]) && wallpaperId(fields.id) && typeof fields.value==="boolean";
+  if (["snapshot","refresh","refreshVideos","import","importWeb","stopAll","cancel","endPreview"].includes(action)) return exactKeys(fields,[]);
+  if (["download","remove","preview","applyAll"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
   if (action === "apply") return exactKeys(fields,["id","display"]) && wallpaperId(fields.id) && wallpaperDisplay(fields.display);
   if (["pause","resume","stop"].includes(action)) return exactKeys(fields,["display"]) && wallpaperDisplay(fields.display);
   if (action === "fit") return exactKeys(fields,["display","value"]) && wallpaperDisplay(fields.display) && ["cover","contain"].includes(fields.value);
@@ -362,7 +355,6 @@ export function validHostMessage(m) {
   if (m.type === 'dock-state') return validDockState(m);
   if (m.type === 'dynamicIsland-state') return validIslandState(m);
   if (m.type === 'dynamicIsland-preview') return validIslandPreview(m);
-  if (m.type === "account-state") return validAccountState(m);
   if (m.type === "app-settings-state") return validApplicationSettingsState(m);
   if (m.type === "app-update-notice") return validUpdateNotice(m);
   if (m.type === "music-state") return validMusicSnapshot(m);
@@ -390,22 +382,19 @@ export function validHostMessage(m) {
     (!Object.hasOwn(m,"file") || (typeof m.file === "string" && m.file.length <= 260)) &&
     (!Object.hasOwn(m,"error") || (typeof m.error === "string" && m.error.length <= 240));
   if (m.type === "wallpaper-state") return validWallpaperState(m);
-  if (m.type === "wallpaper-engagement-state") return validWallpaperEngagement(m);
-  if (m.type === "wallpaper-engagement-notice") return exactKeys(m,["version","type","id","error"]) &&
-    wallpaperId(m.id) && ["WALLPAPER_DOWNLOAD_STATS_FAILED","WALLPAPER_DOWNLOAD_STATS_QUOTA"].includes(m.error);
   if (m.type === "wallpaper-progress") return exactKeys(m,["version","type","download"]) && validWallpaperDownload(m.download);
   if (m.type === "visibility") return exactKeys(m,["version","type","visible"],["generation"]) &&
     typeof m.visible === "boolean" &&
     (!Object.hasOwn(m,"generation") || integerIn(m.generation,1,0xffffffff));
   if (m.type === "window") return typeof m.fullscreen === "boolean";
   if (m.type === "navigate") return m.page === "applicationSettings"
-    ? exactKeys(m,["version","type","page","section"]) && ["general","user","autostart","diagnostics","support","about"].includes(m.section)
+    ? exactKeys(m,["version","type","page","section"]) && ["general","tray","diagnostics","support","about"].includes(m.section)
     : m.page==='dynamicIsland'?exactKeys(m,['version','type','page'],['section'])&&
       (!Object.hasOwn(m,'section')||islandStyleWidgets.includes(m.section))
     : m.page==='radial'?exactKeys(m,['version','type','page'],['section'])&&
       (!Object.hasOwn(m,'section')||m.section==='shortcut')
     : m.page==="music"&&m.section==="desktop"?exactKeys(m,["version","type","page","section"])
-    : exactKeys(m,["version","type","page"]) && ["clock","calendar","performance","pomodoro","countdown","moments","spectrum","almanac","todayTodo","weather","organizer","icons","taskbar","minimize","music","dock"].includes(m.page);
+    : exactKeys(m,["version","type","page"]) && ["widgets","clock","calendar","performance","pomodoro","countdown","moments","spectrum","almanac","todayTodo","weather","organizer","icons","taskbar","minimize","music","dock"].includes(m.page);
   if(m.type==='taskbar-state') {
     return exactKeys(m,['version','type','enabled','running','transparentTaskbar','autoHideTaskbar','hideBehavior',
       'applying','pendingRecovery','taskbars','mode','error','loadStatus','revision'],
@@ -582,9 +571,6 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
     }
   };
   return {
-    account(action, fields = {}) {
-      return postScoped("account", action, fields, validAccountCommand);
-    },
     applicationSettings(action, fields = {}) {
       return postScoped("app-settings", action, fields, validApplicationSettingsCommand);
     },

@@ -18,23 +18,19 @@ function installNativeFixture(initialSettings={}) {
   const listeners=new Set(),commands=[];
   const settingsOverrides=initialSettings;
   let settings={version:1,type:'app-settings-state',revision:1,language:'zh-CN',uiTheme:'dark-violet',balancedMode:true,autostart:false,
-    busy:false,error:'',update:{status:'idle',version:'',progress:0},...settingsOverrides};
-  let account={version:1,type:'account-state',revision:1,status:'signed-in',busy:false,error:'',
-    profile:{id:'test-user',displayName:'测试用户',avatarUrl:'',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'}};
+    trayHidden:[],busy:false,error:'',update:{status:'idle',version:'',progress:0},...settingsOverrides};
   let island={version:1,type:'dynamicIsland-state',enabled:false,running:false,locked:true,
     expanded:false,focusing:false,finished:false,remaining:0,hideFullscreen:true,topmost:false,hover:false,autoHide:true,
     size:'standard',material:'none',shape:'capsule',leftWidget:0,rightWidget:0,loadStatus:'loaded',error:'',result:'snapshot',saved:false};
   const wallpaper={version:1,type:'wallpaper-state',revision:1,status:'idle',error:'',loadStatus:'fresh',
-    playerAvailable:true,catalogStatus:'ready',catalogError:'',likedIds:[],catalog:[],library:[],displays:[],
+    playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog:[],library:[],displays:[],
     download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false};
   const receive=message=>listeners.forEach(listener=>listener({data:message}));
   let diagnostic={version:1,type:'diagnostics-state',schemaVersion:1,revision:1,
     available:true,storage:'ready',events:[],health:{},mismatches:[]};
   window.harness={commands,receive,navigate:section=>receive({version:1,type:'navigate',page:'applicationSettings',section}),
     diagnostics(fields={}) {diagnostic={...diagnostic,...fields,revision:diagnostic.revision+1};receive(diagnostic);},
-    setAvatar(avatarUrl) {account={...account,revision:account.revision+1,profile:{...account.profile,avatarUrl}};receive(account);},
-    settingsSnapshot(fields={}) {settings={...settings,...fields,revision:settings.revision+1};receive(settings);},
-    accountSnapshot(fields={}) {account={...account,...fields,revision:account.revision+1};receive(account);}};
+    settingsSnapshot(fields={}) {settings={...settings,...fields,revision:settings.revision+1};receive(settings);}};
   window.chrome={webview:{
     addEventListener(type,listener) {if(type==='message')listeners.add(listener);},
     removeEventListener(type,listener) {if(type==='message')listeners.delete(listener);},
@@ -42,7 +38,7 @@ function installNativeFixture(initialSettings={}) {
       commands.push(command);
       if(command?.scope==='app-settings'&&command.action==='previewInterfaceScale'&&window.harness.simulateScale)
         document.documentElement.style.zoom=String(command.value/75);
-      if(command==='v1|ready')queueMicrotask(()=>{receive(settings);receive(account);receive(wallpaper);receive(island);});
+      if(command==='v1|ready')queueMicrotask(()=>{receive(settings);receive(wallpaper);receive(island);});
       if(typeof command==='string'&&command.startsWith('v1|dynamicIsland|')){
         const [, ,action,value]=command.split('|');
         if(['topmost','hideFullscreen','autoHide'].includes(action)){
@@ -52,7 +48,6 @@ function installNativeFixture(initialSettings={}) {
         }
       }
       if(command?.scope==='app-settings' && command.action==='snapshot')queueMicrotask(()=>receive(settings));
-      if(command?.scope==='account' && command.action==='snapshot')queueMicrotask(()=>receive(account));
       if(command?.scope==='diagnostics') {
         if(command.action==='clear')diagnostic={...diagnostic,revision:diagnostic.revision+1,events:[],health:{},mismatches:[]};
         queueMicrotask(()=>receive(diagnostic));
@@ -73,7 +68,8 @@ let browser;
 const results=[],errors=[],remoteRequests=[];
 try {
   browser=await chromium.launch({headless:true,channel:'msedge'});
-  for(const viewport of [{width:1536,height:864},{width:1280,height:720},{width:960,height:540},{width:800,height:600},{width:680,height:864}]) {
+  for(const viewport of [{width:1920,height:1080},{width:1536,height:864},{width:1280,height:720},{width:1024,height:768},
+    {width:821,height:864},{width:820,height:864},{width:768,height:1024},{width:680,height:864},{width:414,height:896},{width:360,height:740}]) {
     // Exercise settings state deterministically; shared transitions have their own real-browser suite.
     const page=await browser.newPage({viewport,reducedMotion:'reduce'});
     page.setDefaultTimeout(10000);
@@ -82,51 +78,26 @@ try {
     await page.addInitScript(installNativeFixture);
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(()=>harness.commands.includes('v1|ready'));
-    await page.evaluate(()=>{
-      window.accountMenuEvents=[];
-      for(const type of ['pointerdown','mousedown','focusout','focusin','mouseup','click'])
-        document.addEventListener(type,event=>{
-          if(!event.target.closest?.('#titlebar'))return;
-          const record=()=>accountMenuEvents.push({type,target:event.target.dataset.accountMenuAction ||
-            event.target.className,related:event.relatedTarget?.className,active:document.activeElement?.className,
-            menuHidden:document.querySelector('[data-sillune-account-menu]').hidden});
-          record();
-          if(type==='focusout')queueMicrotask(record);
-        },true);
-    });
-    await page.locator('.sillune-titlebar__login').click();
-    await page.locator('[data-account-menu-action="logout"]').click();
-    const firstLogoutCommands=await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout'));
-    assert.equal(firstLogoutCommands.length,1,`真实鼠标点击顶部退出登录必须发送一次账号退出命令：${
-      JSON.stringify(await page.evaluate(()=>accountMenuEvents))}`);
-    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'测试用户','发送退出命令不等于退出成功');
-    await page.evaluate(()=>harness.accountSnapshot({error:'storage-failed'}));
-    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'测试用户','退出失败保留已确认用户资料');
-    await page.locator('.sillune-titlebar__login').click();
-    await page.locator('[data-account-menu-action="logout"]').click();
-    assert.equal(await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout').length),2,'退出失败后可以再次点击重试');
-    await page.evaluate(()=>harness.accountSnapshot({status:'signed-out',profile:null,error:'local-logout'}));
-    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'登录');
-    await page.evaluate(()=>harness.accountSnapshot({status:'signed-in',error:'',
-      profile:{id:'test-user',displayName:'测试用户',avatarUrl:'',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'}}));
-    assert.deepEqual(await page.locator('link[rel="stylesheet"]').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),
-      ['reference.css','titlebar.css','app.css','clock.css','calendar.css','radial.css','settings-frame.css','dynamic-island.css',
-        'island-notifications.css','island-tools.css','todo-board.css','sillune-icons.css','application-settings.css','music.css','interaction-motion.css','settings-choice.css','theme.css']);
     await page.locator('[data-titlebar-settings]').click();
     await page.evaluate(()=>harness.settingsSnapshot({gamePrograms:['C:/Games/Example.exe']}));
     assert.equal(await page.locator('[data-game-settings]').count(),0);
     assert.equal(await page.locator('[data-setting="balancedMode"]').isVisible(),true);
     await page.evaluate(()=>harness.settingsSnapshot({gamePrograms:[]}));
-    for(const section of ['general','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about']) {
+    // 托盘面板的两个入口走真实宿主协议：漏掉白名单会让消息被静默丢弃。
+    await page.evaluate(()=>harness.navigate('tray'));
+    assert.equal(await page.locator('[data-settings-panel="tray"]').isVisible(),true,
+      'navigate tray 必须打开托盘菜单设置');
+    await page.evaluate(()=>harness.receive({version:1,type:'navigate',page:'widgets'}));
+    assert.equal(await page.locator('.widget-catalog').isVisible(),true,'navigate widgets 必须打开组件列表');
+    assert.equal(await page.locator('[data-settings-panel="tray"]').isVisible(),false,'离开设置页后托盘面板不再可见');
+    await page.evaluate(()=>harness.navigate('general'));
+    for(const section of ['general','tray',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about']) {
       await page.locator(`button[data-settings-section="${section}"]`).click();
       const geometry=await page.evaluate(section=>{
         const box=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
         const panel=document.querySelector(`[data-settings-panel="${section}"]`);
         return {nav:box('.application-settings__nav'),titlebar:box('[data-sillune-shared-titlebar]'),
-          panel:box(`[data-settings-panel="${section}"]`),horizontalOverflow:panel.scrollWidth>panel.clientWidth,
-          avatar:section==='user'?box('.application-account__avatar-frame'):null};
+          panel:box(`[data-settings-panel="${section}"]`),horizontalOverflow:panel.scrollWidth>panel.clientWidth};
       },section);
       const expectedNav=viewport.width<=820?60:Math.max(168,(viewport.width-40)*.16);
       assert.ok(Math.abs(geometry.nav.width-expectedNav)<1,'application settings use the shared responsive sidebar ratio');
@@ -136,7 +107,7 @@ try {
       assert.equal(back.width,46);assert.equal(back.height,35);assert.equal(back.y,0);
       if(section==='general') {
         const surface=await page.locator(`[data-settings-panel="${section}"]`).evaluate(panel=>({
-          descriptions:panel.querySelectorAll('.application-settings__description').length,
+          descriptions:[...panel.querySelectorAll('.application-settings__description')].map(node=>node.dataset.settingsText),
           cards:[...panel.querySelectorAll('.application-settings__field')].map(card=>{
             const box=card.getBoundingClientRect(),style=getComputedStyle(card);
             return {width:box.width,radius:parseFloat(style.borderRadius),background:style.backgroundColor};
@@ -146,26 +117,31 @@ try {
             const box=control.getBoundingClientRect();return {width:box.width,height:box.height};
           }),
         }));
-        assert.equal(surface.descriptions,0,'general omits the explanatory small text');
+        assert.deepEqual(surface.descriptions,['dataFolderDescription'],'general keeps only the data folder explanation');
         assert.equal(surface.cards.length,6);
         for(const card of surface.cards){assert.ok(Math.abs(card.width-surface.width)<1);assert.equal(card.radius,viewport.width<=820?22:26);assert.equal(card.background,'rgb(25, 27, 32)');}
         for(const control of surface.switches){assert.equal(control.width,34);assert.equal(control.height,20);}
         geometry.surface=surface;
       }
-      if(section==='user') {
-        assert.equal(geometry.avatar.width,88);assert.equal(geometry.avatar.height,88);
-        await page.screenshot({path:path.join(output,`${viewport.width}-account-avatar.png`),
-          clip:{x:geometry.avatar.x-10,y:geometry.avatar.y-10,width:116,height:116}});
-        assert.ok(geometry.avatar.x-5>=geometry.panel.x,
-          `${viewport.width}：头像外侧 5px VIP 圆框不能被左侧滚动边界裁切`);
-        await page.waitForFunction(()=>[...document.querySelectorAll('.application-account__avatar-badge img,.sillune-titlebar__vip-badge img')].every(img=>img.complete&&img.naturalWidth===48));
-        const avatarGeometry=await page.locator('[data-sillune-avatar-fallback] svg').boundingBox();
-        assert.equal(avatarGeometry.width,18);assert.equal(avatarGeometry.height,18);
-        assert.equal(await page.locator('[data-sillune-avatar-fallback]').innerHTML(),
-          await page.locator('[data-account-avatar-fallback]').innerHTML(),'顶部和设置页共用 Sillune 图标');
-        await page.locator('.sillune-titlebar__login').click();
-        await page.screenshot({path:path.join(output,`${viewport.width}-account-menu.png`)});
-        await page.keyboard.press('Escape');
+      if(section==='tray') {
+        const tray=await page.evaluate(()=>{
+          const panel=document.querySelector('[data-settings-panel="tray"]');
+          const rows=[...panel.querySelectorAll('[data-tray-item]')];
+          const switches=[...new Set(rows.map(row=>{
+            const box=row.getBoundingClientRect();return `${box.width}x${box.height}`;
+          }))];
+          return {items:rows.length,ids:rows.map(row=>row.dataset.trayItem),
+            exitRows:panel.querySelectorAll('[data-tray-item="exit"]').length,
+            switches,
+            resetVisible:!panel.querySelector('[data-settings-action="resetTrayItems"]').hidden,
+            scrollWidth:panel.scrollWidth,clientWidth:panel.clientWidth};
+        });
+        assert.equal(tray.items,11,'托盘菜单仅可配置 11 个可见项');
+        assert.equal(tray.exitRows,0,'退出固定显示，不出现可隐藏开关');
+        assert.equal(tray.ids.at(-1),'diagnostics','托盘项顺序与共享菜单模型一致');
+        assert.deepEqual(tray.switches,['34x20'],'托盘开关尺寸一致，不被说明文字挤压');
+        assert.equal(tray.resetVisible,true);
+        assert.ok(tray.scrollWidth<=tray.clientWidth,`${viewport.width}/tray 横向溢出`);
       }
       if(section==='support') assert.equal(await page.locator('[data-support-note]').count(),0);
       if(section==='diagnostics') {
@@ -193,7 +169,7 @@ try {
         assert.equal(await page.locator('[data-diagnostic-field="summary"]').inputValue(),'');
       }
       results.push({viewport,section,...geometry});
-      if(viewport.width===1536 || viewport.width===960 || viewport.width===680)
+      if(viewport.width===1536 || viewport.width===820 || viewport.width===360)
         await page.screenshot({path:path.join(output,`${viewport.width}-${section}.png`)});
     }
     if(!DIAGNOSTICS_ENABLED) {
@@ -207,97 +183,26 @@ try {
       const recorded=await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('sillune-diagnostic')));
       assert.deepEqual(recorded,[],'disabled diagnostics do not persist runtime data');
     }
-    await page.evaluate(avatarUrl=>harness.setAvatar(avatarUrl),
-      'data:image/webp;base64,'+fs.readFileSync(path.join(ui,'assets/black-texture.webp')).toString('base64'));
-    await page.waitForFunction(()=>{const avatar=document.querySelector('.sillune-titlebar__avatar');
-      return !avatar.hidden && avatar.complete && avatar.naturalWidth>0;});
-    assert.equal(await page.locator('[data-sillune-avatar-fallback]').isVisible(),false);
-    await page.evaluate(()=>harness.setAvatar('data:image/png;base64,YWJj'));
-    await page.locator('[data-sillune-avatar-fallback]').waitFor({state:'visible'});
-    assert.equal(await page.locator('.sillune-titlebar__avatar').getAttribute('src'),null);
-    await page.evaluate(()=>harness.setAvatar(''));
-    await page.evaluate(()=>harness.navigate('user'));
-    const field=page.locator('[data-account-name-input]');
-    await field.fill('保留草稿😀');
-    await field.evaluate(e=>{e.focus();e.setSelectionRange(2,4);});
-    await page.evaluate(()=>harness.accountSnapshot({error:'network-unavailable'}));
-    assert.deepEqual(await field.evaluate(e=>({value:e.value,start:e.selectionStart,end:e.selectionEnd,focused:document.activeElement===e})),
-      {value:'保留草稿😀',start:2,end:4,focused:true});
-    const scroll=await page.locator('[data-settings-panel="user"]').evaluate(e=>{e.scrollTop=160;e.dispatchEvent(new Event('scroll'));return e.scrollTop;});
-    await page.locator('[data-settings-back]').click();
-    await page.evaluate(()=>harness.navigate('user'));
-    assert.equal(await field.inputValue(),'保留草稿😀');
-    assert.equal(await page.locator('[data-settings-panel="user"]').evaluate(e=>e.scrollTop),scroll);
     await page.evaluate(()=>{harness.navigate('general');harness.settingsSnapshot({language:'en'});});
     assert.equal(await page.locator('[data-titlebar-settings]').getAttribute('aria-label'),'Settings');
-    await page.locator('.sillune-titlebar__login').click();
-    await page.keyboard.press('End');
-    assert.equal(await page.locator('[data-account-menu-action="logout"]').evaluate(e=>document.activeElement===e),true);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.sillune-titlebar__login').evaluate(e=>document.activeElement===e),true);
-    await page.locator('.sillune-titlebar__login').click();
-    await page.locator('[data-settings-heading]').click({position:{x:5,y:5}});
-    await page.locator('[data-sillune-account-menu]').waitFor({state:'hidden'});
-    await page.evaluate(()=>harness.navigate('user'));
-    await page.locator('[data-account-action="logout"]').click();
-    assert.equal(await page.locator('.sillune-titlebar__login').getAttribute('aria-disabled'),'true',
-      '设置页请求发出后，顶部立即同步等待状态');
-    assert.doesNotMatch(await page.locator('.sillune-titlebar__login').getAttribute('title'),/disconnected|宿主未连接/);
-    await page.evaluate(()=>harness.accountSnapshot({error:'storage-failed'}));
-    assert.equal(await page.locator('.sillune-titlebar__login').getAttribute('aria-disabled'),'false');
-    assert.equal(await page.locator('[data-account-action="logout"]').getAttribute('aria-disabled'),'false');
     await page.evaluate(()=>harness.receive({version:1,type:'window',fullscreen:true}));
-    await field.click();
     await page.mouse.move(viewport.width-20,viewport.height-20);
     await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='false');
     await page.keyboard.press('F6');
-    assert.equal(await page.locator('.sillune-titlebar__login').evaluate(e=>document.activeElement===e),true);
+    assert.equal(await page.locator('[data-titlebar-settings]').evaluate(e=>document.activeElement===e),true);
     assert.equal(await page.locator('[data-sillune-shared-titlebar]').getAttribute('data-visible'),'true');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('End');
-    const keyboardLogoutCount=await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout').length);
-    await page.evaluate(()=>harness.accountSnapshot({busy:true,error:''}));
-    assert.equal(await page.locator('[data-account-menu-action="logout"]').evaluate(e=>document.activeElement===e),true,
-      '菜单聚焦期间收到忙碌快照，不丢失键盘焦点');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout').length),keyboardLogoutCount,'忙碌时回车不能重复发送');
-    await page.evaluate(()=>harness.accountSnapshot({busy:false,error:'network-unavailable'}));
-    await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout').length),keyboardLogoutCount+1,'失败恢复后回车可退出');
-    await page.evaluate(()=>harness.accountSnapshot({error:'storage-failed'}));
-    await page.keyboard.press('Space');
-    await page.keyboard.press('End');
-    await page.keyboard.press('Space');
-    assert.equal(await page.evaluate(()=>harness.commands.filter(command=>
-      command?.scope==='account' && command.action==='logout').length),keyboardLogoutCount+2,'空格可打开菜单并退出');
-    await page.evaluate(()=>harness.accountSnapshot({error:''}));
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Tab');
-    assert.equal(await page.locator('[data-sillune-account-menu]').isVisible(),false);
-    assert.equal(await page.locator('[data-titlebar-settings]').evaluate(e=>document.activeElement===e),true,
-      'Tab 关闭菜单并自然前进到设置按钮');
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.locator('[data-sillune-account-menu]').isVisible(),false);
-    await page.waitForFunction(()=>document.querySelector('[data-sillune-shared-titlebar]').dataset.visible==='false');
     await page.evaluate(()=>harness.receive({version:1,type:'window',fullscreen:false}));
     await page.evaluate(()=>{
-      harness.accountSnapshot({status:'signed-out',profile:null});
       harness.settingsSnapshot({language:'en',update:{status:'incompatible',version:'2.0.0',progress:0}});
       harness.navigate('about');
     });
     assert.equal(await page.locator('[data-settings-action="installUpdate"]').isVisible(),false);
     assert.equal(await page.locator('[data-settings-action="downloadUpdate"]').isVisible(),false);
-    assert.equal(await page.locator('[data-sillune-account-label]').textContent(),'Sign in');
     await page.screenshot({path:path.join(output,`${viewport.width}-en-incompatible.png`)});
     await page.close();
   }
   assert.deepEqual(errors,[]);
-  assert.deepEqual(remoteRequests,[],'UI 不得直接访问 HTTP 账号服务');
+  assert.deepEqual(remoteRequests,[],'UI 不得直接访问远程资源');
   const restored=await browser.newPage({viewport:{width:960,height:540}});
   restored.on('pageerror',e=>errors.push(e.message));
   await restored.addInitScript(installNativeFixture,{language:'en',balancedMode:false,error:'balanced-runtime'});
@@ -431,7 +336,7 @@ try {
   }
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(output,'layout.json'),JSON.stringify({entry:'index.html + app.js',results,errors,remoteRequests},null,2));
-  console.log(`实际 app.js Edge 验证通过：${results.length} 组四栏几何，完整 index/CSP/11 个样式表，5 个视口，中英切换；缩放真实拖动、单次提交、范围校验、数字预览、Escape 及失败回退通过。`);
+  console.log(`实际 app.js Edge 验证通过：${results.length} 组四栏几何，完整 index/CSP/11 个样式表，10 个视口，中英切换；缩放真实拖动、单次提交、范围校验、数字预览、Escape 及失败回退通过。`);
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

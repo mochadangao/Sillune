@@ -108,7 +108,7 @@ test('wallpaper loading recovery with production CSP and real image decoding',{
           url:'https://static.lumedesktop.com/preview.mp4',width:160,height:90,bytes:1024,libraryId:''};
         window.flow={version:1,type:'wallpaper-state',revision:0,status:'idle',error:'',loadStatus:'fresh',
           playerAvailable:true,catalogStatus:'ready',catalogError:'',catalog:[item],library:[],displays:[],
-          download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false,likedIds:[]};
+          download:{id:'',status:'idle',received:0,total:0,error:''},pauseFullscreen:false};
         window.emitFlow=fields=>{window.flow={...window.flow,...fields,revision:window.flow.revision+1};
           for(const fn of listeners)fn({data:window.flow});};
         window.chrome={webview:{addEventListener:(type,fn)=>listeners.add(fn),removeEventListener:(type,fn)=>listeners.delete(fn),

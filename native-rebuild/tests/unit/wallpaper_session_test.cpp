@@ -255,7 +255,7 @@ void ImportLimit(const fs::path& base,unsigned deadlineMs=10000) {
 }
 void ImportClearsError(const fs::path& base) {
     ImportFixture fixture(base);
-    sillune::ui::WallpaperPageCommand command;command.action=Action::Like;command.id="unknown";
+    sillune::ui::WallpaperPageCommand command;command.action=Action::Download;command.id="unknown";
     fixture.session.HandlePage(command);fixture.Idle();
     Expect(State(fixture.session)["error"]=="WALLPAPER_CATALOG_NOT_FOUND","seed a previous session error");
     const auto source=fixture.Source("blocked.jpg");
@@ -873,10 +873,6 @@ void SessionLifecycle(const fs::path& root) {
     cached.items.front().heroThumbnailUrl="https://static.lumedesktop.com/lume/test-hero.jpg";
     cached.items.front().homeOrder=0;
     Expect(cache.Save(cached).ok,"seed validated offline catalog in an isolated library");
-    {
-        std::ofstream legacy(root/"favorites.json");
-        legacy << R"({"version":1,"ids":["cached-video"]})";
-    }
     sillune::shell::WallpaperSessionOptions options;
     options.root=root.u8string();options.executable=(root/"missing-mpv.exe").wstring();options.verification=true;
     unsigned notifications=0;
@@ -892,9 +888,6 @@ void SessionLifecycle(const fs::path& root) {
     Expect(state["type"]=="wallpaper-state"&&state["library"].empty()&&!state["playerAvailable"]&&
         !state["pauseFullscreen"],"fresh snapshot preserves original muted and unthrottled defaults");
     Expect(!session.HasWork(),"empty wallpaper does not keep shell alive");
-    Expect(state["likedIds"].empty(),"shared device favorites are not loaded into an account");
-    Expect(session.IsOfficialId("cached-video")&&!session.IsOfficialId("missing")&&!session.IsOfficialId("../x"),
-        "account routing accepts only known official catalog or downloaded IDs");
     Expect(state["catalog"].size()==1&&state["catalogStatus"]=="ready"&&
         state["catalogError"]=="WALLPAPER_CATALOG_CACHED",
         "startup exposes cached official metadata without a network request or player");
@@ -902,23 +895,7 @@ void SessionLifecycle(const fs::path& root) {
         state["catalog"][0].value("homeOrder",-1)==0&&
         state["catalog"][0]["thumbnail"]=="https://static.lumedesktop.com/lume/test.jpg",
         "page snapshot carries the ordered hero cover separately from the card thumbnail");
-    sillune::ui::WallpaperPageCommand command;command.action=sillune::ui::WallpaperAction::Like;
-    command.id="cached-video";command.flag=true;
-    const auto beforeLikeNotifications=notifications;
-    session.HandlePage(command);
-    for(unsigned i=0;i<100&&notifications==beforeLikeNotifications;++i)Pump(10);
-    Expect(notifications>beforeLikeNotifications&&
-        lastUpdate.find(L"WALLPAPER_AUTH_REQUIRED")!=std::wstring::npos&&
-        lastUpdate.find(L"\"catalog\"")==std::wstring::npos&&
-        lastUpdate.find(L"\"library\"")==std::wstring::npos,
-        "direct actor likes require native account authorization");
-    Expect(session.State().find(L"\"likedIds\":[]")!=std::wstring::npos&&
-        std::filesystem::is_regular_file(root/"favorites.json"),
-        "legacy favorites file is preserved without uploading or applying it");
-    command.flag=false;session.HandlePage(command);Pump(80);
-    Expect(session.State().find(L"\"likedIds\":[]")!=std::wstring::npos,
-        "unauthorized unlikes cannot change device data");
-    command.action=sillune::ui::WallpaperAction::Apply;
+    sillune::ui::WallpaperPageCommand command;command.action=sillune::ui::WallpaperAction::Apply;
     Expect(!state["displays"].empty(),"isolated state enumerates an actual monitor without changing it");
     command.id="missing";command.display=std::stoull(state["displays"][0]["id"].get<std::string>());
     const auto before=GetTickCount64();session.HandlePage(command);
@@ -941,43 +918,31 @@ void SessionLifecycle(const fs::path& root) {
     sillune::shell::WallpaperSession reopened(GetModuleHandleW(nullptr),options,[](const auto&){});
     Expect(reopened.Restore(),"reopen independent wallpaper session");
     for(unsigned i=0;i<100&&reopened.State().empty();++i)Pump(10);
-    Expect(reopened.State().find(L"\"likedIds\":[]")!=std::wstring::npos,
-        "a fresh session never reintroduces device-wide likes");
     reopened.Shutdown();
     sillune::shell::WallpaperSession invalid(GetModuleHandleW(nullptr),{},[](const auto&){});
     Expect(!invalid.Restore(),"missing explicit config root cannot access installed data");
 }
-void DownloadAdmission(const fs::path& root) {
+void DownloadWithoutAccount(const fs::path& root) {
     fs::create_directories(root);
     sillune::wallpaper::CatalogCache cache(root.u8string());sillune::wallpaper::CatalogResult catalog;
     catalog.videoCatalogLoaded=true;catalog.items.push_back({"quota-video","Quota video",sillune::wallpaper::MediaKind::Video,
         "https://static.lumedesktop.com/lume/test.jpg",
         "https://static.lumedesktop.com/lume/wallpapers/official/videos/quota.mp4",1920,1080,100,std::string(64,'a')});
-    Expect(cache.Save(catalog).ok,"admission test seeds catalog without network");
-    auto options=ImportOptions(root);std::function<void(std::string)> complete;unsigned requests=0;
-    const auto owner=GetCurrentThreadId();
-    options.authorizeDownload=[&](std::string id,std::string source,std::function<void(std::string)> callback) {
-        Expect(GetCurrentThreadId()==owner&&id=="quota-video"&&source==catalog.items[0].mediaUrl,"admission reaches UI account port with catalog identity");
-        ++requests;complete=std::move(callback);
-    };
+    Expect(cache.Save(catalog).ok,"download test seeds catalog without network");
+    auto options=ImportOptions(root);
     Session session(GetModuleHandleW(nullptr),options,[](const auto&){});
-    Expect(session.Restore()&&Wait([&]{return !session.State().empty()&&!session.HasWork();}),"admission fixture initialized");
+    Expect(session.Restore()&&Wait([&]{return !session.State().empty()&&!session.HasWork();}),"download fixture initialized");
     session.HandlePage({Action::Download,"quota-video"});
-    Expect(Wait([&]{return requests==1;}),"download asks for authorization before media");
+    // No account admission stage: the actor starts the native transfer directly.
+    Expect(Wait([&]{return State(session)["download"]["status"]=="running"&&session.HasWork();}),
+        "download starts immediately without an account gate");
     Expect(State(session)["download"]["received"]==0&&State(session)["library"].empty()&&fs::is_empty(root/"media"),
-        "waiting for quota never writes media bytes or creates library entry");
-    complete("WALLPAPER_DOWNLOAD_QUOTA");
-    Expect(Wait([&]{return State(session)["download"]["status"]=="failed"&&!session.HasWork();}),"quota denial finishes without network download");
-    Expect(State(session)["download"]["error"]=="WALLPAPER_DOWNLOAD_QUOTA"&&State(session)["library"].empty()&&fs::is_empty(root/"media"),
-        "third guest and sixth member denial cannot leave any downloadable file");
-    session.HandlePage({Action::Download,"quota-video"});
-    Expect(Wait([&]{return requests==2;}),"new attempt obtains a new admission");
-    session.HandlePage({Action::Cancel});complete({});
-    Expect(Wait([&]{return State(session)["download"]["status"]=="cancelled"&&!session.HasWork();}),"cancelled admission cannot start media on late success");
-    session.HandlePage({Action::Download,"quota-video"});
-    Expect(Wait([&]{return requests==3;}),"shutdown test has pending admission");
-    session.Shutdown();complete({});
-    Expect(!session.HasWork()&&fs::is_empty(root/"media"),"late authorization after shutdown never touches destroyed actor");
+        "pending transfer never writes media bytes or creates a library entry");
+    session.HandlePage({Action::Cancel});
+    Expect(Wait([&]{return State(session)["download"]["status"]=="cancelled"&&!session.HasWork();}),
+        "cancel stops the unauthenticated transfer");
+    Expect(State(session)["download"]["error"]=="WALLPAPER_CANCELLED"&&State(session)["library"].empty()&&fs::is_empty(root/"media"),
+        "cancelled transfer leaves no downloadable file");
 }
 }
 int main(int argc,char** argv) {
@@ -990,7 +955,7 @@ int main(int argc,char** argv) {
         catch(const std::exception& error){++failures;std::cerr<<"FAIL: "<<name<<": "<<error.what()<<'\n';}
     };
     if(argc==2&&std::string_view(argv[1])=="--download-admission-only") {
-        run("download-admission",DownloadAdmission);fs::remove_all(base);return failures?1:0;
+        run("download-without-account",DownloadWithoutAccount);fs::remove_all(base);return failures?1:0;
     }
     if(argc==2&&std::string_view(argv[1])=="--import-limit-observation") {
         // Diagnostic only: the ordinary suite still requires its 10s deadline.
@@ -1012,7 +977,7 @@ int main(int argc,char** argv) {
     run("completion-keeps-first-error",CompletionKeepsFirstError);
     run("shutdown-import",ShutdownImport);
     run("balanced-preferences",BalancedPreferences);
-    run("download-admission",DownloadAdmission);
+    run("download-without-account",DownloadWithoutAccount);
     run("balanced-during-restore",BalancedDuringRestore);
     run("balanced-confirmed-restore",BalancedConfirmedRestore);
     run("balanced-confirmed-full-queue",BalancedConfirmedFullQueue);

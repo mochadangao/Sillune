@@ -17,7 +17,6 @@ function installChoiceFixture({defaults,language}) {
   let island={version:1,type:'dynamicIsland-state',enabled:false,running:false,locked:true,
     expanded:false,focusing:false,finished:false,remaining:0,hideFullscreen:true,topmost:false,
     hover:false,autoHide:true,size:'standard',material:'none',loadStatus:'loaded',error:'',result:'snapshot',saved:false};
-  const account={version:1,type:'account-state',revision:1,status:'signed-out',busy:false,error:'',profile:null};
   const receive=message=>listeners.forEach(listener=>listener({data:message}));
   const notificationSnapshot=(fields={})=>{
     const care=preferences.waterEnabled||preferences.standEnabled||preferences.sleepEnabled||preferences.offWorkEnabled;
@@ -58,7 +57,7 @@ function installChoiceFixture({defaults,language}) {
     postMessage(command) {
       commands.push(command);
       if(command==='v1|ready')queueMicrotask(()=>{
-        receive(settings);receive(account);receive(island);notificationSnapshot();
+        receive(settings);receive(island);notificationSnapshot();
         receive({version:1,type:'navigate',page:'dynamicIsland'});
       });
       else if(command?.scope==='island-notifications') {
@@ -67,7 +66,7 @@ function installChoiceFixture({defaults,language}) {
       } else if(command?.scope==='app-settings') {
         if(command.action==='snapshot')queueMicrotask(()=>receive(settings));
         else {if(pendingSettings)throw Error('Concurrent application settings writes');pendingSettings=command;}
-      } else if(command?.scope==='account'&&command.action==='snapshot')queueMicrotask(()=>receive(account));
+      }
       else if(typeof command==='string'&&command.startsWith('v1|dynamicIsland|topmost|')) {
         island={...island,topmost:command.endsWith('|true'),result:'applied',saved:true};
         queueMicrotask(()=>receive(island));
