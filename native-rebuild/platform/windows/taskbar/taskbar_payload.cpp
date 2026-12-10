@@ -87,6 +87,22 @@ bool ContainsUtf16Token(const std::filesystem::path& path, std::wstring_view tok
     const auto* needle = reinterpret_cast<const unsigned char*>(token.data());
     return std::search(bytes.begin(), bytes.end(), needle, needle + token.size() * sizeof(wchar_t)) != bytes.end();
 }
+// Antivirus scanners can open a newly written temporary file without sharing
+// delete access, so an immediate replace fails with ERROR_ACCESS_DENIED. Keep
+// the verified temporary file and retry briefly instead of reporting payload
+// corruption.
+bool ReplaceStagedFile(const std::filesystem::path& temporary, const std::filesystem::path& target) {
+    constexpr int kAttempts = 20;
+    constexpr DWORD kRetryDelayMs = 100;
+    for (int attempt = 0; attempt < kAttempts; ++attempt) {
+        if (MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return true;
+        const DWORD error = GetLastError();
+        if (error != ERROR_ACCESS_DENIED && error != ERROR_SHARING_VIOLATION) return false;
+        Sleep(kRetryDelayMs);
+    }
+    return false;
+}
 bool StageFile(const std::filesystem::path& source, const std::filesystem::path& target, const char* hash) {
     if (!NoReparse(source) || !NoReparse(target)) return false;
     if (HashMatches(target, hash)) return true;
@@ -95,8 +111,7 @@ bool StageFile(const std::filesystem::path& source, const std::filesystem::path&
     if (error || !NoReparse(target.parent_path())) return false;
     const auto temporary = std::filesystem::path(target.wstring() + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp");
     if (!NoReparse(temporary) || !CopyFileW(source.c_str(), temporary.c_str(), FALSE)) return false;
-    const bool ok = HashMatches(temporary, hash) &&
-        MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    const bool ok = HashMatches(temporary, hash) && ReplaceStagedFile(temporary, target);
     if (!ok) DeleteFileW(temporary.c_str());
     return ok;
 }
