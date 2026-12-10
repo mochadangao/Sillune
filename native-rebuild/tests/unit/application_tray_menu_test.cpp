@@ -107,7 +107,7 @@ void Scenario() {
     // enough to test the production panel without adding an icon to the user's tray.
     tray.Create(GetModuleHandleW(nullptr), [&](TrayAction action) { actions.push_back(action); }, {}, {}, [] {
         TrayPanelState state;
-        state.version = L"1.1.8";
+        state.version = L"1.1.9";
         state.beautification = true;
         state.taskbar = true;
         state.dock = true;

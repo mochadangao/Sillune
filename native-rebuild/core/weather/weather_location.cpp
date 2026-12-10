@@ -109,7 +109,7 @@ std::string Upper(std::string text) {
 Json Request(const HttpTransport& transport, std::string url, const Cancellation& cancel, bool direct = false) {
     Check(cancel);
     HttpRequest request{std::move(url),
-        {{"Accept", "application/json"}, {"User-Agent", "Sillune/1.1.8 (desktop weather)"}},
+        {{"Accept", "application/json"}, {"User-Agent", "Sillune/1.1.9 (desktop weather)"}},
         direct ? 4000u : 6000u, LocationMaxBytes};
     request.direct = direct;
     auto reply = transport(request, cancel);

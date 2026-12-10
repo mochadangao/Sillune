@@ -16,9 +16,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Sillune"
    VALUE "FileDescription", "Sillune"
-   VALUE "FileVersion", "1.1.8"
+   VALUE "FileVersion", "1.1.9"
    VALUE "ProductName", "Sillune"
-   VALUE "ProductVersion", "1.1.8"
+   VALUE "ProductVersion", "1.1.9"
   END
  END
  BLOCK "VarFileInfo"
