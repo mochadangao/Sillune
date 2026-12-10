@@ -949,6 +949,22 @@ select {
   width: 24px;
   height: 24px;
 }
+.wallpaper-import-web .wallpaper-import-plus {
+  top: 42%;
+}
+.wallpaper-import-label {
+  position: absolute;
+  right: 8px;
+  bottom: 14px;
+  left: 8px;
+  overflow: hidden;
+  color: rgba(226, 238, 255, 0.82);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .wallpaper-drop-active .wallpaper-grid {
   outline: 2px solid #0a84ff;
   outline-offset: -2px;

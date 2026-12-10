@@ -11,6 +11,7 @@
 #include "platform/windows/wallpaper/media_server.h"
 #include "platform/windows/wallpaper/static_image.h"
 #include "platform/windows/wallpaper/system_wallpaper.h"
+#include "platform/windows/wallpaper/web_wallpaper_controller.h"
 #include "vendor/nlohmann/json.hpp"
 #include <shobjidl.h>
 #include <wtsapi32.h>
@@ -62,7 +63,8 @@ struct ImportPathLess {
 using sillune::text::Wide;
 using sillune::text::Utf8;
 std::string Kind(sillune::wallpaper::MediaKind value) {
-    return value==sillune::wallpaper::MediaKind::Video?"video":"image";
+    return value==sillune::wallpaper::MediaKind::Video?"video":
+        value==sillune::wallpaper::MediaKind::Web?"web":"image";
 }
 std::string ChooseMedia(HWND owner) {
     IFileOpenDialog* dialog=nullptr;
@@ -72,6 +74,24 @@ std::string ChooseMedia(HWND owner) {
     };
     dialog->SetOptions(FOS_FILEMUSTEXIST|FOS_PATHMUSTEXIST|FOS_FORCEFILESYSTEM|FOS_DONTADDTORECENT);
     dialog->SetFileTypes(1,filters);dialog->SetTitle(L"导入本地壁纸");
+    std::string result;
+    if(SUCCEEDED(dialog->Show(owner))) {
+        IShellItem* item=nullptr;
+        if(SUCCEEDED(dialog->GetResult(&item))) {
+            PWSTR path=nullptr;
+            if(SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&path))){result=Utf8(path);CoTaskMemFree(path);}
+            item->Release();
+        }
+    }
+    dialog->Release();return result;
+}
+// A web wallpaper is imported as a folder, not as a single file. The folder
+// must already contain index.html; Library::ImportWeb revalidates that.
+std::string ChooseWebFolder(HWND owner) {
+    IFileOpenDialog* dialog=nullptr;
+    if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dialog))))return {};
+    dialog->SetOptions(FOS_PICKFOLDERS|FOS_PATHMUSTEXIST|FOS_FORCEFILESYSTEM|FOS_DONTADDTORECENT);
+    dialog->SetTitle(L"导入网页壁纸文件夹（需包含 index.html）");
     std::string result;
     if(SUCCEEDED(dialog->Show(owner))) {
         IShellItem* item=nullptr;
@@ -161,6 +181,7 @@ struct WallpaperSession::Impl {
     Json latestProgress;
     bool notifyPending=false,fullNotification=false;
     std::unique_ptr<MpvProcessController> controller;
+    std::unique_ptr<WebWallpaperController> webController;
     WallpaperMediaServer media;
     LocalSettingsFileStore files;
     sillune::wallpaper::PlaybackPreferencesStore preferencesStore{files};
@@ -201,6 +222,31 @@ struct WallpaperSession::Impl {
     bool GameIdle() const {return GetTickCount64()<gameIdleUntil.load();}
 
     bool Inactive()const{return locked.load()||suspended.load()||displayOff.load();}
+    // The saved preference decides which controller owns a display: videos and
+    // images use mpv (images are drawn in-process by the same controller), web
+    // wallpapers use the shared WebView2 environment.
+    bool IsWebWallpaper(std::uint64_t display)const{
+        const auto pref=std::find_if(preferences.displays.begin(),preferences.displays.end(),
+            [&](const auto& value){return value.display==display;});
+        if(pref==preferences.displays.end())return false;
+        const auto entry=library.Find(pref->wallpaperId);
+        return entry&&entry->item.kind==sillune::wallpaper::MediaKind::Web;
+    }
+    bool DisplayActive(std::uint64_t display)const{
+        if(webController&&webController->IsActive(display))return true;
+        return controller&&controller->IsRunning(display);
+    }
+    void StopDisplay(std::uint64_t display) {
+        if(webController)webController->Stop(display);
+        if(controller)controller->Stop(display);
+    }
+    std::vector<std::uint64_t> ActiveDisplays()const{
+        std::vector<std::uint64_t> result;
+        if(controller)result=controller->ActiveDisplays();
+        if(webController)for(const auto id:webController->ActiveDisplays())
+            if(std::find(result.begin(),result.end(),id)==result.end())result.push_back(id);
+        return result;
+    }
     ULONGLONG Interval(ULONGLONG normal)const{
         if(options.verification&&options.verificationParent&&options.verificationRecoveryMilliseconds)
             return std::max<ULONGLONG>(1,normal*std::max(100u,options.verificationRecoveryMilliseconds)/RecoveryCooldownMs);
@@ -221,7 +267,8 @@ struct WallpaperSession::Impl {
     }
     bool WaitingForDesktop()const{
         if(GetTickCount64()>=desktopWaitUntil)return false;
-        for(const auto& [id,failure]:errors)if(failure=="MPV_DESKTOP_NOT_READY")return true;
+        for(const auto& [id,failure]:errors)
+            if(failure=="MPV_DESKTOP_NOT_READY"||failure=="WEB_DESKTOP_NOT_READY")return true;
         return false;
     }
     std::set<std::uint64_t> automaticPause;
@@ -428,6 +475,9 @@ struct WallpaperSession::Impl {
         if(post&&window&&!stopping)PostMessageW(window,NotifyMessage,0,0);
     }
     std::string Url(const sillune::wallpaper::LibraryEntry& entry)const {
+        // A web wallpaper is a folder, not one media file; the manager page
+        // has no thumbnail URL for it and must use its placeholder.
+        if(entry.item.kind==sillune::wallpaper::MediaKind::Web)return {};
         const auto found=mediaUrls.find(entry.item.id);
         if(found!=mediaUrls.end())return found->second;
         if(!entry.protectedMedia)return "https://sillune-wallpaper.localhost/"+fs::u8path(entry.localPath).filename().u8string();
@@ -510,7 +560,7 @@ struct WallpaperSession::Impl {
         }
         for(const auto& display:displays) {
             const auto pref=std::find_if(preferences.displays.begin(),preferences.displays.end(),[&](const auto& p){return p.display==display.id;});
-            const bool has=pref!=preferences.displays.end(),running=parked.count(display.id)||(controller&&controller->IsRunning(display.id));
+            const bool has=pref!=preferences.displays.end(),running=parked.count(display.id)||DisplayActive(display.id);
             const bool paused=has&&(pref->paused||automaticPause.count(display.id));
             screens.push_back({{"id",std::to_string(display.id)},{"name",Utf8(display.name)},
                 {"width",display.bounds.right-display.bounds.left},{"height",display.bounds.bottom-display.bounds.top},
@@ -522,7 +572,7 @@ struct WallpaperSession::Impl {
         // A parked, temporarily disconnected or cooling-down display still
         // needs the actor to resume it later, even when no player process exists.
         const bool recoveryPending=!preferences.displays.empty();
-        work=networkBusy||recoveryPending||(controller&&!controller->ActiveDisplays().empty());
+        work=networkBusy||recoveryPending||!ActiveDisplays().empty();
         Json update={{"version",1},{"type","wallpaper-state"},{"revision",++revision},
             {"status",networkBusy?"busy":"idle"},{"error",error},{"loadStatus",loadStatus},
             {"playerAvailable",playerAvailable},{"catalogStatus",catalogStatus},{"catalogError",catalogError},
@@ -551,6 +601,38 @@ struct WallpaperSession::Impl {
             "display "+std::to_string(pref.display)+" failed to play "+pref.wallpaperId+": "+errors[pref.display]);
         return started;
     }
+    bool StartWebPlayback(const sillune::wallpaper::PlaybackPreference& pref,const std::string& path,
+                          bool autoPause) {
+        if(!webController){errors[pref.display]="WALLPAPER_RUNTIME_FAILED";return false;}
+        // WebView2 views share one browser process. Refuse a new web display
+        // once the cap is reached, but let a display that already runs web
+        // switch pages without consuming a second slot. A restored preference
+        // keeps retrying through Poll, so it starts once another slot frees;
+        // a fresh Apply reports WALLPAPER_WEB_LIMIT and changes nothing.
+        if(!sillune::wallpaper::CanActivateWebDisplay(webController->ActiveDisplays(),pref.display)) {
+            errors[pref.display]="WALLPAPER_WEB_LIMIT";return false;
+        }
+        if(!webController->Start(pref.display,path)) {
+            errors[pref.display]=webController->LastError();return false;
+        }
+        // Startup policy is applied exactly like mpv: a manually paused or
+        // currently covered wallpaper begins hidden, muted and paused.
+        if(!webController->Command(pref.display,(pref.paused||autoPause)?
+            sillune::wallpaper::MpvCommand::Pause:sillune::wallpaper::MpvCommand::Resume)) {
+            errors[pref.display]=webController->LastError();
+            webController->Stop(pref.display);return false;
+        }
+        // One display owns one wallpaper: release the previous mpv player
+        // after the page is ready so a failed web start keeps the old video.
+        if(controller)controller->Stop(pref.display);
+        errors[pref.display].clear();
+        parked.erase(pref.display);
+        // WebView2 owns no decoder to rebuild after a display return; Recover
+        // reattaches the existing page instead.
+        pendingGpuRefresh.erase(pref.display);
+        if(autoPause&&!pref.paused)automaticPause.insert(pref.display);else automaticPause.erase(pref.display);
+        return true;
+    }
     bool StartPlaybackOnce(const sillune::wallpaper::PlaybackPreference& pref) {
         const auto entry=library.Find(pref.wallpaperId);
         if(!entry){errors[pref.display]="WALLPAPER_LIBRARY_NOT_FOUND";return false;}
@@ -569,6 +651,8 @@ struct WallpaperSession::Impl {
         const auto monitor=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
         const bool autoPause=GameIdle()||Inactive()||((balancedMode||preferences.pauseFullscreen)&&
             monitor!=displays.end()&&Covered(*monitor));
+        if(entry->item.kind==sillune::wallpaper::MediaKind::Web)
+            return StartWebPlayback(pref,resolved.path,autoPause);
         const auto previousPlayer=controller->PlayerIdentity(pref.display);
         const auto refreshGeneration=gpuRefreshGeneration.load();
         if(!controller->Start(pref.display,resolved.path)) {
@@ -581,6 +665,9 @@ struct WallpaperSession::Impl {
                 sillune::wallpaper::MpvCommand::Pause:sillune::wallpaper::MpvCommand::Resume)) {
             errors[pref.display]=controller->LastError();controller->Stop(pref.display);return false;
         }
+        // One display owns one wallpaper: release the previous web view after
+        // the player is ready so a failed switch keeps the old page running.
+        if(webController)webController->Stop(pref.display);
         errors[pref.display].clear();
         parked.erase(pref.display);
         const auto currentPlayer=controller->PlayerIdentity(pref.display);
@@ -607,7 +694,7 @@ struct WallpaperSession::Impl {
         if(command.action==Action::StopAll) {
             pendingApplyTargets.clear();
             auto next=preferences;next.displays.clear();
-            if(Save(next)){for(auto id:controller->ActiveDisplays())controller->Stop(id);errors.clear();automaticPause.clear();parked.clear();healthySince.clear();ReleaseMedia();RestoreSystemWallpaper();}
+            if(Save(next)){for(auto id:ActiveDisplays())StopDisplay(id);errors.clear();automaticPause.clear();parked.clear();healthySince.clear();ReleaseMedia();RestoreSystemWallpaper();}
             Publish();return;
         }
         const auto display=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==command.display;});
@@ -629,28 +716,38 @@ struct WallpaperSession::Impl {
                 // A rejected candidate can leave the previous media restored
                 // and verified by Start. Report that application failure at
                 // page level without labelling the retained wallpaper failed.
-                if(hadPrevious&&controller->IsRunning(command.display))errors[command.display]=previousFailure;
+                if(hadPrevious&&DisplayActive(command.display))errors[command.display]=previousFailure;
                 ReleaseMedia();Publish();return;
             }
             if(!Save(next)) {
-                controller->Stop(command.display);
+                StopDisplay(command.display);
                 for(const auto& previous:preferences.displays)if(previous.display==command.display)StartPlayback(previous);
             }
         } else if(pref==next.displays.end()){error="WALLPAPER_NOT_PLAYING";}
         else if(command.action==Action::Stop) {
             next.displays.erase(pref);
-            if(Save(next)){controller->Stop(command.display);errors.erase(command.display);automaticPause.erase(command.display);parked.erase(command.display);healthySince.erase(command.display);RestoreSystemWallpaper(command.display);}
+            if(Save(next)){StopDisplay(command.display);errors.erase(command.display);automaticPause.erase(command.display);parked.erase(command.display);healthySince.erase(command.display);RestoreSystemWallpaper(command.display);}
         } else {
             const auto original=*pref;bool applied=false;
             const bool idle=parked.count(command.display)!=0;
-            if(command.action==Action::Pause){pref->paused=true;applied=idle||controller->Command(command.display,sillune::wallpaper::MpvCommand::Pause);}
-            else if(command.action==Action::Resume){pref->paused=false;applied=idle||controller->Command(command.display,sillune::wallpaper::MpvCommand::Resume);}
-            else if(command.action==Action::Fit){pref->cover=command.flag;applied=idle||controller->SetFit(command.display,command.flag);}
-            else if(command.action==Action::Volume){pref->volume=command.volume;applied=idle||controller->SetVolume(command.display,command.volume);}
-            if(!applied)error=controller->LastError();
+            const bool web=IsWebWallpaper(command.display);
+            if(command.action==Action::Pause){pref->paused=true;applied=idle||(web?
+                webController&&webController->Command(command.display,sillune::wallpaper::MpvCommand::Pause):
+                controller->Command(command.display,sillune::wallpaper::MpvCommand::Pause));}
+            else if(command.action==Action::Resume){pref->paused=false;applied=idle||(web?
+                webController&&webController->Command(command.display,sillune::wallpaper::MpvCommand::Resume):
+                controller->Command(command.display,sillune::wallpaper::MpvCommand::Resume));}
+            else if(command.action==Action::Fit){pref->cover=command.flag;applied=idle||web||controller->SetFit(command.display,command.flag);}
+            else if(command.action==Action::Volume){pref->volume=command.volume;applied=idle||web||controller->SetVolume(command.display,command.volume);}
+            if(!applied)error=web?(webController?webController->LastError():std::string("WALLPAPER_RUNTIME_FAILED")):
+                controller->LastError();
             else if(!Save(next)) {
                 controller->SetFit(original.display,original.cover);controller->SetVolume(original.display,original.volume);
-                controller->Command(original.display,(original.paused||automaticPause.count(original.display))?
+                if(web) {
+                    if(webController)webController->Command(original.display,
+                        (original.paused||automaticPause.count(original.display))?
+                        sillune::wallpaper::MpvCommand::Pause:sillune::wallpaper::MpvCommand::Resume);
+                } else controller->Command(original.display,(original.paused||automaticPause.count(original.display))?
                     sillune::wallpaper::MpvCommand::Pause:sillune::wallpaper::MpvCommand::Resume);
             }else if(command.action==Action::Pause||command.action==Action::Resume)automaticPause.erase(command.display);
             else if(command.action==Action::Fit&&!idle)ApplySignInStill(*pref);
@@ -872,7 +969,12 @@ struct WallpaperSession::Impl {
                         if(!seen.insert(source.native()).second)continue;
                         if(importedCount>=MaxImportFiles){remember("WALLPAPER_IMPORT_LIMIT");break;}
                         if(cancelled())break;
-                        const auto result=isolated.ImportLocal(source.u8string(),&cancel);
+                        // A dropped folder is a web wallpaper; a dropped file
+                        // keeps the original image/video import semantics.
+                        std::error_code kindError;
+                        const bool folder=fs::is_directory(source,kindError)&&!kindError;
+                        const auto result=folder?isolated.ImportWeb(source.u8string(),&cancel):
+                            isolated.ImportLocal(source.u8string(),&cancel);
                         if(result.ok)++importedCount;
                         else {
                             remember(result.error);
@@ -913,7 +1015,7 @@ struct WallpaperSession::Impl {
         }
         case Action::Stats:case Action::EndStats:break;
         case Action::Cancel:cancel=true;pendingApplyTargets.clear();Publish();break;
-        case Action::Import: {
+        case Action::Import:case Action::ImportWeb: {
             if(imported.empty())break;
             ImportFiles({imported},requestCancellation);
             break;
@@ -938,6 +1040,7 @@ struct WallpaperSession::Impl {
         }
     }
     void Poll() {
+        if(webController)webController->Pump();
         const auto now=GetTickCount64();
         const bool gaming=GameIdle();
         const bool inactive=gaming||Inactive();
@@ -953,9 +1056,9 @@ struct WallpaperSession::Impl {
             desktopWaitUntil=now+DesktopWaitMs;
             for(const auto& pref:preferences.displays){ResetRecovery(pref.display,now);pendingGpuRefresh.insert(pref.display);}
         }
-        for(const auto id:controller->ActiveDisplays()) {
+        for(const auto id:ActiveDisplays()) {
             if(std::none_of(displays.begin(),displays.end(),[&](const auto& d){return d.id==id;})){
-                controller->Stop(id);automaticPause.erase(id);changed=true;
+                StopDisplay(id);automaticPause.erase(id);changed=true;
             }
         }
         for(const auto& pref:preferences.displays) {
@@ -965,13 +1068,14 @@ struct WallpaperSession::Impl {
             auto& pausedSince=systemPausedSince[pref.display];
             if(shouldPause){if(!pausedSince)pausedSince=now;}else pausedSince=0;
             const auto entry=library.Find(pref.wallpaperId);
+            const bool web=entry&&entry->item.kind==sillune::wallpaper::MediaKind::Web;
             if(shouldPause&&pausedSince&&now-pausedSince>=Interval(gaming ? 2000 : ParkAfterMs)&&entry&&
-                entry->item.kind==sillune::wallpaper::MediaKind::Video){
+                (entry->item.kind==sillune::wallpaper::MediaKind::Video||web)){
                 // The Windows sign-in still remains in place. Reclaim the GPU,
                 // decoder and process during long display-off/locked periods;
                 // the saved preference is deliberately left untouched.
                 if(parked.insert(pref.display).second){
-                    controller->Stop(pref.display);healthySince.erase(pref.display);errors[pref.display].clear();changed=true;
+                    StopDisplay(pref.display);healthySince.erase(pref.display);errors[pref.display].clear();changed=true;
                     diag::Log("wallpaper","display "+std::to_string(pref.display)+" player parked while desktop covered or inactive");
                 }
                 if(!pref.paused)automaticPause.insert(pref.display);else automaticPause.erase(pref.display);
@@ -987,6 +1091,14 @@ struct WallpaperSession::Impl {
             // exposes the static wallpaper on every return or taskbar switch.
             // Power/display notifications still request fresh GPU resources,
             // and EnsurePlayback below recovers a stalled or failed player.
+            // A web view has no decoder to rebuild. After a display return it
+            // only needs its host reattached to the current layer and bounds.
+            if(pendingGpuRefresh.count(pref.display)&&!shouldPause&&web&&
+                webController->IsActive(pref.display)){
+                pendingGpuRefresh.erase(pref.display);
+                if(!webController->Recover(pref.display))errors[pref.display]=webController->LastError();
+                changed=true;
+            }
             if(pendingGpuRefresh.count(pref.display)&&!shouldPause&&entry&&
                 entry->item.kind==sillune::wallpaper::MediaKind::Video&&controller->IsRunning(pref.display)){
                 const auto previous=lastPlayerRebuildAt.find(pref.display);
@@ -1004,14 +1116,24 @@ struct WallpaperSession::Impl {
                     StartPlayback(pref);changed=true;continue;
                 }
             }
-            if(!controller->IsRunning(pref.display)) {
-                if(errors[pref.display].empty()){
-                    errors[pref.display]="WALLPAPER_PLAYER_EXITED";changed=true;
-                    const auto code=controller->ExitCode(pref.display);
-                    diag::Log("wallpaper","display "+std::to_string(pref.display)+" player exited, code "+
-                        (code?diag::ExitCodeText(*code):std::string("unknown"))+", last private "+std::to_string(lastPrivate[pref.display]>>20)+" MB");
+            const bool webFailed=web&&webController&&webController->Failed(pref.display);
+            if(!DisplayActive(pref.display)||webFailed) {
+                const bool firstFailure=errors[pref.display].empty();
+                if(firstFailure){
+                    errors[pref.display]=webFailed?"WEBVIEW_NAVIGATION_FAILED":
+                        web?"WALLPAPER_WEB_EXITED":"WALLPAPER_PLAYER_EXITED";changed=true;
+                    if(!web) {
+                        const auto code=controller->ExitCode(pref.display);
+                        diag::Log("wallpaper","display "+std::to_string(pref.display)+" player exited, code "+
+                            (code?diag::ExitCodeText(*code):std::string("unknown"))+", last private "+std::to_string(lastPrivate[pref.display]>>20)+" MB");
+                    }
                 }
-                const bool desktop=errors[pref.display]=="MPV_DESKTOP_NOT_READY"&&GetTickCount64()<desktopWaitUntil;
+                // Publish a broken page as failed for one recovery interval
+                // before reloading it; retrying in the same poll would clear
+                // the error before any snapshot reached the manager page.
+                if(webFailed&&firstFailure){RecoveryAttempt(pref.display,now);continue;}
+                const bool desktop=(errors[pref.display]=="MPV_DESKTOP_NOT_READY"||
+                    errors[pref.display]=="WEB_DESKTOP_NOT_READY")&&GetTickCount64()<desktopWaitUntil;
                 if(GetTickCount64()>=retryAfter[pref.display]) {
                     if(desktop)retryAfter[pref.display]=GetTickCount64()+DesktopRetryMs;
                     else RecoveryAttempt(pref.display,GetTickCount64());
@@ -1019,7 +1141,7 @@ struct WallpaperSession::Impl {
                 }
                 continue;
             }
-            if(!controller->EnsurePlayback(pref.display,pref.paused||shouldPause)) {
+            if(!web&&!controller->EnsurePlayback(pref.display,pref.paused||shouldPause)) {
                 errors[pref.display]=controller->LastError();changed=true;
                 healthySince.erase(pref.display);
                 if(GetTickCount64()>=retryAfter[pref.display]) {
@@ -1045,26 +1167,31 @@ struct WallpaperSession::Impl {
             // (users saw 15 GB overnight). Restart the player once it is clearly
             // past normal use: while hidden past the soft limit, at once past the
             // hard one. Start keeps media, pause, volume and fit.
-            const auto bytes=options.verification&&options.verificationParent&&options.verificationPrivateBytes?
-                options.verificationPrivateBytes(pref.display):controller->PrivateBytes(pref.display);
-            if(bytes){
-                lastPrivate[pref.display]=bytes;
-                const bool hidden=inactive||pref.paused||automaticPause.count(pref.display);
-                if(bytes>=(hidden?MpvSoftMemoryLimit:MpvHardMemoryLimit)){
-                    diag::Log("wallpaper","display "+std::to_string(pref.display)+" player at "+std::to_string(bytes>>20)+
-                        " MB private, restarting ("+(hidden?"hidden":"visible")+")");
-                }
-                if(bytes>=(hidden?MpvSoftMemoryLimit:MpvHardMemoryLimit)&&GetTickCount64()>=retryAfter[pref.display]){
-                    RecoveryAttempt(pref.display,GetTickCount64());
-                    // Recover preserves the player's pause state. Keep its automatic
-                    // ownership too, so the next poll can resume it even when the
-                    // covering app, lock or display-off condition ended mid-restart.
-                    const auto refreshGeneration=gpuRefreshGeneration.load();
-                    if(controller->Recover(pref.display)){
-                        lastPlayerRebuildAt[pref.display]=GetTickCount64();
-                        lastPlayerGpuGeneration[pref.display]=refreshGeneration;pendingGpuRefresh.erase(pref.display);
-                    }else errors[pref.display]=controller->LastError();
-                    changed=true;continue;
+            // WebView2 shares one browser process across displays, so these
+            // per-player limits do not describe it; its memory is sampled by the
+            // resource monitor instead and restarts would not release it.
+            if(!web) {
+                const auto bytes=options.verification&&options.verificationParent&&options.verificationPrivateBytes?
+                    options.verificationPrivateBytes(pref.display):controller->PrivateBytes(pref.display);
+                if(bytes){
+                    lastPrivate[pref.display]=bytes;
+                    const bool hidden=inactive||pref.paused||automaticPause.count(pref.display);
+                    if(bytes>=(hidden?MpvSoftMemoryLimit:MpvHardMemoryLimit)){
+                        diag::Log("wallpaper","display "+std::to_string(pref.display)+" player at "+std::to_string(bytes>>20)+
+                            " MB private, restarting ("+(hidden?"hidden":"visible")+")");
+                    }
+                    if(bytes>=(hidden?MpvSoftMemoryLimit:MpvHardMemoryLimit)&&GetTickCount64()>=retryAfter[pref.display]){
+                        RecoveryAttempt(pref.display,GetTickCount64());
+                        // Recover preserves the player's pause state. Keep its automatic
+                        // ownership too, so the next poll can resume it even when the
+                        // covering app, lock or display-off condition ended mid-restart.
+                        const auto refreshGeneration=gpuRefreshGeneration.load();
+                        if(controller->Recover(pref.display)){
+                            lastPlayerRebuildAt[pref.display]=GetTickCount64();
+                            lastPlayerGpuGeneration[pref.display]=refreshGeneration;pendingGpuRefresh.erase(pref.display);
+                        }else errors[pref.display]=controller->LastError();
+                        changed=true;continue;
+                    }
                 }
             }
         }
@@ -1095,6 +1222,10 @@ struct WallpaperSession::Impl {
     }
     void ApplySignInStill(const sillune::wallpaper::PlaybackPreference& pref){
         if(options.verification)return;
+        // A web page has no frame the mpv controller can save; keep the user's
+        // Windows wallpaper untouched until the page itself paints.
+        const auto stored=library.Find(pref.wallpaperId);
+        if(!stored||stored->item.kind==sillune::wallpaper::MediaKind::Web)return;
         const auto display=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
         if(display==displays.end())return;
         const auto key=pref.wallpaperId+(pref.cover?"|cover":"|fit");
@@ -1150,7 +1281,16 @@ struct WallpaperSession::Impl {
         if(!resourceMonitor||!controller)return;
         Json context=Json::array();
         for(const auto& pref:preferences.displays){
-            const auto identity=controller->PlayerIdentity(pref.display);
+            const bool web=IsWebWallpaper(pref.display);
+            // Web wallpapers report the shared browser process; its identity is
+            // what the resource sampler resolves for every display in the view.
+            std::optional<MpvPlayerIdentity> identity;
+            if(web){
+                if(webController) {
+                    const auto browser=webController->BrowserIdentity();
+                    if(browser)identity=MpvPlayerIdentity{static_cast<DWORD>(browser->first),browser->second};
+                }
+            }else identity=controller->PlayerIdentity(pref.display);
             const auto pausedAt=systemPausedSince.find(pref.display);
             const bool systemPaused=Inactive()||(pausedAt!=systemPausedSince.end()&&pausedAt->second!=0);
             // A stable opaque grouping key, without local names or media URLs.
@@ -1158,7 +1298,7 @@ struct WallpaperSession::Impl {
             for(const unsigned char byte:pref.wallpaperId){wallpaperKey^=byte;wallpaperKey*=1099511628211ull;}
             const auto failure=errors.find(pref.display);
             const auto code=failure==errors.end()?std::string{}:failure->second;
-            const bool running=controller->IsRunning(pref.display);
+            const bool running=DisplayActive(pref.display);
             context.push_back({{"displayId",std::to_string(pref.display)},
                 {"wallpaperId",std::to_string(wallpaperKey)},
                 {"pid",identity?identity->pid:DWORD{0}},
@@ -1177,9 +1317,16 @@ struct WallpaperSession::Impl {
         lastHeartbeat=now;
         std::string line;
         for(const auto& pref:preferences.displays){
-            line+=" display "+std::to_string(pref.display)+"="+pref.wallpaperId+" "+
-                (parked.count(pref.display)?std::string("parked"):controller->IsRunning(pref.display)?
-                    std::to_string(controller->PrivateBytes(pref.display)>>20)+"MB "+controller->PlaybackDiagnostics(pref.display):std::string("stopped"))+
+            std::string status;
+            if(parked.count(pref.display))status="parked";
+            else if(IsWebWallpaper(pref.display)) {
+                status=webController&&webController->IsActive(pref.display)?
+                    std::to_string(webController->PrivateBytes(pref.display)>>20)+"MB web":"web stopped";
+            } else if(controller->IsRunning(pref.display)) {
+                status=std::to_string(controller->PrivateBytes(pref.display)>>20)+"MB "+
+                    controller->PlaybackDiagnostics(pref.display);
+            } else status="stopped";
+            line+=" display "+std::to_string(pref.display)+"="+pref.wallpaperId+" "+status+
                 (pref.paused||automaticPause.count(pref.display)?" paused":"");
         }
         if(!line.empty())diag::Log("wallpaper","heartbeat"+line+(locked?" locked":"")+
@@ -1192,6 +1339,7 @@ struct WallpaperSession::Impl {
             options.verification?options.verificationResourceHistoryIntervalMilliseconds:60000);}catch(...){}
         controller=std::make_unique<MpvProcessController>(options.executable,options.verificationParent);
         controller->SetCancellation(&stopping);
+        webController=std::make_unique<WebWallpaperController>(options.verificationParent);
         if(controller->SetBalancedMode(options.balancedMode)) {
             std::lock_guard<std::mutex> lock(queueMutex);
             balancedMode=options.balancedMode;balancedConfirmed=true;
@@ -1245,9 +1393,9 @@ struct WallpaperSession::Impl {
             if(!stopping&&!pending.empty()&&!pendingCommands&&!work&&!NotificationPending())Publish();
         }
         cancel=true;if(network.joinable())network.join();
-        for(auto id:controller->ActiveDisplays())controller->Stop(id);
+        for(auto id:ActiveDisplays())StopDisplay(id);
         UpdateResourceMonitor();resourceMonitor.reset();
-        media.Stop();mediaUrls.clear();controller.reset();work=false;pendingCommands=0;initializing=false;
+        media.Stop();mediaUrls.clear();webController.reset();controller.reset();work=false;pendingCommands=0;initializing=false;
     }
     bool Restore() {
         if(stopping)return false;
@@ -1282,10 +1430,11 @@ struct WallpaperSession::Impl {
                 }
                 cancel=true;if(network.joinable())network.join();
                 error="WALLPAPER_RUNTIME_FAILED";work=false;pendingCommands=0;initializing=false;
-                if(controller){for(auto id:controller->ActiveDisplays())controller->Stop(id);}
+                for(auto id:ActiveDisplays())StopDisplay(id);
                 resourceMonitor.reset();
                 media.Stop();mediaUrls.clear();
                 try{Publish();}catch(...){}
+                webController.reset();
                 controller.reset();
             }
             {
@@ -1337,6 +1486,10 @@ void WallpaperSession::HandlePage(const ui::WallpaperPageCommand& command,HWND o
     if(command.action==Action::Cancel){++impl_->importCancellation;impl_->cancel=true;}
     std::string path;
     if(command.action==Action::Import){if(impl_->options.verification)return;path=ChooseMedia(owner);if(path.empty())return;}
+    else if(command.action==Action::ImportWeb){
+        if(impl_->options.verification)return;
+        path=ChooseWebFolder(owner);if(path.empty())return;
+    }
     const auto requestCancellation=impl_->importCancellation.load();
     impl_->Enqueue([self=impl_.get(),command,path=std::move(path),requestCancellation]{
         self->Command(command,path,requestCancellation);

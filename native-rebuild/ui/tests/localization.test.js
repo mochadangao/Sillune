@@ -59,13 +59,13 @@ function renderCases(state = initialState()) {
 
 // 中文渲染基线：内页移除重复主开关，音乐卡片接通开关，图标卡片文案与默认值同步当前要求，
 // 收纳图标操作文案改为「从收纳盒移除（保留文件）」「删除到回收站」，
-// 收纳说明补充「收纳类型」与手动拖入优先于类型规则。
+// 收纳说明补充「收纳类型」与手动拖入优先于类型规则，本地壁纸页新增网页壁纸导入卡。
 const chineseBaseline = {
   "home": "6cc6fe7f974db49b809b2d7fc26197a2c80e7900c7dee8ff1b729b49b2686488",
-  "toolbar": "2ae4730a5623e7f3d7db37e22545c304a05fac90a86f0b0be652388a38f8f496",
+  "toolbar": "b547abfc45f3b014551abcbb144cbb4fddf30a0c81d147c9d0a8a45c5d6c48d2",
   "catalog": "a1417cf25766cd2c5608f9a326fcd70b3abcbf80f0da24f7da83e13b015f42f5",
   "widgets": "cded5cb172389ded68797bcb9485bab24fd14ae7964423b43b820d113ba12082",
-  "library": "370bde7cdf8853465370f4ab5d78059f7ecad158d78153d1fb28de9b7a2f2e42",
+  "library": "562079970ddabb2d8fbf3ac0a3069c712274ba5de2eb9fb595417f059f131c95",
   "search": "0f499759efb157a665eb1b4da3e9b3c406dc713c017cd49411e53f85c19a74d6",
   "detail": "e7aa3f2e4af81c04d10a86c0f6465160b9ca2aca8ff37ed277f71aa4da91878b",
   "clock-settings": "8b5eb654096f519dd33c35bb1a5f64763f1467df388d44ee212923f4430527da",

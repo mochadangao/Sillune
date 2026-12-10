@@ -23,6 +23,9 @@ int main() {
         "preview leases require a library or catalog id, not a path");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"endPreview"})").has_value(),
         "preview release is explicit");
+    const auto webImport=ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"importWeb"})");
+    Expect(webImport&&webImport->action==WallpaperAction::ImportWeb,
+        "web folder import is a distinct, path-free action");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"stats","id":"official-a"})").has_value(),
         "public engagement selects a safe official ID");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"endStats"})").has_value(),

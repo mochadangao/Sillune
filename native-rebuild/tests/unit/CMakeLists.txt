@@ -229,6 +229,16 @@ add_executable(sillune-wallpaper-catalog-library-test wallpaper_catalog_library_
 target_link_libraries(sillune-wallpaper-catalog-library-test PRIVATE sillune-core)
 sillune_enable_native_warnings(sillune-wallpaper-catalog-library-test)
 add_test(NAME sillune-wallpaper-catalog-library-test COMMAND sillune-wallpaper-catalog-library-test)
+add_executable(sillune-wallpaper-web-library-test wallpaper_web_library_test.cpp)
+target_link_libraries(sillune-wallpaper-web-library-test PRIVATE sillune-core)
+sillune_enable_native_warnings(sillune-wallpaper-web-library-test)
+add_test(NAME sillune-wallpaper-web-library-test COMMAND sillune-wallpaper-web-library-test)
+set_tests_properties(sillune-wallpaper-web-library-test PROPERTIES TIMEOUT 120)
+add_executable(sillune-wallpaper-web-url-test wallpaper_web_url_test.cpp)
+target_link_libraries(sillune-wallpaper-web-url-test PRIVATE sillune-web-wallpaper)
+sillune_enable_native_warnings(sillune-wallpaper-web-url-test)
+add_test(NAME sillune-wallpaper-web-url-test COMMAND sillune-wallpaper-web-url-test)
+set_tests_properties(sillune-wallpaper-web-url-test PROPERTIES TIMEOUT 30)
 add_executable(sillune-wallpaper-download-test wallpaper_download_test.cpp)
 target_link_libraries(sillune-wallpaper-download-test PRIVATE sillune-wallpaper-session ws2_32)
 target_compile_definitions(sillune-wallpaper-download-test PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -1287,6 +1297,31 @@ add_test(NAME sillune-webview-wallpaper-interaction-test COMMAND sillune-webview
 set_tests_properties(sillune-webview-wallpaper-interaction-test PROPERTIES
   TIMEOUT 80 RUN_SERIAL TRUE WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
   LABELS "webview2;interactive;ole")
+
+# Manual P2 acceptance: real WebView2 inside a verification parent. Not part of
+# the default build or test run because it needs the Edge WebView2 Runtime.
+add_executable(sillune-wallpaper-web-controller-smoke-test EXCLUDE_FROM_ALL
+  wallpaper_web_controller_smoke_test.cpp)
+target_compile_definitions(sillune-wallpaper-web-controller-smoke-test PRIVATE
+  UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(sillune-wallpaper-web-controller-smoke-test PRIVATE sillune-web-wallpaper)
+set_target_properties(sillune-wallpaper-web-controller-smoke-test PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+add_dependencies(sillune-wallpaper-web-controller-smoke-test sillune-ui-assets)
+target_compile_definitions(sillune-wallpaper-web-controller-smoke-test PRIVATE
+  SILLUNE_WEB_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/web")
+sillune_enable_native_warnings(sillune-wallpaper-web-controller-smoke-test)
+
+add_executable(sillune-wallpaper-web-session-test EXCLUDE_FROM_ALL
+  wallpaper_web_session_test.cpp)
+target_compile_definitions(sillune-wallpaper-web-session-test PRIVATE
+  UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00
+  SILLUNE_WEB_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/web")
+target_link_libraries(sillune-wallpaper-web-session-test PRIVATE sillune-wallpaper-session)
+set_target_properties(sillune-wallpaper-web-session-test PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+add_dependencies(sillune-wallpaper-web-session-test sillune-ui-assets sillune-mpv-process-controller-test)
+sillune_enable_native_warnings(sillune-wallpaper-web-session-test)
 
 add_executable(sillune-native-clock-window-test native_clock_window_test.cpp)
 target_compile_definitions(sillune-native-clock-window-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Navigation failure fixture</title>
+</head>
+<body>
+  <p>This page deliberately navigates to a missing local file.</p>
+  <script>
+    // The URL stays inside the wallpaper folder, so the navigation allowlist
+    // admits it and WebView2 reports a real load failure. The session must
+    // surface that as WEBVIEW_NAVIGATION_FAILED instead of showing "playing".
+    location.href = "missing-page.html";
+  </script>
+</body>
+</html>

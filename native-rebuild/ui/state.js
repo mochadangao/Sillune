@@ -143,7 +143,7 @@ export function reduce(state, event) {
     case "wallpaper-filter": {
       const key=state.view === "wallpaperOfficial" ? "official" : "local";
       const current=state.wallpaperBrowse[key];
-      const kind=["all","video","image"].includes(event.kind) ? event.kind : current.kind;
+      const kind=["all","video","image","web"].includes(event.kind) ? event.kind : current.kind;
       const query=typeof event.query === "string" ? event.query : current.query;
       return {...state,wallpaperBrowse:{...state.wallpaperBrowse,[key]:{kind,query,page:1}}};
     }

@@ -8,6 +8,7 @@ add_library(sillune-platform-windows STATIC
   platform/windows/webview2_runtime.cpp
   platform/windows/mpv_process_controller.cpp
   platform/windows/diagnostics/runtime_log.cpp
+  platform/windows/wallpaper/desktop_wallpaper_host.cpp
   platform/windows/wallpaper/media_server.cpp
   platform/windows/wallpaper/static_image.cpp
   platform/windows/wallpaper/system_wallpaper.cpp
@@ -250,6 +251,19 @@ target_compile_definitions(sillune-page-window PRIVATE UNICODE _UNICODE WIN32_LE
 target_compile_definitions(sillune-page-window PUBLIC _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_link_libraries(sillune-page-window PRIVATE sillune-core sillune-window-surface sillune-widget-ui sillune-ui-integrity sillune-platform-windows user32 gdi32 ole32 shell32 uuid dwmapi psapi shcore)
 sillune_enable_native_warnings(sillune-page-window)
+
+# Web wallpapers: one shared WebView2 environment, one desktop-layer host and
+# controller per display. The loader DLL is deployed beside the shell by
+# LayerApps.cmake; nothing else links WebView2.
+add_library(sillune-web-wallpaper STATIC
+  platform/windows/wallpaper/web_wallpaper_controller.cpp
+  platform/windows/wallpaper/web_wallpaper_url.cpp
+)
+target_include_directories(sillune-web-wallpaper PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(sillune-web-wallpaper SYSTEM PRIVATE "${SILLUNE_WEBVIEW2_PACKAGE}/build/native/include")
+target_compile_definitions(sillune-web-wallpaper PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(sillune-web-wallpaper PUBLIC sillune-core sillune-platform-windows PRIVATE user32 ole32 shell32 psapi)
+sillune_enable_native_warnings(sillune-web-wallpaper)
 
 add_library(sillune-native-reminder STATIC
   platform/windows/reminder/reminder_attention.cpp

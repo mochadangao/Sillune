@@ -45,7 +45,7 @@ export function toolbar(active, query = "", kind = "video") {
   ];
   const wallpaperView=["wallpaperOfficial","wallpaperLocal"].includes(active);
   const kindOptions=active==="wallpaperOfficial" ? [["video",t("动态壁纸","Dynamic wallpapers")],["image",t("静态壁纸","Static wallpapers")]] :
-    [["all",t("全部壁纸","All wallpapers")],["video",t("动态壁纸","Dynamic wallpapers")],["image",t("静态壁纸","Static wallpapers")]];
+    [["all",t("全部壁纸","All wallpapers")],["video",t("动态壁纸","Dynamic wallpapers")],["image",t("静态壁纸","Static wallpapers")],["web",t("网页壁纸","Web wallpapers")]];
   const kindValue=kindOptions.some(([value])=>value===kind) ? kind : kindOptions[0][0];
   const filter=wallpaperView ? wallpaperSelect("wallpaper-kind",kindValue,kindOptions,t("壁纸类型","Wallpaper type")) : "";
   const labels=[t("首页","Home"),t("我的壁纸","My wallpapers"),t("官方壁纸","Official wallpapers"),t("桌面美化","Desktop styles")];
@@ -152,6 +152,7 @@ const wallpaperIcon = (name) => {
     trash:'<path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
     settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
     image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 6-5 4 3 3-4 5 6"/>',
+    web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3Z"/>',
   };
   return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.image}</svg>`;
 };
@@ -184,21 +185,25 @@ export function wallpaperCard(item, source = "official", eager = false) {
   const image=wallpaperAssetPreferredUrl(imageSource);
   const alternate=wallpaperAssetPreferredUrl(wallpaperHeroImageUrl(item));
   const fallback=alternate!==image ? alternate : "";
-  const metadata=[item.size || (item.kind==="image" ? t("图片壁纸","Image wallpaper") : t("视频壁纸","Video wallpaper")),
+  const kindLabel=item.kind==="web"?t("网页壁纸","Web wallpaper") :
+    item.kind==="image"?t("图片壁纸","Image wallpaper"):t("视频壁纸","Video wallpaper");
+  const metadata=[item.size || kindLabel,
     item.size || wallpaperBytes(item.bytes)].filter(Boolean);
-  if (item.size) metadata[0] = item.type || (item.kind==="image" ? t("图片壁纸","Image wallpaper") : t("视频壁纸","Video wallpaper"));
+  if (item.size) metadata[0] = item.type || kindLabel;
   const tones=wallpaperCardTones(item);
   const badge=item.missing ? t("文件已丢失","File missing") : source==="official" && item.libraryId ? t("已下载","Downloaded") : "";
-  const fallbackClass=item.kind==="video" ? " video" : "";
-  const placeholder=`<div class="wallpaper-card-placeholder${fallbackClass}" data-wallpaper-poster-fallback="true" style="--wallpaper-tone-a:${h(tones.toneA)};--wallpaper-tone-b:${h(tones.toneB)}">${wallpaperIcon(item.kind==="video"?"play":"image")}</div>`;
+  const fallbackClass=item.kind==="video" ? " video" : item.kind==="web" ? " web" : "";
+  const placeholder=`<div class="wallpaper-card-placeholder${fallbackClass}" data-wallpaper-poster-fallback="true" style="--wallpaper-tone-a:${h(tones.toneA)};--wallpaper-tone-b:${h(tones.toneB)}">${wallpaperIcon(item.kind==="video"?"play":item.kind==="web"?"web":"image")}</div>`;
   const imageMarkup=image?`<img data-wallpaper-preview data-wallpaper-asset-source="${h(imageSource)}" src="${h(image)}"${fallback ? ` data-wallpaper-fallback-src="${h(fallback)}"` : ""} alt="" loading="${eager?"eager":"lazy"}" decoding="async" fetchpriority="${eager?"high":"low"}">`:"";
   return `<button class="wallpaper-card" data-wallpaper-id="${h(item.id)}" data-wallpaper-source="${source}" aria-label="${t("查看","View")} ${h(item.title)}">${placeholder}${imageMarkup}<div class="wallpaper-card-shade"></div>${badge?`<span class="wallpaper-card-badge${item.missing?" error":""}">${badge}</span>`:""}<div class="CardTitle">${h(item.title)}</div><div class="CardMeta">${h(metadata.join(" · "))}</div></button>`;
 }
 export function wallpaperPagination(page,pages,total) {
   return `<div class="wallpaper-pagination" aria-label="${t("壁纸分页","Wallpaper pages")}"><div class="wallpaper-page-list"><button class="wallpaper-page-button wallpaper-page-previous" data-wallpaper-page="${page-1}" aria-label="${t("上一页","Previous page")}"${disabled(page<=1)}>${t("上一页","Previous page")}</button>${wallpaperPages(page,pages).map(value=>value==="…"?'<span class="wallpaper-page-ellipsis">…</span>':`<button class="wallpaper-page-button${value===page?" active":""}" data-wallpaper-page="${value}" ${value===page?'aria-current="page"':""}>${value}</button>`).join("")}<button class="wallpaper-page-button wallpaper-page-next" data-wallpaper-page="${page+1}" aria-label="${t("下一页","Next page")}"${disabled(page>=pages)}>${t("下一页","Next page")}</button></div><label class="wallpaper-page-jump"><span class="wallpaper-page-summary">${t(`共 ${pages} 页，跳至`,`${pages} ${pages===1?"page":"pages"}, go to`)}</span><input id="wallpaper-page-jump" inputmode="numeric" type="number" min="1" max="${pages}" value="${page}" aria-label="${t("跳转到页码","Page number")}">${t("页","page")}</label></div>`;
 }
-function wallpaperImportCard(state) {
-  return `<button class="wallpaper-card wallpaper-import-card" data-wallpaper-action="import" aria-label="${t("添加壁纸","Add wallpaper")}" title="${t("添加壁纸","Add wallpaper")}"${disabled(wallpaperBusy(state))}><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("plus")}</div></button>`;
+function wallpaperImportCard(state, action = "import") {
+  const web=action==="importWeb";
+  const label=web?t("导入网页壁纸文件夹","Add web wallpaper folder"):t("添加壁纸","Add wallpaper");
+  return `<button class="wallpaper-card wallpaper-import-card${web?" wallpaper-import-web":""}" data-wallpaper-action="${action}" aria-label="${h(label)}" title="${h(label)}"${disabled(wallpaperBusy(state))}><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon(web?"web":"plus")}</div>${web?`<span class="wallpaper-import-label">${t("网页壁纸","Web wallpaper")}</span>`:""}</button>`;
 }
 function wallpaperLoadingCards() {
   return Array.from({length:wallpaperPageSize},(_,index)=>
@@ -206,7 +211,8 @@ function wallpaperLoadingCards() {
 }
 function wallpaperGrid(state,collection) {
   const {source,items,query,kind,page}=collection;
-  const importCard=source==="local" && page===1 && !query && kind==="all" ? wallpaperImportCard(state) : "";
+  const importCard=source==="local" && page===1 && !query && kind==="all" ?
+    wallpaperImportCard(state)+wallpaperImportCard(state,"importWeb") : "";
   if (source==="official" && !items.length && state.wallpaper.catalogStatus==="loading") return wallpaperLoadingCards();
   let empty="";
   // Each collection loads independently: a failed video catalog next to a
@@ -218,7 +224,7 @@ function wallpaperGrid(state,collection) {
     return `<div class="empty" role="status">${t("官方目录加载失败，请重试","Could not load the official library. Please try again.")} <button class="wallpaper-retry" data-wallpaper-action="refresh"${disabled(wallpaperBusy(state))}>${t("重试","Retry")}</button></div>`;
   }
   if (!items.length) {
-    empty=query || kind==="image" ? t("没有找到匹配的壁纸","No matching wallpapers found") :
+    empty=query || kind==="image" || kind==="web" ? t("没有找到匹配的壁纸","No matching wallpapers found") :
       source==="local" ? t("尚未添加壁纸，点击添加壁纸开始","No wallpapers yet. Add a wallpaper to get started.") :
       state.wallpaper.catalogStatus==="loading" ? t("正在读取官方壁纸…","Loading official wallpapers…") :
       state.wallpaper.catalogStatus==="failed" ? t("官方目录加载失败，请重试","Could not load the official library. Please try again.") :
@@ -253,6 +259,7 @@ export function search(state) {
 }
 function wallpaperMetadata(item) {
   const values=[
+    item.kind==="web" ? ["web",t("类型","Type"),t("网页壁纸","Web wallpaper")] : null,
     item.width && item.height ? ["resolution",t("分辨率","Resolution"),`${item.width}x${item.height}`] : null,
     item.bytes ? ["size",t("大小","Size"),wallpaperBytes(item.bytes)] : null,
     item.kind==="video" && item.durationSeconds>0 ?

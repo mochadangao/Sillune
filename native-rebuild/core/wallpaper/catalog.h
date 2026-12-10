@@ -7,7 +7,9 @@
 
 namespace sillune::wallpaper {
 
-enum class MediaKind { Image, Video };
+// Web wallpapers are local folders with an index.html entry point. Official
+// catalogs still derive Image/Video only from media extensions.
+enum class MediaKind { Image, Video, Web };
 
 struct CatalogItem {
     std::string id;

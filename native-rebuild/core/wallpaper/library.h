@@ -10,6 +10,12 @@
 
 namespace sillune::wallpaper {
 
+// A web wallpaper is a local folder copied under media/<id>/ as a whole.
+// The entry point is the folder's index.html (case-insensitive).
+inline constexpr std::uint64_t kMaxWebWallpaperBytes = 256ull * 1024ull * 1024ull;
+inline constexpr std::size_t kMaxWebWallpaperFiles = 2000u;
+inline constexpr unsigned kMaxWebWallpaperDepth = 16u;
+
 struct LibraryEntry {
     CatalogItem item;
     std::string localPath; // Absolute UTF-8; always underneath this library root.
@@ -34,6 +40,9 @@ public:
     LibraryResult Load() noexcept;
     LibraryResult Save() noexcept;
     LibraryResult ImportLocal(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
+    // Imports a folder as a web wallpaper. The folder must contain index.html
+    // and is copied recursively without following links or reparse points.
+    LibraryResult ImportWeb(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
     LibraryResult ResolvePlayablePath(const std::string& id) const noexcept;

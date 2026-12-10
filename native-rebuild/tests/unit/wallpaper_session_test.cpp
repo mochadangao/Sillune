@@ -539,8 +539,18 @@ struct PlaybackFixture {
         },5000),"restored playback reaches the actor-owned IPC stub");
     }
     Json Player()const {
-        std::ifstream source(fs::path(media.wstring()+L".state.json"));
-        return Json::parse(source,nullptr,false);
+        // The IPC stub replaces this file while it processes a command. Opening
+        // it in that instant can yield an empty stream, which must not be
+        // mistaken for a player state (nlohmann would return `discarded`).
+        for(unsigned attempt=0;attempt<50;++attempt) {
+            std::ifstream source(fs::path(media.wstring()+L".state.json"));
+            if(source) {
+                auto state=Json::parse(source,nullptr,false);
+                if(!state.is_discarded())return state;
+            }
+            Sleep(10);
+        }
+        return Json::object();
     }
     bool Filtered()const {
         const auto state=Player();

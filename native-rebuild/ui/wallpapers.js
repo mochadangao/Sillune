@@ -282,6 +282,23 @@ export function wallpaperError(error) {
     "WALLPAPER_CATALOG_OFFLINE":t("暂时无法更新官方目录，正在显示已缓存的壁纸","Cannot update the official catalog. Showing cached wallpapers."),
     "WALLPAPER_CATALOG_CACHE_SAVE":t("官方目录已更新，但本地缓存保存失败","The official catalog was updated, but its local cache could not be saved."),
     "WALLPAPER_PLAYER_EXITED":t("壁纸播放器意外退出，请点击“应用”重试",'The wallpaper player exited unexpectedly. Click "Apply" to try again.'),
+    "WALLPAPER_WEB_EXITED":t("网页壁纸已停止，请点击“应用”重试",'The web wallpaper stopped. Click "Apply" to try again.'),
+    "WALLPAPER_WEB_LIMIT":t("最多同时运行 2 个网页壁纸，请先停止其他屏幕的网页壁纸","At most 2 web wallpapers can run at once. Stop one on another display first."),
+    "WALLPAPER_WEB_UNSUPPORTED":t("当前版本不支持网页壁纸","This version does not support web wallpapers."),
+    "WEBVIEW_RUNTIME_UNAVAILABLE":t("WebView2 运行时不可用，请安装 Microsoft Edge WebView2 Runtime","WebView2 Runtime unavailable. Install the Microsoft Edge WebView2 Runtime."),
+    "WEBVIEW_LOADER_MISSING":t("WebView2 组件缺失，请重新安装 Sillune","The WebView2 loader is missing. Reinstall Sillune."),
+    "WEBVIEW_LOADER_INVALID":t("WebView2 组件无效，请重新安装 Sillune","The WebView2 loader is invalid. Reinstall Sillune."),
+    "WEBVIEW_ENVIRONMENT_FAILED":t("WebView2 初始化失败，请重新应用壁纸","WebView2 could not start. Apply the wallpaper again."),
+    "WEBVIEW_ENVIRONMENT_TIMEOUT":t("WebView2 初始化超时，请重新应用壁纸","WebView2 startup timed out. Apply the wallpaper again."),
+    "WEBVIEW_PROFILE_UNAVAILABLE":t("网页壁纸缓存目录不可用，请检查磁盘权限","The web wallpaper cache folder is unavailable. Check disk permissions."),
+    "WEBVIEW_NAVIGATION_FAILED":t("网页壁纸加载失败，请检查 index.html 与资源文件","The web wallpaper failed to load. Check index.html and its files."),
+    "WEBVIEW_NAVIGATION_TIMEOUT":t("网页壁纸加载超时，请检查页面","The web wallpaper took too long to load. Check the page."),
+    "WEBVIEW_SECURITY_FAILED":t("网页壁纸安全策略不可用，请更新 WebView2 Runtime","The web wallpaper security policy is unavailable. Update the WebView2 Runtime."),
+    "WEBVIEW_MUTE_UNAVAILABLE":t("WebView2 版本过旧，无法保证网页壁纸静音","The WebView2 Runtime is too old to guarantee muted web wallpapers."),
+    "WEB_WALLPAPER_PATH_INVALID":t("网页壁纸文件无效，请重新导入文件夹","The web wallpaper files are invalid. Import the folder again."),
+    "WEB_NOT_RUNNING":t("网页壁纸未运行，请重新应用","The web wallpaper is not running. Apply it again."),
+    "WEB_DESKTOP_NOT_READY":t("桌面尚未就绪，正在等待重试","The desktop is not ready yet. Retrying."),
+    "WEB_DISPLAY_NOT_FOUND":t("所选显示器已断开，请重新选择显示器","The selected display was disconnected. Select a display again."),
     "WALLPAPER_RUNTIME_FAILED":t("壁纸服务异常，请重新启动 Sillune","The wallpaper service failed. Restart Sillune."),
     "WALLPAPER_BUSY":t("正在处理壁纸，请稍候","Processing wallpaper. Please wait."),
     "WALLPAPER_SAVE_FAILED":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
@@ -324,6 +341,7 @@ export function wallpaperError(error) {
   if (/^WALLPAPER_LIBRARY_/.test(error)) return t("壁纸库操作失败，请重试","Wallpaper library operation failed. Please try again.");
   if (/^WALLPAPER_(CATALOG_|DOWNLOAD_|CONTENT_)/.test(error)) return t("官方壁纸读取失败，请刷新后重试","Could not load official wallpapers. Refresh and try again.");
   if (/^MPV_/.test(error)) return t("壁纸播放失败，请重新应用壁纸","Wallpaper playback failed. Apply the wallpaper again.");
+  if (/^(WEB|WEBVIEW)_/.test(error)) return t("网页壁纸暂时不可用，请重新应用","The web wallpaper is unavailable. Apply it again.");
   return messages[error] || (error ? t(`壁纸操作失败：${error}`,`Wallpaper operation failed: ${error}`) : "");
 }
 

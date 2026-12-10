@@ -31,6 +31,7 @@ std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view inp
         else if(name=="refresh")command.action=WallpaperAction::Refresh;
         else if(name=="refreshVideos")command.action=WallpaperAction::RefreshVideos;
         else if(name=="import")command.action=WallpaperAction::Import;
+        else if(name=="importWeb")command.action=WallpaperAction::ImportWeb;
         else if(name=="stopAll")command.action=WallpaperAction::StopAll;
         else if(name=="cancel")command.action=WallpaperAction::Cancel;
         else if(name=="preview"){command.action=WallpaperAction::Preview;hasId=true;}

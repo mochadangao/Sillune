@@ -77,6 +77,137 @@ bool Owned(const std::string& root, const fs::path& value, bool mustExist = true
     if (fs::is_symlink(status) || error) return false;
     return !mustExist || fs::is_regular_file(value, error);
 }
+// Junctions are reparse points but std::filesystem does not always classify
+// them as symlinks, so the attribute is the authoritative check on Windows.
+bool IsReparsePoint(const fs::path& path) {
+#ifdef _WIN32
+    const auto attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+#else
+    std::error_code error;
+    return fs::is_symlink(fs::symlink_status(path, error));
+#endif
+}
+// A web entry owns exactly <root>/media/<id>/index.html. Nothing outside that
+// one folder may be reached, and no component may be a link.
+bool OwnedWeb(const std::string& root, const fs::path& index, bool mustExist = true) {
+    if (root.empty() || index.empty() || !index.is_absolute()) return false;
+    std::error_code error;
+    const auto media = fs::weakly_canonical(fs::u8path(root) / "media", error);
+    if (error) return false;
+    const auto directory = index.parent_path();
+    const auto resolvedDirectory = fs::weakly_canonical(directory, error);
+    if (error || resolvedDirectory.parent_path() != media) return false;
+    if (Lower(index.filename().u8string()) != "index.html") return false;
+    if (IsReparsePoint(directory)) return false;
+    const auto status = fs::symlink_status(index, error);
+    if (status.type() == fs::file_type::not_found) return !mustExist;
+    if (error || fs::is_symlink(status) || IsReparsePoint(index)) return false;
+    return !mustExist || fs::is_regular_file(index, error);
+}
+bool OwnedWebDirectory(const std::string& root, const fs::path& directory) {
+    if (root.empty() || directory.empty() || !directory.is_absolute()) return false;
+    std::error_code error;
+    const auto media = fs::weakly_canonical(fs::u8path(root) / "media", error);
+    if (error) return false;
+    const auto resolved = fs::weakly_canonical(directory, error);
+    return !error && resolved.parent_path() == media && !IsReparsePoint(directory);
+}
+struct WebTreeInfo {
+    std::uint64_t bytes = 0;
+    std::size_t files = 0;
+    std::string indexName;
+};
+// Validates the whole tree before anything is copied, so an oversized or
+// linked source never leaves a partial import behind.
+bool InspectWebTree(const fs::path& source, WebTreeInfo& info, std::string& error) {
+    std::error_code ec;
+    if (!fs::is_directory(source, ec) || ec) { error = "WALLPAPER_IMPORT_MISSING"; return false; }
+    if (IsReparsePoint(source)) { error = "WALLPAPER_IMPORT_LINK"; return false; }
+    fs::recursive_directory_iterator it(source, fs::directory_options::skip_permission_denied, ec);
+    if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+    const fs::recursive_directory_iterator end;
+    for (; it != end; it.increment(ec)) {
+        if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+        if (it.depth() > kMaxWebWallpaperDepth) { error = "WALLPAPER_IMPORT_LIMIT"; return false; }
+        const auto& entry = *it;
+        if (IsReparsePoint(entry.path())) { error = "WALLPAPER_IMPORT_LINK"; return false; }
+        if (entry.is_directory(ec)) {
+            if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+            continue;
+        }
+        if (!entry.is_regular_file(ec) || ec) { error = "WALLPAPER_IMPORT_FORMAT"; return false; }
+        if (++info.files > kMaxWebWallpaperFiles) { error = "WALLPAPER_IMPORT_LIMIT"; return false; }
+        const auto size = entry.file_size(ec);
+        if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+        if (size > kMaxWebWallpaperBytes - info.bytes) { error = "WALLPAPER_IMPORT_SIZE"; return false; }
+        info.bytes += size;
+        if (it.depth() == 0 && Lower(entry.path().filename().u8string()) == "index.html")
+            info.indexName = entry.path().filename().u8string();
+    }
+    if (info.indexName.empty()) { error = "WALLPAPER_IMPORT_INDEX"; return false; }
+    return true;
+}
+bool CopyWebFile(const fs::path& source, const fs::path& target,
+                 const std::atomic<bool>* cancel, std::string& error) {
+    std::error_code ec;
+    const auto size = fs::file_size(source, ec);
+    if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+    std::ifstream input(source, std::ios::binary);
+    std::ofstream output(target, std::ios::binary | std::ios::trunc);
+    if (!input || !output) { error = "WALLPAPER_IMPORT_COPY"; return false; }
+    std::array<char, 64u * 1024u> buffer{};
+    std::uint64_t copied = 0;
+    while (input && !(cancel && cancel->load())) {
+        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const auto count = input.gcount();
+        if (!count) break;
+        // A source that grows while it is copied must not exceed what was
+        // validated, or the import would bypass the size limit.
+        if (static_cast<std::uint64_t>(count) > size - copied) {
+            error = "WALLPAPER_IMPORT_COPY"; return false;
+        }
+        output.write(buffer.data(), count);
+        copied += static_cast<std::uint64_t>(count);
+    }
+    output.flush();
+    if (cancel && cancel->load()) { error = "WALLPAPER_CANCELLED"; return false; }
+    if (!input.eof() || !output || copied != size) { error = "WALLPAPER_IMPORT_COPY"; return false; }
+    return true;
+}
+bool CopyWebTree(const fs::path& source, const fs::path& staging,
+                 const std::atomic<bool>* cancel, std::string& error) {
+    std::error_code ec;
+    fs::recursive_directory_iterator it(source, fs::directory_options::skip_permission_denied, ec);
+    if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+    const fs::recursive_directory_iterator end;
+    for (; it != end; it.increment(ec)) {
+        if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+        if (cancel && cancel->load()) { error = "WALLPAPER_CANCELLED"; return false; }
+        const auto relative = it->path().lexically_relative(source);
+        for (const auto& component : relative)
+            if (component == L"..") { error = "WALLPAPER_IMPORT_PATH"; return false; }
+        // The tree was inspected before copying; re-check links here so a
+        // source swapped mid-import cannot redirect the copy, including when a
+        // directory became a junction after inspection.
+        if (IsReparsePoint(it->path())) { error = "WALLPAPER_IMPORT_LINK"; return false; }
+        const auto target = staging / relative;
+        if (it->is_directory(ec)) {
+            if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+            fs::create_directories(target, ec);
+            if (ec) { error = "WALLPAPER_IMPORT_COPY"; return false; }
+            continue;
+        }
+        if (ec) { error = "WALLPAPER_IMPORT_READ"; return false; }
+        if (!it->is_regular_file(ec)) {
+            error = "WALLPAPER_IMPORT_LINK"; return false;
+        }
+        fs::create_directories(target.parent_path(), ec);
+        if (ec) { error = "WALLPAPER_IMPORT_COPY"; return false; }
+        if (!CopyWebFile(it->path(), target, cancel, error)) return false;
+    }
+    return true;
+}
 bool Encrypted(const fs::path& path) {
     if (Lower(path.extension().u8string()) != ".apk") return false;
     std::ifstream input(path, std::ios::binary);
@@ -85,8 +216,10 @@ bool Encrypted(const fs::path& path) {
         std::string(magic.data(), magic.size()) == "LUMEWP02";
 }
 Json ItemJson(const CatalogItem& item) {
+    const auto kind = item.kind == MediaKind::Video ? "video" :
+        item.kind == MediaKind::Web ? "web" : "image";
     Json result = {{"id", item.id}, {"title", item.title},
-        {"kind", item.kind == MediaKind::Video ? "video" : "image"},
+        {"kind", kind},
         {"thumbnailUrl", item.thumbnailUrl}, {"downloadUrl", item.mediaUrl},
         {"width", item.width}, {"height", item.height},
         {"sizeBytes", item.sizeBytes}, {"sha256", item.sha256}};
@@ -148,15 +281,45 @@ ManifestData ReadManifest(const std::string& root, const fs::path& path) noexcep
             entry.imported = record.at("imported").get<bool>();
             entry.protectedMedia = record.at("protectedMedia").get<bool>();
             if (entry.imported == entry.protectedMedia) return fail("WALLPAPER_LIBRARY_PROTECTION");
-            const auto name = record.at("file").get<std::string>();
-            if (name.empty() || name.size() > 220 || name.find_first_of("/\\:\0", 0, 4) != std::string::npos ||
-                name == "." || name == "..") return fail("WALLPAPER_LIBRARY_PATH");
-            auto mediaPath = fs::u8path(root) / "media" / fs::u8path(name);
-            if (!Owned(root, mediaPath, false)) return fail("WALLPAPER_LIBRARY_PATH");
-            if (!paths.insert(Lower(mediaPath.filename().u8string())).second)
-                return fail("WALLPAPER_LIBRARY_PATH");
-            entry.localPath = mediaPath.u8string();
             const auto& metadata = record.at("item");
+            // The declared kind decides which path shape an imported entry may
+            // own, so it must be read before validating the file field.
+            MediaKind importedKind = MediaKind::Image;
+            if (entry.imported) {
+                const auto kind = metadata.at("kind").get<std::string>();
+                if (kind != "video" && kind != "image" && kind != "web")
+                    return fail("WALLPAPER_LIBRARY_MEDIA");
+                importedKind = kind == "video" ? MediaKind::Video :
+                    kind == "web" ? MediaKind::Web : MediaKind::Image;
+            }
+            const bool web = entry.imported && importedKind == MediaKind::Web;
+            const auto name = record.at("file").get<std::string>();
+            if (name.empty() || name.size() > 220 || name.find('\0') != std::string::npos)
+                return fail("WALLPAPER_LIBRARY_PATH");
+            fs::path mediaPath;
+            if (web) {
+                const auto slash = name.find('/');
+                if (slash == std::string::npos || slash == 0 ||
+                    name.find('/', slash + 1) != std::string::npos ||
+                    name.find('\\') != std::string::npos || name.find(':') != std::string::npos)
+                    return fail("WALLPAPER_LIBRARY_PATH");
+                const auto directory = name.substr(0, slash);
+                const auto file = name.substr(slash + 1);
+                if (directory == "." || directory == ".." || directory.size() > 120 ||
+                    Lower(file) != "index.html")
+                    return fail("WALLPAPER_LIBRARY_PATH");
+                mediaPath = fs::u8path(root) / "media" / fs::u8path(directory) / fs::u8path(file);
+                if (!OwnedWeb(root, mediaPath, false)) return fail("WALLPAPER_LIBRARY_PATH");
+            } else {
+                if (name.find_first_of("/\\:") != std::string::npos ||
+                    name == "." || name == "..") return fail("WALLPAPER_LIBRARY_PATH");
+                mediaPath = fs::u8path(root) / "media" / fs::u8path(name);
+                if (!Owned(root, mediaPath, false)) return fail("WALLPAPER_LIBRARY_PATH");
+            }
+            const auto pathKey = Lower(web ? mediaPath.parent_path().filename().u8string() :
+                mediaPath.filename().u8string());
+            if (!paths.insert(pathKey).second) return fail("WALLPAPER_LIBRARY_PATH");
+            entry.localPath = mediaPath.u8string();
             if (!entry.imported) {
                 auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({metadata})}}.dump());
                 if (!parsed.error.empty()) return fail("WALLPAPER_LIBRARY_CATALOG");
@@ -165,16 +328,24 @@ ManifestData ReadManifest(const std::string& root, const fs::path& path) noexcep
             } else {
                 entry.item.id = metadata.at("id").get<std::string>();
                 entry.item.title = metadata.at("title").get<std::string>();
-                const auto kind = metadata.at("kind").get<std::string>();
-                if (kind != "video" && kind != "image") return fail("WALLPAPER_LIBRARY_MEDIA");
-                entry.item.kind = kind == "video" ? MediaKind::Video : MediaKind::Image;
+                entry.item.kind = importedKind;
                 entry.item.sizeBytes = metadata.at("sizeBytes").get<std::uint64_t>();
                 entry.item.width = metadata.value("width", 0u);
                 entry.item.height = metadata.value("height", 0u);
-                CatalogItem probe; probe.mediaUrl = mediaPath.u8string();
-                if (MediaExtension(probe).empty() || entry.item.title.empty() ||
-                    entry.item.title.size() > 512 || !entry.item.sizeBytes ||
-                    entry.item.sizeBytes > kMaxWallpaperBytes)
+                if (web) {
+                    // The folder name must match the entry ID so Remove deletes
+                    // exactly the directory this entry owns.
+                    if (Lower(mediaPath.parent_path().filename().u8string()) !=
+                        Lower(entry.item.id)) return fail("WALLPAPER_LIBRARY_PATH");
+                    if (entry.item.sizeBytes > kMaxWebWallpaperBytes)
+                        return fail("WALLPAPER_LIBRARY_MEDIA");
+                } else {
+                    CatalogItem probe; probe.mediaUrl = mediaPath.u8string();
+                    if (MediaExtension(probe).empty() || !entry.item.sizeBytes ||
+                        entry.item.sizeBytes > kMaxWallpaperBytes)
+                        return fail("WALLPAPER_LIBRARY_MEDIA");
+                }
+                if (entry.item.title.empty() || entry.item.title.size() > 512)
                     return fail("WALLPAPER_LIBRARY_MEDIA");
             }
             if (!IsSafeWallpaperId(entry.item.id) || !ids.insert(Lower(entry.item.id)).second)
@@ -225,8 +396,15 @@ LibraryResult Library::Save() noexcept {
         Json records = Json::array();
         for (const auto& entry : items_) {
             const auto path = fs::u8path(entry.localPath);
-            if (!Owned(root_, path, false)) return Error("WALLPAPER_LIBRARY_PATH");
-            records.push_back({{"item", ItemJson(entry.item)}, {"file", path.filename().u8string()},
+            std::string file;
+            if (entry.item.kind == MediaKind::Web) {
+                if (!OwnedWeb(root_, path, false)) return Error("WALLPAPER_LIBRARY_PATH");
+                file = path.parent_path().filename().u8string() + "/" + path.filename().u8string();
+            } else {
+                if (!Owned(root_, path, false)) return Error("WALLPAPER_LIBRARY_PATH");
+                file = path.filename().u8string();
+            }
+            records.push_back({{"item", ItemJson(entry.item)}, {"file", std::move(file)},
                 {"imported", entry.imported}, {"protectedMedia", entry.protectedMedia}});
         }
         const auto text = Json{{"version", 1}, {"items", records}}.dump(2);
@@ -339,6 +517,66 @@ LibraryResult Library::ImportLocal(const std::string& value, const std::atomic<b
     }
 }
 
+LibraryResult Library::ImportWeb(const std::string& value, const std::atomic<bool>* cancel) noexcept {
+    fs::path staging, target;
+    try {
+        if (cancel && cancel->load()) return Error("WALLPAPER_CANCELLED");
+        if (root_.empty() || value.empty() || value.find('\0') != std::string::npos ||
+            items_.size() >= kMaxLibraryItems) return Error("WALLPAPER_IMPORT_PATH");
+        const auto source = fs::absolute(fs::u8path(value)).lexically_normal();
+        WebTreeInfo info;
+        std::string failure;
+        if (!InspectWebTree(source, info, failure)) return Error(failure.c_str());
+        if (cancel && cancel->load()) return Error("WALLPAPER_CANCELLED");
+        CatalogItem item;
+        item.id = "custom-" + Unique();
+        item.title = source.filename().u8string();
+        if (item.title.empty()) item.title = item.id;
+        if (item.title.size() > 512) item.title.resize(512);
+        item.kind = MediaKind::Web;
+        item.sizeBytes = info.bytes;
+        const auto media = fs::u8path(root_) / "media";
+        std::error_code ec;
+        fs::create_directories(media, ec);
+        if (ec) return Error("WALLPAPER_IMPORT_COPY");
+        staging = media / (item.id + ".tmp");
+        target = media / item.id;
+        fs::remove_all(staging, ec);
+        fs::create_directories(staging, ec);
+        if (ec) { fs::remove_all(staging, ec); return Error("WALLPAPER_IMPORT_COPY"); }
+        if (!CopyWebTree(source, staging, cancel, failure)) {
+            std::error_code cleanup; fs::remove_all(staging, cleanup);
+            return Error(failure.c_str());
+        }
+        if (!fs::is_regular_file(staging / fs::u8path(info.indexName), ec) || ec) {
+            std::error_code cleanup; fs::remove_all(staging, cleanup);
+            return Error("WALLPAPER_IMPORT_INDEX");
+        }
+        if (cancel && cancel->load()) {
+            std::error_code cleanup; fs::remove_all(staging, cleanup);
+            return Error("WALLPAPER_CANCELLED");
+        }
+        if (!AtomicReplace(staging, target)) {
+            std::error_code cleanup; fs::remove_all(staging, cleanup);
+            return Error("WALLPAPER_IMPORT_COPY");
+        }
+        const auto index = target / fs::u8path(info.indexName);
+        items_.push_back({item, index.u8string(), true, false});
+        auto saved = Save();
+        if (!saved.ok) {
+            items_.pop_back();
+            std::error_code cleanup; fs::remove_all(target, cleanup);
+            return saved;
+        }
+        return {true, item.id, index.u8string(), {}};
+    } catch (...) {
+        std::error_code cleanup;
+        if (!staging.empty()) fs::remove_all(staging, cleanup);
+        if (!target.empty()) fs::remove_all(target, cleanup);
+        return Error("WALLPAPER_IMPORT_FAILED");
+    }
+}
+
 std::optional<LibraryEntry> Library::Find(const std::string& id) const noexcept {
     try {
         const auto found = std::find_if(items_.begin(), items_.end(),
@@ -351,6 +589,10 @@ LibraryResult Library::ResolvePlayablePath(const std::string& id) const noexcept
     try {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
+        if (entry->item.kind == MediaKind::Web) {
+            if (!OwnedWeb(root_, fs::u8path(entry->localPath))) return Error("WALLPAPER_FILE_MISSING");
+            return {true, id, entry->localPath, {}};
+        }
         if (!Owned(root_, fs::u8path(entry->localPath))) return Error("WALLPAPER_FILE_MISSING");
         if (entry->protectedMedia) {
             if (!Encrypted(fs::u8path(entry->localPath))) return Error("WALLPAPER_PROTECTED_FILE_INVALID");
@@ -419,14 +661,24 @@ LibraryResult Library::Remove(const std::string& id) noexcept {
     try {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
-        if (!Owned(root_, fs::u8path(entry->localPath), false)) return Error("WALLPAPER_LIBRARY_PATH");
+        const bool web = entry->item.kind == MediaKind::Web;
+        const auto index = fs::u8path(entry->localPath);
+        const auto directory = index.parent_path();
+        if (web) {
+            if (!OwnedWebDirectory(root_, directory) ||
+                Lower(directory.filename().u8string()) != Lower(entry->item.id))
+                return Error("WALLPAPER_LIBRARY_PATH");
+        } else if (!Owned(root_, index, false)) {
+            return Error("WALLPAPER_LIBRARY_PATH");
+        }
         auto previous = items_;
         items_.erase(std::remove_if(items_.begin(), items_.end(),
             [&id](const auto& row) { return row.item.id == id; }), items_.end());
         auto saved = Save();
         if (!saved.ok) { items_ = std::move(previous); return saved; }
         std::error_code error;
-        fs::remove(fs::u8path(entry->localPath), error);
+        if (web) fs::remove_all(directory, error);
+        else fs::remove(index, error);
         if (error) {
             items_ = std::move(previous);
             const auto rollback = Save();

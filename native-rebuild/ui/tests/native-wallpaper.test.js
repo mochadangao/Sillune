@@ -31,6 +31,18 @@ test("browsing prioritizes the first eight covers and leaves the rest lazy",()=>
   assert.equal((html.match(/loading="eager"/g)||[]).length,8);
   assert.equal((html.match(/loading="lazy"/g)||[]).length,28);
 });
+test("the local page offers a web import entry and labels web wallpapers",()=>{
+  const previous=getLanguage();
+  try {
+    setLanguage("zh-CN");
+    const state=reduce(ready({library:[local({id:"library.web-1",title:"Web fixture",kind:"web",thumbnail:"",url:""})]}),
+      {type:'navigate',view:'wallpaperLocal'});
+    const html=library(state);
+    assert.match(html,/data-wallpaper-action="importWeb"/);
+    assert.match(html,/网页壁纸/);
+    assert.match(html,/data-wallpaper-id="library\.web-1"/);
+  } finally {setLanguage(previous);}
+});
 test("buffering video keeps the poster and can start after the image timeout",async()=>{
   const {video,visible}=previewFixture();video.dataset={};let finish;
   video.play=()=>new Promise(resolve=>{finish=resolve;});
@@ -341,7 +353,7 @@ test("wallpaper commands are structured objects with only the defined action fie
   const sent=[],bridge=createBridge({postMessage:value=>sent.push(value)});
   assert.equal(typeof bridge.wallpaper,"function");
   const commands=[
-    ["snapshot"],["refresh"],["refreshVideos"],["import"],["stopAll"],["download",{id:"official-1"}],["cancel"],
+    ["snapshot"],["refresh"],["refreshVideos"],["import"],["importWeb"],["stopAll"],["download",{id:"official-1"}],["cancel"],
     ["remove",{id:"library-1"}],["apply",{id:"library-1",display:"18446744073709551615"}],
     ["pause",{display:"1"}],["resume",{display:"1"}],["stop",{display:"1"}],
     ["fit",{display:"1",value:"cover"}],["fit",{display:"1",value:"contain"}],
@@ -368,7 +380,8 @@ test("wallpaper commands reject paths, URLs, extra fields and non-uint64 display
     ["pauseFullscreen",{value:1}],["preview",{id:"../media"}],["endPreview",{id:"x"}],
     ["like",{id:"official-1",value:1}],["like",{id:"official-1",value:true,extra:1}],
     ["applyAll",{id:"official-1",display:"1"}],
-    ["snapshot",{extra:true}],["unknown"],["import",null],
+    ["snapshot",{extra:true}],["unknown"],["import",null],["importWeb",{path:"C:\\private"}],
+    ["importWeb",{url:officialUrl}],
     ["stats",{id:""}],["stats",{id:"../outside"}],["stats",{id:"x",token:"private"}],
     ["stats",{}],["endStats",{id:"x"}],
   ];
@@ -389,6 +402,7 @@ test("wallpaper snapshots validate complete records and approved media origins",
   })),true,"official IDs may contain dots just like the native catalog policy");
   assert.equal(validHostMessage(message({catalog:[],library:[],displays:[]})),true);
   assert.equal(validHostMessage(message({library:[local({url:""})]})),true);
+  assert.equal(validHostMessage(message({library:[local({id:"library.web-1",kind:"web",thumbnail:"",url:""})]})),true);
   assert.equal(validHostMessage(message({library:[local({official:true,width:1920,height:1080})]})),true);
   assert.equal(validHostMessage(message({library:[local({official:false,width:0,height:0})]})),true);
   assert.equal(validHostMessage(message({catalog:[item({url:"",libraryId:"library-1"})]})),true);
@@ -406,6 +420,7 @@ test("wallpaper snapshots validate complete records and approved media origins",
     {catalog:[item({url:""})]},
     {catalog:[item({width:-1})]},{catalog:[item({libraryId:"../x"})]},
     {catalog:[item(),item()]},{library:[local({url:"https://other.invalid/local.mp4"})]},
+    {library:[local({kind:"web",url:"file:///C:/private/index.html"})]},
     {library:[local({missing:1})]},{library:[local({path:"C:\\private.mp4"})]},
     {library:[local({official:1})]},{library:[local({width:-1})]},{library:[local({height:"1080"})]},
     {library:[local({url:"http://127.0.0.1:49152/media.mp4"})]},
@@ -1039,6 +1054,7 @@ test("native wallpaper failures present clear recovery actions in Simplified Chi
     WALLPAPER_DISPLAY_MISSING:"所选显示器已断开，请重新选择显示器",
     WALLPAPER_PLAYER_MISSING:"播放器不可用，请检查安装文件",
     WALLPAPER_HTTP_503:"官方壁纸暂时无法访问，请稍后重试",
+    WALLPAPER_WEB_LIMIT:"最多同时运行 2 个网页壁纸，请先停止其他屏幕的网页壁纸",
   };
   for (const [code,text] of Object.entries(messages)) assert.equal(model.wallpaperError(code),text);
   const state=reduce(ready({catalogStatus:"failed",catalogError:"WALLPAPER_HTTP_503"}),

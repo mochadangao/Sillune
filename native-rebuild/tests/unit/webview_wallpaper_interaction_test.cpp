@@ -1,6 +1,7 @@
 #include "platform/windows/webview_page_window.h"
 #include "platform/windows/webview_com_support.h"
 #include "vendor/nlohmann/json.hpp"
+#include "verification_profile_cleanup.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <ole2.h>
@@ -304,6 +305,9 @@ struct Probe {
         executable.resize(length);
         profile = fs::path(executable).parent_path() / L"test-webview-profile" /
             std::to_wstring(GetCurrentProcessId());
+        // Browser profiles left by earlier runs only consume space; removing
+        // dead owners here also keeps the shared recovery cache reclaimable.
+        sillune::test::RemoveStaleProfiles(profile.parent_path());
         const auto relative = profile.lexically_relative(cwd);
         if (relative.empty() || relative.is_absolute() ||
             std::find(relative.begin(), relative.end(), fs::path(L"..")) != relative.end()) {
@@ -722,6 +726,9 @@ struct Probe {
             Sleep(50);
         } while (GetTickCount64() < deadline);
         if (!removed) Fail("isolated fixture/profile cleanup failed");
+        // The recovery cache is shared by every verification process of this
+        // build identity. Remove it when no sibling process can still read it.
+        sillune::test::RemoveRecoveryCacheIfIdle(profile.parent_path());
         if (originalForeground && IsWindow(originalForeground)) SetForegroundWindow(originalForeground);
         bool pointerRestored=false;
         if (pointerSaved) {

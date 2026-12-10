@@ -2,6 +2,7 @@
 #include "platform/windows/text_util.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 
+#include "platform/windows/wallpaper/desktop_wallpaper_host.h"
 #include "platform/windows/wallpaper/static_image.h"
 #include "platform/windows/wallpaper/wallpaper_pipe.h"
 #include "vendor/nlohmann/json.hpp"
@@ -56,13 +57,6 @@ private:
     HANDLE handle_ = nullptr;
 };
 
-bool OwnedWindow(HWND window) {
-    DWORD processId = 0;
-    return window && IsWindow(window) &&
-        GetWindowThreadProcessId(window, &processId) != 0 &&
-        processId == GetCurrentProcessId();
-}
-
 std::optional<std::wstring> FromUtf8(const std::string& value) {
     if (value.empty() || value.size() > 32767 || value.find('\0') != std::string::npos) return {};
     const auto length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
@@ -116,15 +110,6 @@ std::wstring QuoteArgument(const std::wstring& value) {
     quoted.append(slashes * 2, L'\\');
     quoted += L'"';
     return quoted;
-}
-
-void PumpHostMessages(HWND host) {
-    if (!OwnedWindow(host)) return;
-    MSG message{};
-    while (PeekMessageW(&message, host, 0, 0, PM_REMOVE)) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
 }
 
 void BriefWait(HWND host, HANDLE signal, DWORD milliseconds = 15) {
@@ -182,55 +167,6 @@ bool RegisterHostClass() {
     descriptor.lpfnWndProc = WallpaperHostProcedure;
     descriptor.lpszClassName = kHostClass;
     return RegisterClassExW(&descriptor) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
-}
-
-struct DesktopParent {
-    HWND parent = nullptr;
-    HWND shellView = nullptr;
-    HWND worker = nullptr;
-    bool raised = false;
-};
-
-DesktopParent FindDesktopParent(bool refresh = false) {
-    DesktopParent result;
-    const auto progman = FindWindowW(L"Progman", nullptr);
-    if (!progman) return result;
-    const auto spawn = [&] {
-        DWORD_PTR reply = 0;
-        SendMessageTimeoutW(progman, 0x052C, 0xD, 1,
-                            SMTO_ABORTIFHUNG | SMTO_NORMAL, 1000, &reply);
-    };
-    if (refresh) spawn();
-    const auto discover = [&] {
-        result = {};
-        result.shellView = FindWindowExW(progman, nullptr, L"SHELLDLL_DefView", nullptr);
-        EnumWindows([](HWND top, LPARAM context) -> BOOL {
-            auto& target = *reinterpret_cast<DesktopParent*>(context);
-            const auto view = FindWindowExW(top, nullptr, L"SHELLDLL_DefView", nullptr);
-            if (view) {
-                target.shellView = view;
-                target.worker = FindWindowExW(nullptr, top, L"WorkerW", nullptr);
-            }
-            return TRUE;
-        }, reinterpret_cast<LPARAM>(&result));
-        if ((GetWindowLongPtrW(progman, GWL_EXSTYLE) & WS_EX_NOREDIRECTIONBITMAP) != 0 &&
-            result.shellView) {
-            const auto worker = FindWindowExW(progman, nullptr, L"WorkerW", nullptr);
-            if (worker) {
-                result.worker = worker;
-                result.parent = progman;
-                result.raised = true;
-                return;
-            }
-        }
-        result.parent = result.worker;
-    };
-    discover();
-    if (!result.parent && !refresh) {
-        spawn();
-        discover();
-    }
-    return result;
 }
 
 bool IsStaticImage(const std::filesystem::path& path) {
@@ -366,12 +302,6 @@ struct Player {
     }
 };
 
-bool IsExpectedWindowParent(HWND window) {
-    std::array<wchar_t, 64> className{};
-    if (!IsWindow(window) || !GetClassNameW(window, className.data(),
-                                           static_cast<int>(className.size()))) return false;
-    return _wcsicmp(className.data(), L"WorkerW") == 0 || _wcsicmp(className.data(), L"Progman") == 0;
-}
 }  // namespace
 
 std::vector<MpvDisplay> EnumerateMpvDisplays() {
@@ -540,85 +470,23 @@ struct MpvProcessController::Impl {
 
     bool Attach(Player& player, const MpvDisplay& display, bool show = true) {
         if (!OwnedWindow(player.host)) return Fail("MPV_HOST_WINDOW_LOST");
-        DesktopParent desktop;
-        RECT target = display.bounds;
-        if (verificationParent) {
-            if (!OwnedWindow(verificationParent)) return Fail("MPV_VERIFICATION_PARENT_NOT_OWNED");
-            desktop.parent = verificationParent;
-            if (!GetClientRect(verificationParent, &target)) return Fail("MPV_HOST_BOUNDS_FAILED");
-        } else {
-            // Explorer can hide or replace the wallpaper layer at any time
-            // (theme or slideshow change, Explorer refresh, leaving some full
-            // screen programs). A player left in a hidden or stale layer still
-            // "runs" while the desktop shows the Windows wallpaper, so every
-            // check finds the layer Explorer uses now, not just any WorkerW.
-            const auto parent = GetParent(player.host);
-            desktop = FindDesktopParent();
-            if (desktop.parent && !IsWindowVisible(desktop.parent)) {
-                const auto hidden = desktop.parent;
-                desktop = FindDesktopParent(true);
-                if (desktop.parent && !IsWindowVisible(desktop.parent)) {
-                    // The wallpaper layer is only ever ours to show.
-                    ShowWindow(desktop.parent, SW_SHOWNA);
-                    diag::Log("wallpaper", "desktop wallpaper layer was hidden; shown again");
-                } else if (desktop.parent != hidden) {
-                    diag::Log("wallpaper", "desktop wallpaper layer was hidden; Explorer made a new one");
-                }
-            }
-            if (!desktop.parent && IsExpectedWindowParent(parent) && IsWindowVisible(parent)) {
-                // Mid-change Explorer may briefly have none: keep the current one.
-                desktop.parent = parent;
-                std::array<wchar_t, 64> className{};
-                GetClassNameW(parent, className.data(), static_cast<int>(className.size()));
-                desktop.raised = _wcsicmp(className.data(), L"Progman") == 0;
-            }
-            if (!desktop.parent) return Fail("MPV_DESKTOP_NOT_READY");
-            if (parent && parent != desktop.parent && IsExpectedWindowParent(parent))
-                diag::Log("wallpaper", "player moved to the current desktop wallpaper layer");
-            RECT parentBounds{};
-            if (!GetWindowRect(desktop.parent, &parentBounds)) return Fail("MPV_HOST_BOUNDS_FAILED");
-            OffsetRect(&target, -parentBounds.left, -parentBounds.top);
-        }
-        if (target.right <= target.left || target.bottom <= target.top) return Fail("MPV_HOST_BOUNDS_FAILED");
-        const bool reparent=GetParent(player.host)!=desktop.parent;
-        if (reparent) {
-            auto style = GetWindowLongPtrW(player.host, GWL_STYLE);
-            style = (style | WS_CHILD) & ~static_cast<LONG_PTR>(WS_POPUP);
-            SetWindowLongPtrW(player.host, GWL_STYLE, style);
-            auto extended = GetWindowLongPtrW(player.host, GWL_EXSTYLE);
-            if (desktop.raised) extended |= WS_EX_LAYERED;
-            else extended &= ~static_cast<LONG_PTR>(WS_EX_LAYERED);
-            SetWindowLongPtrW(player.host, GWL_EXSTYLE, extended);
-            if (desktop.raised && !SetLayeredWindowAttributes(player.host, 0, 255, LWA_ALPHA))
-                return Fail("MPV_DESKTOP_ATTACH_FAILED");
-            SetLastError(ERROR_SUCCESS);
-            if (!SetParent(player.host, desktop.parent) && GetLastError() != ERROR_SUCCESS)
-                return Fail("MPV_DESKTOP_ATTACH_FAILED");
-        }
-        RECT before{};
-        const bool haveBounds=GetWindowRect(player.host,&before)!=FALSE;
-        if(haveBounds)MapWindowPoints(nullptr,desktop.parent,reinterpret_cast<POINT*>(&before),2);
-        const bool moved=!haveBounds||!EqualRect(&before,&target);
-        const bool ownVisible=(GetWindowLongPtrW(player.host,GWL_STYLE)&WS_VISIBLE)!=0;
-        if ((reparent||moved||ownVisible!=show) && !SetWindowPos(player.host, nullptr, target.left, target.top,
-                          target.right - target.left, target.bottom - target.top,
-                          SWP_NOZORDER | SWP_NOACTIVATE | (reparent?SWP_FRAMECHANGED:0) |
-                          (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW)))
+        const auto attached = AttachWallpaperHost(player.host, display.bounds,
+                                                  verificationParent, show);
+        switch (attached) {
+        case WallpaperHostAttach::Attached:
+            return true;
+        case WallpaperHostAttach::WindowLost:
+            return Fail("MPV_HOST_WINDOW_LOST");
+        case WallpaperHostAttach::DesktopNotReady:
+            return Fail("MPV_DESKTOP_NOT_READY");
+        case WallpaperHostAttach::BoundsFailed:
+            return Fail("MPV_HOST_BOUNDS_FAILED");
+        case WallpaperHostAttach::VerificationParentInvalid:
+            return Fail("MPV_VERIFICATION_PARENT_NOT_OWNED");
+        case WallpaperHostAttach::Failed:
             return Fail("MPV_DESKTOP_ATTACH_FAILED");
-        if (desktop.raised && desktop.shellView) {
-            if(GetWindow(player.host,GW_HWNDPREV)!=desktop.shellView)SetWindowPos(player.host, desktop.shellView, 0, 0, 0, 0,
-                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            if (desktop.worker&&GetWindow(desktop.worker,GW_HWNDNEXT)) SetWindowPos(desktop.worker, HWND_BOTTOM, 0, 0, 0, 0,
-                                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
-        if (GetParent(player.host) != desktop.parent) return Fail("MPV_DESKTOP_ATTACH_FAILED");
-        RECT actual{};
-        if (!GetWindowRect(player.host, &actual)) return Fail("MPV_DESKTOP_ATTACH_FAILED");
-        MapWindowPoints(nullptr, desktop.parent, reinterpret_cast<POINT*>(&actual), 2);
-        if (actual.left != target.left || actual.top != target.top ||
-            actual.right != target.right || actual.bottom != target.bottom)
-            return Fail("MPV_DESKTOP_ATTACH_FAILED");
-        return true;
+        return Fail("MPV_DESKTOP_ATTACH_FAILED");
     }
 
     bool Transfer(Player& player, bool write, void* buffer, DWORD count,

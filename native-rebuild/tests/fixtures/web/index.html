@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sillune web wallpaper fixture</title>
+  <link rel="stylesheet" href="fixture.css">
+</head>
+<body>
+  <main class="stage">
+    <div class="orb" aria-hidden="true"></div>
+    <p>Sillune web wallpaper fixture</p>
+  </main>
+  <script>
+    window.__SILLUNE_PAUSED__ = false;
+    window.__SILLUNE_EVENTS__ = [];
+    const setPaused = paused => {
+      window.__SILLUNE_PAUSED__ = paused;
+      document.documentElement.classList.toggle("sillune-paused", paused);
+      window.__SILLUNE_EVENTS__.push(paused ? "pause" : "resume");
+    };
+    document.addEventListener("sillune:pause", () => setPaused(true));
+    document.addEventListener("sillune:resume", () => setPaused(false));
+  </script>
+</body>
+</html>

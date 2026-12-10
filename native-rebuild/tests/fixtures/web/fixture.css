@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0b1220;
+  color: #dbe7ff;
+  font-family: system-ui, sans-serif;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 24px;
+}
+
+.orb {
+  width: 40vmin;
+  height: 40vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #6fd3ff, #1f5eff 55%, #071022 100%);
+  animation: drift 6s ease-in-out infinite alternate;
+}
+
+html.sillune-paused .orb {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-6vmin, -4vmin, 0) scale(0.9);
+  }
+
+  to {
+    transform: translate3d(6vmin, 4vmin, 0) scale(1.08);
+  }
+}
