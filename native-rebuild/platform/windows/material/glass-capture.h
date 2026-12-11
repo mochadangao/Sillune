@@ -3,14 +3,19 @@
 
 #include <d3d11.h>
 #include <dwmapi.h>
+#include <objbase.h>
+#include <shobjidl.h>
+#include <wincodec.h>
 #include <wrl/client.h>
 #include <windows.h>
+#include <cmath>
 #include <memory>
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
 #include <algorithm>
 #include <utility>
+#include <string>
 #include <vector>
 
 // Process-wide graphics and Windows Graphics Capture ownership.  Each glass
@@ -199,6 +204,15 @@ private:
       colored = colored || pixel[0] || pixel[1] || pixel[2];
     }
     if (!colored) { DeleteObject(bitmap); return false; }
+    const bool published = PublishPixels(capture, graphics, width, height, pixels);
+    DeleteObject(bitmap);
+    return published;
+  }
+  // Publishes a shader-readable BGRA picture as this capture's snapshot. The
+  // scene stretches `view` over the source window's bounds, so callers hand in
+  // pixels already sized to the area the window covers on screen.
+  static bool PublishPixels(Capture& capture, const std::shared_ptr<Graphics>& graphics,
+      int width, int height, const void* pixels) {
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = static_cast<UINT>(width);
     desc.Height = static_cast<UINT>(height);
@@ -214,7 +228,6 @@ private:
     HRESULT result = graphics->device->CreateTexture2D(&desc, &data, texture.GetAddressOf());
     if (SUCCEEDED(result))
       result = graphics->device->CreateShaderResourceView(texture.Get(), nullptr, view.GetAddressOf());
-    DeleteObject(bitmap);
     if (FAILED(result)) return false;
     {
       std::lock_guard lock(graphics->contextMutex);
@@ -228,6 +241,94 @@ private:
     }
     capture.notifications->Notify();
     return true;
+  }
+  // The Windows desktop shows a file. The shell keeps that file at a still of
+  // the playing Sillune wallpaper, so decoding it gives the same backdrop the
+  // desktop host would show. Needed because Explorer creates its desktop host
+  // with WS_EX_NOREDIRECTIONBITMAP, which Windows Graphics Capture refuses with
+  // E_INVALIDARG on Windows 11 22H2 while PrintWindow returns nothing for it.
+  // The picture has no desktop icons, which are unreachable without capture.
+  static bool WallpaperSnapshot(Capture& capture, const std::shared_ptr<Graphics>& graphics) {
+    if (!graphics || !IsWindow(capture.hwnd)) return false;
+    const auto monitor = MonitorFromWindow(capture.hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{sizeof(MONITORINFO)};
+    if (!monitor || !GetMonitorInfoW(monitor, &info)) return false;
+    const RECT& area = info.rcMonitor;
+    const int width = area.right - area.left;
+    const int height = area.bottom - area.top;
+    if (width <= 0 || height <= 0 || width > 16384 || height > 16384) return false;
+    const auto path = DesktopWallpaperPath(monitor);
+    if (path.empty()) return false;
+    std::vector<unsigned char> pixels;
+    if (!DecodeWallpaper(path, width, height, pixels)) return false;
+    // JPEG decoders leave alpha undefined; the material composites opaque pixels.
+    for (std::size_t i = 0; i < pixels.size(); i += 4) pixels[i + 3] = 255;
+    return PublishPixels(capture, graphics, width, height, pixels.data());
+  }
+  // IDesktopWallpaper names monitors by device path, not by HMONITOR.
+  static std::wstring DesktopWallpaperPath(HMONITOR monitor) {
+    MONITORINFO info{sizeof(MONITORINFO)};
+    if (!monitor || !GetMonitorInfoW(monitor, &info)) return {};
+    ComPtr<IDesktopWallpaper> wallpaper;
+    if (FAILED(CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL,
+        IID_PPV_ARGS(wallpaper.GetAddressOf())))) return {};
+    UINT count = 0;
+    if (FAILED(wallpaper->GetMonitorDevicePathCount(&count))) return {};
+    std::wstring id;
+    for (UINT index = 0; index < count && id.empty(); ++index) {
+      LPWSTR device = nullptr;
+      if (FAILED(wallpaper->GetMonitorDevicePathAt(index, &device)) || !device) continue;
+      RECT rect{};
+      if (SUCCEEDED(wallpaper->GetMonitorRECT(device, &rect)) && EqualRect(&rect, &info.rcMonitor))
+        id = device;
+      CoTaskMemFree(device);
+    }
+    if (id.empty()) return {};
+    LPWSTR file = nullptr;
+    if (FAILED(wallpaper->GetWallpaper(id.c_str(), &file))) return {};
+    std::wstring result = file ? file : L"";
+    CoTaskMemFree(file);
+    return result;
+  }
+  // Decodes `path` and reproduces DWPOS_FILL for the monitor: scale by the
+  // larger ratio, then crop the centre. Output is top-down BGRA.
+  static bool DecodeWallpaper(const std::wstring& path, int width, int height,
+      std::vector<unsigned char>& pixels) {
+    ComPtr<IWICImagingFactory> factory;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(factory.GetAddressOf())))) return false;
+    ComPtr<IWICBitmapDecoder> decoder;
+    if (FAILED(factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
+        WICDecodeMetadataCacheOnLoad, decoder.GetAddressOf()))) return false;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    if (FAILED(decoder->GetFrame(0, frame.GetAddressOf()))) return false;
+    ComPtr<IWICFormatConverter> converter;
+    if (FAILED(factory->CreateFormatConverter(converter.GetAddressOf())) ||
+        FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppBGRA,
+            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) return false;
+    UINT imageWidth = 0, imageHeight = 0;
+    if (FAILED(converter->GetSize(&imageWidth, &imageHeight)) || !imageWidth || !imageHeight)
+      return false;
+    const double scale = (std::max)(static_cast<double>(width) / imageWidth,
+        static_cast<double>(height) / imageHeight);
+    const UINT scaledWidth = (std::max)(1u,
+        static_cast<UINT>(std::lround(imageWidth * scale)));
+    const UINT scaledHeight = (std::max)(1u,
+        static_cast<UINT>(std::lround(imageHeight * scale)));
+    ComPtr<IWICBitmapScaler> scaler;
+    if (FAILED(factory->CreateBitmapScaler(scaler.GetAddressOf())) ||
+        FAILED(scaler->Initialize(converter.Get(), scaledWidth, scaledHeight,
+            WICBitmapInterpolationModeHighQualityCubic))) return false;
+    ComPtr<IWICBitmapClipper> clipper;
+    const WICRect crop{
+        static_cast<INT>((scaledWidth > static_cast<UINT>(width) ? scaledWidth - static_cast<UINT>(width) : 0u) / 2),
+        static_cast<INT>((scaledHeight > static_cast<UINT>(height) ? scaledHeight - static_cast<UINT>(height) : 0u) / 2),
+        width, height};
+    if (FAILED(factory->CreateBitmapClipper(clipper.GetAddressOf())) ||
+        FAILED(clipper->Initialize(scaler.Get(), &crop))) return false;
+    pixels.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
+    return SUCCEEDED(clipper->CopyPixels(nullptr, static_cast<UINT>(width) * 4,
+        static_cast<UINT>(pixels.size()), pixels.data()));
   }
   mutable std::mutex mutex_;
   std::shared_ptr<Graphics> graphics_;
@@ -386,9 +487,15 @@ public:
       wchar_t target[16]{};
       GetClassNameW(hwnd,target,ARRAYSIZE(target));
       const bool desktopHost = wcscmp(target,L"Progman") == 0 || wcscmp(target,L"WorkerW") == 0;
-      if (desktopHost && DesktopSnapshot(*capture,graphics)) {
-        LogNative("WindowSnapshotFallback", error.code(),detail);
-        return capture;
+      if (desktopHost) {
+        if (DesktopSnapshot(*capture,graphics)) {
+          LogNative("WindowSnapshotFallback", error.code(),detail);
+          return capture;
+        }
+        if (WallpaperSnapshot(*capture,graphics)) {
+          LogNative("WindowWallpaperFallback", error.code(),detail);
+          return capture;
+        }
       }
       capture->retryAfter = GetTickCount64() + 1000;
       capture->failed = true;
@@ -406,7 +513,7 @@ public:
       if (!capture->snapshotDirty || capture->retryAfter > GetTickCount64()) return true;
       std::unique_lock operation(capture->operationMutex,std::try_to_lock);
       if (!operation.owns_lock()) return true;
-      if (!DesktopSnapshot(*capture,graphics)) {
+      if (!DesktopSnapshot(*capture,graphics) && !WallpaperSnapshot(*capture,graphics)) {
         // Keep the last wallpaper instead of exposing a transparent hole; the
         // next desktop settings change asks for another snapshot.
         capture->snapshotDirty = false;

@@ -19,7 +19,7 @@ try {
   if($LASTEXITCODE){throw "MSVC material shader compiler build failed ($LASTEXITCODE)."}
   & "$output/compile-material-shaders.exe" "$output/material-shader-bytecode.h"
   if($LASTEXITCODE){throw "Material shader compilation failed ($LASTEXITCODE)."}
-  & "$msvc/bin/Hostx64/x64/cl.exe" /nologo /LD /MT /O2 /std:c++20 /EHsc /W3 /DUNICODE /D_UNICODE /DNOMINMAX /DWIN32_LEAN_AND_MEAN /Zc:__cplusplus /utf-8 "/I$output" "/Fo$output/material_engine.obj" "/Fe$output/SilluneGlass.dll" "$PSScriptRoot/material_engine.cpp" /link user32.lib gdi32.lib comctl32.lib dwmapi.lib windowsapp.lib runtimeobject.lib "/IMPLIB:$output/SilluneGlass.lib"
+  & "$msvc/bin/Hostx64/x64/cl.exe" /nologo /LD /MT /O2 /std:c++20 /EHsc /W3 /DUNICODE /D_UNICODE /DNOMINMAX /DWIN32_LEAN_AND_MEAN /Zc:__cplusplus /utf-8 "/I$output" "/Fo$output/material_engine.obj" "/Fe$output/SilluneGlass.dll" "$PSScriptRoot/material_engine.cpp" /link user32.lib gdi32.lib comctl32.lib dwmapi.lib windowscodecs.lib ole32.lib uuid.lib windowsapp.lib runtimeobject.lib "/IMPLIB:$output/SilluneGlass.lib"
   if($LASTEXITCODE){throw "MSVC material build failed ($LASTEXITCODE)."}
   Copy-Item -LiteralPath "$PSScriptRoot/SilluneGlass.NOTICE" -Destination "$output/SilluneGlass.NOTICE"
 } finally {$env:INCLUDE=$savedInclude;$env:LIB=$savedLib;$env:PATH=$savedPath}

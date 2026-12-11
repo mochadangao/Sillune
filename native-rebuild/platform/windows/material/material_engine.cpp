@@ -15,6 +15,9 @@
 #include <dcomp.h>
 #include <wrl/client.h>
 #include <dwmapi.h>
+#include <objbase.h>
+#include <shobjidl.h>
+#include <wincodec.h>
 #include <windows.graphics.capture.interop.h>
 #include <windows.graphics.directx.direct3d11.interop.h>
 #include <winrt/Windows.Foundation.h>
