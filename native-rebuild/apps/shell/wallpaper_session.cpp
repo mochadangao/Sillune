@@ -851,7 +851,10 @@ struct WallpaperSession::Impl {
             for(const auto display:targets)pendingApplyTargets.erase(std::remove(
                 pendingApplyTargets.begin(),pendingApplyTargets.end(),display),pendingApplyTargets.end());
             ApplyOnDisplays(command.id,targets);
-        }else Download(command.id,std::move(targets));
+        }else {
+            diag::Log("wallpaper","download-and-apply "+command.id+" displays="+std::to_string(targets.size()));
+            Download(command.id,std::move(targets));
+        }
     }
     // The wallpaper 下一张 advances from: the primary display's, or the first
     // display that plays one.
@@ -987,13 +990,20 @@ struct WallpaperSession::Impl {
                 const auto applyTargets=std::move(pendingApplyTargets);pendingApplyTargets.clear();
                 download["status"]=result.ok?"complete":result.cancelled?"cancelled":"failed";download["error"]=result.error;
                 if(result.ok) {
-                    const auto registered=library.RegisterDownload(item,result.path);
+                    const auto registered=library.RegisterDownload(item,result.path,options.catalogSource);
                     if(!registered.ok){download["status"]="failed";download["error"]=registered.error;}
                     else {
                         catalogDirty=true;libraryDirty=true;
                         if(!cancel&&!applyTargets.empty())ApplyOnDisplays(item.id,applyTargets,true);
                     }
                 }
+                // The page only shows this download in the Apply button's
+                // progress; its failure and the follow-up apply verdicts belong
+                // in the support log so "downloaded but not applied" is
+                // diagnosable after the fact.
+                diag::Log("wallpaper","download "+item.id+" "+download["status"].get<std::string>()+
+                    (download["error"].get<std::string>().empty()?std::string{}:
+                        " error="+download["error"].get<std::string>()));
                 Publish();
             });
         });

@@ -233,6 +233,17 @@ bool ManifestShape(const Json& value) {
         value.contains("items") && value["items"].is_array() &&
         value["items"].size() <= kMaxLibraryItems;
 }
+// A stored entry keeps the URL it was downloaded from, which may be a custom
+// repository instead of the official CDN. Validate it against its own http(s)
+// origin: re-applying the official policy would reject the entry and, with it,
+// the whole library on the next start.
+std::string StoredOrigin(const Json& item) {
+    const auto url = item.value("downloadUrl", std::string{});
+    const auto scheme = url.find("://");
+    if (scheme == std::string::npos || scheme == 0) return {};
+    const auto boundary = url.find_first_of("/?#", scheme + 3);
+    return boundary == std::string::npos ? url : url.substr(0, boundary);
+}
 } // namespace
 
 Library::Library(std::string root) {
@@ -321,7 +332,8 @@ ManifestData ReadManifest(const std::string& root, const fs::path& path) noexcep
             if (!paths.insert(pathKey).second) return fail("WALLPAPER_LIBRARY_PATH");
             entry.localPath = mediaPath.u8string();
             if (!entry.imported) {
-                auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({metadata})}}.dump());
+                auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({metadata})}}.dump(),
+                    CatalogOrigin{StoredOrigin(metadata), {}});
                 if (!parsed.error.empty()) return fail("WALLPAPER_LIBRARY_CATALOG");
                 entry.item = std::move(parsed.items.front());
                 if (mediaPath.extension() != ".apk") return fail("WALLPAPER_LIBRARY_PROTECTION");
@@ -603,7 +615,8 @@ LibraryResult Library::ResolvePlayablePath(const std::string& id) const noexcept
     } catch (...) { return Error("WALLPAPER_RESOLVE_FAILED"); }
 }
 
-LibraryResult Library::RegisterDownload(const CatalogItem& item, const std::string& value) noexcept {
+LibraryResult Library::RegisterDownload(const CatalogItem& item, const std::string& value,
+    const std::string& catalogSource) noexcept {
     fs::path path;
     bool cleanupPath = false;
     const auto cleanup = [&] {
@@ -621,7 +634,8 @@ LibraryResult Library::RegisterDownload(const CatalogItem& item, const std::stri
                 return Lower(fs::u8path(entry.localPath).lexically_normal().u8string()) == normalizedPath;
             });
         cleanupPath = !alreadyTracked;
-        auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({ItemJson(item)})}}.dump());
+        auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({ItemJson(item)})}}.dump(),
+            CatalogOrigin{catalogSource, {}});
         if (!parsed.error.empty()) { cleanup(); return Error("WALLPAPER_LIBRARY_CATALOG"); }
         const auto identity = Lower(item.id);
         const auto filename = Lower(path.filename().u8string());

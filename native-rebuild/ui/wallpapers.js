@@ -237,6 +237,10 @@ export function wallpaperNotice(state) {
   if (state.wallpaperStatus === "unavailable") return t("宿主未连接，壁纸操作不可用","Host disconnected. Wallpaper operations are unavailable.");
   if (wallpaper.loadStatus === "failed") return t("壁纸库读取失败，请重试","Could not load the wallpaper library. Please try again.");
   if (wallpaper.error) return wallpaperError(wallpaper.error);
+  // A failed catalog download is otherwise invisible: the Apply button simply
+  // returns to its idle label. Show the download's own error once it stops.
+  if (wallpaper.download && wallpaper.download.status === "failed" && wallpaper.download.error)
+    return wallpaperError(wallpaper.download.error);
   if (wallpaper.loadStatus === "recovered") return t("壁纸库已从备份恢复","Wallpaper library restored from backup.");
   return "";
 }
@@ -270,6 +274,7 @@ export function wallpaperError(error) {
     "WALLPAPER_BUSY":t("正在处理壁纸，请稍候","Processing wallpaper. Please wait."),
     "WALLPAPER_SAVE_FAILED":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
     "WALLPAPER_CATALOG_CONFLICT":t("官方壁纸信息已更改，请刷新目录后重试","Official wallpaper information has changed. Refresh the catalog and try again."),
+    "WALLPAPER_LIBRARY_CATALOG":t("壁纸下载完成，但无法加入壁纸库，请重试","The wallpaper downloaded but could not be added to the library. Please try again."),
     "WALLPAPER_MEDIA_IN_USE":t("这张壁纸正在使用，请先停止壁纸和预览","This wallpaper is in use. Stop wallpaper playback and its preview first."),
     "WALLPAPER_FILE_BUSY":t("壁纸文件正在使用，请停止播放后重试","The wallpaper file is in use. Stop playback and try again."),
     "WALLPAPER_DISPLAY_MISSING":t("所选显示器已断开，请重新选择显示器","The selected display was disconnected. Select a display again."),

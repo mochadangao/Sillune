@@ -47,7 +47,12 @@ public:
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
     LibraryResult ResolvePlayablePath(const std::string& id) const noexcept;
     const std::vector<LibraryEntry>& Items() const noexcept { return items_; }
-    LibraryResult RegisterDownload(const CatalogItem& item, const std::string& path) noexcept;
+    // `catalogSource` is the repository the item was downloaded from. A custom
+    // repository uses its own HTTP origin, which the official URL policy would
+    // reject; validating against the same origin keeps registration consistent
+    // with the download that produced the file. Empty means the official CDN.
+    LibraryResult RegisterDownload(const CatalogItem& item, const std::string& path,
+        const std::string& catalogSource = {}) noexcept;
     void SetProtectedResolver(ProtectedResolver resolver) noexcept;
     const std::string& Root() const noexcept { return root_; }
     // True after loading a backup, until a primary load or save succeeds.

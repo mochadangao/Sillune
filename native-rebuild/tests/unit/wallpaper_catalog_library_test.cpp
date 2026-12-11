@@ -227,6 +227,49 @@ void LibraryReplacementCleansOldFile(const std::filesystem::path& base) {
     Expect(!std::filesystem::exists(oldPath) && std::filesystem::exists(newPath),
         "successful same-ID replacement removes the old owned media file");
 }
+void LibraryRegistrationAcceptsSourceRepository(const std::filesystem::path& base) {
+    // A configured repository serves plain-HTTP media under its own origin,
+    // which the official CDN policy rejects. Registration therefore has to
+    // validate the downloaded item against the repository that served it;
+    // otherwise the freshly downloaded file is discarded and Apply never runs.
+    const std::string source = "http://wallpapers.example:9099";
+    auto record = Item();
+    record["id"] = "custom-2";
+    record["thumbnailUrl"] = source + "/static/wallpapers/custom.jpg";
+    record["downloadUrl"] = source + "/static/wallpapers/custom.mp4";
+    const auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({record})}}.dump(),
+        CatalogOrigin{source, {}});
+    Expect(parsed.error.empty() && parsed.items.size() == 1, "parse a custom repository listing");
+
+    const auto root = base / "custom-registration";
+    std::filesystem::create_directories(root / "media");
+    const auto path = root / "media" / "custom-2.apk";
+    { std::ofstream out(path, std::ios::binary); out << "LUMEWP02custom"; }
+    Library library(root.u8string());
+    Expect(library.Load().ok, "load an empty library before a custom repository download");
+    const auto registered = library.RegisterDownload(parsed.items[0], path.u8string(), source);
+    Expect(registered.ok && std::filesystem::exists(path),
+        "register a download against the repository that served it");
+    const auto entry = library.Find("custom-2");
+    Expect(entry && entry->item.mediaUrl == source + "/static/wallpapers/custom.mp4",
+        "custom repository media URL survives registration");
+    // The saved library must load again: a restart that re-applied the official
+    // CDN policy would reject the whole manifest and lose the download.
+    Library reloaded(root.u8string());
+    Expect(reloaded.Load().ok && reloaded.Items().size() == 1 &&
+        reloaded.Find("custom-2") && std::filesystem::exists(path),
+        "a custom repository entry reloads from the saved library");
+
+    const auto officialRoot = base / "custom-registration-official";
+    std::filesystem::create_directories(officialRoot / "media");
+    const auto officialPath = officialRoot / "media" / "custom-2.apk";
+    { std::ofstream out(officialPath, std::ios::binary); out << "LUMEWP02custom"; }
+    Library official(officialRoot.u8string());
+    Expect(official.Load().ok, "load an empty library before an official registration");
+    Expect(!official.RegisterDownload(parsed.items[0], officialPath.u8string()).ok &&
+        !std::filesystem::exists(officialPath),
+        "official registration still rejects a custom repository item without its source");
+}
 std::string FileText(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
@@ -534,6 +577,7 @@ int main() {
     LibraryRegistrationOwnership(base);
     LibraryRegistrationFailureCleansDownloadedFile(base);
     LibraryReplacementCleansOldFile(base);
+    LibraryRegistrationAcceptsSourceRepository(base);
     LibraryBackupRecovery(base);
     CatalogCacheLifecycle(base);
     CatalogPresentationRoundTrip(base);

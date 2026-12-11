@@ -460,6 +460,7 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["WALLPAPER_HTTP_503"], "官方壁纸暂时无法访问，请稍后重试", "Official wallpapers are temporarily unavailable. Please try again later."],
     [["WALLPAPER_PROTECTION_FAILED", "WALLPAPER_PROTECTED_FILE_READ"], "壁纸文件读取失败，请重新下载", "Could not read the wallpaper file. Download it again."],
     [["WALLPAPER_LIBRARY_WRITE"], "壁纸库操作失败，请重试", "Wallpaper library operation failed. Please try again."],
+    [["WALLPAPER_LIBRARY_CATALOG"], "壁纸下载完成，但无法加入壁纸库，请重试", "The wallpaper downloaded but could not be added to the library. Please try again."],
     [["WALLPAPER_CATALOG_FAILED", "WALLPAPER_DOWNLOAD_FAILED", "WALLPAPER_CONTENT_FAILED"], "官方壁纸读取失败，请刷新后重试", "Could not load official wallpapers. Refresh and try again."],
     [["MPV_FAILED"], "壁纸播放失败，请重新应用壁纸", "Wallpaper playback failed. Apply the wallpaper again."],
   ];
@@ -497,6 +498,12 @@ test("wallpaper notices retain precedence, quiet cache behavior and untouched ba
       assert.equal(wallpaperNotice(state), english ? translated : chinese);
       assert.deepEqual(state, before);
     }
+    // A failed download only exists on the Apply button's progress, so the
+    // notice has to surface it once the download stops.
+    state.wallpaper.download={id:"custom-1",status:"failed",received:0,total:0,error:"WALLPAPER_LIBRARY_CATALOG"};
+    assert.equal(wallpaperNotice(state), english
+      ? "The wallpaper downloaded but could not be added to the library. Please try again."
+      : "壁纸下载完成，但无法加入壁纸库，请重试");
     for (const error of ["天气 & <img src=x>", "保存失败，已恢复此前设置，请重试", "custom:后台中文"]) {
       const prefix = english ? "Wallpaper operation failed: " : "壁纸操作失败：";
       state.wallpaper.error = error;
