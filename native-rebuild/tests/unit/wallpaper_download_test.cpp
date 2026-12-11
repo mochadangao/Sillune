@@ -404,8 +404,31 @@ int Live(int argc, char** argv) {
     std::filesystem::remove_all(root, ignored);
     return result.ok ? 0 : 1;
 }
+// Explicit network diagnostic only: fetches a configured repository catalog
+// through the same Transfer and ParseCatalog path the shell uses, without
+// starting a wallpaper session. Usage: --live-catalog <repository-root>
+int LiveCatalog(int argc, char** argv) {
+    if (argc != 3) { std::cerr << "usage: --live-catalog <repository-root>\n"; return 2; }
+    const std::string source(argv[2]);
+    CatalogFetchOptions options;
+    options.sourceBase = source;
+    options.videoUrl = source + "/official/manifest.local.json";
+    options.imageUrl = source + "/static/manifest.local.json";
+    std::atomic<bool> cancel{false};
+    const auto result = FetchCatalog(cancel, options);
+    std::cout << "source=" << source << " error=" << (result.error.empty() ? "none" : result.error)
+              << " items=" << result.items.size() << " videosLoaded=" << result.videoCatalogLoaded
+              << " imagesLoaded=" << result.imageCatalogLoaded << '\n';
+    for (std::size_t index = 0; index < result.items.size() && index < 3; ++index) {
+        const auto& item = result.items[index];
+        std::cout << "  " << item.id << " kind=" << static_cast<int>(item.kind)
+                  << " media=" << item.mediaUrl << " thumb=" << item.thumbnailUrl << '\n';
+    }
+    return result.error.empty() ? 0 : 1;
+}
 int main(int argc, char** argv) {
     if (argc >= 2 && std::string(argv[1]) == "--live") return Live(argc, argv);
+    if (argc >= 2 && std::string(argv[1]) == "--live-catalog") return LiveCatalog(argc, argv);
     WSADATA data{}; Expect(WSAStartup(MAKEWORD(2, 2), &data) == 0, "Winsock fixture start");
     const auto fixtureRoot = std::filesystem::absolute(std::filesystem::current_path() / "build-artifacts" / "fixtures");
     const auto base = fixtureRoot /

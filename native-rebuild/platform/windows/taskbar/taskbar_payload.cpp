@@ -115,14 +115,24 @@ bool StageFile(const std::filesystem::path& source, const std::filesystem::path&
     if (!ok) DeleteFileW(temporary.c_str());
     return ok;
 }
+bool IsFrameworkFile(const Entry& file) {
+    return std::wstring_view(file.file).rfind(L"frameworks/", 0) == 0;
+}
 }  // namespace
-taskbar::Error VerifyTaskbarPayload(const std::filesystem::path& root, bool arm64) {
+taskbar::Error VerifyTaskbarPayload(const std::filesystem::path& root, bool arm64,
+                                    bool frameworksOptional) {
     if (root.empty() || !NoReparse(root)) return taskbar::Error::MissingPayload;
     if (!HashMatches(root / L"SHA256SUMS.txt", ManifestHash) ||
         !HashMatches(root / L"settings.json", SettingsHash)) return taskbar::Error::PayloadIntegrity;
     for (const auto& file : Files) {
         const auto hash = arm64 ? file.arm64 : file.x64;
-        if (hash && !HashMatches(root / (arm64 ? L"arm64" : L"x64") / file.file, hash))
+        if (!hash) continue;
+        const auto path = root / (arm64 ? L"arm64" : L"x64") / file.file;
+        if (frameworksOptional && IsFrameworkFile(file)) {
+            std::error_code error;
+            if (!std::filesystem::is_regular_file(path, error)) continue;
+        }
+        if (!HashMatches(path, hash))
             return taskbar::Error::PayloadIntegrity;
     }
     const auto core = root / (arm64 ? L"arm64" : L"x64") / L"SilluneTaskbarCore.exe";
@@ -137,9 +147,12 @@ taskbar::Error VerifyTaskbarPayload(const std::filesystem::path& root, bool arm6
 }
 taskbar::Error StageTaskbarPayload(const TaskbarPaths& paths, bool arm64,
                                   const std::atomic_bool& cancel,
-                                  std::filesystem::path& executable) {
+                                  std::filesystem::path& executable,
+                                  const std::filesystem::path& frameworksSource,
+                                  bool skipFrameworks) {
     if (cancel) return taskbar::Error::Cancelled;
-    const auto verified = VerifyTaskbarPayload(paths.payloadRoot, arm64);
+    const bool frameworksOptional = skipFrameworks || !frameworksSource.empty();
+    const auto verified = VerifyTaskbarPayload(paths.payloadRoot, arm64, frameworksOptional);
     if (verified != taskbar::Error::None) return verified;
     if (paths.cacheRoot.empty() || !NoReparse(paths.cacheRoot)) return taskbar::Error::MissingPayload;
     const auto architecture = arm64 ? L"arm64" : L"x64";
@@ -148,8 +161,12 @@ taskbar::Error StageTaskbarPayload(const TaskbarPaths& paths, bool arm64,
         if (cancel) return taskbar::Error::Cancelled;
         const auto hash = arm64 ? file.arm64 : file.x64;
         if (!hash) continue;
-        if (!StageFile(paths.payloadRoot / architecture / file.file, destination / file.file,
-                       hash)) return taskbar::Error::PayloadIntegrity;
+        const bool framework = IsFrameworkFile(file);
+        if (framework && skipFrameworks) continue;
+        auto source = paths.payloadRoot / architecture / file.file;
+        if (framework && !frameworksSource.empty())
+            source = frameworksSource / std::filesystem::path(file.file).filename();
+        if (!StageFile(source, destination / file.file, hash)) return taskbar::Error::PayloadIntegrity;
     }
     if (!StageFile(paths.payloadRoot / L"settings.json", destination / L"settings.json", SettingsHash))
         return taskbar::Error::PayloadIntegrity;

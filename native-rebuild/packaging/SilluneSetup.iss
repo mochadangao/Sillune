@@ -5,7 +5,7 @@
 #error OutputDir must be supplied by package-original-pages.ps1
 #endif
 #ifndef OutputBaseFilename
-#define OutputBaseFilename "SilluneSetup-1.1.10"
+#define OutputBaseFilename "SilluneSetup-1.1.11"
 #endif
 #ifndef IconFile
 #error IconFile must be supplied by package-original-pages.ps1
@@ -13,8 +13,8 @@
 #ifndef ShutdownHelperFile
 #error ShutdownHelperFile must be supplied by package-original-pages.ps1
 #endif
-#ifndef WebView2RuntimeInstallerFile
-#error WebView2RuntimeInstallerFile must be supplied by package-original-pages.ps1
+#ifndef WebView2BootstrapperUrl
+#define WebView2BootstrapperUrl "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 #endif
 #ifndef UiIntegrityChecksFile
 #error UiIntegrityChecksFile must be supplied by package-original-pages.ps1
@@ -38,7 +38,7 @@ SignToolRetryCount=1
 #endif
 AppId={{8B29B016-65A4-4F35-8F0A-F6D7B9C10101}
 AppName=Sillune
-AppVersion=1.1.10
+AppVersion=1.1.11
 AppPublisher=Sillune
 AppPublisherURL=https://lumedesktop.com/
 AppSupportURL=https://lumedesktop.com/
@@ -65,7 +65,7 @@ LZMABlockSize=196608
 LZMAUseSeparateProcess=yes
 #endif
 WizardStyle=modern
-ArchitecturesAllowed=x64compatible
+ArchitecturesAllowed={#ArchitecturesAllowed}
 PrivilegesRequired=admin
 DisableDirPage=no
 DirExistsWarning=no
@@ -73,11 +73,11 @@ CloseApplications=no
 RestartApplications=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
-VersionInfoVersion=1.1.10
+VersionInfoVersion=1.1.11
 VersionInfoCompany=Sillune
 VersionInfoDescription=Sillune Setup
 VersionInfoProductName=Sillune
-VersionInfoProductVersion=1.1.10
+VersionInfoProductVersion=1.1.11
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "{#SourcePath}\installer-languages\ChineseSimplified.isl"
@@ -92,7 +92,6 @@ Name: "{app}\Data"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Files]
 Source: "{#ShutdownHelperFile}"; DestDir: "{tmp}"; DestName: "SilluneSetupShutdown.exe"; Flags: dontcopy
-Source: "{#WebView2RuntimeInstallerFile}"; DestDir: "{tmp}"; DestName: "MicrosoftEdgeWebView2Setup.exe"; Flags: dontcopy
 Source: "{#SourceDir}\SilluneLauncher.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\SilluneShell.exe"; DestDir: "{app}"; Flags: ignoreversion
 #if DirExists(SourceDir + "\notification-identity")
@@ -127,6 +126,16 @@ Source: "{#SourceDir}\wallpaper-runtime\d3dcompiler_43.dll"; DestDir: "{app}\wal
 Source: "{#SourceDir}\wallpaper-runtime\sillune-mpv-stream.dll"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 Source: "{#SourceDir}\wallpaper-runtime\VALIDATION-ONLY.txt"; DestDir: "{app}\wallpaper-runtime"; Flags: ignoreversion
 #endif
+; On-demand player descriptor; the archive itself is published beside the
+; music runtime. Older validation packages keep the bundled directory above.
+#if FileExists(SourceDir + "\wallpaper-runtime.json")
+Source: "{#SourceDir}\wallpaper-runtime.json"; DestDir: "{app}"; Flags: ignoreversion
+#endif
+; On-demand WinUI framework descriptor; the appx archive is published with the
+; other runtime archives and fetched only when the machine lacks the packages.
+#if FileExists(SourceDir + "\taskbar-frameworks.json")
+Source: "{#SourceDir}\taskbar-frameworks.json"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "{#SourceDir}\taskbar-runtime\*"; DestDir: "{app}\taskbar-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\AcceptanceNotes.txt"; DestDir: "{app}"; Flags: ignoreversion
 #if FileExists(SourceDir + "\WidgetUI-LICENSE.txt")
@@ -141,8 +150,7 @@ Source: "{#SourceDir}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversio
 Source: "{#SourceDir}\WebView2-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\WebView2-NOTICE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#SourceDir}\ui-recovery\*"; DestDir: "{app}\ui-recovery"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Finish both UI verification and identity registration before ANY [Run] entry.
+; The recovery tree is generated at install time from this one copy.
 ; ssPostInstall is too late for the silent-update Run entry.
 Source: "{#SourceDir}\ui-integrity.stamp"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: PrepareInstalledSillune
 #endif
@@ -155,6 +163,9 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 ; LumeMusicProviderHost.exe 与上一版遗留文件长期占用安装目录。
 ; 首次下载的运行时位于用户数据目录，不受影响，仍会被复用。
 Type: filesandordirs; Name: "{app}\music-runtime"
+; Older installers bundled an unaudited validation player. Remove it on
+; upgrade; the current build downloads the reviewed archive on first use.
+Type: filesandordirs; Name: "{app}\wallpaper-runtime"
 ; 更名前版本的可执行文件与 DLL 不再被新版本引用。升级流程已先关闭这些进程，
 ; 这里清掉同目录内的旧名残留，避免新旧两套二进制并存。
 Type: files; Name: "{app}\LumeShell.exe"
@@ -170,6 +181,9 @@ Type: files; Name: "{app}\LumeGlass.NOTICE"
 Type: files; Name: "{app}\wallpaper-runtime\lume-mpv-stream.dll"
 Type: files; Name: "{app}\taskbar-runtime\x64\LumeTaskbarCore.exe"
 Type: files; Name: "{app}\taskbar-runtime\arm64\LumeTaskbarCore.exe"
+; 旧版本内置的 WinUI 框架包改为按需下载，升级时清掉内嵌副本。
+Type: filesandordirs; Name: "{app}\taskbar-runtime\x64\frameworks"
+Type: filesandordirs; Name: "{app}\taskbar-runtime\arm64\frameworks"
 
 [UninstallDelete]
 ; Hook DLLs moved aside during an update while another process still had them loaded.
@@ -303,7 +317,13 @@ var
 begin
   if HasWebView2Runtime then
     exit;
-  ExtractTemporaryFile('MicrosoftEdgeWebView2Setup.exe');
+  try
+    // The Evergreen bootstrapper is itself a small downloader, so it is fetched
+    // only when the machine has no runtime instead of being embedded.
+    DownloadTemporaryFile('{#WebView2BootstrapperUrl}', 'MicrosoftEdgeWebView2Setup.exe', '', nil);
+  except
+    RaiseException('WebView2 Runtime 下载失败：' + GetExceptionMessage + '。请检查网络后重试。');
+  end;
   ResultCode := -1;
   if (not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebView2Setup.exe'),
       '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then

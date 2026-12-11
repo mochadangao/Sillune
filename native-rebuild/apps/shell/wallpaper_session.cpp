@@ -7,6 +7,7 @@
 #include "core/wallpaper/playback_preferences.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/mpv_process_controller.h"
+#include "platform/windows/folia_runtime_download.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "platform/windows/wallpaper/download.h"
 #include "platform/windows/wallpaper/media_server.h"
@@ -31,6 +32,7 @@
 #include <mutex>
 #include <random>
 #include <set>
+#include <string_view>
 #include <thread>
 namespace sillune::shell {
 bool detail::WallpaperDisplayCovered(const RECT& display,const std::vector<WallpaperCoverageWindow>& windows,
@@ -278,6 +280,12 @@ struct WallpaperSession::Impl {
     std::string previewId,loadStatus="fresh",error,catalogStatus="idle",catalogError;
     Json download={{"id",""},{"status","idle"},{"received",0},{"total",0},{"error",""}};
     bool writable=true,networkBusy=false,playerAvailable=false,catalogDirty=true,libraryDirty=true;
+    // On-demand wallpaper player (see RequestPlayerRuntime).
+    std::thread playerRuntime;
+    bool playerRuntimeBusy=false,playerRuntimeRequested=false,playerRuntimeFailed=false;
+    ULONGLONG playerRuntimeRetryAt=0;
+    std::string playerRuntimePhase,playerRuntimeError;
+    std::uint64_t playerRuntimeReceived=0,playerRuntimeTotal=0;
     bool imageCatalogKnown=false,videoCatalogKnown=false;
     std::uint64_t revision=0;
     // Display-only relay for a configured repository. Native downloads keep
@@ -543,10 +551,14 @@ struct WallpaperSession::Impl {
             const auto pref=std::find_if(preferences.displays.begin(),preferences.displays.end(),[&](const auto& p){return p.display==display.id;});
             const bool has=pref!=preferences.displays.end(),running=parked.count(display.id)||DisplayActive(display.id);
             const bool paused=has&&(pref->paused||automaticPause.count(display.id));
+            // A saved video whose on-demand player is still downloading is
+            // starting, not failed: it begins by itself when the runtime lands.
+            const bool starting=has&&errors[display.id]=="WALLPAPER_PLAYER_MISSING";
             screens.push_back({{"id",std::to_string(display.id)},{"name",Utf8(display.name)},
                 {"width",display.bounds.right-display.bounds.left},{"height",display.bounds.bottom-display.bounds.top},
                 {"primary",display.primary},{"wallpaperId",has?pref->wallpaperId:""},
-                {"state",!errors[display.id].empty()?"failed":running?(paused?"paused":"playing"):"stopped"},
+                {"state",starting?"starting":!errors[display.id].empty()?"failed":
+                    running?(paused?"paused":"playing"):"stopped"},
                 {"autoPaused",automaticPause.count(display.id)!=0},{"fit",!has||pref->cover?"cover":"contain"},
                 {"volume",has?pref->volume:0},{"error",errors[display.id]}});
         }
@@ -557,6 +569,9 @@ struct WallpaperSession::Impl {
         Json update={{"version",1},{"type","wallpaper-state"},{"revision",++revision},
             {"status",networkBusy?"busy":"idle"},{"error",error},{"loadStatus",loadStatus},
             {"playerAvailable",playerAvailable},{"catalogStatus",catalogStatus},{"catalogError",catalogError},
+            {"player",{{"status",playerRuntimeBusy?"downloading":playerRuntimeFailed?"failed":"idle"},
+                {"phase",playerRuntimePhase},{"error",playerRuntimeError},
+                {"received",playerRuntimeReceived},{"total",playerRuntimeTotal}}},
             {"displays",std::move(screens)},{"download",download},
             {"pauseFullscreen",preferences.pauseFullscreen}};
         if(catalogDirty){update["catalog"]=std::move(items);catalogDirty=false;}
@@ -573,6 +588,75 @@ struct WallpaperSession::Impl {
             fullNotification=true;if(!notifyPending){notifyPending=true;post=true;}
         }
         if(post&&window&&!stopping)PostMessageW(window,NotifyMessage,0,0);
+    }
+    // The installer no longer ships the wallpaper player by default. The first
+    // video wallpaper starts one verified download; playback retries once it
+    // lands. A failed download may be retried after a minute.
+    void RequestPlayerRuntime() {
+        if(playerAvailable||playerRuntimeBusy||stopping.load()||options.runtimeCacheRoot.empty())return;
+        if(playerRuntimeRequested&&(!playerRuntimeFailed||GetTickCount64()<playerRuntimeRetryAt))return;
+        playerRuntimeRequested=true;playerRuntimeBusy=true;playerRuntimeFailed=false;
+        playerRuntimePhase="downloading";playerRuntimeError.clear();
+        playerRuntimeReceived=0;playerRuntimeTotal=0;Publish();
+        const fs::path executable(options.executable);
+        // The descriptor sits next to the shell executable, not inside the
+        // player folder that holds mpv.exe.
+        const fs::path descriptorRoot=options.runtimeDescriptorRoot.empty()
+            ?executable.parent_path():fs::path(options.runtimeDescriptorRoot);
+        const fs::path cacheRoot=fs::u8path(options.runtimeCacheRoot);
+        if(playerRuntime.joinable())playerRuntime.join();
+        playerRuntime=std::thread([this,descriptorRoot,cacheRoot] {
+            fs::path runtime;std::string failure;
+            // Republish only when the whole percentage changes; the transport
+            // reports many chunks and each publish crosses the UI thread.
+            std::atomic<unsigned> lastPercent{101};
+            try {
+                runtime=EnsureWallpaperRuntime(descriptorRoot,cacheRoot,
+                    [this]{return stopping.load()||cancel.load();},
+                    [this](std::string_view phase) {
+                        Enqueue([this,text=std::string(phase)] {playerRuntimePhase=text;Publish();});
+                    },options.catalogSource,
+                    [this,&lastPercent](std::uint64_t received,std::uint64_t total) {
+                        if(!total)return;
+                        const auto percent=static_cast<unsigned>(
+                            std::min<std::uint64_t>(100,received*100/total));
+                        if(percent==lastPercent.exchange(percent))return;
+                        Enqueue([this,received,total] {
+                            playerRuntimeReceived=received;playerRuntimeTotal=total;Publish();
+                        });
+                    });
+            }catch(const std::exception& error){failure=error.what();}
+            catch(...){failure="storage";}
+            Complete([this,runtime,failure=std::move(failure)]() mutable {
+                if(playerRuntime.joinable())playerRuntime.join();
+                playerRuntimeBusy=false;playerRuntimeReceived=0;playerRuntimeTotal=0;
+                if(runtime.empty()) {
+                    playerRuntimeFailed=true;playerRuntimeError=failure.empty()?"unavailable":failure;
+                    playerRuntimeRetryAt=GetTickCount64()+60000;
+                    diag::Log("wallpaper","player runtime download failed: "+playerRuntimeError);
+                    Publish();return;
+                }
+                playerRuntimePhase="ready";
+                options.executable=(runtime/L"mpv.exe").wstring();
+                // The controller owns the executable path, so replacing it is
+                // the only way to adopt the downloaded player. Restart every
+                // saved display afterwards; cached media URLs belonged to the
+                // old controller (and its allow-list) and must be reissued.
+                for(auto id:ActiveDisplays())StopDisplay(id);
+                mediaUrls.clear();
+                playerAvailable=true;
+                try {
+                    controller=std::make_unique<MpvProcessController>(options.executable,options.verificationParent);
+                    controller->SetCancellation(&stopping);
+                    controller->SetBalancedMode(balancedMode);
+                }catch(...) {
+                    playerAvailable=false;playerRuntimeFailed=true;playerRuntimeError="storage";
+                    playerRuntimeRetryAt=GetTickCount64()+60000;Publish();return;
+                }
+                for(const auto& pref:preferences.displays)StartPlayback(pref);
+                Publish();
+            });
+        });
     }
     bool StartPlayback(const sillune::wallpaper::PlaybackPreference& pref) {
         const bool started=StartPlaybackOnce(pref);
@@ -617,7 +701,7 @@ struct WallpaperSession::Impl {
         const auto entry=library.Find(pref.wallpaperId);
         if(!entry){errors[pref.display]="WALLPAPER_LIBRARY_NOT_FOUND";return false;}
         if(!playerAvailable&&entry->item.kind==sillune::wallpaper::MediaKind::Video) {
-            errors[pref.display]="WALLPAPER_PLAYER_MISSING";return false;
+            errors[pref.display]="WALLPAPER_PLAYER_MISSING";RequestPlayerRuntime();return false;
         }
         if(options.verification&&!options.verificationParent){errors[pref.display]="WALLPAPER_SYSTEM_EFFECTS_DISABLED";return false;}
         auto resolved=library.ResolvePlayablePath(pref.wallpaperId);
@@ -692,7 +776,16 @@ struct WallpaperSession::Impl {
             if(pref==next.displays.end()){next.displays.push_back({command.display,command.id,false,0,true});pref=next.displays.end()-1;}
             else {pref->wallpaperId=command.id;pref->paused=false;}
             if(!StartPlayback(*pref)){
-                error=errors[command.display];
+                const std::string failure=errors[command.display];
+                // A video wallpaper may be applied before its on-demand player
+                // has been downloaded. Keep the preference (and the display
+                // error) so the completed runtime starts it without a second
+                // click; the page-level error stays clear while it downloads.
+                if(failure=="WALLPAPER_PLAYER_MISSING") {
+                    if(!Save(next)){ReleaseMedia();Publish();return;}
+                    error.clear();ReleaseMedia();Publish();return;
+                }
+                error=failure;
                 // A rejected candidate can leave the previous media restored
                 // and verified by Start. Report that application failure at
                 // page level without labelling the retained wallpaper failed.
@@ -1400,6 +1493,7 @@ struct WallpaperSession::Impl {
                     CancelBalancedRequests();
                 }
                 cancel=true;if(network.joinable())network.join();
+                if(playerRuntime.joinable())playerRuntime.join();
                 error="WALLPAPER_RUNTIME_FAILED";work=false;pendingCommands=0;initializing=false;
                 for(auto id:ActiveDisplays())StopDisplay(id);
                 resourceMonitor.reset();
@@ -1433,6 +1527,7 @@ struct WallpaperSession::Impl {
             actor.join();
         }
         if(network.joinable())network.join();
+        if(playerRuntime.joinable())playerRuntime.join();
         if(assetProxy){assetProxy->Stop();assetProxy.reset();}
         media.Stop();work=false;pendingCommands=0;initializing=false;
         if(power){UnregisterPowerSettingNotification(power);power=nullptr;}

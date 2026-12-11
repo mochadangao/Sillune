@@ -32,6 +32,17 @@ if (-not (Test-Path -LiteralPath $npmCli)) { throw 'Node npm CLI is required for
 $dependencyRoot = Join-Path $evidenceRoot 'production-dependencies'
 New-Item -ItemType Directory -Force -Path $dependencyRoot | Out-Null
 Copy-Item -LiteralPath (Join-Path $runtimeRoot 'package.json'),(Join-Path $runtimeRoot 'package-lock.json') -Destination $dependencyRoot -Force
+# npm and Node warn on stderr (for example about NODE_TLS_REJECT_UNAUTHORIZED).
+# Callers run this script with ErrorActionPreference Stop, where a redirected
+# native command would turn such a warning into a terminating error; the exit
+# code is the only failure signal that matters here.
+function Invoke-Native {
+    param([string]$FilePath, [string[]]$Arguments, [string]$Log)
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $FilePath @Arguments *> $Log }
+    finally { $ErrorActionPreference = $previous }
+}
 $lockHash = (Get-FileHash -LiteralPath (Join-Path $runtimeRoot 'package-lock.json')).Hash
 $receipt = Join-Path $dependencyRoot 'dependency-receipt.json'
 $reuse = $false
@@ -40,17 +51,17 @@ if (Test-Path -LiteralPath $receipt) {
     $reuse = $previous.lockHash -eq $lockHash -and (Test-Path -LiteralPath (Join-Path $dependencyRoot 'node_modules\@koromix\koffi-win32-x64\package.json'))
 }
 if (-not $reuse) {
-    & $NodePath $npmCli ci --prefix $dependencyRoot --omit=dev --ignore-scripts --no-audit --no-fund *> (Join-Path $evidenceRoot 'npm-production-stage.log')
+    Invoke-Native $NodePath @($npmCli, 'ci', '--prefix', $dependencyRoot, '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund') (Join-Path $evidenceRoot 'npm-production-stage.log')
     if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath (Join-Path $evidenceRoot 'npm-production-stage.log') -Tail 35; throw 'Locked production dependency install failed.' }
     @{ lockHash = $lockHash; nodeVersion = $nodeVersion } | ConvertTo-Json | Set-Content -LiteralPath $receipt -Encoding utf8
 }
 
 if ($DependenciesOnly) { Write-Output 'FOLIA_RUNTIME_DEPENDENCIES_READY'; exit 0 }
-& $NodePath (Join-Path $runtimeRoot 'provider\build.cjs') *> (Join-Path $evidenceRoot 'provider-build.log')
+Invoke-Native $NodePath @((Join-Path $runtimeRoot 'provider\build.cjs')) (Join-Path $evidenceRoot 'provider-build.log')
 if ($LASTEXITCODE -ne 0) { throw 'Provider bundle build failed.' }
-& $NodePath (Join-Path $PSScriptRoot 'stage-folia-runtime.cjs') $runtimeRoot $stage $dependencyRoot $NodePath $nodeLicense *> (Join-Path $evidenceRoot 'runtime-stage.log')
+Invoke-Native $NodePath @((Join-Path $PSScriptRoot 'stage-folia-runtime.cjs'), $runtimeRoot, $stage, $dependencyRoot, $NodePath, $nodeLicense) (Join-Path $evidenceRoot 'runtime-stage.log')
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath (Join-Path $evidenceRoot 'runtime-stage.log') -Tail 35; throw 'Runtime assembly failed.' }
-& $NodePath (Join-Path $PSScriptRoot 'verify-folia-runtime.cjs') $runtimeRoot $stage *> (Join-Path $evidenceRoot 'runtime-verification.json')
+Invoke-Native $NodePath @((Join-Path $PSScriptRoot 'verify-folia-runtime.cjs'), $runtimeRoot, $stage) (Join-Path $evidenceRoot 'runtime-verification.json')
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath (Join-Path $evidenceRoot 'runtime-verification.json') -Tail 25; throw 'Runtime payload or source verification failed.' }
 $inventory = Get-Content -LiteralPath (Join-Path $stage 'runtime-inventory.json') -Raw | ConvertFrom-Json
 Write-Output ("FOLIA_RUNTIME_STAGE_OK files={0} packages={1} nodeSha256={2}" -f $inventory.files.Count,$inventory.packages.Count,$nodeHash)

@@ -78,14 +78,20 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
 }
 function validWallpaperState(m) {
   if (!exactKeys(m,["version","type","revision","status","error","loadStatus","playerAvailable",
-    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library"])) return false;
+    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library","player"])) return false;
   const text = value => typeof value === "string";
   const count = value => integerIn(value,0,Number.MAX_SAFE_INTEGER);
+  const runtime = value => exactKeys(value,["status","phase","error"],["received","total"]) &&
+    ["idle","downloading","failed"].includes(value.status) &&
+    text(value.phase) && text(value.error) &&
+    (!Object.hasOwn(value,"received") || count(value.received)) &&
+    (!Object.hasOwn(value,"total") || count(value.total));
   if (!count(m.revision) || !["idle","busy"].includes(m.status) ||
     !["fresh","loaded","recovered","failed"].includes(m.loadStatus) ||
     !["idle","loading","ready","failed"].includes(m.catalogStatus) ||
     !text(m.error) || !text(m.catalogError) || typeof m.playerAvailable !== "boolean" ||
-    typeof m.pauseFullscreen !== "boolean") return false;
+    typeof m.pauseFullscreen !== "boolean" ||
+    (Object.hasOwn(m,"player") && !runtime(m.player))) return false;
   const unique = (items, valid) => Array.isArray(items) && items.every(valid) &&
     new Set(items.map(item=>item.id)).size === items.length;
   const media = item => wallpaperId(item.id) && text(item.title) &&

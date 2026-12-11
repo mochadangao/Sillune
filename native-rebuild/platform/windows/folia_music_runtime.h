@@ -8,7 +8,9 @@ namespace sillune::platform::windows {
 // its bounded requests; no server address or credential is exposed to the UI.
 class FoliaMusicRuntime final {
 public:
-    explicit FoliaMusicRuntime(std::filesystem::path root);
+    // `packageSource` is the configured wallpaper repository root; the runtime
+    // archive is then downloaded from its static/package directory.
+    explicit FoliaMusicRuntime(std::filesystem::path root, std::string packageSource = {});
     ~FoliaMusicRuntime();
     music::auth::Json Request(std::string_view action, music::auth::Provider,
         music::auth::Json arguments, const music::auth::Cancelled& = {});
@@ -22,5 +24,6 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-std::shared_ptr<FoliaMusicRuntime> SharedFoliaMusicRuntime(const std::filesystem::path& root);
+std::shared_ptr<FoliaMusicRuntime> SharedFoliaMusicRuntime(const std::filesystem::path& root,
+    const std::string& packageSource = {});
 }

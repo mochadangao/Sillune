@@ -1,5 +1,9 @@
 var UiFilesVerified: Boolean;
 
+#ifdef UiRecoveryCopyFile
+#include UiRecoveryCopyFile
+#endif
+
 function UiWasVerified: Boolean;
 begin
   Log('Sillune UI launch check: ' + IntToStr(Ord(UiFilesVerified)));
@@ -38,6 +42,9 @@ end;
 procedure VerifyAllInstalledUi;
 begin
   UiFilesVerified := False;
+    #ifdef UiRecoveryCopyFile
+    CopyInstalledUiToRecovery;
+    #endif
     #include UiIntegrityChecksFile
   UiFilesVerified := True;
   Log('Sillune UI and recovery files flushed and SHA-256 verified');

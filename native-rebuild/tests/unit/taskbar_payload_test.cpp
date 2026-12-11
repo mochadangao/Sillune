@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <string>
 #include <vector>
 
 using namespace sillune::platform::windows;
@@ -76,11 +77,23 @@ int main(int count, char** args) {
     Check(StageTaskbarPayload({}, false, cancelled, executable) == sillune::taskbar::Error::Cancelled,
           "cancelled staging allocates nothing");
     Check(VerifyTaskbarPayload({}, false) == sillune::taskbar::Error::MissingPayload, "missing explicit payload is rejected");
-    if (count != 2) {
+    if (count < 2 || count > 3) {
         std::cout << "taskbar payload guards passed; full pinned payload requires explicit read-only path\n";
         return 0;
     }
     const auto source = fs::absolute(fs::u8path(args[1])).lexically_normal();
+    // A per-architecture installer carries only its own taskbar payload, so the
+    // packaged probe verifies that tree alone instead of both architectures.
+    // Release installers leave the framework appx to the on-demand archive;
+    // when a validation package does embed them they are still hash-checked.
+    if (count == 3) {
+        const std::string architecture(args[2]);
+        Check(architecture == "x64" || architecture == "arm64", "only x64 and arm64 payloads are selectable");
+        Check(VerifyTaskbarPayload(source, architecture == "arm64", true) == sillune::taskbar::Error::None,
+              "pinned selected-architecture source includes its fixed runtime dependencies");
+        std::cout << "taskbar pinned " << architecture << " payload verification passed; no Explorer integration ran\n";
+        return 0;
+    }
     Check(VerifyTaskbarPayload(source, false) == sillune::taskbar::Error::None, "pinned x64 source includes its complete fixed runtime dependencies");
     Check(VerifyTaskbarPayload(source, true) == sillune::taskbar::Error::None, "pinned arm64 source includes its complete fixed runtime dependencies");
     const auto root = fs::temp_directory_path() /
@@ -112,6 +125,33 @@ int main(int count, char** args) {
     Check(StageTaskbarPayload(paths, false, cancelled, executable) == sillune::taskbar::Error::None &&
           fs::file_size(runtime) == fs::file_size(source / L"x64/msvcp140.dll"),
           "tampered runtime is repaired using its compiled hash");
+    // A release installer omits the framework appx. They are optional only when
+    // the machine already has a sufficient framework (skip) or a verified
+    // downloaded copy supplies them.
+    const auto stripped = root / L"stripped";
+    fs::copy(source, stripped, fs::copy_options::recursive);
+    for (const auto* name : {L"VCLibs.appx", L"Microsoft.UI.Xaml.2.8.appx"})
+        fs::remove(stripped / L"x64/frameworks" / name);
+    Check(VerifyTaskbarPayload(stripped, false, true) == sillune::taskbar::Error::None,
+          "release payload may omit framework packages");
+    Check(VerifyTaskbarPayload(stripped, false) == sillune::taskbar::Error::PayloadIntegrity,
+          "frameworks stay required when they are not optional");
+    TaskbarPaths installed{"", stripped, root / L"installed-cache"};
+    std::filesystem::path installedExecutable;
+    Check(StageTaskbarPayload(installed, false, cancelled, installedExecutable, {}, true) ==
+          sillune::taskbar::Error::None && fs::is_regular_file(installedExecutable) &&
+          !fs::exists(installedExecutable.parent_path() / L"frameworks"),
+          "registered frameworks need neither staging nor a download");
+    const auto downloaded = root / L"downloaded";
+    fs::create_directories(downloaded);
+    for (const auto* name : {L"VCLibs.appx", L"Microsoft.UI.Xaml.2.8.appx"})
+        fs::copy_file(source / L"x64/frameworks" / name, downloaded / name);
+    TaskbarPaths missing{"", stripped, root / L"downloaded-cache"};
+    std::filesystem::path downloadedExecutable;
+    Check(StageTaskbarPayload(missing, false, cancelled, downloadedExecutable, downloaded) ==
+          sillune::taskbar::Error::None &&
+          fs::is_regular_file(downloadedExecutable.parent_path() / L"frameworks" / L"VCLibs.appx"),
+          "a downloaded framework copy is verified and staged");
     fs::path arm64Executable;
     Check(StageTaskbarPayload(paths, true, cancelled, arm64Executable) == sillune::taskbar::Error::None &&
           fs::is_regular_file(arm64Executable), "ARM64 dependencies stage without executing ARM64 code");

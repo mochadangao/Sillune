@@ -33,6 +33,7 @@ Sillune 客户端整体按 AGPL-3.0 发布（见 `LICENSE`）。其中包含的�
 | nlohmann/json | MIT | `vendor/nlohmann/` |
 | @neteasecloudmusicapienhanced/api 4.41.1 | MIT | 网易云 xeapi 原生移植：`platform/windows/music_providers/netease_playback.cpp`；来源及原许可见同目录 `FOLIA-PLAYBACK-SOURCES.md`、`NETEASE-API-LICENSE.txt` |
 | miniz 3.0.2 | MIT | `vendor/miniz/`；仅使用有界 inflate 解压，来源与许可见 `SOURCES.md`、`LICENSE` |
+| LZMA SDK 26.04 | Public Domain | `vendor/7z/`；仅使用解码侧源码读取按需运行库（音乐/壁纸播放器/任务栏框架）的 7z 下载包，来源与版本见 `SOURCES.md`、`LICENSE` |
 | dr_flac | Public Domain / MIT-0 | `vendor/dr-flac/` |
 | ybouane/liquidglass、iyinchao/liquid-glass-studio | MIT | 材质 `platform/windows/material/` |
 | macos-minimize-animation（Windhawk 模组） | MIT | 最小化动画 `platform/windows/minimize_animation/` |

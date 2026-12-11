@@ -6,17 +6,16 @@
 #include <array>
 #include <chrono>
 #include <condition_variable>
+#include <cstring>
 #include <cwctype>
 #include <map>
 #include <mutex>
 #include <set>
 #include <vector>
 
-#define MINIZ_NO_ARCHIVE_APIS
-#define MINIZ_NO_DEFLATE_APIS
-#define MINIZ_NO_ZLIB_APIS
-#define MINIZ_NO_MALLOC
-#include "vendor/miniz/miniz_tinfl.h"
+#include "vendor/7z/7z.h"
+#include "vendor/7z/7zAlloc.h"
+#include "vendor/7z/7zCrc.h"
 
 namespace sillune::platform::windows {
 namespace {
@@ -27,6 +26,29 @@ using Clock = std::chrono::steady_clock;
 using Sink = std::function<void(const void*, std::size_t)>;
 using Transport = std::function<void(const Sink&, const Cancelled&)>;
 constexpr std::uint64_t MaxArchive = 1024ULL * 1024 * 1024, MaxUnpacked = 2 * MaxArchive;
+// Three runtimes share one downloader: the online music provider, the
+// wallpaper player (mpv + its stream plugin) and the WinUI framework packages
+// the taskbar needs only when the machine lacks them. Each keeps its own
+// descriptor, archive name and target folder, so either can be delivered on
+// demand.
+struct Component {
+    const wchar_t* descriptor;
+    const wchar_t* archivePrefix;
+    const wchar_t* folder;
+    const wchar_t* const* required;
+    bool bundleNeedsInventory;
+};
+constexpr const wchar_t* kMusicRequired[] = {L"SilluneMusicProviderHost.exe", L"main.cjs", nullptr};
+constexpr const wchar_t* kWallpaperRequired[] = {
+    L"mpv.exe", L"sillune-mpv-stream.dll", L"d3dcompiler_43.dll", nullptr};
+// Both appx packages already carry their own compressed payload, so the
+// installer omits them and the taskbar downloads them only when the machine has
+// no registered framework package of a sufficient version.
+constexpr const wchar_t* kTaskbarFrameworksRequired[] = {
+    L"VCLibs.appx", L"Microsoft.UI.Xaml.2.8.appx", nullptr};
+constexpr Component kMusic{L"music-runtime.json", L"SilluneMusicRuntime-", L"music-runtime", kMusicRequired, true};
+constexpr Component kWallpaper{L"wallpaper-runtime.json", L"SilluneWallpaperRuntime-", L"wallpaper-runtime", kWallpaperRequired, false};
+constexpr Component kTaskbarFrameworks{L"taskbar-frameworks.json", L"SilluneTaskbarFrameworks-", L"taskbar-frameworks", kTaskbarFrameworksRequired, false};
 [[noreturn]] void Fail(const char* error) { throw std::runtime_error(error); }
 void Require(bool value, const char* error = "invalid-response") { if (!value) Fail(error); }
 void Check(const Cancelled& cancelled) { music::auth::CheckCancelled(cancelled); }
@@ -106,15 +128,71 @@ std::string FileHash(const fs::path& path, std::uint64_t expected, const Cancell
     }
     return hash.Finish();
 }
+std::wstring Wide(const std::string& value) {
+    const auto length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
+        static_cast<int>(value.size()), nullptr, 0);
+    if (length <= 0) return {};
+    std::wstring result(length, L'\0');
+    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()),
+        result.data(), length);
+    return result;
+}
+// The descriptor carries the final download address: the official CDN for
+// public packages, or a self-hosted mirror such as
+// http://10.0.0.5:9099/sillune/static/package. Only the archive file name is
+// fixed; integrity still comes from the archive hash and inventory.
+struct Endpoint {
+    std::wstring host, path;
+    INTERNET_PORT port = INTERNET_DEFAULT_HTTPS_PORT;
+    bool secure = true;
+    // Plain http is a local mirror, so proxy discovery must not intercept it.
+    bool direct = false;
+};
+Endpoint ParseEndpoint(const std::string& value) {
+    Require(value.size() <= 2048 && value.find_first_of("\\\r\n\t#?") == std::string::npos);
+    for (const unsigned char ch : value) Require(ch > 32 && ch != 127);
+    const auto url = Wide(value);
+    Require(!url.empty());
+    URL_COMPONENTS parts{};
+    parts.dwStructSize = sizeof(parts);
+    parts.dwHostNameLength = parts.dwUrlPathLength = parts.dwExtraInfoLength =
+        parts.dwUserNameLength = parts.dwPasswordLength = static_cast<DWORD>(-1);
+    Require(WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &parts));
+    Require((parts.nScheme == INTERNET_SCHEME_HTTPS || parts.nScheme == INTERNET_SCHEME_HTTP) &&
+        parts.dwHostNameLength && parts.dwUrlPathLength && !parts.dwExtraInfoLength &&
+        !parts.dwUserNameLength && !parts.dwPasswordLength);
+    Endpoint endpoint;
+    endpoint.host.assign(parts.lpszHostName, parts.dwHostNameLength);
+    endpoint.path.assign(parts.lpszUrlPath, parts.dwUrlPathLength);
+    endpoint.port = parts.nPort;
+    endpoint.secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
+    endpoint.direct = !endpoint.secure;
+    return endpoint;
+}
+// WinHTTP sends the path as written, so the archive name must be the last
+// segment and no dot segment may rely on server-side normalization.
+bool ArchivePath(const std::wstring& path, const std::string& sha256, const Component& component) {
+    const auto name = L"/" + std::wstring(component.archivePrefix) +
+        std::wstring(sha256.begin(), sha256.begin() + 16) + L".7z";
+    if (path.size() <= name.size() || path.compare(path.size() - name.size(), name.size(), name) != 0) return false;
+    for (std::size_t start = 1; start < path.size();) {
+        const auto end = path.find(L'/', start);
+        const auto segment = path.substr(start, end == std::wstring::npos ? std::wstring::npos : end - start);
+        if (segment.empty() || segment == L"." || segment == L"..") return false;
+        if (end == std::wstring::npos) break;
+        start = end + 1;
+    }
+    return true;
+}
 struct Descriptor { std::string id, url, sha256; std::uint64_t size = 0, unpacked = 0; };
-Descriptor Describe(const fs::path& directory) {
-    const auto json = Json::parse(ReadSmall(directory / L"music-runtime.json", 16384));
+Descriptor Describe(const fs::path& directory, const Component& component) {
+    const auto json = Json::parse(ReadSmall(directory / component.descriptor, 16384));
     Require(json.is_object() && json.value("schemaVersion", 0) == 1);
     Descriptor value{json.at("id").get<std::string>(), json.at("url").get<std::string>(),
         json.at("sha256").get<std::string>(), json.at("size").get<std::uint64_t>(), json.at("unpackedBytes").get<std::uint64_t>()};
     Require(Hex(value.id) && Hex(value.sha256) && value.size >= 22 && value.size <= MaxArchive &&
-        value.unpacked > 0 && value.unpacked <= MaxUnpacked && value.url ==
-        "https://static.lumedesktop.com/downloads/SilluneMusicRuntime-" + value.sha256.substr(0, 16) + ".zip");
+        value.unpacked > 0 && value.unpacked <= MaxUnpacked);
+    Require(ArchivePath(ParseEndpoint(value.url).path, value.sha256, component));
     return value;
 }
 fs::path Relative(std::string_view value) {
@@ -146,24 +224,52 @@ Json Inventory(const fs::path& directory, const Descriptor& descriptor) {
         value["files"].size() > 0 && value["files"].size() <= 100000);
     return value;
 }
-bool Ready(const fs::path& directory, const Descriptor& descriptor) noexcept {
+bool PlainFile(const fs::path& path) {
+    const auto attributes = GetFileAttributesW(Native(path).c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES &&
+        !(attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
+}
+std::string Narrow(const wchar_t* value) {
+    const auto bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value, -1, nullptr, 0, nullptr, nullptr);
+    Require(bytes > 1);
+    // A -1 length makes the conversion write its terminating NUL too, so the
+    // buffer must be `bytes` wide and only the result keeps bytes-1 characters.
+    std::string result(static_cast<std::size_t>(bytes), '\0');
+    Require(WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value, -1, result.data(), bytes,
+        nullptr, nullptr) == bytes);
+    result.resize(static_cast<std::size_t>(bytes - 1));
+    return result;
+}
+// A bundled tree predates the descriptor (the installer used to carry the
+// player). Its files are pinned by the installer and need no inventory.json.
+bool Bundled(const fs::path& directory, const Component& component) {
+    for (const auto* required = component.required; *required; ++required) {
+        if (!PlainFile(directory / *required)) return false;
+    }
+    return true;
+}
+bool Ready(const fs::path& directory, const Descriptor& descriptor, const Component& component) noexcept {
     try {
         const auto inventory = Inventory(directory, descriptor);
-        for (const auto* required : {"SilluneMusicProviderHost.exe", "main.cjs"}) {
+        for (const auto* required = component.required; *required; ++required) {
+            const auto name = Narrow(*required);
             const auto entry = std::find_if(inventory["files"].begin(), inventory["files"].end(),
-                [&](const Json& item) { return item.is_object() && item.value("path", std::string{}) == required; });
+                [&](const Json& item) { return item.is_object() && item.value("path", std::string{}) == name; });
             Require(entry != inventory["files"].end());
-            Handle file(Open(directory / fs::u8path(required)));
+            Handle file(Open(directory / fs::u8path(name)));
             Require(Size(file.value) == entry->at("bytes").get<std::uint64_t>());
         }
         return true;
     } catch (...) { return false; }
 }
-fs::path Existing(const fs::path& executable, const fs::path& root, const Descriptor& descriptor) {
-    const auto bundled = executable / L"music-runtime";
-    if (Ready(bundled, descriptor)) return bundled;
-    const auto cached = root.parent_path() / L"music-runtime" / descriptor.id;
-    return Ready(cached, descriptor) ? cached : fs::path{};
+fs::path Existing(const fs::path& executable, const fs::path& cacheRoot, const Descriptor& descriptor,
+                  const Component& component) {
+    const auto bundled = executable / component.folder;
+    const auto bundleReady = component.bundleNeedsInventory
+        ? Ready(bundled, descriptor, component) : Bundled(bundled, component);
+    if (bundleReady) return bundled;
+    const auto cached = cacheRoot / component.folder / descriptor.id;
+    return Ready(cached, descriptor, component) ? cached : fs::path{};
 }
 
 struct InternetHandle {
@@ -221,16 +327,23 @@ private:
     std::mutex mutex_;
     std::condition_variable condition_;
 };
-void Download(const Descriptor& descriptor, const Sink& sink, const Cancelled& cancelled) {
+void Download(const Descriptor& descriptor, const Component& component, const std::string& packageSource,
+              const Sink& sink, const Cancelled& cancelled) {
     Check(cancelled);
-    InternetHandle session(WinHttpOpen(L"SilluneMusicRuntime/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    // A configured wallpaper repository serves every runtime archive beside
+    // its manifests; the descriptor address remains the public default.
+    const auto url = packageSource.empty() ? descriptor.url :
+        packageSource + "/static/package/" + Narrow(component.archivePrefix) +
+        descriptor.sha256.substr(0, 16) + ".7z";
+    const auto endpoint = ParseEndpoint(url);
+    InternetHandle session(WinHttpOpen(L"SilluneRuntime/1",
+        endpoint.direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     Require(session.value && WinHttpSetTimeouts(session.value, 5000, 10000, 15000, 15000), "network");
-    InternetHandle connection(WinHttpConnect(session.value, L"static.lumedesktop.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
+    InternetHandle connection(WinHttpConnect(session.value, endpoint.host.c_str(), endpoint.port, 0));
     Require(connection.value != nullptr, "network");
-    const auto path = L"/downloads/SilluneMusicRuntime-" + std::wstring(descriptor.sha256.begin(), descriptor.sha256.begin() + 16) + L".zip";
-    Request request(WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
-        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
+    Request request(WinHttpOpenRequest(connection.value, L"GET", endpoint.path.c_str(), nullptr,
+        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, endpoint.secure ? WINHTTP_FLAG_SECURE : 0));
     request.Attach();
     DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER, disabled = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
     DWORD autologon = WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH;
@@ -259,107 +372,148 @@ void Download(const Descriptor& descriptor, const Sink& sink, const Cancelled& c
     }
 }
 
-class Archive {
+struct MappedFile {
     Handle file_, mapping_;
 public:
-    const unsigned char* data = nullptr;
+    const Byte* data = nullptr;
     std::uint64_t size = 0;
-    explicit Archive(const fs::path& path) : file_(Open(path)) {
-        size = Size(file_.value); Require(size >= 22 && size <= MaxArchive);
+    explicit MappedFile(const fs::path& path) : file_(Open(path)) {
+        size = Size(file_.value); Require(size >= 32 && size <= MaxArchive);
         mapping_.value = CreateFileMappingW(file_.value, nullptr, PAGE_READONLY, 0, 0, nullptr);
         Require(mapping_.value != nullptr, "storage");
-        data = static_cast<const unsigned char*>(MapViewOfFile(mapping_.value, FILE_MAP_READ, 0, 0, 0));
+        data = static_cast<const Byte*>(MapViewOfFile(mapping_.value, FILE_MAP_READ, 0, 0, 0));
         Require(data != nullptr, "storage");
     }
-    ~Archive() { if (data) UnmapViewOfFile(data); }
-    const unsigned char* At(std::uint64_t offset, std::uint64_t count) const {
-        Require(offset <= size && count <= size - offset); return data + offset;
-    }
-    unsigned U16(std::uint64_t offset) const { const auto* p = At(offset, 2); return p[0] | (unsigned(p[1]) << 8); }
-    std::uint32_t U32(std::uint64_t offset) const { return U16(offset) | (std::uint32_t(U16(offset + 2)) << 16); }
+    ~MappedFile() { if (data) UnmapViewOfFile(data); }
 };
-struct Entry { fs::path path; std::string name; std::uint64_t bytes, compressed, offset; unsigned method; bool directory; };
-std::vector<Entry> Entries(const Archive& zip, const Descriptor& descriptor) {
-    auto end = zip.size - 22;
-    const auto first = zip.size > 65557 ? zip.size - 65557 : 0;
-    for (;;) {
-        if (zip.U32(end) == 0x06054b50 && end + 22 + zip.U16(end + 20) == zip.size) break;
-        Require(end > first); --end;
-    }
-    Require(zip.U16(end + 4) == 0 && zip.U16(end + 6) == 0 && zip.U16(end + 8) == zip.U16(end + 10));
-    const auto count = zip.U16(end + 10); Require(count > 0 && count < 65535);
-    const auto central = zip.U32(end + 16), centralSize = zip.U32(end + 12);
-    Require(std::uint64_t(central) + centralSize == end);
-    std::uint64_t at = central, unpacked = 0;
-    std::vector<Entry> entries; std::set<std::wstring> names;
-    for (unsigned index = 0; index < count; ++index) {
-        Require(zip.U32(at) == 0x02014b50); zip.At(at, 46);
-        const auto flags = zip.U16(at + 8), method = zip.U16(at + 10), nameSize = zip.U16(at + 28);
-        const auto external = zip.U32(at + 38), unixMode = external >> 16;
-        Require((flags & ~(8u | 0x800u | 6u)) == 0 && (method == 0 || method == 8) && zip.U16(at + 34) == 0 &&
-            !(external & FILE_ATTRIBUTE_REPARSE_POINT) &&
-            ((unixMode & 0170000u) == 0 || (unixMode & 0170000u) == 0100000u || (unixMode & 0170000u) == 0040000u));
-        const std::string name(reinterpret_cast<const char*>(zip.At(at + 46, nameSize)), nameSize);
-        Require(!name.empty()); const bool directory = name.back() == '/';
-        const auto path = Relative(directory ? std::string_view(name).substr(0, name.size() - 1) : name);
-        Require(names.insert(Key(path)).second);
-        const auto compressed = zip.U32(at + 20), bytes = zip.U32(at + 24), offset = zip.U32(at + 42);
-        Require(compressed != MAXDWORD && bytes != MAXDWORD && offset != MAXDWORD && bytes <= MaxUnpacked - unpacked &&
-            (!directory || (bytes == 0 && compressed == 0)) && (method != 0 || compressed == bytes));
-        unpacked += bytes;
-        Require(zip.U32(offset) == 0x04034b50 && zip.U16(offset + 8) == method && zip.U16(offset + 6) == flags);
-        const auto localNameSize = zip.U16(offset + 26), extra = zip.U16(offset + 28);
-        Require(localNameSize == nameSize && std::string(reinterpret_cast<const char*>(zip.At(offset + 30, nameSize)), nameSize) == name);
-        const std::uint64_t data = std::uint64_t(offset) + 30 + localNameSize + extra;
-        Require(data <= central && compressed <= central - data);
-        entries.push_back({path, name, bytes, compressed, data, method, directory});
-        at += 46ULL + nameSize + zip.U16(at + 30) + zip.U16(at + 32);
-        Require(at <= end);
-    }
-    Require(at == end && unpacked == descriptor.unpacked);
-    return entries;
+struct MemoryStream {
+    ILookInStream vt{};
+    const Byte* data = nullptr;
+    std::uint64_t size = 0, position = 0;
+};
+MemoryStream& Stream(ILookInStreamPtr value) {
+    return *reinterpret_cast<MemoryStream*>(const_cast<ILookInStream*>(value));
 }
-void ExtractFile(const Archive& zip, const Entry& entry, const fs::path& destination, const Cancelled& cancelled) {
+SRes StreamLook(ILookInStreamPtr value, const void** buffer, size_t* size) {
+    auto& stream = Stream(value);
+    const auto available = stream.size - stream.position;
+    *buffer = stream.data + stream.position;
+    *size = static_cast<size_t>(std::min<std::uint64_t>(available, *size));
+    return SZ_OK;
+}
+SRes StreamSkip(ILookInStreamPtr value, size_t offset) {
+    auto& stream = Stream(value);
+    if (offset > stream.size - stream.position) return SZ_ERROR_INPUT_EOF;
+    stream.position += offset;
+    return SZ_OK;
+}
+SRes StreamRead(ILookInStreamPtr value, void* buffer, size_t* size) {
+    auto& stream = Stream(value);
+    const auto count = std::min<std::uint64_t>(stream.size - stream.position, *size);
+    if (count) std::memcpy(buffer, stream.data + stream.position, static_cast<size_t>(count));
+    stream.position += count;
+    *size = static_cast<size_t>(count);
+    return SZ_OK;
+}
+SRes StreamSeek(ILookInStreamPtr value, Int64* position, ESzSeek origin) {
+    auto& stream = Stream(value);
+    const Int64 base = origin == SZ_SEEK_SET ? 0
+        : origin == SZ_SEEK_CUR ? static_cast<Int64>(stream.position)
+        : origin == SZ_SEEK_END ? static_cast<Int64>(stream.size) : -1;
+    if (base < 0) return SZ_ERROR_FAIL;
+    const Int64 next = base + *position;
+    if (next < 0 || static_cast<UInt64>(next) > stream.size) return SZ_ERROR_INPUT_EOF;
+    stream.position = static_cast<std::uint64_t>(next);
+    *position = next;
+    return SZ_OK;
+}
+const ISzAlloc kArchiveAlloc{SzAlloc, SzFree};
+const ISzAlloc kArchiveTempAlloc{SzAllocTemp, SzFreeTemp};
+const char* ArchiveError(SRes result) { return result == SZ_ERROR_MEM ? "storage" : "invalid-response"; }
+struct SevenZip {
+    CSzArEx database{};
+    Byte* buffer = nullptr;
+    size_t bufferSize = 0;
+    SevenZip() { SzArEx_Init(&database); }
+    ~SevenZip() {
+        ISzAlloc_Free(&kArchiveAlloc, buffer);
+        SzArEx_Free(&database, &kArchiveAlloc);
+    }
+};
+std::string Utf8(const UInt16* value, int length) {
+    Require(length > 0);
+    const auto bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+        reinterpret_cast<const wchar_t*>(value), length, nullptr, 0, nullptr, nullptr);
+    Require(bytes > 0);
+    std::string result(static_cast<std::size_t>(bytes), '\0');
+    Require(WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+        reinterpret_cast<const wchar_t*>(value), length, result.data(), bytes, nullptr, nullptr) == bytes);
+    return result;
+}
+void WriteFileContents(const fs::path& destination, const Byte* bytes, std::uint64_t count, const Cancelled& cancelled) {
     Require(Directories(destination.parent_path(), true), "storage");
     Handle file(CreateFileW(Native(destination).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
     Require(file.value != INVALID_HANDLE_VALUE, "storage");
-    const auto* compressed = zip.At(entry.offset, entry.compressed);
     std::uint64_t written = 0;
-    auto write = [&](const void* bytes, std::size_t size) {
-        Check(cancelled); Require(size <= entry.bytes - written);
-        DWORD count = 0;
-        Require(size == 0 || (WriteFile(file.value, bytes, static_cast<DWORD>(size), &count, nullptr) && count == size), "storage");
-        written += size;
-    };
-    if (entry.method == 0) {
-        for (std::uint64_t at = 0; at < entry.bytes;) {
-            const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(65536, entry.bytes - at));
-            write(compressed + at, count); at += count;
-        }
-    } else {
-        tinfl_decompressor decoder{}; tinfl_init(&decoder);
-        std::array<mz_uint8, TINFL_LZ_DICT_SIZE> output{};
-        std::size_t inputAt = 0, outputAt = 0;
-        for (;;) {
-            Check(cancelled);
-            auto inputSize = static_cast<std::size_t>(entry.compressed) - inputAt, outputSize = output.size() - outputAt;
-            const auto status = tinfl_decompress(&decoder, compressed + inputAt, &inputSize,
-                output.data(), output.data() + outputAt, &outputSize, 0);
-            inputAt += inputSize; write(output.data() + outputAt, outputSize); outputAt = (outputAt + outputSize) % output.size();
-            if (status == TINFL_STATUS_DONE) { Require(inputAt == entry.compressed); break; }
-            Require(status == TINFL_STATUS_HAS_MORE_OUTPUT && (inputSize || outputSize));
-        }
-    }
-    Require(written == entry.bytes, "storage");
-}
-void Extract(const fs::path& archive, const fs::path& destination, const Descriptor& descriptor, const Cancelled& cancelled) {
-    Archive zip(archive); const auto entries = Entries(zip, descriptor);
-    std::map<std::wstring, std::uint64_t> files;
-    for (const auto& entry : entries) {
+    while (written < count) {
         Check(cancelled);
-        if (entry.directory) Require(Directories(destination / entry.path, true), "storage");
-        else { ExtractFile(zip, entry, destination / entry.path, cancelled); files.emplace(Key(entry.path), entry.bytes); }
+        const auto chunk = static_cast<DWORD>(std::min<std::uint64_t>(count - written, 65536));
+        DWORD completed = 0;
+        Require(WriteFile(file.value, bytes + written, chunk, &completed, nullptr) && completed == chunk, "storage");
+        written += chunk;
+    }
+}
+void Extract(const fs::path& archive, const fs::path& destination, const Descriptor& descriptor,
+             const Component& component, const Cancelled& cancelled) {
+    // The LZMA SDK leaves CRC table setup to its caller.
+    static std::once_flag crcOnce;
+    std::call_once(crcOnce, [] { CrcGenerateTable(); });
+    MappedFile file(archive);
+    MemoryStream stream;
+    stream.vt.Look = StreamLook;
+    stream.vt.Skip = StreamSkip;
+    stream.vt.Read = StreamRead;
+    stream.vt.Seek = StreamSeek;
+    stream.data = file.data;
+    stream.size = file.size;
+    SevenZip sevenZip;
+    const auto opened = SzArEx_Open(&sevenZip.database, &stream.vt, &kArchiveAlloc, &kArchiveTempAlloc);
+    Require(opened == SZ_OK, ArchiveError(opened));
+    // The header is untrusted until the descriptor hash matched; bound the
+    // declared tree before creating any file.
+    std::uint64_t unpacked = 0;
+    for (UInt32 index = 0; index < sevenZip.database.NumFiles; ++index) {
+        if (SzArEx_IsDir(&sevenZip.database, index)) continue;
+        const auto bytes = SzArEx_GetFileSize(&sevenZip.database, index);
+        Require(bytes <= MaxUnpacked - unpacked, "invalid-response");
+        unpacked += bytes;
+    }
+    Require(unpacked == descriptor.unpacked, "invalid-response");
+    std::map<std::wstring, std::uint64_t> files;
+    std::set<std::wstring> names;
+    UInt32 block = static_cast<UInt32>(-1);
+    for (UInt32 index = 0; index < sevenZip.database.NumFiles; ++index) {
+        Check(cancelled);
+        const auto& database = sevenZip.database;
+        if (SzArEx_IsDir(&database, index)) continue;
+        Require(!SzBitWithVals_Check(&database.Attribs, index) ||
+            !(database.Attribs.Vals[index] & FILE_ATTRIBUTE_REPARSE_POINT), "invalid-response");
+        const auto nameLength = SzArEx_GetFileNameUtf16(&database, index, nullptr);
+        Require(nameLength > 1);
+        std::vector<UInt16> name(nameLength);
+        SzArEx_GetFileNameUtf16(&database, index, name.data());
+        auto relative = Utf8(name.data(), static_cast<int>(nameLength - 1));
+        std::replace(relative.begin(), relative.end(), '\\', '/');
+        const auto path = Relative(relative);
+        Require(names.insert(Key(path)).second);
+        size_t offset = 0, processed = 0;
+        const auto result = SzArEx_Extract(&database, &stream.vt, index, &block,
+            &sevenZip.buffer, &sevenZip.bufferSize, &offset, &processed, &kArchiveAlloc, &kArchiveTempAlloc);
+        Require(result == SZ_OK, ArchiveError(result));
+        Require(processed == SzArEx_GetFileSize(&database, index));
+        WriteFileContents(destination / path, processed ? sevenZip.buffer + offset : nullptr, processed, cancelled);
+        files.emplace(Key(path), processed);
     }
     const auto inventory = Inventory(destination, descriptor);
     Require(files.erase(L"runtime-inventory.json") == 1 && inventory["files"].size() == files.size());
@@ -372,7 +526,7 @@ void Extract(const fs::path& archive, const fs::path& destination, const Descrip
             FileHash(destination / path, bytes, cancelled) == sha256);
         files.erase(found);
     }
-    Require(files.empty() && Ready(destination, descriptor));
+    Require(files.empty() && Ready(destination, descriptor, component));
 }
 std::string Random() {
     std::array<UCHAR, 16> bytes{};
@@ -381,17 +535,19 @@ std::string Random() {
     for (const auto byte : bytes) { value += "0123456789abcdef"[byte >> 4]; value += "0123456789abcdef"[byte & 15]; }
     return value;
 }
-fs::path Ensure(const fs::path& executable, const fs::path& accounts, const Cancelled& cancelled,
-                const std::function<void(std::string_view)>& phase, const Transport& transport = {}) {
-    Check(cancelled); Require(!accounts.empty() && accounts.is_absolute(), "storage");
-    const auto descriptor = Describe(executable);
+fs::path Ensure(const fs::path& executable, const fs::path& cacheRoot, const Component& component,
+                const Cancelled& cancelled, const std::function<void(std::string_view)>& phase,
+                const Transport& transport = {}, const std::string& packageSource = {},
+                const RuntimeDownloadProgress& progress = {}) {
+    Check(cancelled); Require(!cacheRoot.empty() && cacheRoot.is_absolute(), "storage");
+    const auto descriptor = Describe(executable, component);
     static std::timed_mutex downloads;
     std::unique_lock lock(downloads, std::defer_lock);
     while (!lock.try_lock_for(std::chrono::milliseconds(20))) Check(cancelled);
     Check(cancelled);
-    const auto existing = Existing(executable, accounts, descriptor);
+    const auto existing = Existing(executable, cacheRoot, descriptor, component);
     if (!existing.empty()) return existing;
-    const auto parent = accounts.parent_path() / L"music-runtime", ready = parent / descriptor.id;
+    const auto parent = cacheRoot / component.folder, ready = parent / descriptor.id;
     Require(Directories(parent, true), "storage");
     const auto work = parent / (descriptor.id + "." + Random() + ".tmp");
     Require(CreateDirectoryW(Native(work).c_str(), nullptr) != FALSE, "storage");
@@ -399,7 +555,7 @@ fs::path Ensure(const fs::path& executable, const fs::path& accounts, const Canc
         fs::path path;
         ~Cleanup() { std::error_code ignored; fs::remove_all(fs::path(Native(path)), ignored); }
     } cleanup{work};
-    const auto archive = work / L"runtime.zip", content = work / L"content";
+    const auto archive = work / L"runtime.7z", content = work / L"content";
     Require(Directories(content, true), "storage");
     if (phase) phase("downloading");
     {
@@ -411,31 +567,59 @@ fs::path Ensure(const fs::path& executable, const fs::path& accounts, const Canc
             DWORD written = 0;
             Require(!size || (WriteFile(file.value, bytes, static_cast<DWORD>(size), &written, nullptr) && written == size), "storage");
             hash.Add(bytes, size); received += size;
+            if (progress) progress(received, descriptor.size);
         };
-        if (transport) transport(sink, cancelled); else Download(descriptor, sink, cancelled);
+        if (transport) transport(sink, cancelled); else Download(descriptor, component, packageSource, sink, cancelled);
         Check(cancelled); Require(received == descriptor.size && hash.Finish() == descriptor.sha256);
         Require(FlushFileBuffers(file.value) != FALSE, "storage");
     }
     if (phase) phase("extracting");
-    Extract(archive, content, descriptor, cancelled); Check(cancelled);
+    Extract(archive, content, descriptor, component, cancelled); Check(cancelled);
     if (!MoveFileExW(Native(content).c_str(), Native(ready).c_str(), MOVEFILE_WRITE_THROUGH))
-        Require(Ready(ready, descriptor), "storage");
+        Require(Ready(ready, descriptor, component), "storage");
     return ready;
 }
 }
 bool FoliaRuntimeAvailable(const fs::path& executable, const fs::path& accounts) noexcept {
-    try { return !accounts.empty() && accounts.is_absolute() && !Existing(executable, accounts, Describe(executable)).empty(); }
-    catch (...) { return false; }
+    try {
+        return !accounts.empty() && accounts.is_absolute() &&
+            !Existing(executable, accounts.parent_path(), Describe(executable, kMusic), kMusic).empty();
+    } catch (...) { return false; }
+}
+bool WallpaperRuntimeAvailable(const fs::path& executable, const fs::path& cacheRoot) noexcept {
+    try {
+        return !cacheRoot.empty() && cacheRoot.is_absolute() &&
+            !Existing(executable, cacheRoot, Describe(executable, kWallpaper), kWallpaper).empty();
+    } catch (...) { return false; }
 }
 fs::path EnsureFoliaRuntime(const fs::path& executable, const fs::path& accounts, const Cancelled& cancelled,
-                           const std::function<void(std::string_view)>& phase) {
-    return Ensure(executable, accounts, cancelled, phase);
+                           const std::function<void(std::string_view)>& phase, const std::string& packageSource) {
+    Require(!accounts.empty() && accounts.is_absolute(), "storage");
+    return Ensure(executable, accounts.parent_path(), kMusic, cancelled, phase, {}, packageSource);
+}
+fs::path EnsureWallpaperRuntime(const fs::path& executable, const fs::path& cacheRoot, const Cancelled& cancelled,
+                               const std::function<void(std::string_view)>& phase, const std::string& packageSource,
+                               const RuntimeDownloadProgress& progress) {
+    return Ensure(executable, cacheRoot, kWallpaper, cancelled, phase, {}, packageSource, progress);
+}
+fs::path EnsureTaskbarFrameworksRuntime(const fs::path& executable, const fs::path& cacheRoot,
+                                        const Cancelled& cancelled,
+                                        const std::function<void(std::string_view)>& phase,
+                                        const std::string& packageSource) {
+    return Ensure(executable, cacheRoot, kTaskbarFrameworks, cancelled, phase, {}, packageSource);
+}
+bool TaskbarFrameworksRuntimeAvailable(const fs::path& executable, const fs::path& cacheRoot) noexcept {
+    try {
+        return !cacheRoot.empty() && cacheRoot.is_absolute() &&
+            !Existing(executable, cacheRoot, Describe(executable, kTaskbarFrameworks), kTaskbarFrameworks).empty();
+    } catch (...) { return false; }
 }
 #ifdef SILLUNE_FOLIA_DOWNLOAD_TESTING
 fs::path EnsureFoliaRuntimeForTests(const fs::path& executable, const fs::path& accounts, const Cancelled& cancelled,
     const FoliaRuntimeTestTransport& transport, const std::function<void(std::string_view)>& phase) {
     Require(static_cast<bool>(transport), "unavailable");
-    return Ensure(executable, accounts, cancelled, phase, transport);
+    Require(!accounts.empty() && accounts.is_absolute(), "storage");
+    return Ensure(executable, accounts.parent_path(), kMusic, cancelled, phase, transport);
 }
 #endif
 }

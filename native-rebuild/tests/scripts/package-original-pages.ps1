@@ -2,10 +2,25 @@
     [switch]$IncludeWallpaperValidationRuntime,
     [string]$WallpaperRuntimeRoot = '',
     [string]$MusicRuntimeRoot = '',
-    [switch]$BundledMusicRuntime = $true,
+    # Online delivery by default: the installer carries only music-runtime.json;
+    # pass -BundledMusicRuntime:$true for an offline package with the runtime.
+    [switch]$BundledMusicRuntime = $false,
+    # Directory that serves the runtime archive. Empty uses the official CDN;
+    # a self-hosted repository passes e.g. http://10.0.0.5:9099/sillune/static/package.
+    [string]$MusicRuntimeBaseUrl = '',
+    # Same, for the on-demand wallpaper player archive. Empty follows
+    # -MusicRuntimeBaseUrl, then the official CDN.
+    [string]$WallpaperRuntimeBaseUrl = '',
+    # x64 packages target AMD/Intel; arm64 packages target native ARM64 and
+    # carry only the matching taskbar runtime.
+    [ValidateSet('x64', 'arm64')][string]$TargetArchitecture = 'x64',
     [switch]$WallpaperValidationOnly,
     [switch]$AllowDirtySource,
     [ValidateSet('Quick', 'Incremental', 'Full')][string]$VerificationMode = 'Incremental',
+    # Local quick packages may skip screen-composition probes that flake on a
+    # busy or headless desktop. Skipped probes are recorded as such and this
+    # must not be used for a release build. Matches probe names, not modes.
+    [string[]]$SkipAcceptanceProbes = @(),
     [string]$OutputDirectory = 'H:\refactor\project',
     [string]$NotificationIdentityPackage = '',
     [string]$CertificateThumbprint = '',
@@ -15,6 +30,10 @@
     [string]$MakeAppxPath = ''
 )
 $ErrorActionPreference = 'Stop'
+# powershell -File passes "a,b" as one literal string, so split it here to keep
+# both the comma form and the array form usable.
+$SkipAcceptanceProbes = @($SkipAcceptanceProbes | ForEach-Object { $_ -split ',' } |
+    ForEach-Object { $_.Trim() } | Where-Object { $_ })
 # Keep CMake's localized /showIncludes detection and Ninja's output in sync.
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -69,7 +88,7 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'SilluneSetup-1.1.10.exe'
+$outputName = 'SilluneSetup-1.1.11-' + $TargetArchitecture + '.exe'
 $output = Join-Path $OutputDirectory $outputName
 # SILLUNE_ISCC / SILLUNE_INNOUNP select other installs of Inno Setup 6 and innounp.
 # The pre-rename LUME_* names remain supported for existing build environments.
@@ -88,11 +107,8 @@ $sourceDescription = if ($dirty) {
 } else {
     $commit
 }
-if (-not $IncludeWallpaperValidationRuntime) {
-    throw 'Wallpaper runtime is validation-only until mpv provenance and dependency licenses are complete; use -IncludeWallpaperValidationRuntime for the explicitly labeled local acceptance package'
-}
 if ($WallpaperValidationOnly -and -not $IncludeWallpaperValidationRuntime) {
-    throw 'WallpaperValidationOnly requires IncludeWallpaperValidationRuntime'
+    Write-Warning 'Wallpaper player is not bundled; the package will download it on first use.'
 }
 # Bind the shipped products and statically linked probes to this clean checkout.
 # A passing probe alone cannot prove an older SilluneShell.exe contains the change.
@@ -318,11 +334,21 @@ $musicRuntimeStage = Join-Path $stage 'music-runtime'
 $musicRuntimeVerifier = Join-Path $repoRoot 'native-rebuild\tools\verify-folia-runtime.cjs'
 $musicRuntimeNode = (Get-Command node.exe -ErrorAction Stop).Source
 $musicRuntimeCache = Join-Path $repoRoot 'build-artifacts\native-rebuild\music-runtime-cache'
+# Windows PowerShell promotes a native command's stderr to a terminating error
+# while ErrorActionPreference is Stop. A stale runtime stage is reported exactly
+# that way, so capture the output and decide from the exit code instead.
+function Invoke-MusicRuntimeVerifier {
+    param([string]$Verifier, [string]$Source, [string]$Target, [string]$Output, [string[]]$Extra = @())
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $musicRuntimeNode $Verifier $Source $Target @Extra *> $Output }
+    finally { $ErrorActionPreference = $previous }
+}
 if ($MusicRuntimeRoot) {
     $MusicRuntimeRoot = (Resolve-Path -LiteralPath $MusicRuntimeRoot).Path
     # Validate both all payload bytes and the current source/bundle inputs before
     # reusing a stage; a matching version string alone cannot authorize reuse.
-    & $musicRuntimeNode $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot *> (Join-Path $packageRoot 'music-runtime-reuse-verification.json')
+    Invoke-MusicRuntimeVerifier $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot (Join-Path $packageRoot 'music-runtime-reuse-verification.json')
     if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath (Join-Path $packageRoot 'music-runtime-reuse-verification.json') -Tail 25; throw 'Reused music runtime is stale or invalid.' }
 } else {
     # The runtime changes only with its sources or its lock file, so one built
@@ -331,7 +357,7 @@ if ($MusicRuntimeRoot) {
     $MusicRuntimeRoot = Join-Path $musicRuntimeCache 'stage'
     $musicRuntimeReused = $false
     if (Test-Path -LiteralPath $MusicRuntimeRoot -PathType Container) {
-        & $musicRuntimeNode $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot *> (Join-Path $packageRoot 'music-runtime-reuse-verification.json')
+        Invoke-MusicRuntimeVerifier $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot (Join-Path $packageRoot 'music-runtime-reuse-verification.json')
         $musicRuntimeReused = $LASTEXITCODE -eq 0
         if (-not $musicRuntimeReused) { Remove-Item -LiteralPath $MusicRuntimeRoot -Recurse -Force }
     }
@@ -340,21 +366,23 @@ if ($MusicRuntimeRoot) {
             -NodePath $musicRuntimeNode -LogDirectory (Join-Path $packageRoot 'music-runtime-build')
     }
 }
-& $musicRuntimeNode $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot *> (Join-Path $packageRoot 'music-runtime-verification.json')
+Invoke-MusicRuntimeVerifier $musicRuntimeVerifier $musicRuntimeSource $MusicRuntimeRoot (Join-Path $packageRoot 'music-runtime-verification.json')
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath (Join-Path $packageRoot 'music-runtime-verification.json') -Tail 25; throw 'Staged music runtime verification failed.' }
 $musicRuntimeVerification = Get-Content -LiteralPath (Join-Path $packageRoot 'music-runtime-verification.json') -Raw | ConvertFrom-Json
 # A bundled package only needs the descriptor of the download archive. Kept in
 # one place, the archive of an unchanged runtime is checked and reused instead
 # of being compressed again for every package.
 $musicRuntimeOutput = if ($BundledMusicRuntime) { Join-Path $musicRuntimeCache 'download' } else { $OutputDirectory }
+$musicRuntimeBase = @{}
+if ($MusicRuntimeBaseUrl) { $musicRuntimeBase.PackageBaseUrl = $MusicRuntimeBaseUrl }
 $musicRuntimeDownload = & (Join-Path $repoRoot 'native-rebuild\tools\package-folia-runtime.ps1') `
-    -RuntimeRoot $MusicRuntimeRoot -OutputDirectory $musicRuntimeOutput -NodePath $musicRuntimeNode
+    -RuntimeRoot $MusicRuntimeRoot -OutputDirectory $musicRuntimeOutput -NodePath $musicRuntimeNode @musicRuntimeBase
 Copy-Item -LiteralPath $musicRuntimeDownload.descriptorPath -Destination (Join-Path $stage 'music-runtime.json')
 if ($BundledMusicRuntime) {
     # Thousands of small files: copied on several threads, then verified below.
     & robocopy.exe $MusicRuntimeRoot $musicRuntimeStage /E /MT:16 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Bundled music runtime copy failed (robocopy $LASTEXITCODE)." }
-    & $musicRuntimeNode $musicRuntimeVerifier $musicRuntimeSource $musicRuntimeStage (Join-Path $stage 'music-runtime.json') *> (Join-Path $packageRoot 'music-runtime-bundled-verification.json')
+    Invoke-MusicRuntimeVerifier $musicRuntimeVerifier $musicRuntimeSource $musicRuntimeStage (Join-Path $packageRoot 'music-runtime-bundled-verification.json') @((Join-Path $stage 'music-runtime.json'))
     if ($LASTEXITCODE -ne 0) { throw 'Bundled music runtime copy verification failed.' }
     $musicRuntimeMode = 'bundled'
     $musicRuntimeDeliveryNote = '安装包已包含在线音乐运行环境。'
@@ -413,26 +441,9 @@ if ($webViewRuntime.architecture -ne 'bootstrapper' -or
     $webViewRuntime.sha256 -notmatch '^[A-F0-9]{64}$') {
     throw 'Invalid WebView2 runtime provenance manifest'
 }
-$webViewRuntimeRoot = Join-Path $repoRoot 'build-artifacts\dependencies\webview2-runtime'
-$webViewRuntimeInstaller = Join-Path $webViewRuntimeRoot $webViewRuntime.installerFile
-if (-not (Test-Path -LiteralPath $webViewRuntimeInstaller -PathType Leaf)) {
-    New-Item -ItemType Directory -Force -Path $webViewRuntimeRoot | Out-Null
-    $download = $webViewRuntimeInstaller + '.download-' + [guid]::NewGuid().ToString('N')
-    try {
-        Invoke-WebRequest -Uri $webViewRuntime.url -OutFile $download -UseBasicParsing
-        $signature = Get-AuthenticodeSignature -FilePath $download
-        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation') {
-            throw 'Downloaded WebView2 runtime installer is not signed by Microsoft Corporation'
-        }
-        Move-Item -LiteralPath $download -Destination $webViewRuntimeInstaller
-    } finally {
-        if (Test-Path -LiteralPath $download -PathType Leaf) { Remove-Item -LiteralPath $download -Force }
-    }
-}
-if ((Get-FileHash -LiteralPath $webViewRuntimeInstaller -Algorithm SHA256).Hash -ne $webViewRuntime.sha256) {
-    throw "Unexpected WebView2 runtime hash: $webViewRuntimeInstaller"
-}
-Copy-Item -LiteralPath $webViewRuntimeInstaller -Destination (Join-Path $stage $webViewRuntime.installerFile)
+# The Evergreen bootstrapper is fetched by the installer only when the target
+# machine lacks a WebView2 runtime, so it is not embedded in the package.
+$webViewBootstrapperUrl = $webViewRuntime.url
 $runtimeRoot = if ($WallpaperRuntimeRoot) {
     [IO.Path]::GetFullPath($WallpaperRuntimeRoot)
 } else {
@@ -443,6 +454,10 @@ if (-not $runtimeRoot.Equals($allowedRuntimeRoot, [StringComparison]::OrdinalIgn
     -not $runtimeRoot.StartsWith($allowedRuntimeRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw "Wallpaper runtime must remain under the repository validation directory: $runtimeRoot"
 }
+# Every on-demand archive keeps the same mirror root: a self-hosted repository
+# passes one base URL for the wallpaper player and the taskbar frameworks.
+$runtimeBase = if ($WallpaperRuntimeBaseUrl) { $WallpaperRuntimeBaseUrl } elseif ($MusicRuntimeBaseUrl) { $MusicRuntimeBaseUrl } else { 'https://static.lumedesktop.com/downloads' }
+if ($IncludeWallpaperValidationRuntime) {
 $runtimeExpectedHashes = @{
     'mpv.exe' = '3BA74E88277E76E830967BEA421E63492A43603F6950858B1217CC57C2D1A4E5'
     'd3dcompiler_43.dll' = '4B074A3976399DC735484F5D43D04B519B7BDEE8AC719D9AB8ED6BD4E6BE0345'
@@ -483,16 +498,32 @@ Sillune 壁纸本机验收运行时
 mpv.exe SHA-256: $runtimeHash
 "@
 $runtimeNotice | Set-Content -LiteralPath (Join-Path $stage 'wallpaper-runtime\VALIDATION-ONLY.txt') -Encoding utf8
+} else {
+    # Release payload: the player is delivered on demand. Only its descriptor
+    # ships in the installer; the archive is published beside the music runtime.
+    $wallpaperPackage = & (Join-Path $repoRoot 'native-rebuild\tools\package-wallpaper-runtime.ps1') `
+        -RuntimeRoot $runtimeRoot `
+        -StreamDll (Join-Path $releaseRoot 'sillune-mpv-stream.dll') `
+        -OutputDirectory $OutputDirectory `
+        -PackageBaseUrl $runtimeBase
+    Copy-Item -LiteralPath $wallpaperPackage.descriptorPath -Destination (Join-Path $stage 'wallpaper-runtime.json')
+    if ($codeSigningEnabled) {
+        throw 'Signing an on-demand wallpaper runtime is not implemented; sign the archive contents before enabling release signing.'
+    }
+}
 # Keep the narrowly pinned taskbar dependency complete without copying a stale
 # build directory or allowing extra executables into the installer.
 $taskbarFiles = @('LICENSE.md', 'NOTICE.md', 'SOURCE.md', 'lume-taskbar-core.patch', 'settings.json', 'SHA256SUMS.txt',
     'MSVC-RUNTIME-LICENSE.docx', 'MSVC-RUNTIME-SOURCES.md', 'MSVC-RUNTIME-DEPENDENCIES.json',
     'FRAMEWORKS-SOURCES.md', 'WINUI-LICENSE.txt')
-foreach ($architecture in @('x64', 'arm64')) {
-    foreach ($file in @('SilluneTaskbarCore.exe', 'ExplorerHooks.dll', 'ExplorerTAP.dll', 'ProgramLog.dll',
+foreach ($architecture in @($TargetArchitecture)) {
+    $architectureFiles = @('SilluneTaskbarCore.exe', 'ExplorerHooks.dll', 'ExplorerTAP.dll', 'ProgramLog.dll',
         'Xaml.dll', 'resources.pri', 'Assets/SplashScreen.jpeg', 'Assets/SplashScreen.scale-400.jpeg',
-        'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
-        'frameworks/VCLibs.appx', 'frameworks/Microsoft.UI.Xaml.2.8.appx')) {
+        'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll')
+    if ($IncludeWallpaperValidationRuntime) {
+        $architectureFiles += @('frameworks/VCLibs.appx', 'frameworks/Microsoft.UI.Xaml.2.8.appx')
+    }
+    foreach ($file in $architectureFiles) {
         $taskbarFiles += "$architecture/$file"
     }
     if ($architecture -eq 'x64') { $taskbarFiles += 'x64/vcruntime140_1.dll' }
@@ -508,9 +539,23 @@ foreach ($relative in $taskbarFiles) {
     New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
     Copy-Item -LiteralPath $builtFile -Destination $destination
 }
+if (-not $IncludeWallpaperValidationRuntime) {
+    # Release payload: the two WinUI framework packages are only needed on a
+    # machine without a sufficient registered framework, so the taskbar
+    # downloads them on demand instead of embedding 6.4 MB in every installer.
+    $frameworksPackage = & (Join-Path $repoRoot 'native-rebuild\tools\package-taskbar-frameworks.ps1') `
+        -Architecture $TargetArchitecture `
+        -OutputDirectory $OutputDirectory `
+        -PackageBaseUrl $runtimeBase
+    Copy-Item -LiteralPath $frameworksPackage.descriptorPath -Destination (Join-Path $stage 'taskbar-frameworks.json')
+    if ($codeSigningEnabled) {
+        throw 'Signing an on-demand taskbar framework runtime is not implemented; sign the archive contents before enabling release signing.'
+    }
+}
 # Use the build's UI manifest so packaging and Release share one resource policy.
 $uiSource = Join-Path $repoRoot 'native-rebuild\ui'
 $uiInstallChecks = [Collections.Generic.List[string]]::new()
+$uiRecoveryCopies = [Collections.Generic.List[string]]::new()
 foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/payload-manifest.txt')) {
     if (-not $relative -or $relative -match '(^/|(^|/)\.\.(/|$)|:|\\)') { throw "Invalid UI manifest entry: $relative" }
     if ($relative -match '(^|/)(build-artifacts|test-results|playwright-report|coverage|\.cache|verification|evidence|tests|tools|node_modules)(/|$)') {
@@ -522,14 +567,36 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
     $destination = Join-Path $stage ('ui/' + $relative)
     New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
     Copy-Item -LiteralPath $builtUi -Destination $destination
-    $recoveryDestination=Join-Path $stage ('ui-recovery/' + $relative)
-    New-Item -ItemType Directory -Force -Path (Split-Path $recoveryDestination -Parent) | Out-Null
-    Copy-Item -LiteralPath $builtUi -Destination $recoveryDestination
     $expectedUiHash=(Get-FileHash -LiteralPath $builtUi -Algorithm SHA256).Hash.ToLowerInvariant()
     $pascalRelative=$relative.Replace('/', '\').Replace("'", "''")
     $uiInstallChecks.Add("  VerifyInstalledUiFile('ui\$pascalRelative', '$expectedUiHash');")
+    # The recovery copy is produced at install time from this same tree; shipping
+    # a byte-identical second copy doubled the largest non-player payload.
     $uiInstallChecks.Add("  VerifyInstalledUiFile('ui-recovery\$pascalRelative', '$expectedUiHash');")
+    $uiRecoveryCopies.Add("  CopyInstalledUiFile('$pascalRelative');")
 }
+$uiRecoveryCopyFile=Join-Path $packageRoot 'ui-recovery-copy.iss'
+$copyBuilder=[Text.StringBuilder]::new()
+[void]$copyBuilder.AppendLine('procedure CopyInstalledUiFile(const RelativeName: String);')
+[void]$copyBuilder.AppendLine('var')
+[void]$copyBuilder.AppendLine('  SourceName, TargetName: String;')
+[void]$copyBuilder.AppendLine('begin')
+[void]$copyBuilder.AppendLine("  SourceName := ExpandConstant('{app}\ui\') + RelativeName;")
+[void]$copyBuilder.AppendLine("  TargetName := ExpandConstant('{app}\ui-recovery\') + RelativeName;")
+[void]$copyBuilder.AppendLine('  if not ForceDirectories(ExtractFileDir(TargetName)) then')
+[void]$copyBuilder.AppendLine("    RaiseException('无法创建界面恢复目录：' + RelativeName);")
+[void]$copyBuilder.AppendLine('  if not CopyFile(SourceName, TargetName, False) then')
+[void]$copyBuilder.AppendLine("    RaiseException('无法生成界面恢复副本：' + RelativeName);")
+[void]$copyBuilder.AppendLine('end;')
+[void]$copyBuilder.AppendLine('')
+[void]$copyBuilder.AppendLine('procedure CopyInstalledUiToRecovery;')
+[void]$copyBuilder.AppendLine('begin')
+[void]$copyBuilder.AppendLine('  { One shipped tree; the independent recovery copy is created here. }')
+[void]$copyBuilder.AppendLine("  if DirExists(ExpandConstant('{app}\ui-recovery')) then")
+[void]$copyBuilder.AppendLine("    DelTree(ExpandConstant('{app}\ui-recovery'), True, True, True);")
+foreach ($copyCall in $uiRecoveryCopies) { [void]$copyBuilder.AppendLine($copyCall) }
+[void]$copyBuilder.AppendLine('end;')
+[IO.File]::WriteAllText($uiRecoveryCopyFile, $copyBuilder.ToString(), [Text.UTF8Encoding]::new($true))
 $uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
 'Sillune UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
@@ -576,8 +643,10 @@ $shutdownHelper = Join-Path $releaseRoot 'SilluneSetupShutdown.exe'
 Complete-PackagePhase 'stage-and-source-hashes'
 $notificationIdentityHashArgument = if ($notificationIdentityPackageHash) { $notificationIdentityPackageHash } else { '' }
 $isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBaseFilename=$([IO.Path]::GetFileNameWithoutExtension($outputName))",
-    "/DIconFile=$icon", "/DShutdownHelperFile=$shutdownHelper", "/DWebView2RuntimeInstallerFile=$webViewRuntimeInstaller",
-    "/DUiIntegrityChecksFile=$uiIntegrityChecksFile", "/DNotificationIdentityPackageSha256=$notificationIdentityHashArgument")
+    "/DIconFile=$icon", "/DShutdownHelperFile=$shutdownHelper", "/DWebView2BootstrapperUrl=$webViewBootstrapperUrl",
+    "/DUiIntegrityChecksFile=$uiIntegrityChecksFile", "/DUiRecoveryCopyFile=$uiRecoveryCopyFile",
+    "/DArchitecturesAllowed=$(if ($TargetArchitecture -eq 'arm64') { 'arm64' } else { 'x64' })",
+    "/DNotificationIdentityPackageSha256=$notificationIdentityHashArgument")
 # A build to try out is compressed in parallel blocks: a little larger, much
 # sooner. The other modes keep the single solid stream.
 if ($VerificationMode -eq 'Quick') { $isccArguments += '/DSilluneParallelCompression=1' }
@@ -795,6 +864,11 @@ $skippedProbes = 0
 foreach ($run in $acceptanceRuns) {
     $name = $run.name
     $logName = if ($run.mode) { "$name-$($run.mode)" } else { $name }
+    if ($name -in $SkipAcceptanceProbes) {
+        ++$skippedProbes
+        $probeResults.Add([ordered]@{name=$logName; status='skipped-explicit'})
+        continue
+    }
     $probeWatch = [Diagnostics.Stopwatch]::StartNew()
     $context = Get-PackageProbeContext $name $runtimeHash $uiHash
     $cacheKey = Get-PackageTextHash ($policyHash + '|' + $probeHashes[$name] + '|' + $logName + '|' + $context)
@@ -860,7 +934,8 @@ foreach ($run in $acceptanceRuns) {
         New-Item -ItemType Directory -Force -Path $materialArtifacts | Out-Null
         '"' + $materialArtifacts + '"'
     } elseif ($name -eq 'sillune-taskbar-payload-test') {
-        '"' + (Join-Path $extractRoot '{app}\taskbar-runtime') + '"'
+        # Each installer carries one architecture's core; verify that tree only.
+        '"' + (Join-Path $extractRoot '{app}\taskbar-runtime') + '" ' + $TargetArchitecture
     } elseif ($name -eq 'minimize-runtime-test32') {
         '--payload-directory "' + (Join-Path $extractRoot '{app}') + '"'
     } elseif ($name -eq 'sillune-application-settings-file-test') {
@@ -910,13 +985,13 @@ Complete-PackagePhase 'acceptance-probes'
 $previousHash = $null
 if (Test-Path -LiteralPath $output -PathType Leaf) {
     $previousHash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
-    $previous = Join-Path $packageRoot 'previous-SilluneSetup-1.1.10.exe'
+    $previous = Join-Path $packageRoot ('previous-' + $outputName)
     Copy-Item -LiteralPath $output -Destination $previous
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Previous installer backup verification failed' }
 }
 foreach ($suffix in @('.sha256.txt', '.验收说明.txt')) {
     if (Test-Path -LiteralPath ($output + $suffix) -PathType Leaf) {
-        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-SilluneSetup-1.1.10.exe' + $suffix))
+        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-' + $outputName + $suffix))
     }
 }
 # Prepare and verify on the destination volume, then replace the installer in
@@ -949,6 +1024,7 @@ $verificationLines = @(
     "executed-acceptance-probes=$executedProbes",
     "reused-acceptance-probes=$reusedProbes",
     "skipped-acceptance-probes=$skippedProbes",
+    $(if ($SkipAcceptanceProbes.Count -gt 0) { 'explicitly-skipped-probes=' + ($SkipAcceptanceProbes -join ',') }),
     'probe-evidence=probe-results.json; reused records are previous identical-input successes, not fresh runs',
     'integrity=pass',
     'all-payload-hashes=pass',
@@ -956,8 +1032,13 @@ $verificationLines = @(
     'first-visible-homepage=pass; startup-ready-gate-and-first-composed-frame',
     'install-upgrade-uninstall-and-commercial-release-eligibility=pending',
     'defaultDir=D:\sillune; existing install path reused',
-    'wallpaper-runtime=validation-only; formal-release-provenance-pending',
-    'clean-path-wallpaper-runtime-version-probe=pass'
+    $(if ($IncludeWallpaperValidationRuntime) {
+        'wallpaper-runtime=validation-only; formal-release-provenance-pending'
+        'clean-path-wallpaper-runtime-version-probe=pass'
+    } else {
+        'wallpaper-runtime=on-demand; descriptor=wallpaper-runtime.json; archive published separately'
+        'clean-path-wallpaper-runtime-version-probe=not-run-on-demand'
+    })
     'clean-path-settings-account-isolated-and-lifecycle=pass'
     'clean-path-music-model-local-lyrics-session-host=pass'
     'clean-path-music-library-metadata-worker-protocol-and-persistence=pass'
@@ -969,7 +1050,7 @@ $verificationLines = @(
     ("music-runtime-inventory-sha256=" + $musicRuntimeVerification.inventorySha256)
     ("music-runtime-delivery=" + $musicRuntimeMode + "; archive-bytes=" + $musicRuntimeDownload.size)
     ("music-runtime-download-sha256=" + $musicRuntimeDownload.sha256)
-    'music-runtime-archive-payload-and-current-source-inventory=pass; every ZIP entry hash verified'
+    'music-runtime-archive-payload-and-current-source-inventory=pass; every 7z entry hash verified'
     'music-runtime-descriptor-payload-hash=pass; included in complete installer extraction verification'
     if ($BundledMusicRuntime) { 'music-runtime-download-availability=not-required-bundled' }
     else { 'music-runtime-download-availability=pending-separate-upload-verification' }

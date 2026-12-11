@@ -65,6 +65,7 @@ export const initialState = () => ({
   dockStatus:"loading",dockError:"",dockLoadStatus:"fresh",dockMaterialStatus:"inactive",
   ...initialIslandState(),
   wallpaper:{revision:-1,status:"idle",error:"",loadStatus:"fresh",playerAvailable:false,
+    player:{status:"idle",phase:"",error:""},
     catalogStatus:"idle",catalogError:"",catalog:[],library:[],displays:[],
     download:{id:"",status:"idle",received:0,total:0,error:""},pauseFullscreen:false},
   wallpaperStatus:"loading",wallpaperRequestRevision:null,wallpaperCatalogRequested:false,

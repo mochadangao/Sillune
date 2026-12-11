@@ -34,10 +34,33 @@ target_compile_definitions(sillune-music-library PRIVATE UNICODE _UNICODE WIN32_
 target_link_libraries(sillune-music-library PUBLIC sillune-music-local PRIVATE sillune-platform-windows ole32 shell32 windowscodecs uuid)
 sillune_enable_native_warnings(sillune-music-library)
 
+# Decoder for the first-use music-runtime 7z archive. The LZMA SDK is
+# public-domain C and is deliberately built without the project's /W4 /WX
+# flags: it is unmodified upstream code.
+add_library(sillune-7z STATIC
+  vendor/7z/7zAlloc.c
+  vendor/7z/7zArcIn.c
+  vendor/7z/7zBuf.c
+  vendor/7z/7zCrc.c
+  vendor/7z/7zCrcOpt.c
+  vendor/7z/7zDec.c
+  vendor/7z/7zStream.c
+  vendor/7z/Bcj2.c
+  vendor/7z/Bra.c
+  vendor/7z/Bra86.c
+  vendor/7z/BraIA64.c
+  vendor/7z/CpuArch.c
+  vendor/7z/Delta.c
+  vendor/7z/Lzma2Dec.c
+  vendor/7z/LzmaDec.c
+)
+target_include_directories(sillune-7z PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/vendor/7z)
+target_compile_definitions(sillune-7z PRIVATE _CRT_SECURE_NO_WARNINGS)
+set_target_properties(sillune-7z PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+
 add_library(sillune-music-accounts STATIC
   apps/shell/music_provider_account_session.cpp
   platform/windows/folia_music_runtime.cpp
-  platform/windows/folia_runtime_download.cpp
   platform/windows/music_provider_http.cpp
   platform/windows/music_login_diagnosis.cpp
   platform/windows/music_provider_crypto.cpp
@@ -50,7 +73,7 @@ add_library(sillune-music-accounts STATIC
 target_include_directories(sillune-music-accounts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(sillune-music-accounts PUBLIC cxx_std_17)
 target_compile_definitions(sillune-music-accounts PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(sillune-music-accounts PRIVATE winhttp bcrypt crypt32 ws2_32 shell32 sillune-music-host-client)
+target_link_libraries(sillune-music-accounts PRIVATE winhttp bcrypt crypt32 ws2_32 shell32 sillune-music-host-client sillune-7z sillune-platform-windows)
 sillune_enable_native_warnings(sillune-music-accounts)
 
 add_library(sillune-music-online STATIC

@@ -135,7 +135,7 @@ MusicProviderAccountOptions MusicAccountOptions(const DesktopApplicationOptions&
     accounts.verification = options.verification;
     accounts.wake = std::move(wake);
     if (!accounts.verification && !accounts.execute)
-        accounts.runtime = SharedFoliaMusicRuntime(accounts.root);
+        accounts.runtime = SharedFoliaMusicRuntime(accounts.root, options.wallpaperOptions.catalogSource);
     return accounts;
 }
 MusicBackgroundSessionOptions MusicBackgroundOptions(const DesktopApplicationOptions& options,
@@ -720,7 +720,7 @@ struct DesktopApplication::State {
     MusicSessionOptions PlaybackOptions() {
         auto value=MusicOptions(options,[this]{Wake();});
         if (!options.verification && !value.createHost) {
-            auto runtime = SharedFoliaMusicRuntime(options.musicAccounts.root);
+            auto runtime = SharedFoliaMusicRuntime(options.musicAccounts.root, options.wallpaperOptions.catalogSource);
             value.issuedSource = [runtime](std::string_view source) { return runtime->SourceAllowed(source); };
         }
         value.analysisActive=[this]{ return dynamicIsland.AnalysisActive(); };
@@ -743,7 +743,7 @@ struct DesktopApplication::State {
     MusicOnlineOptions OnlineOptions() {
         auto value=options.musicOnline;
         value.verification=options.verification;
-        if (!value.verification && !value.execute) value.runtime = SharedFoliaMusicRuntime(options.musicAccounts.root);
+        if (!value.verification && !value.execute) value.runtime = SharedFoliaMusicRuntime(options.musicAccounts.root, options.wallpaperOptions.catalogSource);
         if(!value.acquire)value.acquire=[this](auto provider){return musicAccounts.AcquireCredentials(provider);};
         if(!value.current)value.current=[this](const auto& lease){return musicAccounts.IsCurrent(lease);};
         value.wake=[this]{Wake();};
@@ -1842,6 +1842,8 @@ int RunDesktopApplication(HINSTANCE instance){
         executable.resize(executableLength);
         options.taskbarPaths.payloadRoot=std::filesystem::path(executable).parent_path()/L"taskbar-runtime";
         options.wallpaperOptions.executable=(std::filesystem::path(executable).parent_path()/L"wallpaper-runtime"/L"mpv.exe").wstring();
+        // wallpaper-runtime.json lives next to the shell, not beside mpv.exe.
+        options.wallpaperOptions.runtimeDescriptorRoot=(std::filesystem::path(executable).parent_path()).wstring();
         options.music.executable=(std::filesystem::path(executable).parent_path()/L"SilluneMusicHost.exe").wstring();
     }
     // 音符律动 melody analysis: whole-song decode and analysis on the session worker.
@@ -1885,9 +1887,15 @@ int RunDesktopApplication(HINSTANCE instance){
         }
     }
     options.wallpaperOptions.root=sillune::platform::windows::GetWallpaperRootPath(wallpaperDirectory);
+    // The wallpaper player is downloaded on demand into the per-user data
+    // folder; the installer only carries its descriptor.
+    options.wallpaperOptions.runtimeCacheRoot=sillune::platform::windows::GetSilluneDataRootPath();
     // A malformed hand-edited value is ignored rather than allowed to widen
     // the URL policy; Settings rejects it before saving.
     options.wallpaperOptions.catalogSource=sillune::wallpaper::NormalizeCatalogSource(wallpaperSource);
+    // The taskbar framework appx packages are fetched from the same repository
+    // only when the machine lacks them.
+    options.taskbarPaths.packageSource=options.wallpaperOptions.catalogSource;
     int result=1;
     {sillune::shell::DesktopApplication app(instance,std::move(options));result=app.Run();}
     sillune::platform::windows::diag::Log("app","exited, code "+std::to_string(result));

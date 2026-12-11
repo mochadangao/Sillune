@@ -34,6 +34,9 @@ std::string GetDesktopIconsPreferencesPath();
 std::string GetTaskbarPreferencesPath();
 std::string GetMinimizePreferencesPath();
 std::string GetMusicPreferencesPath();
+// Root of the per-user Sillune data folder (LocalAppData\Sillune, or the
+// migrated legacy folder). Empty when it cannot be resolved.
+std::string GetSilluneDataRootPath();
 std::string GetMusicBackgroundRootPath();
 std::string GetMusicBackgroundPreferencesPath();
 std::string GetWallpaperRootPath();

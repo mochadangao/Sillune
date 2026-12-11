@@ -1,0 +1,10 @@
+LZMA SDK 26.04
+
+The LZMA SDK is written by Igor Pavlov and placed in the public domain.
+See https://www.7-zip.org/sdk.html and DOC/lzma-sdk.txt in the upstream
+package. The files in this directory are unmodified copies from the
+official LZMA SDK archive lzma2604.7z.
+
+This directory contains only the decoder-side sources needed to read
+7z archives created by the packaging tools. The encoder sources are not
+included.

@@ -267,6 +267,15 @@ std::string GetDesktopIconsPreferencesPath() { return PreferencesPath(L"desktop-
 std::string GetTaskbarPreferencesPath() { return PreferencesPath(L"taskbar-state.json"); }
 std::string GetMinimizePreferencesPath() { return PreferencesPath(L"minimize-animation-preferences.json"); }
 std::string GetMusicPreferencesPath() { return PreferencesPath(L"music-preferences.json"); }
+std::string GetSilluneDataRootPath() {
+    const auto& root = DataRootWide();
+    if (root.empty()) return {};
+    const int bytes = WideCharToMultiByte(CP_UTF8, 0, root.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    if (bytes <= 0) return {};
+    std::string result(static_cast<std::size_t>(bytes - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, root.c_str(), -1, result.data(), bytes, nullptr, nullptr);
+    return result;
+}
 std::string GetMusicBackgroundRootPath() { return PathUnderSillune(L"MusicBackground", true); }
 std::string GetMusicBackgroundPreferencesPath() {
     const auto root = GetMusicBackgroundRootPath();

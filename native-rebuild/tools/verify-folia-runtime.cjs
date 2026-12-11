@@ -32,13 +32,23 @@ function verifyRuntime(runtimeRoot, stage) {
         bytes: actual.reduce((sum, item) => sum + item.bytes, 0), inventorySha256: sha256(path.join(stage, 'runtime-inventory.json')) };
 }
 
+function descriptorUrl(value, archive) {
+    // The descriptor names the exact archive it serves; the host may be the
+    // official CDN or a self-hosted mirror.
+    let url;
+    try { url = new URL(value); } catch { return false; }
+    return (url.protocol === 'https:' || url.protocol === 'http:') &&
+        !url.username && !url.password && !url.search && !url.hash &&
+        url.pathname.endsWith(`/${archive}`);
+}
+
 function verifyDescriptor(stage, descriptorPath) {
     const descriptor = JSON.parse(fs.readFileSync(descriptorPath, 'utf8'));
     const inventorySha256 = sha256(safeFile(stage, 'runtime-inventory.json'));
     if (descriptor.schemaVersion !== 1 || descriptor.id !== inventorySha256)
         throw new Error('Runtime descriptor does not match the bundled inventory');
     if (!/^[a-f0-9]{64}$/.test(descriptor.sha256) ||
-        descriptor.url !== `https://static.lumedesktop.com/downloads/SilluneMusicRuntime-${descriptor.sha256.slice(0, 16)}.zip` ||
+        !descriptorUrl(descriptor.url, `SilluneMusicRuntime-${descriptor.sha256.slice(0, 16)}.7z`) ||
         !Number.isSafeInteger(descriptor.size) || descriptor.size < 22 ||
         !Number.isSafeInteger(descriptor.unpackedBytes) || descriptor.unpackedBytes <= 0)
         throw new Error('Invalid runtime download descriptor');

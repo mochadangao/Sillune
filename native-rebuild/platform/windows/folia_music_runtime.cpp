@@ -33,7 +33,8 @@ std::string PublicError(const Json& error) {
 }
 }
 struct FoliaMusicRuntime::Impl {
-    explicit Impl(std::filesystem::path value) : root(std::move(value)) {}
+    explicit Impl(std::filesystem::path value, std::string source)
+        : root(std::move(value)), packageSource(std::move(source)) {}
     ~Impl() { Shutdown(); }
     struct Pending { bool done = false; Json answer; };
     bool Alive() const { return alive.load(); }
@@ -153,7 +154,7 @@ struct FoliaMusicRuntime::Impl {
         if (initialized && Alive()) return;
         Close();
         std::filesystem::path directory;
-        try { directory = EnsureFoliaRuntime(ExecutableDirectory(), root, cancelled); }
+        try { directory = EnsureFoliaRuntime(ExecutableDirectory(), root, cancelled, {}, packageSource); }
         catch (...) { music::auth::CheckCancelled(cancelled); throw std::runtime_error("runtime-download"); }
         const auto executable = directory / L"SilluneMusicProviderHost.exe";
         const auto script = directory / L"main.cjs";
@@ -245,6 +246,8 @@ struct FoliaMusicRuntime::Impl {
         Close();
     }
     std::filesystem::path root;
+    // Configured wallpaper repository root; empty uses the packaged address.
+    std::string packageSource;
     HANDLE process = nullptr, job = nullptr, input = nullptr, output = nullptr;
     std::thread reader, writer;
     mutable std::mutex mutex;
@@ -258,7 +261,8 @@ struct FoliaMusicRuntime::Impl {
     std::atomic<bool> alive{false}, closed{false};
     bool initialized = false;
 };
-FoliaMusicRuntime::FoliaMusicRuntime(std::filesystem::path root) : impl_(std::make_unique<Impl>(std::move(root))) {}
+FoliaMusicRuntime::FoliaMusicRuntime(std::filesystem::path root, std::string packageSource)
+    : impl_(std::make_unique<Impl>(std::move(root), std::move(packageSource))) {}
 FoliaMusicRuntime::~FoliaMusicRuntime() = default;
 music::auth::Json FoliaMusicRuntime::Request(std::string_view action, Provider provider, Json arguments, const music::auth::Cancelled& cancelled) {
     return impl_->Request(action, provider, std::move(arguments), cancelled);
@@ -281,20 +285,21 @@ void FoliaMusicRuntime::Prepare(const music::auth::Cancelled& cancelled,
     std::unique_lock lock(impl_->startMutex, std::defer_lock);
     while (!lock.try_lock_for(std::chrono::milliseconds(20))) music::auth::CheckCancelled(stop);
     music::auth::CheckCancelled(stop);
-    try { EnsureFoliaRuntime(ExecutableDirectory(), impl_->root, stop, phase); }
+    try { EnsureFoliaRuntime(ExecutableDirectory(), impl_->root, stop, phase, impl_->packageSource); }
     catch (...) { music::auth::CheckCancelled(stop); throw std::runtime_error("runtime-download"); }
 }
 bool FoliaMusicRuntime::SourceAllowed(std::string_view value) const {
     std::lock_guard lock(impl_->mutex);
     return !impl_->closed && impl_->Alive() && impl_->sources.count(std::string(value)) != 0;
 }
-std::shared_ptr<FoliaMusicRuntime> SharedFoliaMusicRuntime(const std::filesystem::path& root) {
+std::shared_ptr<FoliaMusicRuntime> SharedFoliaMusicRuntime(const std::filesystem::path& root,
+    const std::string& packageSource) {
     static std::mutex mutex;
     static std::map<std::filesystem::path, std::weak_ptr<FoliaMusicRuntime>> instances;
     std::lock_guard lock(mutex);
     auto& entry = instances[root];
     auto value = entry.lock();
-    if (!value) { value = std::make_shared<FoliaMusicRuntime>(root); entry = value; }
+    if (!value) { value = std::make_shared<FoliaMusicRuntime>(root, packageSource); entry = value; }
     return value;
 }
 }

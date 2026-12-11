@@ -676,13 +676,36 @@ test("detail shows download progress and recovers after failure, and application
   assert.doesNotMatch(html,/wallpaper-download-status|wallpaper-detail-download/);
 });
 
-test("missing files and unavailable player never present an enabled apply action", () => {
+test("missing files stay disabled while a video without its player remains applicable", () => {
   let state=reduce(ready({library:[local({missing:true,url:""})]}),{type:"wallpaper-select",source:"local",id:"library-1"});
   assert.match(wallpaperDetail(state),/文件已丢失/);
   assert.match(wallpaperDetail(state),/data-wallpaper-action="apply"[^>]*disabled/);
   state=reduce(ready({playerAvailable:false}),{type:"wallpaper-select",source:"local",id:"library-1"});
-  assert.match(wallpaperDetail(state),/播放器不可用/);
-  assert.match(wallpaperDetail(state),/data-wallpaper-action="apply"[^>]*disabled/);
+  const html=wallpaperDetail(state);
+  assert.match(html,/首次应用会下载壁纸播放器/);
+  assert.match(html,/data-wallpaper-action="apply"/);
+  assert.doesNotMatch(html,/data-wallpaper-action="apply"[^>]*disabled/);
+});
+
+test("the player download state explains why a video apply is waiting", () => {
+  const select=fields=>reduce(ready({playerAvailable:false,...fields}),
+    {type:"wallpaper-select",source:"local",id:"library-1"});
+  assert.match(wallpaperDetail(select({player:{status:"downloading",phase:"download",error:"",received:1536,total:2048}})),
+    /正在下载壁纸播放器 75%/);
+  assert.match(wallpaperDetail(select({player:{status:"downloading",phase:"download",error:""}})),
+    /正在下载壁纸播放器，完成后自动开始播放/);
+  assert.match(wallpaperDetail(select({player:{status:"failed",phase:"download",error:"network"}})),
+    /壁纸播放器下载失败/);
+});
+
+test("a saved video waiting for its player counts as starting and can be cancelled", () => {
+  const pending=display({state:"starting",wallpaperId:"library-1",error:"WALLPAPER_PLAYER_MISSING"});
+  const state=reduce(ready({playerAvailable:false,displays:[pending]}),
+    {type:"wallpaper-select",source:"local",id:"library-1"});
+  const html=wallpaperDetail(state);
+  assert.match(html,/取消应用/);
+  assert.match(html,/data-wallpaper-action="stop" data-wallpaper-display="18446744073709551615"/);
+  assert.match(html,/正在下载壁纸播放器|首次应用会下载壁纸播放器/);
 });
 
 test("static images remain applicable without the video player", () => {

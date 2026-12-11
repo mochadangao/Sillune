@@ -286,8 +286,11 @@ function wallpaperApplyLabel(state,item) {
     t("取消应用","Unapply") : t("应用","Apply");
 }
 function wallpaperDisplayApplied(display,item) {
-  return !!item.libraryItem && display && !display.error && ["playing","paused"].includes(display.state) &&
-    display.wallpaperId===item.libraryItem?.id;
+  // "starting" is a saved video whose on-demand player is still downloading;
+  // it counts as applied so the user can cancel it while waiting.
+  const active=!!display && ["playing","paused","starting"].includes(display.state);
+  return !!item.libraryItem && active && display.wallpaperId===item.libraryItem?.id &&
+    (display.state==="starting" || !display.error);
 }
 function wallpaperApplyTargets(state,item,canApply) {
   const id=item.libraryItem?.id || item.id,open=state.wallpaperPanel==="targets";
@@ -299,19 +302,40 @@ function wallpaperApplyTargets(state,item,canApply) {
       `data-wallpaper-action="apply" data-wallpaper-id="${h(id)}" data-wallpaper-display="${h(display.id)}"`} title="${h(`${applied?t("取消应用","Unapply"):t("应用","Apply")} ${label}`)}"${disabled(!canApply)}>${applied?t(`取消屏幕${index+1}`,`Unapply screen ${index+1}`):label}</button>`;
   }).join("")}</div>`;
 }
+// Explains the first-use player download so a video wallpaper can be applied
+// while its player is still being prepared in the background.
+function wallpaperPlayerNote(state,needsPlayer) {
+  if (!needsPlayer || state.wallpaper.playerAvailable) return "";
+  const player=state.wallpaper.player||{};
+  if (player.status==="downloading") {
+    const total=player.total||0,received=player.received||0;
+    if (total>0) {
+      const percent=Math.max(0,Math.min(100,Math.floor(received/total*100)));
+      return t(`正在下载壁纸播放器 ${percent}%…`,`Downloading the wallpaper player ${percent}%…`);
+    }
+    return t("正在下载壁纸播放器，完成后自动开始播放","Downloading the wallpaper player. Playback starts automatically when ready.");
+  }
+  if (player.status==="failed") {
+    return t("壁纸播放器下载失败，将自动重试","The wallpaper player download failed and will be retried automatically.");
+  }
+  return t("首次应用会下载壁纸播放器，完成后自动开始播放","The wallpaper player is downloaded on first use and playback starts automatically.");
+}
 function wallpaperDetailControls(state) {
   const item=selectedWallpaper(state);
   if (!item) return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t("返回壁纸列表","Back to wallpapers")}" title="${t("返回壁纸列表","Back to wallpapers")}">${wallpaperIcon("back")}</button><span class="wallpaper-detail-info">${t("这张壁纸已不在库中","This wallpaper is no longer in the library")}</span></div>`;
   const local=item.libraryItem,busy=wallpaperBusy(state);
   const download=state.wallpaper.download;
   const needsPlayer=item.kind==="video";
-  const canApply=!item.missing && (!needsPlayer || state.wallpaper.playerAvailable) && state.wallpaper.displays.length>0 &&
+  // A video wallpaper may be applied before its on-demand player exists: the
+  // host keeps the saved preference and starts playback once the download lands.
+  const canApply=!item.missing && state.wallpaper.displays.length>0 &&
     !busy && download.status!=="running" && (!!local || !!item.officialId);
   const settingsOpen=state.wallpaperPanel==="settings";
   const applied=state.wallpaper.displays.some(display=>wallpaperDisplayApplied(display,item));
   const singleDirect=state.wallpaper.displays.length===1 && applied;
   const primary=`<div class="wallpaper-detail-apply-wrap"><button class="wallpaper-apply${applied ? " glass is-cancel" : ""}" ${singleDirect ? `data-wallpaper-action="stop" data-wallpaper-display="${h(state.wallpaper.displays[0].id)}"` : `data-wallpaper-panel="targets" aria-haspopup="menu" aria-expanded="${state.wallpaperPanel==="targets"}" aria-controls="wallpaper-target-menu"`}${disabled(!canApply)}><span>${wallpaperApplyLabel(state,item)}</span></button>${singleDirect ? "" : wallpaperApplyTargets(state,item,canApply)}</div>`;
-  const note=wallpaperNotice(state) || (local?.missing?t("文件已丢失，请重新导入","File missing. Please import it again."):needsPlayer && !state.wallpaper.playerAvailable?t("播放器不可用，请检查安装文件","Player unavailable. Check the installation files."):"");
+  const playerNote=wallpaperPlayerNote(state,needsPlayer);
+  const note=wallpaperNotice(state) || (local?.missing?t("文件已丢失，请重新导入","File missing. Please import it again."):playerNote);
   const preview=item.kind==="video" ? `<button class="wallpaper-preview-button" data-wallpaper-action="preview" aria-label="${t("播放预览","Play preview")}" title="${t("播放预览","Play preview")}" aria-pressed="false"${disabled(item.missing || state.wallpaperStatus==="unavailable")}>${wallpaperIcon("play")}</button>` : "";
   return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t("返回壁纸列表","Back to wallpapers")}" title="${t("返回壁纸列表","Back to wallpapers")}">${wallpaperIcon("back")}</button><div class="wallpaper-detail-info"><h2 class="wallpaper-detail-title" title="${h(item.title)}">${h(item.title)}</h2><div class="wallpaper-detail-meta">${wallpaperMetadata(item)}</div></div><button class="wallpaper-icon-action download" data-wallpaper-action="download" data-wallpaper-id="${h(item.officialId || item.id)}" aria-label="${t("下载壁纸","Download wallpaper")}" title="${t("下载壁纸","Download wallpaper")}"${disabled(!item.officialId || !!local || busy || download.status==="running")}>${wallpaperIcon("download")}</button><button class="wallpaper-icon-action delete" data-wallpaper-action="remove" data-wallpaper-id="${h(local?.id || "")}" aria-label="${t("从我的壁纸移除","Remove from My wallpapers")}" title="${t("从我的壁纸移除","Remove from My wallpapers")}"${disabled(!local || busy || download.status==="running")}>${wallpaperIcon("trash")}</button><button class="wallpaper-icon-action settings" data-wallpaper-panel="settings" aria-label="${t("壁纸设置","Wallpaper settings")}" title="${t("壁纸设置","Wallpaper settings")}" aria-expanded="${settingsOpen}" aria-controls="wallpaper-info-sidebar">${wallpaperIcon("settings")}</button><div class="wallpaper-detail-actions">${primary}</div></div>${wallpaperSettings(state,item)}${preview}<div class="wallpaper-detail-notice" role="status">${h(note)}</div>`;
 }

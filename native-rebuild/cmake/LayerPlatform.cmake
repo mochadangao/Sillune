@@ -14,12 +14,13 @@ add_library(sillune-platform-windows STATIC
   platform/windows/wallpaper/system_wallpaper.cpp
   platform/windows/native_home_window.cpp
   platform/windows/local_settings_file_store.cpp
+  platform/windows/folia_runtime_download.cpp
   platform/windows/todo/windows_local_time.cpp
 )
 target_include_directories(sillune-platform-windows PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(sillune-platform-windows PUBLIC cxx_std_17)
 target_compile_definitions(sillune-platform-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(sillune-platform-windows PRIVATE sillune-core sillune-widget-ui user32 gdi32 d3d11 dxgi dcomp uuid ws2_32 bcrypt dwmapi windowscodecs ole32 advapi32 dbghelp)
+target_link_libraries(sillune-platform-windows PRIVATE sillune-core sillune-widget-ui sillune-7z user32 gdi32 d3d11 dxgi dcomp uuid ws2_32 bcrypt dwmapi windowscodecs ole32 advapi32 dbghelp winhttp crypt32)
 sillune_enable_native_warnings(sillune-platform-windows)
 
 # mpv C plugin: reads protected wallpapers over a named pipe (sillune:// URLs).
@@ -235,6 +236,13 @@ target_compile_definitions(sillune-native-calendar PRIVATE UNICODE _UNICODE WIN3
 target_link_libraries(sillune-native-calendar PUBLIC sillune-core PRIVATE sillune-widget-ui sillune-widget-material sillune-window-surface d2d1 dwrite windowscodecs ole32 gdiplus user32 gdi32 uuid comctl32 imm32 shcore dwmapi shell32)
 sillune_enable_native_warnings(sillune-native-calendar)
 
+# sillune-ui-assets regenerates this header after every UI edit. Without an
+# explicit object dependency Ninja updates the header but keeps linking the
+# previously compiled manifest, so packaged probes report the new UI files as
+# damaged. Declaring the byproduct as an object input rebuilds it in the same
+# invocation.
+set_source_files_properties(platform/windows/ui_integrity.cpp PROPERTIES
+  OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/generated/ui_integrity_manifest.h")
 add_library(sillune-ui-integrity STATIC platform/windows/ui_integrity.cpp)
 target_include_directories(sillune-ui-integrity PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_compile_definitions(sillune-ui-integrity PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)

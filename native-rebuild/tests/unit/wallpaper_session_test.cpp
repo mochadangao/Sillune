@@ -653,6 +653,49 @@ void EarlyResumePlayback(const fs::path& base) {
     Expect(Wait([&]{return players().empty()&&GetWindow(fixture.parent,GW_CHILD)==nullptr;}),
         "early-resume gate releases every owned embedded child and container");
 }
+void VideoWithoutPlayerKeepsPreference(const fs::path& base) {
+    const auto root=base/"library";
+    fs::create_directories(root);
+    auto options=ImportOptions(root);
+    // A missing executable makes the session report an unavailable player.
+    options.executable=(root/"missing-player.exe").wstring();
+    Session session(GetModuleHandleW(nullptr),options,[](const auto&){});
+    Expect(session.Restore(),"restore the pending video session");
+    Expect(Wait([&]{return !session.State().empty()&&!session.HasWork();}),
+        "pending video session initializes");
+    const auto displays=sillune::platform::windows::EnumerateMpvDisplays();
+    Expect(!displays.empty(),"pending video fixture enumerates a display");
+    const auto source=base/"pending.mp4";
+    Write(source,"pending video fixture");
+    session.HandleDroppedFiles({source.wstring()});
+    const auto imported=[&] {
+        sillune::wallpaper::Library library(root.u8string());
+        if(!library.Load().ok)return std::string{};
+        for(const auto& entry:library.Items())
+            if(entry.item.kind==sillune::wallpaper::MediaKind::Video)return entry.item.id;
+        return std::string{};
+    };
+    Expect(Wait([&]{return !session.HasWork()&&!imported().empty();},10000),
+        "pending video imports into the isolated library");
+    const auto id=imported();
+    // The on-demand player is missing here, so the apply must keep the saved
+    // preference and only report the display error; the page stays clean.
+    sillune::ui::WallpaperPageCommand apply;
+    apply.action=Action::Apply;apply.id=id;apply.display=displays.front().id;
+    session.HandlePage(apply);
+    Expect(Wait([&] {
+        return Screen(State(session),displays.front().id).value("wallpaperId",std::string{})==id;
+    },5000),"pending video preference is saved before its player exists");
+    const auto screen=Screen(State(session),displays.front().id);
+    Expect(screen.value("state",std::string{})=="starting"&&
+        screen.value("error",std::string{})=="WALLPAPER_PLAYER_MISSING",
+        "pending video reports starting until its on-demand player lands");
+    Expect(State(session).value("error",std::string{}).empty(),
+        "pending video does not publish a page-level failure");
+    Expect(Read(root/"preferences.json").find(id)!=std::string::npos,
+        "pending video preference persists for the next start");
+    session.Shutdown();
+}
 void FailedStaticSwitchKeepsSessionPlaying(const fs::path& base) {
     PlaybackFixture fixture(base,true,".webp");
     const auto sourceVideo=base/"next.mp4";
@@ -963,6 +1006,9 @@ int main(int argc,char** argv) {
         run("import-limit-observation",[](const auto& root){ImportLimit(root,45000);});
         fs::remove_all(base);return failures?1:0;
     }
+    if(argc==2&&std::string_view(argv[1])=="--pending-player-only") {
+        run("video-pending-player",VideoWithoutPlayerKeepsPreference);fs::remove_all(base);return failures?1:0;
+    }
     run("session-lifecycle",SessionLifecycle);
     run("desktop-coverage",DesktopCoverage);
     run("multi-file-import",MultiFileImport);
@@ -987,6 +1033,7 @@ int main(int argc,char** argv) {
     run("balanced-playback",BalancedPlayback);
     run("early-resume-playback",EarlyResumePlayback);
     run("failed-static-switch",FailedStaticSwitchKeepsSessionPlaying);
+    run("video-pending-player",VideoWithoutPlayerKeepsPreference);
     run("cycle-wallpaper",CycleWallpaper);
     run("cycle-without-wallpaper",CycleWithoutWallpaper);
     run("native-static-no-player",[](const auto& root){NativeStaticWithoutPlayer(root,false);});

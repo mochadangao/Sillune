@@ -1,4 +1,5 @@
 #include "platform/windows/taskbar/taskbar_port.h"
+#include "platform/windows/folia_runtime_download.h"
 #include "platform/windows/taskbar/taskbar_core_process.h"
 #include "platform/windows/taskbar/taskbar_frameworks.h"
 #include "platform/windows/taskbar/taskbar_visibility.h"
@@ -8,6 +9,7 @@
 #include <winternl.h>
 #include <cstring>
 #include <cwchar>
+#include <string_view>
 
 namespace sillune::platform::windows {
 using taskbar::Error;
@@ -61,6 +63,32 @@ bool Conflict() {
     }
     CloseHandle(snapshot); return conflict;
 }
+// Release installers omit the two framework appx packages. A machine that
+// already has sufficient registered frameworks downloads nothing; otherwise the
+// verified archive is fetched once into the user cache and staged from there.
+struct FrameworksPlan {
+    std::filesystem::path source;
+    bool skip = false;
+    Error error = Error::None;
+};
+FrameworksPlan PlanFrameworks(const TaskbarPaths& paths, bool arm64, const std::atomic_bool& cancel) {
+    const auto architecture = arm64 ? L"arm64" : L"x64";
+    std::error_code missing;
+    if (std::filesystem::is_regular_file(
+            paths.payloadRoot / architecture / L"frameworks" / L"VCLibs.appx", missing)) {
+        return {};
+    }
+    if (QueryTaskbarFrameworks(arm64).Ready()) return {{}, true, Error::None};
+    if (paths.cacheRoot.empty() || paths.payloadRoot.parent_path().empty()) return {{}, false, Error::MissingPayload};
+    try {
+        return {EnsureTaskbarFrameworksRuntime(paths.payloadRoot.parent_path(), paths.cacheRoot,
+            [&cancel] { return cancel.load(); }, {}, paths.packageSource), false, Error::None};
+    } catch (const std::runtime_error& error) {
+        return {{}, false, std::string_view(error.what()) == "cancelled" ? Error::Cancelled : Error::FrameworkInstall};
+    } catch (...) {
+        return {{}, false, Error::FrameworkInstall};
+    }
+}
 }
 struct WindowsTaskbarPort::Impl {
     Impl(TaskbarPaths value, const std::atomic_bool& c) : paths(std::move(value)), cancel(c) {
@@ -69,7 +97,10 @@ struct WindowsTaskbarPort::Impl {
             std::atomic_bool recoveryCancellation{false};
             const auto& cancellation = recovery ? recoveryCancellation : cancel;
             const bool arm64 = mode == taskbar::Mode::Windows11Arm64;
-            const auto staged = StageTaskbarPayload(paths, arm64, cancellation, launch.executable);
+            const auto plan = PlanFrameworks(paths, arm64, cancellation);
+            if (plan.error != Error::None) return plan.error;
+            const auto staged = StageTaskbarPayload(paths, arm64, cancellation, launch.executable,
+                plan.source, plan.skip);
             if (staged != Error::None) return staged;
             // The verified child atomically replaces a per-host report. Matching
             // child and Explorer identities reject content from earlier runs.
@@ -121,7 +152,10 @@ struct WindowsTaskbarPort::Impl {
                 if (!get || !set) return fail(Error::Unsupported);
             } else {
                 std::filesystem::path executable;
-                const auto error = StageTaskbarPayload(paths, arm64, cancel, executable);
+                const auto plan = PlanFrameworks(paths, arm64, cancel);
+                if (plan.error != Error::None) return fail(plan.error);
+                const auto error = StageTaskbarPayload(paths, arm64, cancel, executable,
+                    plan.source, plan.skip);
                 if (error != Error::None) return fail(error);
                 // Framework installation runs on the taskbar worker for the
                 // actual launch user, before any appearance/recovery mutation.

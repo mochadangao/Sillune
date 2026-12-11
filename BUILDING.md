@@ -16,6 +16,7 @@
 | Node.js | 24.x（官方用 24.15.0） | 只用于运行界面测试和重新生成音乐特效包（可选） |
 | Inno Setup | 6.x | 只用于生成安装程序（可选） |
 | innounp | 任意版本 | 打包脚本用它解开安装包做校验（可选） |
+| 7-Zip（`7zr.exe`） | 26.04 | 生成按需运行库（音乐/壁纸播放器/任务栏框架）的 7z 下载包；打包脚本优先使用 `SILLUNE_7ZR`，否则按固定 SHA-256 下载官方 `7zr.exe` |
 
 首次配置时 CMake 会从 nuget.org 下载固定版本的 WebView2 SDK（1.0.2903.40，校验 SHA-256），
 需要能访问网络；下载后缓存在 `build-artifacts/dependencies/`。如果代理或防火墙导致下载失败
@@ -71,15 +72,29 @@ node --test tests/
 
 目标目录须为空。构建脚本使用锁文件安装依赖，生成运行库清单并核对哈希。打包时可以通过 `-MusicRuntimeRoot <运行库目录>` 复用已验证的运行库。
 
+下载包使用 7z（LZMA2）压缩，客户端用仓库内 `native-rebuild/vendor/7z/` 的 LZMA SDK 解码。打包脚本按以下顺序查找 `7zr.exe`：`package-folia-runtime.ps1 -SevenZipPath`、环境变量 `SILLUNE_7ZR`、`build-artifacts/tools/7z/7zr.exe`；最后一项缺失时会从 7-zip.org 下载并校验固定 SHA-256。
+
+运行库下载地址跟随「壁纸仓库地址」设置：填写 `http://10.0.0.5:9099/sillune` 这样的仓库根时，客户端从 `<仓库根>/static/package/SilluneMusicRuntime-<sha256 前 16 位>.7z` 下载；留空则使用安装包内 `music-runtime.json` 记录的地址（默认官方 CDN）。打包时可用 `-MusicRuntimeBaseUrl` 指定描述文件里的默认地址，例如 `http://10.0.0.5:9099/sillune/static/package`。客户端只要求地址以归档文件名结尾，并在下载后校验归档哈希和逐文件清单；归档文件本身与服务器地址无关，换地址不需要重新压缩。
+
+视频壁纸播放器（mpv）同样按需下载：`tools/package-wallpaper-runtime.ps1` 从 `build-artifacts/native-rebuild/wallpaper-runtime/` 与 release 目录的 `sillune-mpv-stream.dll` 生成 `SilluneWallpaperRuntime-<sha256 前 16 位>.7z` 和 `wallpaper-runtime.json`，安装包只携带描述文件；首次播放视频壁纸时客户端下载并校验归档。下载地址同样跟随「壁纸仓库地址」设置，打包时用 `-WallpaperRuntimeBaseUrl` 指定默认值，留空依次回退到 `-MusicRuntimeBaseUrl` 与官方 CDN。加 `-IncludeWallpaperValidationRuntime` 则把播放器直接打进安装包，仅用于验证，验收说明会标注 validation-only。
+
+任务栏 WinUI 框架（`VCLibs.appx` 与 `Microsoft.UI.Xaml.2.8.appx`）也改为按需：打包脚本调用 `tools/package-taskbar-frameworks.ps1`，按目标架构从 `native-rebuild/vendor/taskbar-runtime/2026.1/<架构>/frameworks/` 生成 `SilluneTaskbarFrameworks-<sha256 前 16 位>.7z` 和 `taskbar-frameworks.json`，安装包只携带描述文件。客户端启动任务栏核心前先查询当前用户已注册的框架版本：已满足则不下载也不部署；否则下载归档、逐文件校验后从缓存目录暂存并部署。描述文件随架构不同（同一输出目录里后打包的架构会覆盖前一个描述文件），发布时每个架构各自上传自己的归档。
+
+打包完成后可以自动把归档上传到服务器：`publish-folia-runtime.ps1` 从输出目录读取 `music-runtime.json`、`wallpaper-runtime.json`（存在时）与 `taskbar-frameworks.json`（存在时），找到对应归档，校验本地大小与 SHA-256 后复制到 `-Destination`（本地目录或 UNC 路径，凭据由 Windows 凭据管理器提供），再校验远端哈希并以 HTTP HEAD 确认描述文件里的地址返回 200；同一文件已存在且哈希一致时直接复用：
+
+```powershell
+.\tools\publish-folia-runtime.ps1 -Destination '\\server\share\static\package'
+```
+
 需要 Inno Setup 6 和 innounp。默认在 `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe` 和 WinGet 的 innounp 位置查找，
 也可以用环境变量 `SILLUNE_ISCC`、`SILLUNE_INNOUNP`（旧名 `LUME_ISCC`、`LUME_INNOUNP` 仍兼容） 指定。还需要上一节提到的 `wallpaper-runtime/mpv.exe`。
 
-打包脚本要求源码在一个干净的 git 工作区里（它记录源码提交号）。在仓库根目录先 `git init` 并提交一次，然后：
+打包脚本要求源码在一个干净的 git 工作区里（它记录源码提交号），本地调试可加 `-AllowDirtySource`。默认按 x64 打包；加 `-TargetArchitecture arm64` 生成 ARM64 安装包。两种架构的安装包分别命名为 `SilluneSetup-<版本>-x64.exe` 与 `SilluneSetup-<版本>-arm64.exe`，各自只携带对应架构的任务栏核心。安装包不再重复携带 `ui-recovery/`，安装时从 `ui/` 复制生成，因此不再需要 `-IncludeWallpaperValidationRuntime`（加上则改为内嵌播放器）。在桌面繁忙、锁屏或无显示的环境里，合成类验收探针会偶发失败；仅供本地出包时可用 `-SkipAcceptanceProbes <探针名,...>` 跳过，跳过项会在验收说明里记为 `skipped-explicit`，正式发布不得使用：
 
 ```bat
 cd native-rebuild
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\scripts\package-original-pages.ps1 ^
-  -IncludeWallpaperValidationRuntime -WallpaperValidationOnly -VerificationMode Quick -OutputDirectory <输出目录>
+  -TargetArchitecture x64 -WallpaperValidationOnly -VerificationMode Quick -OutputDirectory <输出目录>
 ```
 
 ## 5. 重新生成音乐特效包（可选）

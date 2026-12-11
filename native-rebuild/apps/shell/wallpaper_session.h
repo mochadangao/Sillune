@@ -33,6 +33,13 @@ struct WallpaperSessionOptions {
     // Configured wallpaper repository root, e.g. http://10.0.0.5:9099/sillune.
     // Empty follows the official CDN.
     std::string catalogSource;
+    // User-data root that holds the on-demand wallpaper player. Empty keeps
+    // the installer-provided bundled player only (no download).
+    std::string runtimeCacheRoot;
+    // Installation directory holding wallpaper-runtime.json. The executable
+    // itself lives in the player subfolder, so the descriptor cannot be found
+    // beside it. Empty keeps the executable's parent for isolated callers.
+    std::wstring runtimeDescriptorRoot;
     // Actor-thread memory probe for isolated watchdog tests only. Ignored unless
     // verification and an owned verificationParent are both supplied.
     std::function<std::uint64_t(std::uint64_t display)> verificationPrivateBytes;

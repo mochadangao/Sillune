@@ -115,12 +115,18 @@ SelfCheck Wallpaper(const fs::path& install) {
         std::error_code error;
         if (!fs::is_regular_file(install / name, error)) missing.push_back(Utf8(name));
     }
-    if (!missing.empty()) {
-        check.status = CheckStatus::Problem;
-        check.detail = "缺少";
-        for (const auto& item : missing) check.detail += " " + item;
-        check.fix = "安全软件可能拦截或删除了壁纸播放器：把 Sillune 安装目录加入信任区后重新安装 Sillune。";
+    if (missing.empty()) return check;
+    std::error_code descriptorError;
+    if (missing.size() == 3 && fs::is_regular_file(install / L"wallpaper-runtime.json", descriptorError)) {
+        // The player is delivered on demand; absence until the first video
+        // wallpaper is the normal state, not a damaged installation.
+        check.detail = "首次播放视频壁纸时自动下载";
+        return check;
     }
+    check.status = CheckStatus::Problem;
+    check.detail = "缺少";
+    for (const auto& item : missing) check.detail += " " + item;
+    check.fix = "安全软件可能拦截或删除了壁纸播放器：把 Sillune 安装目录加入信任区后重新安装 Sillune。";
     return check;
 }
 

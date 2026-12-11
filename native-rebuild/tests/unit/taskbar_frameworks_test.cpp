@@ -162,7 +162,7 @@ int ExplicitRuntime(const std::string& action, const std::filesystem::path& payl
     diag::Initialize(root / L"logs");
     std::cout << "verification artifacts=" << root.u8string() << '\n';
     std::atomic_bool cancel{false};
-    TaskbarPaths paths{"", payload, root / L"cache", true};
+    TaskbarPaths paths{"", payload, root / L"cache", "", true};
     Error error = Error::None;
     if (action == "--deploy") {
         std::filesystem::path executable;

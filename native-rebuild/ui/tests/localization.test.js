@@ -315,15 +315,16 @@ test("translated apply labels still require confirmed playback and preserve disa
   assert.match(pages.wallpaperDetail(state), /data-wallpaper-action="stop" data-wallpaper-display="1"/);
   state.wallpaper.displays[0].error = "WALLPAPER_PLAYER_EXITED";
   assert.match(pages.wallpaperDetail(state), />Apply<\/span>/);
-  for (const [change, expected] of [
-    [() => { state.wallpaper.library[0].missing = true; }, "File missing. Please import it again."],
+  for (const [change, expected, disabled] of [
+    [() => { state.wallpaper.library[0].missing = true; }, "File missing. Please import it again.", true],
     [() => { state.wallpaper.library[0].missing = false; state.wallpaper.playerAvailable = false; },
-      "Player unavailable. Check the installation files."],
+      "The wallpaper player is downloaded on first use and playback starts automatically.", false],
   ]) {
     change();
     const html = pages.wallpaperDetail(state);
     assert.ok(html.includes(expected), expected);
-    assert.match(html, /data-wallpaper-panel="targets"[^>]* disabled>/);
+    if (disabled) assert.match(html, /data-wallpaper-panel="targets"[^>]* disabled>/);
+    else assert.doesNotMatch(html, /data-wallpaper-panel="targets"[^>]* disabled>/);
   }
 });
 

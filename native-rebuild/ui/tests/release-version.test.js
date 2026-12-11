@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const version = '1.1.10';
-const numericVersion = '1,1,10,0';
+const version = '1.1.11';
+const numericVersion = '1,1,11,0';
 const read = relative => fs.readFileSync(new URL(`../../${relative}`, import.meta.url), 'utf8');
 
-test('build and update policy identify the 1.1.10 release', () => {
+test('build and update policy identify the 1.1.11 release', () => {
   assert.equal(read('CMakeLists.txt').match(/project\(SilluneNativeRebuild VERSION ([\d.]+)/)?.[1], version);
   assert.equal(read('core/application_settings/application_settings.h').match(/CurrentVersion\[\] = "([\d.]+)"/)?.[1], version);
 });
@@ -27,8 +27,7 @@ test('installer and package outputs cannot overwrite the accepted old installer'
   assert.equal(installer.match(/^VersionInfoProductVersion=([\d.]+)/m)?.[1], version);
   assert.ok(installer.includes(`"SilluneSetup-${version}"`));
   const script = read('tests/scripts/package-original-pages.ps1');
-  assert.ok(script.includes(`$outputName = 'SilluneSetup-${version}.exe'`));
-  assert.ok(script.includes(`previous-SilluneSetup-${version}.exe`));
+  assert.ok(script.includes(`$outputName = 'SilluneSetup-${version}-' + $TargetArchitecture + '.exe'`));
   assert.doesNotMatch(script, /SilluneSetup-1\.0\.2\.1/);
 });
 
