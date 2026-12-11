@@ -70,13 +70,37 @@ test("first-view readiness waits for both decoded wallpaper and fonts, then two 
   assert.equal(ready, true);
 });
 
-test("a broken initial wallpaper is not silently called ready", async () => {
-  const state = fixture();
-  const preparation = prepareInitialView(state.root);
+test("a relayed loopback cover on a stale port cannot block the manager's first show",async()=>{
+  const state=fixture();
+  const broken={src:'http://127.0.0.1:1/asset/wallpapers/x.webp',decode:()=>Promise.reject(Error('ERR_CONNECTION_REFUSED'))};
+  state.root.querySelectorAll=selector=>selector==='img'?[broken]:[];
+  const preparation=prepareInitialView(state.root,{remoteTimeoutMs:10});state.font.resolve();
+  await new Promise(resolve=>setTimeout(resolve,20));await microtasks();
+  assert.equal(state.frames.length,1);state.frames.shift()(16);await microtasks();state.frames.shift()(32);
+  await preparation;
+});
+
+test("stalled document fonts cannot park the manager on the init-timeout surface",async()=>{
+  const state=fixture();
+  const preparation=prepareInitialView(state.root,{remoteTimeoutMs:10});
+  await new Promise(resolve=>setTimeout(resolve,20));await microtasks();
+  state.image.resolve();await microtasks();
+  assert.equal(state.frames.length,1);
+  state.frames.shift()(16);await microtasks();
+  state.frames.shift()(32);
+  await preparation;
+});
+
+test("a broken initial wallpaper does not park the manager on the init-timeout surface",async()=>{
+  const state=fixture();
+  const preparation=prepareInitialView(state.root);
   state.font.resolve();
   state.image.reject(new Error("decode failed"));
-  await assert.rejects(preparation, /decode failed/);
-  assert.equal(state.frames.length, 0);
+  await microtasks();
+  assert.equal(state.frames.length,1);
+  state.frames.shift()(16);await microtasks();
+  state.frames.shift()(32);
+  await preparation;
 });
 
 test("ordinary inline images also finish decoding before first show", async () => {
