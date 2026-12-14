@@ -77,12 +77,17 @@ bool RunIfRequested(int& exitCode) {
         return true;
     }
     WaitForOriginalProcess(pid, created);
-    desktop_icons_recovery::ShowDesktopIconLists();
+    // 重启时新实例可能已按自己的偏好接管桌面。
+    if (!desktop_icons_recovery::HasRunningSilluneShell())
+        desktop_icons_recovery::ShowDesktopIconLists();
     exitCode = 0;
     return true;
 }
 
-Guard::~Guard() { Stop(); }
+Guard::~Guard() {
+    // 只释放句柄，让仍在运行的看守等到 Shell 退出后再检查桌面。
+    if (process_) CloseHandle(static_cast<HANDLE>(process_));
+}
 
 void Guard::Ensure() {
     HANDLE process = static_cast<HANDLE>(process_);

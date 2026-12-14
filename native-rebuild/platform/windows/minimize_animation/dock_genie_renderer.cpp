@@ -2,7 +2,7 @@
 #include "dock_genie_packet.h"
 #include <windowsx.h>
 #include <d3d11.h>
-#include <dxgi1_2.h>
+#include <dxgi1_3.h>
 #include <dcomp.h>
 #include <dwmapi.h>
 #include <d3dcompiler.h>
@@ -25,7 +25,8 @@ cbuffer Scene : register(b0) {
     float4 windowRect, iconRect;
     float2 canvasSize;
     float progress, edge;
-    float zoom;
+    float zoom, modern;
+    float4 lampRows[97];
 };
 struct Vertex { float4 pos : SV_POSITION; float2 uv : TEXCOORD; };
 float ease(float t) { t=saturate(t); return t*t*(3-2*t); }
@@ -37,7 +38,10 @@ Vertex vs(uint id : SV_VertexID) {
     float2 source=windowRect.xy+uv*windowRect.zw;
     float2 target=iconRect.xy+uv*iconRect.zw;
     float2 xy=lerp(source,target,ease(progress));
-    if (zoom<.5) {
+    if (modern>.5) {
+        float4 bounds=lampRows[id/2];
+        xy=lerp(bounds.xy,bounds.zw,column);
+    } else if (zoom<.5) {
         // Measure depth from the far edge of the window toward the icon.
         // Each border follows a smooth shoulder, a bend, and a narrow neck.
         bool reverse=edge==1 || edge==2;
@@ -78,11 +82,31 @@ float4 ps(Vertex v) : SV_TARGET {
     float radius=min(8.0,min(size.x,size.y)*.15);
     float2 q=abs((v.uv-.5)*size)-size*.5+radius;
     float mask=saturate(.5-(length(max(q,0))+min(max(q.x,q.y),0)-radius));
-    if (zoom<.5) mask*=1-ease((progress-.86)/.14);
+    if (modern<.5 && zoom<.5) mask*=1-ease((progress-.86)/.14);
     return float4(picture.Sample(linearClamp,v.uv).rgb*mask,mask);
 }
 )";
-struct Constants { float window[4], icon[4], canvas[2], progress, edge, zoom, pad[3]; };
+// Match Scene's float4 packing. LampVertex is affine across a horizontal
+// section, so two endpoints per row reproduce the original Modern curve.
+constexpr unsigned MeshSegments=96;
+struct Constants {
+    float window[4], icon[4], canvas[2], progress, edge, zoom, modern, pad[2];
+    float lampRows[MeshSegments+1][4];
+};
+void UpdateLampRows(Constants& scene) {
+    using namespace minimize_animation;
+    const Rect window{scene.window[0],scene.window[1],scene.window[2],scene.window[3]};
+    const Rect icon{scene.icon[0],scene.icon[1],scene.icon[2],scene.icon[3]};
+    const float progress=scene.progress*scene.progress*(3-2*scene.progress);
+    for (unsigned row=0;row<=MeshSegments;++row) {
+        const float depth=static_cast<float>(row)/MeshSegments;
+        const auto left=LampVertex(0,depth,progress,window,icon);
+        const auto right=LampVertex(1,depth,progress,window,icon);
+        auto& bounds=scene.lampRows[row];
+        bounds[0]=left.x; bounds[1]=left.y;
+        bounds[2]=right.x; bounds[3]=right.y;
+    }
+}
 bool ValidRect(RECT r) {
     return r.left >= -100000 && r.top >= -100000 && r.right <= 100000 && r.bottom <= 100000 &&
            r.right > r.left && r.bottom > r.top;
@@ -93,12 +117,16 @@ struct Playback {
     int duration=450;
     Clock::time_point start, lastFrame{};
     Constants constants{};
+    HANDLE frameReady=nullptr;
     ComPtr<IDXGISwapChain1> chain;
     ComPtr<ID3D11RenderTargetView> output;
     ComPtr<ID3D11ShaderResourceView> image;
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionVisual> visual;
-    ~Playback() { if (ghost && IsWindow(ghost)) DestroyWindow(ghost); }
+    ~Playback() {
+        if (frameReady) CloseHandle(frameReady);
+        if (ghost && IsWindow(ghost)) DestroyWindow(ghost);
+    }
 };
 LRESULT CALLBACK OverlayProc(HWND hwnd,UINT message,WPARAM w,LPARAM l) {
     if (message==WM_NCHITTEST) return HTTRANSPARENT;
@@ -130,8 +158,8 @@ struct Renderer::Impl {
         D3D_FEATURE_LEVEL level{};
         if (FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
                 nullptr,0,D3D11_SDK_VERSION,&device,&level,&context)) &&
-            FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                nullptr,0,D3D11_SDK_VERSION,&device,&level,&context))) return false;
+            (!Read(state->dockOnly) || FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT,nullptr,0,D3D11_SDK_VERSION,&device,&level,&context)))) return false;
         ComPtr<IDXGIDevice> dxgi;
         ComPtr<IDXGIAdapter> adapter;
         if (FAILED(device.As(&dxgi)) || FAILED(dxgi->GetAdapter(&adapter)) ||
@@ -159,6 +187,7 @@ struct Renderer::Impl {
     bool Draw(Playback& a,float fraction) {
         const bool outgoing=a.motion==Motion::Close || a.motion==Motion::Minimize;
         a.constants.progress=outgoing ? fraction : 1.f-fraction;
+        if (a.constants.modern) UpdateLampRows(a.constants);
         context->UpdateSubresource(parameters.Get(),0,nullptr,&a.constants,0,0);
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         context->VSSetShader(vs.Get(),nullptr,0);
@@ -173,13 +202,14 @@ struct Renderer::Impl {
         context->RSSetViewports(1,&viewport);
         constexpr float clear[4]{};
         context->ClearRenderTargetView(a.output.Get(),clear);
-        context->Draw(194,0);
-        if (FAILED(a.chain->Present(0,0))) return false;
-        InterlockedIncrement(&state->dockFrames);
+        context->Draw((MeshSegments+1)*2,0);
+        if (FAILED(a.chain->Present(a.constants.modern ? 1 : 0,0))) return false;
+        InterlockedIncrement(a.constants.modern ? &state->frames : &state->dockFrames);
         return true;
     }
     HWND Submit(HWND source,const COPYDATASTRUCT* data) {
-        if (!Read(state->enabled) || !Read(state->dockOnly) || !IsWindow(source) || !data ||
+        const bool modern=!Read(state->dockOnly);
+        if (!Read(state->enabled) || (modern && Read(state->classic)) || !IsWindow(source) || !data ||
             data->dwData!=SnapshotMessage || !data->lpData || data->cbData<sizeof(Packet)) return nullptr;
         DWORD pid=0;
         GetWindowThreadProcessId(source,&pid);
@@ -193,6 +223,7 @@ struct Renderer::Impl {
         std::memcpy(&packet,data->lpData,sizeof(packet));
         if (!ValidRect(packet.window) || !ValidRect(packet.destination) || packet.edge<0 || packet.edge>3 ||
             packet.motion>Motion::Zoom) return nullptr;
+        if (modern && (packet.motion>Motion::Launch || packet.edge!=0)) return nullptr;
         const auto w=packet.window.right-packet.window.left,h=packet.window.bottom-packet.window.top;
         const auto bytes=minimize_animation::SnapshotBytes(w,h);
         if (!bytes || data->cbData!=sizeof(Packet)+bytes) return nullptr;
@@ -214,6 +245,7 @@ struct Renderer::Impl {
             values[2]=float(rect.right-rect.left); values[3]=float(rect.bottom-rect.top);
         };
         relative(packet.window,a->constants.window); relative(packet.destination,a->constants.icon);
+        a->constants.modern=modern;
         a->constants.edge=float(packet.edge); a->constants.zoom=packet.motion==Motion::Zoom;
         a->constants.canvas[0]=float(width); a->constants.canvas[1]=float(height);
         D3D11_TEXTURE2D_DESC texture{};
@@ -227,6 +259,7 @@ struct Renderer::Impl {
         desc.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT; desc.BufferCount=2;
         desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL; desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;
         desc.Scaling=DXGI_SCALING_STRETCH;
+        if (modern) desc.Flags=DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
         if (FAILED(device->CreateTexture2D(&texture,&initial,&picture)) ||
             FAILED(device->CreateShaderResourceView(picture.Get(),nullptr,&a->image)) ||
             FAILED(factory->CreateSwapChainForComposition(device.Get(),&desc,nullptr,&a->chain)) ||
@@ -236,6 +269,12 @@ struct Renderer::Impl {
             FAILED(composition->CreateVisual(&a->visual)) ||
             FAILED(a->visual->SetContent(a->chain.Get())) || FAILED(a->target->SetRoot(a->visual.Get())) ||
             !Draw(*a,0) || FAILED(composition->Commit()) || FAILED(composition->WaitForCommitCompletion())) return nullptr;
+        if (modern) {
+            ComPtr<IDXGISwapChain2> paced;
+            if (SUCCEEDED(a->chain.As(&paced)) && SUCCEEDED(paced->SetMaximumFrameLatency(1))) {
+                a->frameReady=paced->GetFrameLatencyWaitableObject();
+            }
+        }
         ShowWindow(a->ghost,SW_SHOWNOACTIVATE);
         a->start=Clock::now();
         const auto hwnd=a->ghost;
@@ -279,6 +318,13 @@ bool Renderer::Start(SharedControl& state) {
     return impl_->receiver!=nullptr;
 }
 bool Renderer::Playing() const {return !impl_->playing.empty();}
+HANDLE Renderer::FrameReady() const {
+    // Multiple surfaces have separate queues. Use the compositor as their
+    // common clock, also while waiting for an incoming window to uncloak.
+    if (impl_->playing.size()!=1) return nullptr;
+    const auto& play=*impl_->playing.front();
+    return play.lastFrame==Clock::time_point{} ? play.frameReady : nullptr;
+}
 void Renderer::Frame() {
     const auto now=Clock::now();
     auto& plays=impl_->playing;
@@ -288,6 +334,9 @@ void Renderer::Frame() {
             const float t=std::chrono::duration<float,std::milli>(now-a->start).count()/a->duration;
             if (!impl_->Draw(*a,std::clamp(t,0.f,1.f))) return true;
             if (t<1) return false;
+            // A restore worker can finish as soon as LastFrameProperty is set.
+            // Publish completion first so it cannot spill into the next motion.
+            if (a->constants.modern) InterlockedIncrement(&impl_->state->completed);
             if (a->motion!=Motion::Minimize && a->motion!=Motion::Close &&
                 SetPropW(a->ghost,LastFrameProperty,reinterpret_cast<HANDLE>(1))) {
                 a->lastFrame=now;
@@ -301,7 +350,7 @@ void Renderer::Frame() {
                 SUCCEEDED(DwmGetWindowAttribute(a->source,DWMWA_CLOAKED,&cloaked,sizeof(cloaked))) && cloaked)
                 return false;
         }
-        InterlockedIncrement(&impl_->state->dockCompleted);
+        if (!a->constants.modern) InterlockedIncrement(&impl_->state->dockCompleted);
         return true;
     }),plays.end());
     if (plays.empty()) impl_->context->ClearState();

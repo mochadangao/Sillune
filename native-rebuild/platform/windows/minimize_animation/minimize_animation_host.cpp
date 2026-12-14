@@ -26,9 +26,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     InterlockedExchange(&state->hostPid,static_cast<LONG>(GetCurrentProcessId()));
     using sillune::platform::windows::dock_genie::Renderer;
     std::unique_ptr<Renderer> renderer;
-    if (Read(state->dockOnly)) {
+    if (ownerValid && stop && ready) {
         renderer=std::make_unique<Renderer>();
-        if (!renderer->Start(*state)) error=ERROR_NOT_SUPPORTED;
+        if (!renderer->Start(*state)) {
+            // Standalone animations can still use the local software surface.
+            renderer.reset();
+            if (Read(state->dockOnly)) error=ERROR_NOT_SUPPORTED;
+        }
     }
     if (stop && ready && ownerValid && error!=ERROR_NOT_SUPPORTED) {
         std::wstring path(32768,L'\0');
@@ -51,16 +55,22 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     InterlockedExchange(&state->startupError,static_cast<LONG>(error));
     if (ready) SetEvent(ready);
     if (!error) {
-        HANDLE waits[]={stop,owner}; bool quit=false;
+        HANDLE waits[]={stop,owner,nullptr}; bool quit=false;
         while (!quit) {
             const bool animating=renderer && renderer->Playing();
-            const DWORD result=MsgWaitForMultipleObjectsEx(2,waits,animating?0:INFINITE,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
-            if (result==WAIT_TIMEOUT && animating) {
+            waits[2]=animating ? renderer->FrameReady() : nullptr;
+            const DWORD count=waits[2] ? ARRAYSIZE(waits) : 2;
+            // A stalled compositor must not prevent cancellation or teardown.
+            constexpr DWORD FrameTimeoutMs=50;
+            DWORD timeout=INFINITE;
+            if (animating) timeout=waits[2] ? FrameTimeoutMs : 0;
+            const DWORD result=MsgWaitForMultipleObjectsEx(count,waits,timeout,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+            if (animating && (result==WAIT_TIMEOUT || (waits[2] && result==WAIT_OBJECT_0+2))) {
                 renderer->Frame();
-                if (renderer->Playing() && FAILED(DwmFlush())) Sleep(8);
+                if (!waits[2] && renderer->Playing() && FAILED(DwmFlush())) Sleep(8);
                 continue;
             }
-            if (result!=WAIT_OBJECT_0+2) break;
+            if (result!=WAIT_OBJECT_0+count) break;
             MSG msg{};
             while (PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) {
                 if (msg.message==WM_QUIT) { quit=true; break; }

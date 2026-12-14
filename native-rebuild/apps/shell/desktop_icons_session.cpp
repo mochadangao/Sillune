@@ -155,7 +155,7 @@ struct DesktopIconsSession::Impl {
     }
     bool Shutdown() {
         stopped = true;
-        const bool ok = runtime.Stop();
+        const bool ok = runtime.Stop(/*shellExiting=*/true);
         if (window) { DestroyWindow(window); window = nullptr; }
         return ok;
     }

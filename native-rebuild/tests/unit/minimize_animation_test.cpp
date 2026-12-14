@@ -51,6 +51,17 @@ int main() {
         Check(std::isfinite(z.x) && std::isfinite(z.y) && Near(z.y, dock.y),
               "modern last frame collapses at dock without nan");
     }
+    // The composition renderer sends only the two endpoints of each row.
+    // A curved horizontal cross section would invalidate that optimization.
+    for (float progress : {.15f,.3f,.6f,.95f}) {
+        for (float row : {0.f,.25f,.75f,1.f}) {
+            const auto left=LampVertex(0,row,progress,window,dock);
+            const auto right=LampVertex(1,row,progress,window,dock);
+            const auto center=LampVertex(.5f,row,progress,window,dock);
+            Check(Near(center.x,(left.x+right.x)/2) && Near(center.y,(left.y+right.y)/2),
+                  "Modern strip interpolation preserves the original lamp curve");
+        }
+    }
     const auto top = LampVertex(0, 0, .2f, window, dock);
     const auto mid = LampVertex(0, .25f, .2f, window, dock);
     const auto bottom = LampVertex(0, 1, .2f, window, dock);

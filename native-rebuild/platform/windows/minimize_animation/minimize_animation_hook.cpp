@@ -155,6 +155,7 @@ struct Animation {
     BOOL previousTransitions=FALSE;
     bool deferred=false, revealedTaskbar=false;
     HWND previousForeground=nullptr;
+    HWND pendingTray=nullptr;
     std::atomic_uint presented{0};
     bool Stopping() const {
         return link->Stopping() || WaitForSingleObject(cancel,0)!=WAIT_TIMEOUT || !IsWindow(target);
@@ -260,16 +261,21 @@ bool Capture(Animation& a) {
     const int w=a.rect.right-a.rect.left,h=a.rect.bottom-a.rect.top;
     const int rawW=raw.right-raw.left,rawH=raw.bottom-raw.top;
     if (w<40 || h<40 || !SnapshotBytes(rawW,rawH) || !a.image.Create(w,h)) return false;
-    Bitmap buffer; if (!buffer.Create(rawW,rawH)) return false;
-    if (!PrintWindow(a.target,buffer.dc,2 /*PW_RENDERFULLCONTENT*/)) return false;
+    // Borderless windows need no staging bitmap or row copy.
+    const bool direct=w==rawW && h==rawH;
+    Bitmap buffer;
+    if (!direct && !buffer.Create(rawW,rawH)) return false;
+    if (!PrintWindow(a.target,direct ? a.image.dc : buffer.dc,2 /*PW_RENDERFULLCONTENT*/)) return false;
     const int ox=a.rect.left-raw.left,oy=a.rect.top-raw.top;
     if (ox<0 || oy<0 || ox+w>rawW || oy+h>rawH) return false;
     GdiFlush();
     auto* source=static_cast<const unsigned char*>(buffer.bits);
     auto* destination=static_cast<unsigned char*>(a.image.bits);
     for (int y=0;y<h;++y) {
-        std::memcpy(destination+static_cast<std::size_t>(y)*w*4,
-            source+(static_cast<std::size_t>(y+oy)*rawW+ox)*4,static_cast<std::size_t>(w)*4);
+        if (!direct) {
+            std::memcpy(destination+static_cast<std::size_t>(y)*w*4,
+                source+(static_cast<std::size_t>(y+oy)*rawW+ox)*4,static_cast<std::size_t>(w)*4);
+        }
         for (int x=0;x<w;++x) destination[(static_cast<std::size_t>(y)*w+x)*4+3]=255;
     }
     if (a.settings.dockOnly) {
@@ -463,6 +469,25 @@ bool DockTarget(HMONITOR monitor,HWND window,Rect& out) {
     out={centre-icon/2,static_cast<float>(r.bottom)-21.f*k-height,icon,height};
     return true;
 }
+// Never enumerate UI Automation controls between the first two frames. A short
+// per-process cache keeps one stable destination throughout each transition.
+struct TrayPosition {
+    HWND target=nullptr, tray=nullptr;
+    RECT bounds{};
+    float center=0;
+    ULONGLONG expires=0;
+};
+TrayPosition lastPosition;
+constexpr ULONGLONG PositionLifetimeMs=5000;
+void RefreshPosition(Animation& animation) {
+    if (!animation.pendingTray || animation.Stopping()) return;
+    RECT bounds{};
+    if (!GetWindowRect(animation.pendingTray,&bounds)) return;
+    const float center=TaskbarButtonX(animation,animation.pendingTray,static_cast<float>(bounds.left-1));
+    if (center<bounds.left || center>=bounds.right) return;
+    std::lock_guard<std::mutex> lock(activeMutex);
+    lastPosition={animation.target,animation.pendingTray,bounds,center,GetTickCount64()+PositionLifetimeMs};
+}
 struct TargetGeometry { Rect window,dock; RECT canvas; HWND tray=nullptr; };
 TargetGeometry GeometryFor(Animation& a) {
     TargetGeometry result{};
@@ -491,6 +516,15 @@ TargetGeometry GeometryFor(Animation& a) {
     result.dock={x-11.f,y,22.f,33.f*dpi};
     if (!a.link->state->targetThread && DockTarget(monitor,a.target,result.dock)) result.tray=nullptr;
     else if (a.settings.engine==Engine::Classic) result.dock.y=static_cast<float>(info.rcMonitor.bottom);
+    if (result.tray && hasTray && !a.link->state->targetThread) {
+        std::lock_guard<std::mutex> lock(activeMutex);
+        if (lastPosition.target==a.target && lastPosition.tray==result.tray &&
+            EqualRect(&taskbar,&lastPosition.bounds) && GetTickCount64()<lastPosition.expires) {
+            result.dock.x=lastPosition.center-result.dock.width/2;
+        } else {
+            a.pendingTray=result.tray;
+        }
+    }
     const float margin=result.window.width/2+8;
     const LONG virtualLeft=GetSystemMetrics(SM_XVIRTUALSCREEN);
     const LONG virtualTop=GetSystemMetrics(SM_YVIRTUALSCREEN);
@@ -664,6 +698,66 @@ UINT RetryCaptureMessage() {
     static const UINT message=RegisterWindowMessageW(L"Sillune.Dock.Genie.RetryCapture.v1");
     return message;
 }
+// The software path paces frame starts, not the end of the CPU raster pass.
+// Keep cancellation interruptible without changing the system timer period.
+struct FrameClock {
+    static constexpr int DefaultHz=60, MaximumHz=240;
+    static constexpr LONGLONG UnitsPerSecond=10000000;
+    HANDLE timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
+    LARGE_INTEGER frequency{},start{};
+    double interval=0;
+    ~FrameClock() { if (timer) CloseHandle(timer); }
+    void Start(HWND window) {
+        MONITORINFOEXW display{};
+        display.cbSize=sizeof(display);
+        DEVMODEW mode{};
+        mode.dmSize=sizeof(mode);
+        DWORD hz=DefaultHz;
+        if (GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&display) &&
+            EnumDisplaySettingsW(display.szDevice,ENUM_CURRENT_SETTINGS,&mode) && mode.dmDisplayFrequency>1) {
+            hz=std::min<DWORD>(mode.dmDisplayFrequency,MaximumHz);
+        }
+        QueryPerformanceFrequency(&frequency);
+        interval=static_cast<double>(frequency.QuadPart)/hz;
+        QueryPerformanceCounter(&start);
+    }
+    bool Wait(const Animation& animation,LARGE_INTEGER frame) const {
+        LARGE_INTEGER now{},due{};
+        QueryPerformanceCounter(&now);
+        const double remaining=interval-(now.QuadPart-frame.QuadPart);
+        if (remaining<=0) return !animation.Stopping();
+        due.QuadPart=-std::max<LONGLONG>(1,static_cast<LONGLONG>(remaining*UnitsPerSecond/frequency.QuadPart));
+        if (!timer || !SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE)) {
+            return animation.Wait(static_cast<DWORD>(std::ceil(remaining*1000/frequency.QuadPart)));
+        }
+        HANDLE events[]={animation.cancel,animation.link->stop,animation.link->owner,animation.link->host,timer};
+        return WaitForMultipleObjects(ARRAYSIZE(events),events,FALSE,INFINITE)==WAIT_OBJECT_0+ARRAYSIZE(events)-1;
+    }
+};
+bool PlayModern(Animation& animation,const Rect& dock) {
+    // Deferred minimize must keep its local taskbar replay and foreground handoff.
+    if (animation.deferred || animation.settings.engine!=Engine::Modern ||
+        !Read(animation.link->state->rendererWindow)) return false;
+    animation.destination.rect={static_cast<LONG>(std::floor(dock.x)),static_cast<LONG>(std::floor(dock.y)),
+        static_cast<LONG>(std::ceil(dock.x+dock.width)),static_cast<LONG>(std::ceil(dock.y+dock.height))};
+    animation.destination.edge=0;
+    const HWND ghost=SubmitDockFrame(animation);
+    if (!ghost) return false;
+    ++animation.presented;
+    SetEvent(animation.firstFrame);
+    // Keep the worker cancellable until the overlay disappears or the host
+    // has painted the full restore frame. Worker then reveals the real HWND.
+    constexpr DWORD CompletionGraceMs=250, CheckIntervalMs=4;
+    const auto deadline=GetTickCount64()+animation.settings.durationMs+CompletionGraceMs;
+    while (IsWindow(ghost) && GetTickCount64()<deadline && animation.Wait(CheckIntervalMs)) {
+        if (GetPropW(ghost,dock_genie::LastFrameProperty)) return true;
+    }
+    if (IsWindow(ghost)) {
+        CancelDockFrame(animation,ghost);
+        InterlockedIncrement(&animation.link->state->cancelled);
+    }
+    return true;
+}
 void Render(Animation& a) {
     RenderSlot slot;
     if (!slot.acquired) return;
@@ -720,13 +814,15 @@ void Render(Animation& a) {
         return;
     }
     auto geometry=GeometryFor(a);
+    if (PlayModern(a,geometry.dock)) return;
     Surface surface; if (!surface.Create(a,geometry)) return;
-    LARGE_INTEGER frequency{},start{},now{};
-    QueryPerformanceFrequency(&frequency);QueryPerformanceCounter(&start);
+    FrameClock clock;
+    clock.Start(a.target);
+    LARGE_INTEGER now{};
     bool done=false;
     while (!a.Stopping()) {
         QueryPerformanceCounter(&now);
-        const double elapsed=static_cast<double>(now.QuadPart-start.QuadPart)*1000/frequency.QuadPart;
+        const double elapsed=static_cast<double>(now.QuadPart-clock.start.QuadPart)*1000/clock.frequency.QuadPart;
         const float raw=std::min(1.f,static_cast<float>(elapsed/a.settings.durationMs));
         const bool modern=a.settings.engine==Engine::Modern;
         const float eased=modern ? raw*raw*(3-2*raw) : raw;
@@ -739,12 +835,10 @@ void Render(Animation& a) {
             if (a.presented==1) {
                 if (a.deferred && !a.Hide()) break;
                 SetEvent(a.firstFrame);
-                geometry.dock.x=TaskbarButtonX(a,geometry.tray,geometry.dock.x+11)-11;
             }
         }
         if (raw>=1) {done=true;break;}
-        // Only active animations wake at 8ms. No polling thread remains idle.
-        if (!a.Wait(8)) break;
+        if (!clock.Wait(a,now)) break;
     }
     if (done && a.presented) InterlockedIncrement(&a.link->state->completed);
     else if (a.Stopping()) InterlockedIncrement(&a.link->state->cancelled);
@@ -774,7 +868,20 @@ DWORD WINAPI Worker(void* value) {
     {
         std::lock_guard<std::mutex> lock(activeMutex);
         const auto found=active.find(a->target);
-        if (found!=active.end() && found->second.get()==a.get()) active.erase(found);
+        if (found!=active.end() && found->second.get()==a.get()) {
+            // A reverse transition must be free to start during the UIA lookup.
+            if (GetPropW(a->target,OwnedProperty)==reinterpret_cast<HANDLE>(a.get())) {
+                RemovePropW(a->target,OwnedProperty);
+            }
+            active.erase(found);
+        }
+    }
+    try {
+        RefreshPosition(*a);
+    } catch (...) {
+        // Cache refresh is optional. Fall back to the monitor anchor next time.
+        std::lock_guard<std::mutex> lock(activeMutex);
+        if (lastPosition.target==a->target) lastPosition={};
     }
     InterlockedDecrement(&a->link->lease->workers);
     a.reset();

@@ -20,7 +20,9 @@ bool Policy::Configure(const Preferences& preferences) noexcept {
 }
 void Policy::Detached() noexcept { autoHidden_ = false; }
 Change Policy::Attached(const Observation& o) const noexcept {
-    return preferences_.enabled && preferences_.manuallyHidden && o.available && o.visible
+    // A previous session can leave the list hidden. Reapply the saved intent so
+    // the runtime owns restoration even when no visibility change is needed.
+    return preferences_.enabled && preferences_.manuallyHidden && o.available
         ? Change::HideManually : Change::None;
 }
 Change Policy::ManualToggle(const Observation& o) const noexcept {

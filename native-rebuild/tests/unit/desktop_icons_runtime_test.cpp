@@ -241,6 +241,19 @@ int main() {
     Check(WithinBaseline(stoppedResources,baselineResources),
           "repeated normal start and stop return process resources to baseline");
     Check(saves == 32 && notices > 0, "only actual user updates persist, startup restore does not write");
+    ShowWindow(list, SW_HIDE);
+    Check(WithPump([&] { return runtime.Start(preferences, callbacks); }) && !IsWindowVisible(list),
+          "manual preference adopts a desktop already hidden on attach");
+    Check(WithPump([&] { return runtime.Stop(); }) && IsWindowVisible(list),
+          "stop restores inherited manual hiding even without a new hide request");
+    auto externalHidden = preferences;
+    externalHidden.manuallyHidden = false;
+    ShowWindow(list, SW_HIDE);
+    Check(WithPump([&] { return runtime.Start(externalHidden, callbacks); }),
+          "attach to an externally hidden desktop");
+    Check(WithPump([&] { return runtime.Stop(); }) && !IsWindowVisible(list),
+          "stop preserves external hiding without a manual preference");
+    ShowWindow(list, SW_SHOWNA);
     saveFails = true;
     Check(!WithPump([&] { return runtime.Start(preferences, callbacks, true); }) &&
           IsWindowVisible(list) && RawDevicesFor() == 0 && DesktopIconsRuntime::ActiveWorkers() == 0,

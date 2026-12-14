@@ -36,7 +36,9 @@ public:
     // A subsequent visibility acknowledgement can still fail; Snapshot().error
     // reports that failure without undoing the persisted preferences.
     bool Configure(const desktop_icons::Preferences&);
-    bool Stop();
+    // Returns whether teardown succeeded. On final Shell exit the guard checks
+    // Explorer again after process termination. Ordinary disable cancels it.
+    bool Stop(bool shellExiting = false);
     DesktopIconsSnapshot Snapshot() const;
     static unsigned ActiveWorkers();
 private:

@@ -30,8 +30,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 本次适配以 Windows CBT 事件替代原来的六个函数跳板，不带入 Windhawk 引擎。
-现代引擎保留 20×20 网格曲线、图像插值与圆角掩模，使用按需加载的 Direct2D
-软件 DC 渲染，避免每个应用创建独立 D3D 设备。经典引擎保留逐行漏斗与尾段淡出。
+现代引擎保留原曲线、图像插值与圆角掩模，优先由共享 D3D11 宿主绘制 96 段三角带，
+回退时按需加载 Direct2D 软件 DC 绘制 20×20 网格。经典引擎保留逐行漏斗与尾段淡出。
 修正退化曲线除零、有界快照分配、仅拥有的 DWM 属性恢复、停止与父进程退出
 的取消路径；目标 GUI 线程完成 PrintWindow，避免绘制线程等待该线程自锁。
 

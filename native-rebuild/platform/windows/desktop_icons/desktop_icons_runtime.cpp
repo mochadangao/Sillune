@@ -152,10 +152,10 @@ struct DesktopIconsRuntime::Impl {
         return true;
     }
     // Explorer 里的隐藏状态不会随 Shell 退出而清除。看守进程等待父进程结束，
-    // 在崩溃或被强制结束时恢复图标；本进程正常恢复后立即结束它。
+    // 在崩溃或被强制结束时恢复图标；仅禁用模块时由本进程结束它。
     void SyncGuard() {
         const bool hidden = std::any_of(desktops.begin(), desktops.end(), [](const Desktop& desktop) {
-            if (!IsExplorerProcess(desktop.target.process)) return false;
+            if (!desktop.touched || !IsExplorerProcess(desktop.target.process)) return false;
             const auto observation = ObserveDesktopIcons(desktop.target);
             return observation.available && !observation.visible;
         });
@@ -426,8 +426,6 @@ struct DesktopIconsRuntime::Impl {
             pendingRestores.push_back(desktop.target);
         }
         desktops.clear();
-        // 恢复失败时保留看守进程，让它在本进程结束时补做恢复。
-        if (restored) exitGuard.Stop();
         if (window) {
             if (!ReleaseInput()) restored = false;
             DestroyWindow(window); window = nullptr;
@@ -476,12 +474,15 @@ struct DesktopIconsRuntime::Impl {
         SetEvent(wake);
         return result.get();
     }
-    bool Stop() {
+    bool Stop(bool shellExiting = false) {
         const bool joining = worker.joinable();
         if (cancel) SetEvent(cancel);
         const DWORD id = threadId.load();
         if (id) CoCancelCall(id, 0);
-        if (worker.joinable()) worker.join();
+        if (joining) worker.join();
+        // 禁用模块时立即结束看守。退出应用时让看守在所有桌面组件拆除后
+        // 重新枚举 Explorer，覆盖退出期间桌面列表重建或再次隐藏的情况。
+        if (joining && restoreOk && !shellExiting) exitGuard.Stop();
         if (cancel) { CloseHandle(cancel); cancel = nullptr; }
         if (wake) { CloseHandle(wake); wake = nullptr; }
         // The first Stop reports its actual failure. A later call rechecks the
@@ -493,7 +494,7 @@ struct DesktopIconsRuntime::Impl {
                         SetDesktopIconsVisible(target, true) == DesktopVisibilityResult::Applied;
                 }), pendingRestores.end());
             restoreOk = pendingRestores.empty();
-            if (restoreOk) exitGuard.Stop();
+            if (restoreOk && !shellExiting) exitGuard.Stop();
             if (restoreOk && error == DesktopIconsError::Rollback) error = DesktopIconsError::None;
             Publish();
         }
@@ -529,7 +530,7 @@ DesktopIconsRuntime::DesktopIconsRuntime(Discover discover) : impl_(std::make_un
 DesktopIconsRuntime::~DesktopIconsRuntime() = default;
 bool DesktopIconsRuntime::Start(const Preferences& p, DesktopIconsCallbacks c, bool persist) { return impl_->Start(p, std::move(c), persist); }
 bool DesktopIconsRuntime::Configure(const Preferences& p) { return impl_->Configure(p); }
-bool DesktopIconsRuntime::Stop() { return impl_->Stop(); }
+bool DesktopIconsRuntime::Stop(bool shellExiting) { return impl_->Stop(shellExiting); }
 DesktopIconsSnapshot DesktopIconsRuntime::Snapshot() const { return impl_->Snapshot(); }
 unsigned DesktopIconsRuntime::ActiveWorkers() { return activeWorkers.load(); }
 }

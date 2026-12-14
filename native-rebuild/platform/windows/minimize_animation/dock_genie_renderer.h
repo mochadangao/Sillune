@@ -11,6 +11,8 @@ public:
     ~Renderer();
     bool Start(minimize_detail::SharedControl&);
     bool Playing() const;
+    // Borrowed DXGI wait handle until the next message or frame, null for DWM pacing.
+    HANDLE FrameReady() const;
     void Frame();
 private:
     struct Impl;
