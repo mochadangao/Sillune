@@ -63,7 +63,7 @@ function renderCases(state = initialState()) {
 const chineseBaseline = {
   "home": "6cc6fe7f974db49b809b2d7fc26197a2c80e7900c7dee8ff1b729b49b2686488",
   "toolbar": "b547abfc45f3b014551abcbb144cbb4fddf30a0c81d147c9d0a8a45c5d6c48d2",
-  "catalog": "a1417cf25766cd2c5608f9a326fcd70b3abcbf80f0da24f7da83e13b015f42f5",
+  "catalog": "6ecc3d954b9c3d0cb2a5a47f4bb9eeea73cd28764c5369a34fe338c5486c1078",
   "widgets": "cded5cb172389ded68797bcb9485bab24fd14ae7964423b43b820d113ba12082",
   "library": "562079970ddabb2d8fbf3ac0a3069c712274ba5de2eb9fb595417f059f131c95",
   "search": "0f499759efb157a665eb1b4da3e9b3c406dc713c017cd49411e53f85c19a74d6",
@@ -161,9 +161,8 @@ test("catalog localizes only known module display fields and never mutates Chine
   assert.deepEqual([catalogData.modules, catalogData.widgets], raw);
   const html = pages.catalog(initialState(), false) + pages.catalog(initialState(), true);
   for (const label of ["Taskbar appearance", "Icon hiding", "Desktop widgets",
-    "Clock", "Calendar", "Weather", "Almanac", "Performance", "Music", "Icon organizer"]) assert.ok(html.includes(label), label);
-  // The minimize animation is temporarily hidden from the catalog.
-  assert.ok(!html.includes("macOS minimize animation"), "minimize animation hidden");
+    "Clock", "Calendar", "Weather", "Almanac", "Performance", "Music", "Icon organizer",
+    "macOS minimize animation"]) assert.ok(html.includes(label), label);
   assert.match(pages.search({ ...initialState(), query: "天气" }), />Weather<\/h3>/);
 });
 

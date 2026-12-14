@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const version = '1.1.12';
-const numericVersion = '1,1,12,0';
+const version = '1.1.13';
+const numericVersion = '1,1,13,0';
 const read = relative => fs.readFileSync(new URL(`../../${relative}`, import.meta.url), 'utf8');
 
-test('build and update policy identify the 1.1.12 release', () => {
+test('build and update policy identify the 1.1.13 release', () => {
   assert.equal(read('CMakeLists.txt').match(/project\(SilluneNativeRebuild VERSION ([\d.]+)/)?.[1], version);
   assert.equal(read('core/application_settings/application_settings.h').match(/CurrentVersion\[\] = "([\d.]+)"/)?.[1], version);
 });
@@ -53,4 +53,13 @@ test('protected playback audit stays inside the new workspace', () => {
   const audit = read('tests/unit/wallpaper_protected_playback_test.cpp');
   assert.ok(audit.includes('sillune1.0.3\\\\native-rebuild\\\\build-artifacts\\\\wallpaper-library-audit'));
   assert.doesNotMatch(audit, /sillune1\.0\.2\.1/);
+});
+
+test('the production shell restores the standalone animation when enabled', () => {
+  // Session tests alone cannot detect a disabled production entry point.
+  const shell = read('apps/shell/desktop_application.cpp');
+  const production = shell.slice(shell.indexOf('int RunDesktopApplication('));
+  assert.match(production, /options\.minimizeVisible\s*=\s*true\s*;/);
+  assert.doesNotMatch(production, /options\.minimizeVisible\s*=\s*false\s*;/);
+  assert.match(shell, /if\s*\(options\.minimizeVisible\)\s*minimize\.Restore\(\)/);
 });

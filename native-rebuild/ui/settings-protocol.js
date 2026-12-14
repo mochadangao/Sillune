@@ -8,7 +8,8 @@ const text = (value, max) => typeof value === "string" && value.length <= max &&
 const errorCode = (value) => typeof value === "string" && /^[a-z0-9-]{0,64}$/.test(value);
 
 export const trayMenuItemIds = ["beautification", "taskbar", "icons", "dock", "island", "organizer",
-  "widgets", "nextWallpaper", "randomWallpaper", "open", "diagnostics"];
+  "widgets", "nextWallpaper", "randomWallpaper", "open", "diagnostics",
+  "minimizeAnimation", "dockGenieAnimation"];
 
 export function validApplicationSettingsCommand(action, fields) {
   if (action==="removeGame") return exact(fields,["value"]) && integer(fields.value) && fields.value<16;

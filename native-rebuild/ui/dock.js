@@ -29,9 +29,14 @@ const animationOptions=()=>[['animation',t('启用神灯动画','Enable Genie an
   ['animateRestore',t('还原与最大化动画','Restore and maximize'),true],
   ['animateLaunch',t('应用打开动画','App opening'),true],['animateClose',t('窗口关闭动画','Window closing'),true]];
 function animationGroup(dock,disabled){
-  const row=([key,label,fallback])=>`<div class="setting-row"><label>${label}</label>${toggle(dock[key]??fallback,label,'dock-'+key,disabled||key!=='animation'&&!dock.animation)}</div>`;
+  // The Dock Genie animation can only be switched on while the Dock itself
+  // runs; the standalone macOS animation and this one are mutually exclusive.
+  const masterLabel=dock.enabled?t('启用神灯动画','Enable Genie animation'):
+    t('启用神灯动画（需先开启 Dock）','Enable Genie animation (Dock required)');
+  const unavailable=key=>key==='animation'?!dock.enabled:!dock.animation;
+  const row=([key,label,fallback])=>`<div class="setting-row"><label>${key==='animation'?masterLabel:label}</label>${toggle(dock[key]??fallback,key==='animation'?masterLabel:label,'dock-'+key,disabled||unavailable(key))}</div>`;
   const [master,...options]=animationOptions();
-  return settingsGroup(row(master)+`<div data-dock-animation-options${dock.animation?'':' hidden'}><div class="setting-row">${rangeControl('dock-animation-duration',t('动画时长','Duration'),dock.animationDuration??dockAnimationDurationDefault,50,2000,' ms',disabled||!dock.animation)}</div>${options.map(row).join('')}</div>`,t('动画','Animation'));
+  return settingsGroup(row(master)+`<div data-dock-animation-options${dock.enabled&&dock.animation?'':' hidden'}><div class="setting-row">${rangeControl('dock-animation-duration',t('动画时长','Duration'),dock.animationDuration??dockAnimationDurationDefault,50,2000,' ms',disabled||!dock.animation)}</div>${options.map(row).join('')}</div>`,t('动画','Animation'));
 }
 const inRange=(value,min,max)=>Number.isInteger(value)&&value>=min&&value<=max;
 
@@ -302,12 +307,19 @@ export function syncDockControls(root,state) {
     syncSettingsRange(root,id,Number(value),min,max,unit,inactive);
   };
   const animationControls=root.querySelector('[data-dock-animation-options]');
-  if(animationControls)animationControls.hidden=!state.dock.animation;
+  if(animationControls)animationControls.hidden=!state.dock.enabled||!state.dock.animation;
   for(const [key,,fallback] of animationOptions()){
     const checked=state.dock[key]??fallback;
+    const masterLabel=state.dock.enabled?t('启用神灯动画','Enable Genie animation'):
+      t('启用神灯动画（需先开启 Dock）','Enable Genie animation (Dock required)');
     root.querySelectorAll('[data-action="dock-'+key+'"]').forEach(button=>{
       button.classList.toggle('checked',checked);button.setAttribute('aria-checked',String(checked));
-      syncSettingsControlBusy(button,disabled||key!=='animation'&&!state.dock.animation);
+      if(key==='animation'){
+        const label=button.closest('.setting-row')?.querySelector('label');
+        if(label)label.textContent=masterLabel;
+        button.setAttribute('aria-label',masterLabel);
+      }
+      syncSettingsControlBusy(button,disabled||(key==='animation'?!state.dock.enabled:!state.dock.animation));
     });
   }
   syncRange('dock-animation-duration',state.dock.animationDuration??dockAnimationDurationDefault,50,2000,' ms',disabled||!state.dock.animation);

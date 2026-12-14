@@ -31,13 +31,16 @@ constexpr float kIcon = 18, kLogo = 24, kUpdateButtonHeight = 31, kUpdatePadding
 constexpr float kSmallSize = 11, kSmallLine = 15, kBodySize = 13, kButtonSize = 12.5f;
 // The canvas is taller than the tallest panel, so measuring the update row
 // never resizes the render target; only the measured height is composed.
-constexpr float kCanvasHeight = 680;
+constexpr float kCanvasHeight = 780;
 
 constexpr std::uint32_t kPanel = 0x1a1b20, kAccent = 0x0a84ff, kWhite = 0xffffff;
 constexpr std::uint32_t kGreen = 0x30d158, kGreenInk = 0x06210f, kReadyInk = 0x64b5ff;
 constexpr std::uint32_t kExitTint = 0xff5c5c, kExitInk = 0xff8a80;
+// An unavailable tile (the Dock Genie row without a running Dock) keeps its
+// shape but drops back to this ink.
+constexpr std::uint32_t kDimInk = 0x8a8d93;
 
-enum class Glyph { Sparkle, Taskbar, Icons, Dock, Island, Organizer, Widgets, Pencil, Settings, Diagnostics, Exit, Next, Shuffle, Update, Install };
+enum class Glyph { Sparkle, Taskbar, Icons, Dock, Island, Organizer, Widgets, Pencil, Settings, Diagnostics, Exit, Next, Shuffle, Update, Install, Minimize, Genie };
 struct Segment { float x0, y0, x1, y1; };
 
 // The design's 24-unit stroke icons as line segments; round caps come from Stroke.
@@ -54,6 +57,12 @@ constexpr Segment kUpdate[] = {{12, 4, 12, 14}, {7.5f, 10, 12, 14.5f}, {12, 14.5
 constexpr Segment kInstall[] = {{5, 4, 5, 20}, {9, 12, 20, 12}, {15.5f, 7.5f, 20, 12}, {20, 12, 15.5f, 16.5f}};
 constexpr Segment kOrganizer[] = {{3, 5, 21, 5}, {21, 5, 21, 19}, {21, 19, 3, 19}, {3, 19, 3, 5},
     {12, 9, 12, 15}, {9.5f, 12.5f, 12, 15}, {12, 15, 14.5f, 12.5f}};
+// A window with a down arrow: the standalone macOS minimize animation.
+constexpr Segment kMinimize[] = {{4, 3, 20, 3}, {20, 3, 20, 11}, {20, 11, 4, 11}, {4, 11, 4, 3},
+    {12, 13, 12, 20}, {9, 17, 12, 20}, {12, 20, 15, 17}};
+// A window funnelling into the Dock baseline: its Genie animation.
+constexpr Segment kGenie[] = {{3, 4, 21, 4}, {21, 4, 14, 16}, {14, 16, 10, 16}, {10, 16, 3, 4},
+    {12, 16, 12, 20}, {2, 20, 22, 20}};
 constexpr Segment kPencil[] = {{4, 20, 8, 20}, {8, 20, 19, 9}, {19, 9, 15, 5}, {15, 5, 4, 16},
     {4, 16, 4, 20}, {13.5f, 6.5f, 17.5f, 10.5f}};
 
@@ -111,6 +120,8 @@ void DrawGlyph(WidgetCanvas& canvas, Glyph glyph, float x, float y, std::uint32_
         box(13.5f, 10.5f, 7.5f, 9.5f, 2); box(3, 14.5f, 8, 5.5f, 1.6f);
         break;
     case Glyph::Organizer: strokes(kOrganizer, std::size(kOrganizer)); break;
+    case Glyph::Minimize: strokes(kMinimize, std::size(kMinimize)); break;
+    case Glyph::Genie: strokes(kGenie, std::size(kGenie)); break;
     case Glyph::Pencil: strokes(kPencil, std::size(kPencil)); break;
     case Glyph::Settings: strokes(kSettings, std::size(kSettings)); ring(15, 7, 2); ring(9, 17, 2); break;
     case Glyph::Diagnostics: strokes(kDiagnostics, std::size(kDiagnostics)); break;
@@ -138,6 +149,7 @@ bool Same(const TrayPanelState& left, const TrayPanelState& right) {
     return left.version == right.version &&
         left.beautification == right.beautification && left.taskbar == right.taskbar && left.icons == right.icons &&
         left.dock == right.dock && left.island == right.island && left.organizer == right.organizer &&
+        left.minimizeAnimation == right.minimizeAnimation && left.dockAnimation == right.dockAnimation &&
         left.visibleItems == right.visibleItems && left.update == right.update &&
         left.updateVersion == right.updateVersion && left.updateProgress == right.updateProgress;
 }
@@ -223,6 +235,8 @@ struct Panel {
         count += Visible(ui::TrayMenuItem::Dock) ? 1 : 0;
         count += Visible(ui::TrayMenuItem::Island) ? 1 : 0;
         count += Visible(ui::TrayMenuItem::Organizer) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::MinimizeAnimation) ? 1 : 0;
+        count += Visible(ui::TrayMenuItem::DockGenieAnimation) ? 1 : 0;
         count += Visible(ui::TrayMenuItem::Widgets) ? 1 : 0;
         return count;
     }
@@ -330,20 +344,26 @@ struct Panel {
             Glyph glyph;
             bool on, entry, module;
             TrayAction action;
+            // The Dock Genie row stays visible but unavailable until Dock runs.
+            bool needsDock;
         };
         std::vector<Tile> tiles;
         if (Visible(ui::TrayMenuItem::Taskbar))
-            tiles.push_back({L"任务栏美化", Glyph::Taskbar, model.beautification && model.taskbar, false, true, TrayAction::ToggleTaskbar});
+            tiles.push_back({L"任务栏美化", Glyph::Taskbar, model.beautification && model.taskbar, false, true, TrayAction::ToggleTaskbar, false});
         if (Visible(ui::TrayMenuItem::Icons))
-            tiles.push_back({L"图标隐藏", Glyph::Icons, model.beautification && model.icons, false, true, TrayAction::ToggleIcons});
+            tiles.push_back({L"图标隐藏", Glyph::Icons, model.beautification && model.icons, false, true, TrayAction::ToggleIcons, false});
         if (Visible(ui::TrayMenuItem::Dock))
-            tiles.push_back({L"Dock 栏", Glyph::Dock, model.beautification && model.dock, false, true, TrayAction::ToggleDock});
+            tiles.push_back({L"Dock 栏", Glyph::Dock, model.beautification && model.dock, false, true, TrayAction::ToggleDock, false});
         if (Visible(ui::TrayMenuItem::Island))
-            tiles.push_back({L"灵动岛", Glyph::Island, model.beautification && model.island, false, true, TrayAction::ToggleIsland});
+            tiles.push_back({L"灵动岛", Glyph::Island, model.beautification && model.island, false, true, TrayAction::ToggleIsland, false});
         if (Visible(ui::TrayMenuItem::Organizer))
-            tiles.push_back({L"图标收纳", Glyph::Organizer, model.organizer, false, false, TrayAction::ToggleOrganizer});
+            tiles.push_back({L"图标收纳", Glyph::Organizer, model.organizer, false, false, TrayAction::ToggleOrganizer, false});
+        if (Visible(ui::TrayMenuItem::MinimizeAnimation))
+            tiles.push_back({L"最小化动画", Glyph::Minimize, model.minimizeAnimation, false, false, TrayAction::ToggleMinimizeAnimation, false});
+        if (Visible(ui::TrayMenuItem::DockGenieAnimation))
+            tiles.push_back({L"Dock 神灯", Glyph::Genie, model.dockAnimation, false, false, TrayAction::ToggleDockAnimation, true});
         if (Visible(ui::TrayMenuItem::Widgets))
-            tiles.push_back({L"桌面组件", Glyph::Widgets, false, true, false, TrayAction::OpenWidgets});
+            tiles.push_back({L"桌面组件", Glyph::Widgets, false, true, false, TrayAction::OpenWidgets, false});
         const float half = (kWidth - 2 * kPadding - kTileGap) / 2;
         for (std::size_t index = 0; index < tiles.size(); ++index) {
             const auto& tile = tiles[index];
@@ -351,23 +371,29 @@ struct Panel {
             const float width = fullRow ? kWidth - 2 * kPadding : half;
             const float left = kPadding + static_cast<float>(index % 2) * (half + kTileGap);
             const float y = top + static_cast<float>(index / 2) * (kTileHeight + kTileGap);
-            canvas->Rounded({left, y, width, kTileHeight}, 16, tile.on ? kAccent : kWhite, tile.on ? .92f : .075f);
+            // Paused beauty modules only move again through the master switch;
+            // the organizer and both animation switches stay independent. The
+            // Dock Genie row needs a running Dock before it can be selected.
+            const bool available = (!tile.needsDock || model.dock) &&
+                (tile.entry || !tile.module || model.beautification);
+            const auto ink = available ? kWhite : kDimInk;
+            canvas->Rounded({left, y, width, kTileHeight}, 16, tile.on ? kAccent : kWhite,
+                            tile.on ? .92f : available ? .075f : .035f);
             canvas->Ellipse({left + 10, y + 13, 30, 30}, kWhite, tile.on ? .22f : .12f);
-            DrawGlyph(*canvas, tile.glyph, left + 16, y + 19, kWhite);
-            Text(tile.title, {left + 50, y + 9, width - 60, 20}, kBodySize, kWhite, .94f, true);
+            DrawGlyph(*canvas, tile.glyph, left + 16, y + 19, ink);
+            Text(tile.title, {left + 50, y + 9, width - 60, 20}, kBodySize, ink, available ? .94f : .55f, true);
             if (tile.entry) {
-                Text(L"组件列表", {left + 50, y + 30, width - 72, 16}, kSmallSize, kWhite, .6f);
+                Text(L"组件列表", {left + 50, y + 30, width - 72, 16}, kSmallSize, ink, .6f);
                 canvas->Line(left + width - 18, y + 22, left + width - 13, y + 28, kWhite, .5f, 1.8f);
                 canvas->Line(left + width - 13, y + 28, left + width - 18, y + 34, kWhite, .5f, 1.8f);
             } else {
-                const auto subtitle = tile.module && !model.beautification ? L"已暂停"
+                const auto subtitle = tile.needsDock && !model.dock ? L"需开启 Dock"
+                    : tile.module && !model.beautification ? L"已暂停"
                     : tile.on ? L"已开启" : L"已关闭";
-                Text(subtitle, {left + 50, y + 30, width - 60, 16}, kSmallSize, kWhite, tile.on ? .88f : .6f);
+                Text(subtitle, {left + 50, y + 30, width - 60, 16}, kSmallSize, ink,
+                     available ? (tile.on ? .88f : .6f) : .4f);
             }
-            // Paused modules only move again through the master switch; the
-            // organizer and the widgets entry stay reachable.
-            if (tile.entry || !tile.module || model.beautification)
-                hits.push_back({{left, y, width, kTileHeight}, 16, tile.action});
+            if (available) hits.push_back({{left, y, width, kTileHeight}, 16, tile.action});
         }
     }
 

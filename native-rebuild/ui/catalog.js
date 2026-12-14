@@ -18,7 +18,6 @@ export const modules = [
     title: "macOS 最小化动画",
     description: "窗口流畅缩小",
     toggle: true,
-    hidden: true, // Temporarily keep the feature and preferences, but omit its entry.
   },
   {
     id: "dock",

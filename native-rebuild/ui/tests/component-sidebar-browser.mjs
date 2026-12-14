@@ -57,8 +57,7 @@ try {
         assert.equal(quiet,29,'all component settings suppress save/apply progress and retain errors');
       }
       // Existing end-to-end parameter coverage for all visible catalog entries.
-      // The minimize animation is deliberately hidden from the product catalog.
-      for(const component of components.filter(value=>value.scope!=='minimize'))
+      for(const component of components)
         await checkSettingsPages(fixture,component);
       for(const scope of routes) {
         await page.evaluate(scope=>{

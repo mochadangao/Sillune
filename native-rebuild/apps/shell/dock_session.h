@@ -24,6 +24,10 @@ struct DockSessionOptions {
     std::function<std::optional<NowPlaying>()> nowPlaying;
     std::function<std::vector<platform::windows::DisplayMonitor>()> monitors;
     std::function<HWND()> managerWindow;
+    // The Dock's Genie animation and the standalone macOS minimize animation
+    // share one animation host. The shell answers false while the standalone
+    // engine is on, so the Dock starts without its copy instead of failing.
+    std::function<bool()> animationAllowed;
     platform::windows::MinimizeAnimationScope animationScope;
 };
 // The Dock bar and its launchpad: pinned and running programs, the Sillune

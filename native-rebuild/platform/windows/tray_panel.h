@@ -15,7 +15,7 @@ inline constexpr wchar_t TrayPanelClass[] = L"SilluneTrayPanel";
 enum class TrayAction {
     Open, OpenDiagnostics, OpenWidgets, OpenTraySettings, Exit, Update, NextWallpaper,
     RandomWallpaper, ToggleBeautification, ToggleTaskbar, ToggleIcons, ToggleDock,
-    ToggleIsland, ToggleOrganizer
+    ToggleIsland, ToggleOrganizer, ToggleMinimizeAnimation, ToggleDockAnimation
 };
 // The update row's state. Every other update status has no row at all.
 enum class TrayPanelUpdate { None, Available, Downloading, Ready, Installing };
@@ -28,6 +28,10 @@ struct TrayPanelState {
     bool beautification = false;
     bool taskbar = false, icons = false, dock = false, island = false;
     bool organizer = false;
+    // The two exit/minimize animation engines. Only one may run: the Dock's
+    // Genie animation needs the Dock, and turning it on turns the standalone
+    // macOS animation off (and the other way around).
+    bool minimizeAnimation = false, dockAnimation = false;
     // Which items the user left visible in the settings page. Exit and the
     // custom-menu row are fixed and have no bit here.
     std::uint32_t visibleItems = ui::TrayMenuItemsAll;

@@ -775,7 +775,8 @@ struct DockSession::Impl {
     }
     bool ConfigureMotion(const dock::Preferences& value) {
         minimize_animation::Preferences motion;
-        motion.enabled = value.enabled && value.animation && !gameIdle;
+        motion.enabled = value.enabled && value.animation && !gameIdle &&
+            (!options.animationAllowed || options.animationAllowed());
         motion.dockOnly = true;
         motion.durationMs = value.animationDuration;
         motion.restore = value.animateRestore;

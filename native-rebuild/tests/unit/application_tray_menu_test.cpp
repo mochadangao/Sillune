@@ -116,7 +116,8 @@ void Scenario() {
     Check(tray.Window() && !IsWindowVisible(tray.Window()), "real tray callback owner remains hidden");
     if (!tray.Window()) return;
     // The panel's targets in keyboard order: master, four modules, organizer,
-    // widgets entry, two wallpaper buttons, Open, Diagnostics, custom menu, Exit.
+    // minimize animation, Dock Genie, widgets entry, two wallpaper buttons,
+    // Open, Diagnostics, custom menu, Exit.
     const auto callback = [&](UINT message, int down, Operation operation, TrayAction expected) {
         std::printf("tray begin message=%u selection=%d operation=%d fullscreen=%d\n",
                     message, down, static_cast<int>(operation), context.allDisplays);
@@ -139,31 +140,39 @@ void Scenario() {
     callback(WM_RBUTTONUP, 0, Operation::Select, TrayAction::ToggleBeautification);
     callback(WM_RBUTTONUP, 4, Operation::Select, TrayAction::ToggleIsland);
     callback(WM_RBUTTONUP, 5, Operation::Select, TrayAction::ToggleOrganizer);
-    callback(WM_RBUTTONUP, 6, Operation::Select, TrayAction::OpenWidgets);
+    callback(WM_RBUTTONUP, 6, Operation::Select, TrayAction::ToggleMinimizeAnimation);
+    callback(WM_RBUTTONUP, 7, Operation::Select, TrayAction::ToggleDockAnimation);
+    callback(WM_RBUTTONUP, 8, Operation::Select, TrayAction::OpenWidgets);
     HWND app = CreateWindowExW(0, L"STATIC", L"Ordinary application fixture", WS_POPUP | WS_VISIBLE,
                               0, 0, 800, 500, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Check(app != nullptr, "create ordinary application ceiling");
     context.foreignForeground = true; context.foreground = app;
     window_layer::applicationCeiling = [=] { return app; };
-    callback(WM_CONTEXTMENU, 8, Operation::Select, TrayAction::RandomWallpaper);
-    callback(WM_RBUTTONUP, 12, Operation::Select, TrayAction::Exit);
+    callback(WM_CONTEXTMENU, 10, Operation::Select, TrayAction::RandomWallpaper);
+    callback(WM_RBUTTONUP, 14, Operation::Select, TrayAction::Exit);
     callback(WM_RBUTTONUP, 0, Operation::Escape, TrayAction::Open);
     callback(WM_CONTEXTMENU, 0, Operation::Outside, TrayAction::Open);
     // This explicit user action remains reachable even when desktop widgets are
     // protected, so the user can still open or exit the application from its tray.
     context.allDisplays = true;
-    callback(WM_RBUTTONUP, 9, Operation::Select, TrayAction::Open);
-    callback(WM_RBUTTONUP, 10, Operation::Select, TrayAction::OpenDiagnostics);
-    callback(WM_RBUTTONUP, 11, Operation::Select, TrayAction::OpenTraySettings);
-    // Hidden items leave the keyboard order: taskbar, icons, organizer, random,
-    // Open, Diagnostics, custom menu, Exit.
+    callback(WM_RBUTTONUP, 11, Operation::Select, TrayAction::Open);
+    callback(WM_RBUTTONUP, 12, Operation::Select, TrayAction::OpenDiagnostics);
+    callback(WM_RBUTTONUP, 13, Operation::Select, TrayAction::OpenTraySettings);
+    // Hidden items leave the keyboard order: taskbar, icons, organizer,
+    // minimize, Dock Genie, random, Open, Diagnostics, custom menu, Exit.
     panelState.visibleItems = sillune::ui::TrayMenuItemsAll &
         ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Dock) &
         ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Island) &
         ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::Widgets) &
         ~sillune::ui::TrayMenuItemBit(sillune::ui::TrayMenuItem::NextWallpaper);
-    callback(WM_RBUTTONUP, 8, Operation::Select, TrayAction::Exit);
+    callback(WM_RBUTTONUP, 10, Operation::Select, TrayAction::Exit);
     panelState.visibleItems = sillune::ui::TrayMenuItemsAll;
+    // Without a running Dock the Genie row stays visible but cannot be focused;
+    // the Widgets entry follows it in the keyboard order.
+    panelState.dock = false;
+    panelState.dockAnimation = false;
+    callback(WM_RBUTTONUP, 7, Operation::Select, TrayAction::OpenWidgets);
+    panelState.dock = true;
     context = {}; window_layer::applicationCeiling = {}; DestroyWindow(app);
 
     HWND widget = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"Desktop widget fixture", WS_POPUP,

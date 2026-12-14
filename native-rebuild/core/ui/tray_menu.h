@@ -9,12 +9,14 @@
 namespace sillune::ui {
 enum class TrayMenuItem : unsigned {
     Beautification, Taskbar, Icons, Dock, Island, Organizer, Widgets,
-    NextWallpaper, RandomWallpaper, Open, OpenDiagnostics, Count
+    NextWallpaper, RandomWallpaper, Open, OpenDiagnostics,
+    MinimizeAnimation, DockGenieAnimation, Count
 };
 inline constexpr unsigned TrayMenuItemCount = static_cast<unsigned>(TrayMenuItem::Count);
 inline constexpr std::array<std::string_view, TrayMenuItemCount> TrayMenuItemIds{
     "beautification", "taskbar", "icons", "dock", "island", "organizer", "widgets",
-    "nextWallpaper", "randomWallpaper", "open", "diagnostics"};
+    "nextWallpaper", "randomWallpaper", "open", "diagnostics",
+    "minimizeAnimation", "dockGenieAnimation"};
 inline constexpr std::uint32_t TrayMenuItemBit(TrayMenuItem item) {
     return 1u << static_cast<unsigned>(item);
 }

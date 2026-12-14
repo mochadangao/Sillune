@@ -499,6 +499,9 @@ struct DesktopApplication::State {
         dock(instance,[this]{auto value=this->options.dock;value.verification=this->options.verification;
                 value.animationScope=AnimationScope(this->options);
                 value.managerWindow=[this]{return window.Handle();};
+                // The standalone minimize animation owns the shared host while
+                // it is enabled; the Dock starts without its Genie copy then.
+                value.animationAllowed=[this]{return !minimize.Preferences().enabled;};
                 if(!value.nowPlaying)value.nowPlaying=[this]{return NowPlayingCover();};return value;}(),
             Notifier(ManagerPage::Dock),
             [this]{Open(ManagerPage::Home);},[this](HWND owner){ShowWidgetSettings(WidgetKind::Dock,owner,ManagerPage::Dock);},[this]{return ManagerShown();}),
@@ -1399,7 +1402,9 @@ struct DesktopApplication::State {
         case TrayAction::ToggleIcons:ToggleModule(BeautificationModule::Icons);break;
         case TrayAction::ToggleDock:ToggleModule(BeautificationModule::Dock);break;
         case TrayAction::ToggleIsland:ToggleModule(BeautificationModule::Island);break;
-        case TrayAction::ToggleOrganizer:ToggleOrganizer();break;}
+        case TrayAction::ToggleOrganizer:ToggleOrganizer();break;
+        case TrayAction::ToggleMinimizeAnimation:ToggleMinimizeAnimation();break;
+        case TrayAction::ToggleDockAnimation:ToggleDockAnimation();break;}
     }
     // The panel's update button: download the installer and launch it, or
     // launch the one a previous download already prepared.
@@ -1415,6 +1420,56 @@ struct DesktopApplication::State {
     void ToggleOrganizer(){
         const auto command=organizer.Enabled()?ui::PageCommand::OrganizerDisable:ui::PageCommand::OrganizerEnable;
         if(const auto message=organizer.HandlePage(command)){Post(*message);Wake();}
+    }
+    // The standalone macOS minimize animation and the Dock's Genie animation
+    // share one animation host, so only one may run. Turning one on stops the
+    // other first; a failed start puts the previous engine back.
+    bool ApplyMinimizePreferences(const minimize_animation::Preferences& next){
+        const bool turningOn=next.enabled&&!minimize.Preferences().enabled;
+        bool stoppedDockAnimation=false;
+        if(turningOn){
+            const auto dockPreferences=dock.Snapshot();
+            if(dockPreferences.enabled&&dockPreferences.animation){
+                if(const auto message=dock.HandlePage(ui::PageCommand::DockAnimationOff))Post(*message);
+                stoppedDockAnimation=dock.Snapshot().enabled&&!dock.Snapshot().animation;
+            }
+        }
+        if(minimize.Apply(next))return true;
+        if(stoppedDockAnimation)
+            if(const auto message=dock.HandlePage(ui::PageCommand::DockAnimationOn))Post(*message);
+        return false;
+    }
+    void ToggleMinimizeAnimation(){
+        auto next=minimize.Preferences();
+        next.enabled=!next.enabled;
+        ApplyMinimizePreferences(next);
+        Wake();
+    }
+    // A Dock Genie switch opens only while the Dock itself runs. It takes the
+    // shared host from the standalone animation, and gives it back if the Dock
+    // cannot start its copy.
+    void SetDockAnimation(bool enabled){
+        if(enabled&&!dock.Snapshot().enabled)return;
+        bool stoppedMinimize=false;
+        if(enabled&&minimize.Preferences().enabled){
+            auto paused=minimize.Preferences();
+            paused.enabled=false;
+            if(!minimize.Apply(paused))return;
+            stoppedMinimize=true;
+        }
+        if(const auto message=dock.HandlePage(enabled?ui::PageCommand::DockAnimationOn
+                                                      :ui::PageCommand::DockAnimationOff))Post(*message);
+        if(enabled&&!dock.Snapshot().animation&&stoppedMinimize){
+            auto restore=minimize.Preferences();
+            restore.enabled=true;
+            minimize.Apply(restore);
+        }
+        Wake();
+    }
+    void ToggleDockAnimation(){
+        if(!dock.Snapshot().enabled)return;
+        const bool running=dock.Snapshot().animation&&!minimize.Preferences().enabled;
+        SetDockAnimation(!running);
     }
     bool ModuleEnabled(BeautificationModule module)const{
         switch(module){
@@ -1455,6 +1510,9 @@ struct DesktopApplication::State {
         state.dock=dock.Snapshot().enabled;
         state.island=dynamicIsland.Snapshot().enabled;
         state.organizer=organizer.Enabled();
+        state.minimizeAnimation=minimize.Preferences().enabled;
+        // The Dock Genie only counts while it owns the shared animation host.
+        state.dockAnimation=state.dock&&dock.Snapshot().animation&&!state.minimizeAnimation;
         state.beautification=state.taskbar||state.icons||state.dock||state.island;
         state.visibleItems=ui::TrayMenuItemsAll;
         for(const auto& id:applicationSettings.Preferences().trayHidden)
@@ -1540,6 +1598,10 @@ struct DesktopApplication::State {
         else if(const auto weatherMessage=weather.HandlePage(command,source)){Post(*weatherMessage);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();}
         else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);Wake();}
         else if(const auto radialMessage=RadialReply(command)){Post(*radialMessage);Wake();}
+        // Both animation engines report through their own state; the switch
+        // helpers also stop the other engine before starting one.
+        else if(command==ui::PageCommand::DockAnimationOn){SetDockAnimation(true);}
+        else if(command==ui::PageCommand::DockAnimationOff){SetDockAnimation(false);}
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
         else if(const auto islandMessage=dynamicIsland.HandlePage(command)){Post(*islandMessage);Wake();}
         else if(const auto iconsMessage=desktopIcons.HandlePage(command)){Post(*iconsMessage);Wake();}
@@ -1547,7 +1609,7 @@ struct DesktopApplication::State {
             taskbar.Apply(*next);Post(taskbar.State());Wake();
         }
         else if(const auto minimizePreferences=options.minimizeVisible?ui::MinimizePreferencesForPage(command,minimize.Preferences()):std::nullopt) {
-            minimize.Apply(*minimizePreferences);Wake();
+            ApplyMinimizePreferences(*minimizePreferences);Wake();
         }
     }
     int Run(){
@@ -1577,6 +1639,11 @@ struct DesktopApplication::State {
                 " visible="+std::to_string(IsWindowVisible(window)!=FALSE));
         };
         lifecycle.Restore();
+        // A Dock Genie preference stored while the standalone animation was
+        // hidden is switched off: only one engine may stay selected. This also
+        // keeps the two settings pages and the tray panel truthful.
+        if(options.minimizeVisible&&minimize.Preferences().enabled&&dock.Snapshot().animation)
+            if(const auto message=dock.HandlePage(ui::PageCommand::DockAnimationOff))Post(*message);
         // Capture initial state only when the diagnostics feature is enabled.
         if constexpr(diagnostics::FeatureEnabled)for(const auto& snapshot:{clock.State(),calendar.State(),performance.State(),spectrum.State(),
             almanac.State(),todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
@@ -1793,9 +1860,10 @@ int RunDesktopApplication(HINSTANCE instance){
     // untouched so both features can be restored for the next iteration.
     options.radialVisible=false;
     options.notesVisible=false;
-    // The macOS minimize animation is likewise set aside for now: no entry, not
-    // started, its preferences kept.
-    options.minimizeVisible=false;
+    // The macOS minimize animation is restored as a product entry. It shares
+    // one animation host with the Dock's Genie animation; the two switches are
+    // mutually exclusive (see ApplyMinimizePreferences/SetDockAnimation).
+    options.minimizeVisible=true;
     options.applicationSettings.preferencesPath=sillune::platform::windows::GetApplicationSettingsPath();
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.
