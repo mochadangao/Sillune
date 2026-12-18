@@ -59,13 +59,13 @@ function renderCases(state = initialState()) {
 
 // 中文渲染基线：内页移除重复主开关，音乐卡片接通开关，图标卡片文案与默认值同步当前要求，
 // 收纳图标操作文案改为「从收纳盒移除（保留文件）」「删除到回收站」，
-// 收纳说明补充「收纳类型」与手动拖入优先于类型规则，本地壁纸页新增网页壁纸导入卡。
+// 收纳说明补充「收纳类型」与手动拖入优先于类型规则，本地壁纸页改为统一添加入口（点击后选择壁纸类型）。
 const chineseBaseline = {
   "home": "6cc6fe7f974db49b809b2d7fc26197a2c80e7900c7dee8ff1b729b49b2686488",
   "toolbar": "b547abfc45f3b014551abcbb144cbb4fddf30a0c81d147c9d0a8a45c5d6c48d2",
   "catalog": "6ecc3d954b9c3d0cb2a5a47f4bb9eeea73cd28764c5369a34fe338c5486c1078",
   "widgets": "cded5cb172389ded68797bcb9485bab24fd14ae7964423b43b820d113ba12082",
-  "library": "562079970ddabb2d8fbf3ac0a3069c712274ba5de2eb9fb595417f059f131c95",
+  "library": "0058ffdbcc4df5b697baa347e3ca1e07d44f74a44da60ecb121cec2dbf24e198",
   "search": "0f499759efb157a665eb1b4da3e9b3c406dc713c017cd49411e53f85c19a74d6",
   "detail": "e7aa3f2e4af81c04d10a86c0f6465160b9ca2aca8ff37ed277f71aa4da91878b",
   "clock-settings": "8b5eb654096f519dd33c35bb1a5f64763f1467df388d44ee212923f4430527da",
@@ -938,6 +938,104 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       assert.equal(find(".wallpaper-inline-notice").textContent,
         `${english ? "Wallpaper operation failed: " : "壁纸操作失败："}后台：天气 & <我的收藏>`);
     }
+  });
+});
+
+test("unified add dialog routes wallpaper types and URL dialog validates input and restores the local page", {
+  skip: !jsdomPath,
+}, async () => {
+  await withFeedbackApp(async ({ Event, receive, commands, find }) => {
+    let revision = 1;
+    const wallpaper = fields => receive({
+      version: 1, type: "wallpaper-state", ...initialState().wallpaper,
+      revision: revision++, playerAvailable: true, catalogStatus: "ready",
+      catalog: [], library: [], displays: [], ...fields,
+    });
+    const wallpaperCommands = action => commands.filter(command => command && typeof command === "object" &&
+      command.scope === "wallpaper" && command.action === action);
+    const openTypeDialog = () => {
+      find('[data-wallpaper-action="chooseImport"]').click();
+      const dialog = document.querySelector(".wallpaper-import-dialog");
+      assert.ok(dialog, "the unified add card opens the type dialog");
+      return dialog;
+    };
+    const openUrlDialog = async () => {
+      openTypeDialog();
+      find('[data-wallpaper-import-type="importWebUrl"]').click();
+      await flushFeedback();
+      assert.equal(document.querySelector(".wallpaper-import-dialog"), null, "choosing a type closes the type dialog");
+      const dialog = document.querySelector(".wallpaper-url-dialog");
+      assert.ok(dialog, "the URL option opens the URL dialog");
+      return dialog;
+    };
+    wallpaper();
+    find('[data-view="wallpaperLocal"]').click();
+    await flushFeedback();
+    let typeDialog = openTypeDialog();
+    assert.equal(typeDialog.querySelectorAll("[data-wallpaper-import-type]").length, 3);
+    typeDialog.querySelector("[data-wallpaper-import-cancel]").click();
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null, "cancel closes the type dialog");
+    assert.equal(document.querySelector(".wallpaper-url-dialog"), null);
+    assert.equal(document.activeElement?.dataset.wallpaperAction, "chooseImport", "focus returns to the add card");
+    assert.equal(wallpaperCommands("import").length + wallpaperCommands("importWeb").length +
+      wallpaperCommands("importWebUrl").length, 0, "canceling the type dialog sends no command");
+    typeDialog = openTypeDialog();
+    const typeCancel = new Event("cancel", { cancelable: true });
+    typeDialog.dispatchEvent(typeCancel);
+    assert.equal(typeCancel.defaultPrevented, true);
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null, "Escape cancel closes the type dialog");
+    let dialog = await openUrlDialog();
+    const input = dialog.querySelector("#wallpaper-url-input");
+    const error = dialog.querySelector("#wallpaper-url-error");
+    const form = dialog.querySelector("[data-wallpaper-url-form]");
+    const submit = () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    submit();
+    assert.equal(error.hidden, false);
+    assert.equal(error.textContent, "请输入网页地址");
+    assert.equal(input.getAttribute("aria-invalid"), "true");
+    input.value = "file:///C:/index.html";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    assert.equal(error.hidden, true);
+    submit();
+    assert.equal(error.hidden, false);
+    assert.equal(error.textContent, "请输入有效的 http:// 或 https:// 网页地址，且不要包含账号密码");
+    assert.equal(wallpaperCommands("importWebUrl").length, 0);
+    input.value = " HTTPS://Example.COM/page?theme=dark ";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    submit();
+    const sent = wallpaperCommands("importWebUrl");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].url, "https://example.com/page?theme=dark");
+    assert.equal(document.querySelector(".wallpaper-url-dialog"), null, "an accepted URL closes the dialog");
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null, "an accepted URL does not reopen the type dialog");
+    wallpaper();
+    await flushFeedback();
+    dialog = await openUrlDialog();
+    dialog.querySelector("[data-wallpaper-url-cancel]").click();
+    assert.equal(document.querySelector(".wallpaper-url-dialog"), null, "cancel closes the dialog");
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null, "canceling a branch does not reopen the type dialog");
+    assert.equal(document.activeElement?.dataset.wallpaperAction, "chooseImport", "URL cancel restores focus to the add card");
+    wallpaper();
+    await flushFeedback();
+    dialog = await openUrlDialog();
+    const cancel = new Event("cancel", { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    assert.equal(cancel.defaultPrevented, true);
+    assert.equal(document.querySelector(".wallpaper-url-dialog"), null, "Escape cancel closes the dialog");
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null);
+    openTypeDialog();
+    find('[data-wallpaper-import-type="import"]').click();
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null);
+    assert.equal(wallpaperCommands("import").length, 1, "the media option requests the existing media picker");
+    assert.equal(find('[data-wallpaper-action="chooseImport"]').disabled, true, "the add entry stays busy while importing");
+    wallpaper();
+    await flushFeedback();
+    assert.equal(find('[data-wallpaper-action="chooseImport"]').disabled, false, "an idle snapshot unlocks the add entry");
+    openTypeDialog();
+    find('[data-wallpaper-import-type="importWeb"]').click();
+    assert.equal(document.querySelector(".wallpaper-import-dialog"), null);
+    assert.equal(wallpaperCommands("importWeb").length, 1, "the local web option requests the existing folder picker");
+    assert.equal(wallpaperCommands("importWebUrl").length, 1, "local branches do not trigger the URL flow");
   });
 });
 

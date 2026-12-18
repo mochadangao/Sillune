@@ -1,5 +1,6 @@
 #include "platform/windows/wallpaper/web_wallpaper_controller.h"
 
+#include "core/wallpaper/web_url_policy.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "platform/windows/mpv_process_controller.h"
 #include "platform/windows/text_util.h"
@@ -12,6 +13,7 @@
 #include <shlobj.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <filesystem>
 #include <map>
@@ -58,6 +60,30 @@ fs::path ExecutableDirectory() {
     buffer.resize(length);
     return fs::path(buffer).parent_path();
 }
+
+bool StartsWithIgnoreCase(const std::string& value, const char* prefix) {
+    std::size_t length = 0;
+    while (prefix[length] != '\0') ++length;
+    if (value.size() < length) return false;
+    for (std::size_t index = 0; index < length; ++index) {
+        const unsigned char actual = static_cast<unsigned char>(value[index]);
+        if (std::tolower(actual) != static_cast<unsigned char>(prefix[index])) return false;
+    }
+    return true;
+}
+
+// Route http(s) input to the remote URL validation path while leaving every
+// other value on the local folder path so error codes stay specific.
+bool LooksLikeWebScheme(const std::string& value) {
+    return StartsWithIgnoreCase(value, "http://") || StartsWithIgnoreCase(value, "https://");
+}
+
+struct EntryTarget {
+    bool remote = false;
+    std::wstring entry;
+    std::wstring directory;
+    std::string origin;
+};
 }  // namespace
 
 struct DisplayState {
@@ -67,8 +93,10 @@ struct DisplayState {
     ComPtr<ICoreWebView2Controller> controller;
     ComPtr<ICoreWebView2> view;
     ComPtr<ICoreWebView2_8> mutedView;
-    std::wstring entryPath;
-    std::wstring entryDirectory;
+    std::wstring entryPath;       // Canonical local index.html or remote URL.
+    std::wstring entryDirectory;  // Local only; remote pages gate by origin.
+    std::string entryOrigin;      // Canonical origin for remote pages.
+    bool remote = false;
     bool paused = false;
     bool loaded = false;
     bool failed = false;
@@ -299,6 +327,25 @@ struct WebWallpaperController::Impl : std::enable_shared_from_this<WebWallpaperC
             (parentAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return {};
         return path;
     }
+    std::optional<EntryTarget> ResolveEntry(const std::string& value) {
+        if (LooksLikeWebScheme(value)) {
+            if (!sillune::wallpaper::IsValidWebWallpaperUrl(value)) return {};
+            const auto origin = sillune::wallpaper::WebWallpaperUrlOrigin(value);
+            const auto wide = text::Wide(value);
+            if (origin.empty() || wide.empty()) return {};
+            EntryTarget target;
+            target.remote = true;
+            target.entry = wide;
+            target.origin = origin;
+            return target;
+        }
+        const auto canonical = CanonicalEntry(value);
+        if (!canonical) return {};
+        EntryTarget target;
+        target.entry = canonical->wstring();
+        target.directory = canonical->parent_path().wstring();
+        return target;
+    }
     bool Attach(DisplayState& state, const MpvDisplay& display, bool show) {
         if (!OwnedWindow(state.host)) return Fail("WEB_HOST_WINDOW_LOST");
         switch (AttachWallpaperHost(state.host, display.bounds, verificationParent, show)) {
@@ -366,7 +413,12 @@ struct WebWallpaperController::Impl : std::enable_shared_from_this<WebWallpaperC
     bool AllowsNavigation(const std::wstring& uri, std::uint64_t id,
                           std::uint64_t generation) {
         const auto* state = FindState(id, generation);
-        return state && WebWallpaperNavigationAllowed(uri, state->entryDirectory);
+        if (!state) return false;
+        if (state->remote) {
+            return sillune::wallpaper::WebWallpaperUrlNavigationAllowed(
+                text::Utf8(uri), state->entryOrigin);
+        }
+        return WebWallpaperNavigationAllowed(uri, state->entryDirectory);
     }
     bool Subscribe(DisplayState& state) {
         const std::weak_ptr<Impl> weak = weak_from_this();
@@ -481,23 +533,34 @@ struct WebWallpaperController::Impl : std::enable_shared_from_this<WebWallpaperC
         state.mutedView = std::move(muted);
         return Subscribe(state);
     }
-    bool NavigateState(DisplayState& state, const fs::path& entry) {
-        const auto url = WebWallpaperFileUrl(entry.wstring());
-        if (!url) return Fail("WEB_WALLPAPER_PATH_INVALID");
-        state.entryPath = entry.wstring();
-        state.entryDirectory = entry.parent_path().wstring();
+    bool NavigateState(DisplayState& state, const EntryTarget& entry) {
+        state.entryPath = entry.entry;
+        state.entryDirectory = entry.directory;
+        state.entryOrigin = entry.origin;
+        state.remote = entry.remote;
         state.loaded = false;
         state.failed = false;
+        if (entry.remote) {
+            // Do not append any query: the address may already carry one and
+            // signed URLs would reject an extra parameter.
+            if (FAILED(state.view->Navigate(entry.entry.c_str())))
+                return Fail("WEBVIEW_NAVIGATION_FAILED");
+            return true;
+        }
+        const auto url = WebWallpaperFileUrl(entry.entry);
+        if (!url) return Fail("WEB_WALLPAPER_PATH_INVALID");
         const auto target = *url + kEntryQuery;
         if (FAILED(state.view->Navigate(target.c_str()))) return Fail("WEBVIEW_NAVIGATION_FAILED");
         return true;
     }
-    bool StartFresh(std::uint64_t id, const MpvDisplay& display, const fs::path& entry) {
+    bool StartFresh(std::uint64_t id, const MpvDisplay& display, const EntryTarget& entry) {
         auto state = std::make_unique<DisplayState>();
         state->id = id;
         state->generation = ++nextGeneration;
-        state->entryPath = entry.wstring();
-        state->entryDirectory = entry.parent_path().wstring();
+        state->entryPath = entry.entry;
+        state->entryDirectory = entry.directory;
+        state->entryOrigin = entry.origin;
+        state->remote = entry.remote;
         state->host = CreateHost(*state);
         if (!state->host) return Fail("WEB_HOST_WINDOW_FAILED");
         auto* pointer = state.get();
@@ -537,8 +600,9 @@ WebWallpaperController::~WebWallpaperController() = default;
 
 bool WebWallpaperController::Start(std::uint64_t displayId, const std::string& entryPath) {
     if (!impl_->CheckThread()) return false;
-    const auto entry = impl_->CanonicalEntry(entryPath);
-    if (!entry) return impl_->Fail("WEB_WALLPAPER_PATH_INVALID");
+    const auto entry = impl_->ResolveEntry(entryPath);
+    if (!entry) return impl_->Fail(LooksLikeWebScheme(entryPath)
+        ? "WEB_WALLPAPER_URL_INVALID" : "WEB_WALLPAPER_PATH_INVALID");
     const auto display = impl_->FindDisplay(displayId);
     if (!display) return false;
     if (!impl_->EnsureCom() || !impl_->EnsureEnvironment()) return false;
@@ -632,8 +696,9 @@ bool WebWallpaperController::SavePreview(std::uint64_t displayId, const std::wst
 
 bool WebWallpaperController::Navigate(std::uint64_t displayId, const std::string& entryPath) {
     if (!impl_->CheckThread()) return false;
-    const auto entry = impl_->CanonicalEntry(entryPath);
-    if (!entry) return impl_->Fail("WEB_WALLPAPER_PATH_INVALID");
+    const auto entry = impl_->ResolveEntry(entryPath);
+    if (!entry) return impl_->Fail(LooksLikeWebScheme(entryPath)
+        ? "WEB_WALLPAPER_URL_INVALID" : "WEB_WALLPAPER_PATH_INVALID");
     const auto found = impl_->displays.find(displayId);
     if (found == impl_->displays.end() || !found->second->controller ||
         !OwnedWindow(found->second->host)) {

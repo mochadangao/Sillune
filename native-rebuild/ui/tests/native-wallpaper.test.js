@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {createBridge, validHostMessage} from "../bridge.js";
+import {createBridge, validHostMessage, validWebWallpaperUrl} from "../bridge.js";
 import {initialState, reduce} from "../state.js";
-import {home, library, search, wallpaperCard, wallpaperDetail} from "../pages.js";
+import {home, library, search, wallpaperCard, wallpaperDetail, wallpaperImportTypeDialog, wallpaperUrlDialog} from "../pages.js";
 import * as model from "../wallpapers.js";
 import {getLanguage,setLanguage} from "../localization.js";
 import {escapeHTML} from "../dom.js";
@@ -21,17 +21,81 @@ test("browsing prioritizes the first eight covers and leaves the rest lazy",()=>
   assert.equal((html.match(/loading="eager"/g)||[]).length,8);
   assert.equal((html.match(/loading="lazy"/g)||[]).length,28);
 });
-test("the local page offers a web import entry and labels web wallpapers",()=>{
+test("the local page offers one unified add entry and labels web wallpapers",()=>{
   const previous=getLanguage();
   try {
     setLanguage("zh-CN");
     const state=reduce(ready({library:[local({id:"library.web-1",title:"Web fixture",kind:"web",thumbnail:"",url:""})]}),
       {type:'navigate',view:'wallpaperLocal'});
     const html=library(state);
-    assert.match(html,/data-wallpaper-action="importWeb"/);
+    assert.match(html,/data-wallpaper-action="chooseImport"/);
+    assert.equal((html.match(/data-wallpaper-action="chooseImport"/g)||[]).length,1);
+    assert.doesNotMatch(html,/data-wallpaper-action="importWeb"/);
+    assert.doesNotMatch(html,/data-wallpaper-action="importWebUrl"/);
     assert.match(html,/网页壁纸/);
     assert.match(html,/data-wallpaper-id="library\.web-1"/);
+    const withBrowse=filter=>({...state,wallpaperBrowse:{...state.wallpaperBrowse,
+      local:{kind:"all",query:"",page:1,...filter}}});
+    assert.doesNotMatch(library(withBrowse({kind:"web"})),/data-wallpaper-action="chooseImport"/);
+    assert.doesNotMatch(library(withBrowse({query:"web"})),/data-wallpaper-action="chooseImport"/);
+    const many=reduce(ready({library:Array.from({length:37},(_,index)=>
+      local({id:`library.${index}`,title:`Item ${index}`}))}),{type:'navigate',view:'wallpaperLocal'});
+    const secondPage={...many,wallpaperBrowse:{...many.wallpaperBrowse,local:{kind:"all",query:"",page:2}}};
+    assert.doesNotMatch(library(secondPage),/data-wallpaper-action="chooseImport"/);
   } finally {setLanguage(previous);}
+});
+test("the unified add entry offers three wallpaper types and keeps the URL dialog in both languages",()=>{
+  const previous=getLanguage();
+  try {
+    setLanguage("zh-CN");
+    const dialog=wallpaperImportTypeDialog();
+    assert.match(dialog,/class="sillune-modal wallpaper-import-dialog"/);
+    assert.equal((dialog.match(/data-wallpaper-import-type=/g)||[]).length,3);
+    assert.match(dialog,/data-wallpaper-import-type="import"/);
+    assert.match(dialog,/data-wallpaper-import-type="importWeb"/);
+    assert.match(dialog,/data-wallpaper-import-type="importWebUrl"/);
+    for(const text of ["本地图片 / 视频","本地网页壁纸","URL 网页壁纸",
+      "选择电脑里的图片或视频文件","选择包含 index.html 的网页文件夹","输入 http:// 或 https:// 网页地址"])
+      assert.ok(dialog.includes(text),text);
+    assert.match(dialog,/data-wallpaper-import-cancel[^>]*>取消/);
+    const urlDialog=wallpaperUrlDialog();
+    assert.match(urlDialog,/class="sillune-modal wallpaper-url-dialog"/);
+    assert.match(urlDialog,/id="wallpaper-url-input"[^>]*type="url"|type="url"[^>]*id="wallpaper-url-input"/);
+    assert.match(urlDialog,/添加 URL 网页壁纸/);
+    assert.match(urlDialog,/网页地址/);
+    assert.match(urlDialog,/data-wallpaper-url-form/);
+    assert.match(urlDialog,/data-wallpaper-url-cancel/);
+    assert.match(urlDialog,/data-wallpaper-url-submit/);
+    assert.match(urlDialog,/role="alert"/);
+    setLanguage("en");
+    const english=wallpaperImportTypeDialog();
+    for(const text of ["Local image / video","Local web wallpaper","URL web wallpaper",
+      "Choose image or video files from your computer","Choose a web folder containing index.html",
+      "Enter an http:// or https:// web address"])
+      assert.ok(english.includes(text),text);
+    assert.match(english,/data-wallpaper-import-cancel[^>]*>Cancel/);
+    assert.doesNotMatch(english,/[㐀-鿿]/u);
+    const urlEnglish=wallpaperUrlDialog();
+    assert.match(urlEnglish,/Add web wallpaper URL/);
+    assert.match(urlEnglish,/Enter a web address starting with http:\/\/ or https:\/\//);
+    assert.match(urlEnglish,/data-wallpaper-url-cancel[^>]*>Cancel/);
+    assert.match(urlEnglish,/data-wallpaper-url-submit[^>]*>Add/);
+  } finally {setLanguage(previous);}
+});
+test("web wallpaper URL validation mirrors the native http(s) policy",()=>{
+  for(const value of [
+    "https://example.com","http://Example.com:8080/wall.html?x=1#frag",
+    "https://[2001:DB8::1]:8443/watch","https://example.com:443/",
+    "https://example.com/"+ "a".repeat(2048-20),
+  ]) assert.equal(validWebWallpaperUrl(value),true,value);
+  for(const value of [
+    "",null,12,"ftp://example.com","file:///C:/index.html","javascript:alert(1)","data:text/html,x",
+    "about:blank","http://","http:///path","http://user:pass@example.com","http://@example.com",
+    "https://example.com/a b","https://example.com/\n","https://example.com\\evil",
+    "https://exa\u00e9mple.com","http://example.com:0","http://example.com:65536",
+    "http://example.com:","http://[bad]","http://a..b","http://.example.com","http://example.com.",
+    "https://example.com/"+"a".repeat(2049-20),
+  ]) assert.equal(validWebWallpaperUrl(value),false,String(value));
 });
 test("buffering video keeps the poster and can start after the image timeout",async()=>{
   const {video,visible}=previewFixture();video.dataset={};let finish;
@@ -102,6 +166,8 @@ test("wallpaper commands are structured objects with only the defined action fie
     ["volume",{display:"1",value:0}],["volume",{display:"1",value:100}],
     ["pauseFullscreen",{value:false}],["pauseFullscreen",{value:true}],["preview",{id:"library-1"}],["endPreview"],
     ["applyAll",{id:"official-1"}],
+    ["importWebUrl",{url:"https://example.com/wallpaper.html"}],
+    ["importWebUrl",{url:"http://Example.com:8080/page?x=1"}],
   ];
   for(const args of commands) assert.equal(bridge.wallpaper(...args),true,JSON.stringify(args));
   assert.deepEqual(sent,commands.map(([action,fields={}])=>({version:1,scope:"wallpaper",action,...fields})));
@@ -122,6 +188,13 @@ test("wallpaper commands reject paths, URLs, extra fields and non-uint64 display
     ["applyAll",{id:"official-1",display:"1"}],
     ["snapshot",{extra:true}],["unknown"],["import",null],["importWeb",{path:"C:\\private"}],
     ["importWeb",{url:officialUrl}],
+    ["importWebUrl"],["importWebUrl",{url:""}],["importWebUrl",{url:12}],
+    ["importWebUrl",{url:"file:///C:/index.html"}],["importWebUrl",{url:"javascript:alert(1)"}],
+    ["importWebUrl",{url:"https://user:pass@example.com"}],
+    ["importWebUrl",{url:"https://example.com/a b"}],
+    ["importWebUrl",{url:"https://example.com",id:"official-1"}],
+    ["importWebUrl",{url:"https://example.com/a",extra:true}],
+    ["importWebUrl",{url:"https://example.com/"+"a".repeat(2049-20)}],
   ];
   for(const args of invalid) assert.equal(bridge.wallpaper(...args),false,JSON.stringify(args));
   assert.equal(sends,0);
@@ -140,6 +213,10 @@ test("wallpaper snapshots validate complete records and approved media origins",
   assert.equal(validHostMessage(message({catalog:[],library:[],displays:[]})),true);
   assert.equal(validHostMessage(message({library:[local({url:""})]})),true);
   assert.equal(validHostMessage(message({library:[local({id:"library.web-1",kind:"web",thumbnail:"",url:""})]})),true);
+  assert.equal(validHostMessage(message({library:[local({id:"library.web-url-1",kind:"web",thumbnail:"",url:"",
+    webUrl:"https://example.com/wallpaper.html",bytes:0})]})),true);
+  assert.equal(validHostMessage(message({library:[local({webUrl:"https://example.com"})]})),false,
+    "only web entries may carry webUrl");
   assert.equal(validHostMessage(message({library:[local({official:true,width:1920,height:1080})]})),true);
   assert.equal(validHostMessage(message({library:[local({official:false,width:0,height:0})]})),true);
   assert.equal(validHostMessage(message({catalog:[item({url:"",libraryId:"library-1"})]})),true);
@@ -158,6 +235,10 @@ test("wallpaper snapshots validate complete records and approved media origins",
     {catalog:[item({width:-1})]},{catalog:[item({libraryId:"../x"})]},
     {catalog:[item(),item()]},{library:[local({url:"https://other.invalid/local.mp4"})]},
     {library:[local({kind:"web",url:"file:///C:/private/index.html"})]},
+    {library:[local({kind:"web",url:"",webUrl:"javascript:alert(1)"})]},
+    {library:[local({kind:"web",url:"",webUrl:"file:///C:/index.html"})]},
+    {library:[local({kind:"web",url:"",webUrl:"https://user:pass@example.com"})]},
+    {library:[local({kind:"web",url:"",webUrl:""})]},
     {library:[local({missing:1})]},{library:[local({path:"C:\\private.mp4"})]},
     {library:[local({official:1})]},{library:[local({width:-1})]},{library:[local({height:"1080"})]},
     {library:[local({url:"http://127.0.0.1:49152/media.mp4"})]},
@@ -531,7 +612,7 @@ test("wallpaper images keep an explicit gradient fallback on card, detail and si
 test("library renders true empty states, import, original pagination and no list video decoder", () => {
   let state=reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLocal"});
   let html=library(state);
-  assert.match(html,/data-wallpaper-action="import"/);
+  assert.match(html,/data-wallpaper-action="chooseImport"/);
   assert.match(html,/尚未添加壁纸/);
   assert.doesNotMatch(html,/Forest|Floating In Space|内置预览|<video/);
   assert.doesNotMatch(html,/wallpaper-library-actions|刷新目录|停止全部壁纸/);
@@ -765,6 +846,11 @@ test("native wallpaper failures present clear recovery actions in Simplified Chi
     WALLPAPER_PLAYER_MISSING:"播放器不可用，请检查安装文件",
     WALLPAPER_HTTP_503:"官方壁纸暂时无法访问，请稍后重试",
     WALLPAPER_WEB_LIMIT:"最多同时运行 2 个网页壁纸，请先停止其他屏幕的网页壁纸",
+    WALLPAPER_IMPORT_URL_INVALID:"请输入有效的 http:// 或 https:// 网页地址",
+    WALLPAPER_WEB_URL_INVALID:"网页壁纸地址无效，请重新添加",
+    WEB_WALLPAPER_URL_INVALID:"网页壁纸地址无效，请重新添加",
+    WALLPAPER_LIBRARY_URL:"壁纸库中的网页壁纸地址无效",
+    WEBVIEW_URL_LOAD_FAILED:"网页壁纸加载失败，请检查网址与网络连接",
   };
   for (const [code,text] of Object.entries(messages)) assert.equal(model.wallpaperError(code),text);
   const state=reduce(ready({catalogStatus:"failed",catalogError:"WALLPAPER_HTTP_503"}),

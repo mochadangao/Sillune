@@ -1,4 +1,4 @@
-import { createBridge } from "./bridge.js";
+import { createBridge, validWebWallpaperUrl } from "./bridge.js";
 import { prepareInitialView } from "./startup.js";
 import {mountSettingsSelect} from './settings-frame.js';
 import {mountSettingsChoice} from './settings-choice.js';
@@ -19,6 +19,8 @@ import {
   library,
   search,
   wallpaperDetail,
+  wallpaperImportTypeDialog,
+  wallpaperUrlDialog,
   syncWallpaperControls,
   updateWallpaperPreviewButton,
   updateWallpaperDetailLayout,
@@ -78,7 +80,7 @@ const diagnostics = {
   },
   buildReport: options => buildDiagnosticReport({
     ...options,
-    version: "1.1.13",
+    version: "1.1.14",
     events: diagnosticsRecorder.list(),
     health: diagnosticsRecorder.health(),
     native: diagnosticsRecorder.native(),
@@ -113,6 +115,8 @@ function exitMusicFullscreen() {
   return true;
 }
 let wallpaperPreviewLease=null,wallpaperPreviewIntent=null,wallpaperPendingRemove=null;
+let wallpaperUrlDialogElement=null,wallpaperUrlReturnFocus=null;
+let wallpaperImportDialogElement=null,wallpaperImportReturnFocus=null;
 const wallpaperPreloader=createWallpaperPreloader({onSuccess:rememberWallpaperAssetSuccess,onFailure:rememberWallpaperAssetFailure});
 let rememberedHomeView=null;
 const wallpaperScroll=createWallpaperScrollMemory();
@@ -446,6 +450,10 @@ function render() {
   wallpaperScroll.capture(content);
   if (state.view !== "music") closeMusicPage();
   if (state.view !== "applicationSettings") applicationSettings.hide();
+  if (state.view !== "wallpaperLocal") {
+    closeWallpaperImportTypeDialog({restoreFocus:false});
+    closeWallpaperUrlDialog({restoreFocus:false});
+  }
   stopWallpaperPreview();
   const previewItem=state.view==="wallpaperDetail" ? selectedWallpaper(state) : null;
   wallpaperPreviewIntent=previewItem && ["video","image"].includes(previewItem.kind)
@@ -697,6 +705,133 @@ function closeWallpaperSelectMenus() {
     menu.closest(".wallpaper-select")?.querySelector(".wallpaper-select-trigger")?.setAttribute("aria-expanded","false");
   });
 }
+function wallpaperImportTrigger(preferred) {
+  if(preferred?.isConnected)return preferred;
+  return [...content.querySelectorAll('[data-wallpaper-action="chooseImport"]')]
+    .find(button=>!button.disabled);
+}
+function closeWallpaperImportTypeDialog({restoreFocus=true}={}) {
+  const dialog=wallpaperImportDialogElement;
+  if(!dialog)return null;
+  const trigger=wallpaperImportTrigger(wallpaperImportReturnFocus);
+  wallpaperImportDialogElement=null;
+  wallpaperImportReturnFocus=null;
+  dialog.remove();
+  if(restoreFocus)trigger?.focus?.({preventScroll:true});
+  return trigger;
+}
+function chooseWallpaperImportType(type) {
+  if(!["import","importWeb","importWebUrl"].includes(type))return;
+  const returnFocus=wallpaperImportReturnFocus;
+  const trigger=closeWallpaperImportTypeDialog({restoreFocus:false});
+  if(type==="importWebUrl"){
+    openWallpaperUrlDialog(trigger||wallpaperImportTrigger(returnFocus));
+    return;
+  }
+  trigger?.focus?.({preventScroll:true});
+  requestWallpaper(type);
+}
+function openWallpaperImportDialog(trigger) {
+  closeWallpaperUrlDialog({restoreFocus:false});
+  closeWallpaperImportTypeDialog({restoreFocus:false});
+  const template=document.createElement("template");
+  template.innerHTML=wallpaperImportTypeDialog();
+  const dialog=template.content.firstElementChild;
+  if(!dialog)return;
+  wallpaperImportDialogElement=dialog;
+  wallpaperImportReturnFocus=trigger||document.activeElement;
+  dialog.addEventListener("cancel",event=>{
+    event.preventDefault();
+    closeWallpaperImportTypeDialog();
+  });
+  dialog.querySelector("[data-wallpaper-import-cancel]")?.addEventListener("click",()=>closeWallpaperImportTypeDialog());
+  dialog.querySelectorAll("[data-wallpaper-import-type]").forEach(option=>{
+    option.addEventListener("click",()=>chooseWallpaperImportType(option.dataset.wallpaperImportType));
+  });
+  document.body.append(dialog);
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else dialog.setAttribute("open","");
+  dialog.querySelector("[data-wallpaper-import-type]")?.focus();
+}
+function showWallpaperUrlError(message) {
+  const dialog=wallpaperUrlDialogElement;
+  if(!dialog)return;
+  const error=dialog.querySelector("#wallpaper-url-error");
+  const input=dialog.querySelector("#wallpaper-url-input");
+  if(error){error.textContent=message;error.hidden=!message;}
+  if(input){input.setAttribute("aria-invalid",message?"true":"false");}
+}
+function closeWallpaperUrlDialog({restoreFocus=true}={}) {
+  const dialog=wallpaperUrlDialogElement;
+  if(!dialog)return;
+  wallpaperUrlDialogElement=null;
+  dialog.remove();
+  const trigger=wallpaperUrlReturnFocus?.isConnected?wallpaperUrlReturnFocus:
+    [...content.querySelectorAll('[data-wallpaper-action="chooseImport"]')].find(button=>!button.disabled);
+  wallpaperUrlReturnFocus=null;
+  if(restoreFocus)trigger?.focus?.({preventScroll:true});
+}
+function submitWallpaperUrlDialog() {
+  const dialog=wallpaperUrlDialogElement;
+  if(!dialog)return;
+  const input=dialog.querySelector("#wallpaper-url-input");
+  const raw=(input?.value||"").trim();
+  if(!raw){
+    showWallpaperUrlError(t("请输入网页地址","Enter a web address."));
+    input?.focus();
+    return;
+  }
+  let normalized=raw;
+  try{normalized=new URL(raw).href;}
+  catch{
+    showWallpaperUrlError(t("请输入有效的 http:// 或 https:// 网页地址，且不要包含账号密码","Enter a valid http:// or https:// web address without a username or password."));
+    input?.focus();
+    return;
+  }
+  if(raw.length>2048||normalized.length>2048){
+    showWallpaperUrlError(t("网页地址过长（最多 2048 个字符）","The web address is too long (maximum 2048 characters)."));
+    input?.focus();
+    return;
+  }
+  if(!validWebWallpaperUrl(normalized)){
+    showWallpaperUrlError(t("请输入有效的 http:// 或 https:// 网页地址，且不要包含账号密码","Enter a valid http:// or https:// web address without a username or password."));
+    input?.focus();
+    return;
+  }
+  if(!requestWallpaper("importWebUrl",{url:normalized})){
+    showWallpaperUrlError(state.wallpaperStatus==="saving"
+      ? t("正在处理壁纸，请稍候","Processing wallpaper. Please wait.")
+      : t("壁纸功能暂时不可用，请稍后重试","Wallpaper features are unavailable. Please try again later."));
+    return;
+  }
+  closeWallpaperUrlDialog();
+}
+function openWallpaperUrlDialog(trigger) {
+  closeWallpaperUrlDialog({restoreFocus:false});
+  const template=document.createElement("template");
+  template.innerHTML=wallpaperUrlDialog();
+  const dialog=template.content.firstElementChild;
+  if(!dialog)return;
+  wallpaperUrlDialogElement=dialog;
+  wallpaperUrlReturnFocus=trigger||document.activeElement;
+  dialog.addEventListener("cancel",event=>{
+    event.preventDefault();
+    closeWallpaperUrlDialog();
+  });
+  dialog.querySelector("[data-wallpaper-url-cancel]")?.addEventListener("click",()=>closeWallpaperUrlDialog());
+  dialog.querySelector("[data-wallpaper-url-form]")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    submitWallpaperUrlDialog();
+  });
+  const input=dialog.querySelector("#wallpaper-url-input");
+  input?.addEventListener("input",()=>{
+    if(input.getAttribute("aria-invalid")==="true")showWallpaperUrlError("");
+  });
+  document.body.append(dialog);
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else dialog.setAttribute("open","");
+  input?.focus();
+}
 function wallpaperAction(button) {
   const action=button.dataset.wallpaperAction;
   if (action==="preview") {
@@ -729,6 +864,8 @@ function wallpaperAction(button) {
     requestWallpaper(action,{display:button.dataset.wallpaperDisplay || state.wallpaperDisplay});
   }
   else if (action==="pauseFullscreen") requestWallpaper(action,{value:!state.wallpaper.pauseFullscreen});
+  else if (action==="chooseImport") openWallpaperImportDialog(button);
+  else if (action==="importWebUrl") openWallpaperUrlDialog(button);
   else if (["refresh","import","importWeb","stopAll","cancel"].includes(action)) requestWallpaper(action);
 }
 function request(scope, key, ...values) {
@@ -1101,6 +1238,7 @@ const unsubscribe = bridge.subscribe((message) => {
   } else dispatch({ type: "host", message });
 });
 window.addEventListener("beforeunload", () => {
+  closeWallpaperUrlDialog({restoreFocus:false});
   islandTools.dispose();glass.dispose();
   clearTimeout(islandNotificationTimeout);unmountIslandNotifications();
   interactionMotion.dispose();

@@ -88,7 +88,7 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'SilluneSetup-1.1.13-' + $TargetArchitecture + '.exe'
+$outputName = 'SilluneSetup-1.1.14-' + $TargetArchitecture + '.exe'
 $output = Join-Path $OutputDirectory $outputName
 # SILLUNE_ISCC / SILLUNE_INNOUNP select other installs of Inno Setup 6 and innounp.
 # The pre-rename LUME_* names remain supported for existing build environments.

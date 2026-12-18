@@ -949,22 +949,6 @@ select {
   width: 24px;
   height: 24px;
 }
-.wallpaper-import-web .wallpaper-import-plus {
-  top: 42%;
-}
-.wallpaper-import-label {
-  position: absolute;
-  right: 8px;
-  bottom: 14px;
-  left: 8px;
-  overflow: hidden;
-  color: rgba(226, 238, 255, 0.82);
-  font-size: 12px;
-  line-height: 16px;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .wallpaper-drop-active .wallpaper-grid {
   outline: 2px solid #0a84ff;
   outline-offset: -2px;
@@ -1150,6 +1134,148 @@ select {
   .sillune-modal[open] { animation: none; }
   .sillune-modal__button { transition: none; }
   .sillune-modal__button:active:not(:disabled) { transform: none; }
+}
+.wallpaper-import-dialog {
+  width: min(820px, calc(100% - 40px));
+  padding: 26px;
+}
+.wallpaper-import-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.wallpaper-import-dialog .sillune-modal__title { margin: 0; }
+.wallpaper-import-dialog .sillune-modal__body { margin: 0; }
+.wallpaper-import-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.wallpaper-import-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 164px;
+  padding: 18px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(10, 16, 28, 0.3);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.wallpaper-import-option:hover {
+  border-color: rgba(114, 183, 255, 0.55);
+  background: rgba(255, 255, 255, 0.09);
+}
+.wallpaper-import-option:active { transform: scale(0.985); }
+.wallpaper-import-option__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(47, 125, 246, 0.34);
+  border-radius: 12px;
+  background: rgba(47, 125, 246, 0.14);
+  color: rgba(226, 238, 255, 0.94);
+}
+.wallpaper-import-option__icon svg { width: 22px; height: 22px; }
+.wallpaper-import-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.wallpaper-import-option__title {
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.wallpaper-import-option__description {
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wallpaper-import-dialog__actions {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.wallpaper-import-dialog__actions .sillune-modal__button {
+  flex: 0 1 132px;
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .wallpaper-import-dialog { padding: 20px; border-radius: 22px; }
+  .wallpaper-import-dialog .sillune-modal__title { font-size: 19px; }
+  .wallpaper-import-options { grid-template-columns: 1fr; gap: 10px; }
+  .wallpaper-import-option {
+    flex-direction: row;
+    align-items: center;
+    min-height: 0;
+    padding: 14px;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-import-option { transition: none; }
+  .wallpaper-import-option:active { transform: none; }
+}
+.wallpaper-url-dialog {
+  width: min(480px, calc(100% - 40px));
+  padding: 26px;
+}
+.wallpaper-url-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wallpaper-url-form .sillune-modal__title { margin: 0; }
+.wallpaper-url-form .sillune-modal__body { margin: 0; }
+.wallpaper-url-label {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.wallpaper-url-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(8, 14, 24, 0.32);
+  color: rgba(255, 255, 255, 0.94);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+.wallpaper-url-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+.wallpaper-url-input:focus-visible { border-color: rgba(255, 255, 255, 0.72); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12); }
+.wallpaper-url-input[aria-invalid="true"] { border-color: rgba(255, 148, 136, 0.8); }
+.wallpaper-url-error {
+  margin: 0;
+  color: rgba(255, 164, 152, 0.96);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wallpaper-url-actions { flex-wrap: wrap; margin-top: 14px; }
+.wallpaper-url-actions .sillune-modal__button { white-space: nowrap; }
+@media (max-width: 420px) {
+  .wallpaper-url-dialog { padding: 20px; border-radius: 22px; }
+  .wallpaper-url-form .sillune-modal__title { font-size: 19px; }
 }
 .wallpaper-preview-video:not([src]) { visibility: hidden; }
 .wallpaper-detail-shade {

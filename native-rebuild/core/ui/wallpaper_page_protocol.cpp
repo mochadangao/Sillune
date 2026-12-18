@@ -1,15 +1,20 @@
 #include "core/ui/wallpaper_page_protocol.h"
 #include "core/wallpaper/wallpaper_id_policy.h"
+#include "core/wallpaper/web_url_policy.h"
 #include "vendor/nlohmann/json.hpp"
 #include <charconv>
 #include <set>
 #include <stdexcept>
 namespace sillune::ui {
+namespace {
+// Must stay above the longest valid web wallpaper URL plus the JSON envelope.
+constexpr std::size_t kMaxWallpaperPageCommandLength = 4096;
+}
 bool ValidWallpaperId(std::string_view id) noexcept {
     return sillune::wallpaper::IsSafeWallpaperId(id);
 }
 std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view input) noexcept {
-    if(input.empty()||input.size()>1024)return {};
+    if(input.empty()||input.size()>kMaxWallpaperPageCommandLength)return {};
     try {
         std::string text;text.reserve(input.size());
         for(const auto c:input){if(static_cast<std::uint32_t>(c)>127)return {};text.push_back(static_cast<char>(c));}
@@ -26,12 +31,13 @@ std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view inp
             !value.contains("action")||!value["action"].is_string())return {};
         const auto name=value["action"].get<std::string>();
         WallpaperPageCommand command;
-        bool hasId=false,hasDisplay=false,hasValue=false;
+        bool hasId=false,hasDisplay=false,hasValue=false,hasUrl=false;
         if(name=="snapshot")command.action=WallpaperAction::Snapshot;
         else if(name=="refresh")command.action=WallpaperAction::Refresh;
         else if(name=="refreshVideos")command.action=WallpaperAction::RefreshVideos;
         else if(name=="import")command.action=WallpaperAction::Import;
         else if(name=="importWeb")command.action=WallpaperAction::ImportWeb;
+        else if(name=="importWebUrl"){command.action=WallpaperAction::ImportWebUrl;hasUrl=true;}
         else if(name=="stopAll")command.action=WallpaperAction::StopAll;
         else if(name=="cancel")command.action=WallpaperAction::Cancel;
         else if(name=="preview"){command.action=WallpaperAction::Preview;hasId=true;}
@@ -47,7 +53,12 @@ std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view inp
         else if(name=="volume"){command.action=WallpaperAction::Volume;hasDisplay=hasValue=true;}
         else if(name=="pauseFullscreen"){command.action=WallpaperAction::PauseFullscreen;hasValue=true;}
         else return {};
-        if(value.size()!=3+static_cast<std::size_t>(hasId)+hasDisplay+hasValue)return {};
+        if(value.size()!=3+static_cast<std::size_t>(hasId)+hasDisplay+hasValue+hasUrl)return {};
+        if(hasUrl) {
+            if(!value.contains("url")||!value["url"].is_string())return {};
+            command.url=value["url"].get<std::string>();
+            if(!sillune::wallpaper::IsValidWebWallpaperUrl(command.url))return {};
+        }
         if(hasId) {
             if(!value.contains("id")||!value["id"].is_string())return {};
             command.id=value["id"].get<std::string>();

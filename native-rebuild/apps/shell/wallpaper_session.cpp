@@ -4,6 +4,7 @@
 #include "platform/windows/text_util.h"
 #include "platform/windows/shell_surface.h"
 #include "core/wallpaper/library.h"
+#include "core/wallpaper/web_url_policy.h"
 #include "core/wallpaper/playback_preferences.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/mpv_process_controller.h"
@@ -463,6 +464,17 @@ struct WallpaperSession::Impl {
         }
         if(post&&window&&!stopping)PostMessageW(window,NotifyMessage,0,0);
     }
+    bool EntryAvailable(const sillune::wallpaper::LibraryEntry& entry)const {
+        // Remote web wallpapers own no local file; a valid address is enough.
+        if(entry.item.kind==sillune::wallpaper::MediaKind::Web&&!entry.webUrl.empty())
+            return sillune::wallpaper::IsValidWebWallpaperUrl(entry.webUrl);
+        std::error_code ec;
+        return fs::is_regular_file(fs::u8path(entry.localPath),ec);
+    }
+    bool IsRemoteWeb(const std::string& id)const {
+        const auto entry=library.Find(id);
+        return entry&&entry->item.kind==sillune::wallpaper::MediaKind::Web&&!entry->webUrl.empty();
+    }
     std::string Url(const sillune::wallpaper::LibraryEntry& entry)const {
         // A web wallpaper is a folder, not one media file; the manager page
         // has no thumbnail URL for it and must use its placeholder.
@@ -538,11 +550,12 @@ struct WallpaperSession::Impl {
             items.push_back(std::move(record));
         }
         if(libraryDirty)for(const auto& entry:library.Items()) {
-            std::error_code ec;
             Json record={{"id",entry.item.id},{"title",entry.item.title},{"kind",Kind(entry.item.kind)},
                 {"thumbnail",DisplayUrl(entry.item.thumbnailUrl)},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
                 {"official",!entry.imported},{"width",entry.item.width},{"height",entry.item.height},
-                {"missing",!fs::is_regular_file(fs::u8path(entry.localPath),ec)}};
+                {"missing",!EntryAvailable(entry)}};
+            if(entry.item.kind==sillune::wallpaper::MediaKind::Web&&!entry.webUrl.empty())
+                record["webUrl"]=entry.webUrl;
             if(!entry.item.heroThumbnailUrl.empty())record["heroThumbnail"]=DisplayUrl(entry.item.heroThumbnailUrl);
             if(entry.item.homeOrder)record["homeOrder"]=*entry.item.homeOrder;
             local.push_back(std::move(record));
@@ -706,7 +719,7 @@ struct WallpaperSession::Impl {
         if(options.verification&&!options.verificationParent){errors[pref.display]="WALLPAPER_SYSTEM_EFFECTS_DISABLED";return false;}
         auto resolved=library.ResolvePlayablePath(pref.wallpaperId);
         if(!resolved.ok){errors[pref.display]=resolved.error;return false;}
-        if(resolved.path.find("http://127.0.0.1:")==0) {
+        if(entry->item.kind!=sillune::wallpaper::MediaKind::Web&&resolved.path.find("http://127.0.0.1:")==0) {
             const auto slash=resolved.path.rfind('/');
             if(slash==std::string::npos||!controller->AllowMediaUrlPrefix(resolved.path.substr(0,slash+1))) {
                 errors[pref.display]="WALLPAPER_MEDIA_CAPABILITY";return false;
@@ -845,9 +858,8 @@ struct WallpaperSession::Impl {
             if(command.action==Action::ApplyAll||display.id==command.display)targets.push_back(display.id);
         }
         if(targets.empty()){error="WALLPAPER_DISPLAY_MISSING";Publish();return;}
-        std::error_code fileError;
         const auto stored=library.Find(command.id);
-        if(stored&&fs::is_regular_file(fs::u8path(stored->localPath),fileError)) {
+        if(stored&&EntryAvailable(*stored)) {
             for(const auto display:targets)pendingApplyTargets.erase(std::remove(
                 pendingApplyTargets.begin(),pendingApplyTargets.end(),display),pendingApplyTargets.end());
             ApplyOnDisplays(command.id,targets);
@@ -870,10 +882,9 @@ struct WallpaperSession::Impl {
     void Cycle(bool random) {
         error.clear();
         if(networkBusy){error="WALLPAPER_BUSY";Publish();return;}
-        std::error_code fileError;
         std::vector<std::string> candidates;
         for(const auto& entry:library.Items())
-            if(fs::is_regular_file(fs::u8path(entry.localPath),fileError))candidates.push_back(entry.item.id);
+            if(EntryAvailable(entry))candidates.push_back(entry.item.id);
         if(candidates.empty()){error="WALLPAPER_LIBRARY_NOT_FOUND";Publish();return;}
         const auto at=std::find(candidates.begin(),candidates.end(),CurrentWallpaperId());
         const bool known=at!=candidates.end();
@@ -1077,9 +1088,16 @@ struct WallpaperSession::Impl {
         case Action::Apply:case Action::ApplyAll:RequestApply(command);break;
         case Action::Cancel:cancel=true;pendingApplyTargets.clear();Publish();break;
         case Action::Import:case Action::ImportWeb: {
-            if(imported.empty())break;
+            if(imported.empty()){Publish();break;}
             ImportFiles({imported},requestCancellation);
             break;
+        }
+        case Action::ImportWebUrl: {
+            if(networkBusy){error="WALLPAPER_BUSY";Publish();break;}
+            const auto result=library.ImportWebUrl(command.url);
+            if(!result.ok)error=result.error;
+            else {catalogDirty=true;libraryDirty=true;}
+            Publish();break;
         }
         case Action::Preview: {
             previewId=command.id;
@@ -1181,7 +1199,8 @@ struct WallpaperSession::Impl {
             if(!DisplayActive(pref.display)||webFailed) {
                 const bool firstFailure=errors[pref.display].empty();
                 if(firstFailure){
-                    errors[pref.display]=webFailed?"WEBVIEW_NAVIGATION_FAILED":
+                    errors[pref.display]=webFailed?(IsRemoteWeb(pref.wallpaperId)?
+                        "WEBVIEW_URL_LOAD_FAILED":"WEBVIEW_NAVIGATION_FAILED"):
                         web?"WALLPAPER_WEB_EXITED":"WALLPAPER_PLAYER_EXITED";changed=true;
                     if(!web) {
                         const auto code=controller->ExitCode(pref.display);
@@ -1561,11 +1580,8 @@ void WallpaperSession::HandlePage(const ui::WallpaperPageCommand& command,HWND o
     if(impl_->stopping)return;
     if(command.action==Action::Cancel){++impl_->importCancellation;impl_->cancel=true;}
     std::string path;
-    if(command.action==Action::Import){if(impl_->options.verification)return;path=ChooseMedia(owner);if(path.empty())return;}
-    else if(command.action==Action::ImportWeb){
-        if(impl_->options.verification)return;
-        path=ChooseWebFolder(owner);if(path.empty())return;
-    }
+    if(command.action==Action::Import){if(!impl_->options.verification)path=ChooseMedia(owner);}
+    else if(command.action==Action::ImportWeb){if(!impl_->options.verification)path=ChooseWebFolder(owner);}
     const auto requestCancellation=impl_->importCancellation.load();
     impl_->Enqueue([self=impl_.get(),command,path=std::move(path),requestCancellation]{
         self->Command(command,path,requestCancellation);

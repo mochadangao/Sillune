@@ -11,7 +11,8 @@ enum class WallpaperAction {
     RefreshVideos,
     // Appended last so existing numerics stay stable for objects that are
     // compiled against an older copy of this header.
-    ImportWeb
+    ImportWeb,
+    ImportWebUrl
 };
 struct WallpaperPageCommand {
     WallpaperAction action = WallpaperAction::Snapshot;
@@ -19,6 +20,7 @@ struct WallpaperPageCommand {
     std::uint64_t display = 0;
     int volume = 0;
     bool flag = false;
+    std::string url;
 };
 bool ValidWallpaperId(std::string_view id) noexcept;
 std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view json) noexcept;

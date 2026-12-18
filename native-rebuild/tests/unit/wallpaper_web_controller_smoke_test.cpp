@@ -64,22 +64,43 @@ void CopyPage(const fs::path& source, const fs::path& directory) {
 int main(int argc, char** argv) {
     unsigned soakSeconds = 0;
     fs::path pageSource = SILLUNE_WEB_FIXTURE_DIR;
+    std::string remoteUrl;
+    fs::path previewOutput;
+    bool customPage = false;
     for (int index = 1; index < argc; ++index) {
         const std::string argument = argv[index];
         if (argument == "--soak-seconds" && index + 1 < argc)
             soakSeconds = static_cast<unsigned>(std::strtoul(argv[++index], nullptr, 10));
-        else if (argument == "--page" && index + 1 < argc)
+        else if (argument == "--page" && index + 1 < argc) {
             pageSource = fs::u8path(argv[++index]);
-        else
-            Expect(false, "usage: [--soak-seconds N] [--page FOLDER]");
+            customPage = true;
+        } else if (argument == "--url" && index + 1 < argc) {
+            remoteUrl = argv[++index];
+            customPage = true;
+        } else if (argument == "--preview" && index + 1 < argc) {
+            previewOutput = fs::u8path(argv[++index]);
+        } else
+            Expect(false, "usage: [--soak-seconds N] [--page FOLDER | --url URL] [--preview IMAGE]");
     }
     Expect(soakSeconds <= 3600, "soak window is bounded");
+    Expect(!customPage || (remoteUrl.empty() ? fs::is_regular_file(pageSource / "index.html") :
+        remoteUrl.rfind("http://", 0) == 0 || remoteUrl.rfind("https://", 0) == 0),
+        "the page source is a local folder or an http(s) URL");
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto profileBase = sillune::test::ExecutableDirectory() / L"test-web-wallpaper-profile";
     sillune::test::RemoveStaleProfiles(profileBase);
     const auto fixture = fs::absolute(fs::current_path() / "build-artifacts" / "fixtures" /
         ("sillune-web-wallpaper-smoke-" + std::to_string(GetTickCount64())));
-    CopyPage(pageSource, fixture);
+    std::string target;
+    if (remoteUrl.empty()) {
+        CopyPage(pageSource, fixture);
+        target = (fixture / "index.html").u8string();
+    } else {
+        std::error_code directoryError;
+        fs::create_directories(fixture, directoryError);
+        Expect(!directoryError, "create the smoke output directory");
+        target = remoteUrl;
+    }
     const auto parent = CreateVerificationParent();
     Expect(parent != nullptr, "create the verification parent window");
     const auto displays = EnumerateMpvDisplays();
@@ -89,19 +110,21 @@ int main(int argc, char** argv) {
     {
         WebWallpaperController controller(parent);
         const auto startTime = GetTickCount64();
-        Expect(controller.Start(displayId, (fixture / "index.html").u8string()),
+        Expect(controller.Start(displayId, target),
             "start the web wallpaper");
         Expect(controller.IsActive(displayId), "the display reports an active web view");
         Expect(controller.WaitForLoad(displayId, 15000), "the page finishes loading");
         // The session writes this preview as the Windows wallpaper so the
         // desktop glass backdrop follows a web wallpaper like image/video kinds.
-        const auto stillPath = fixture / "sign-in-still.jpg";
-        Expect(controller.SavePreview(displayId, stillPath.wstring()),
-            "capture a still of the painted page");
+        const auto stillPath = previewOutput.empty() ? fixture / "sign-in-still.jpg" : previewOutput;
+        const bool savedPreview = controller.SavePreview(displayId, stillPath.wstring());
+        if (!savedPreview) std::cerr << "SavePreview last error: " << controller.LastError() << '\n';
+        Expect(savedPreview, "capture a still of the painted page");
         std::error_code stillError;
         Expect(fs::is_regular_file(stillPath, stillError) &&
             fs::file_size(stillPath, stillError) > 0,
             "the sign-in still is a non-empty image");
+        std::cout << "web wallpaper preview: " << stillPath.u8string() << "\n";
         // Report the P2 budget measurement; a cold profile can be slower than a
         // warm one, so the number is evidence rather than a hard gate here.
         std::cout << "web wallpaper first load: " << GetTickCount64() - startTime << " ms\n";

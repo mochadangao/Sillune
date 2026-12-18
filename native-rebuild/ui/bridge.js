@@ -76,6 +76,51 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
     return false;
   }
 }
+export function validWebWallpaperUrl(value) {
+  if (typeof value !== "string" || value.length < 1 || value.length > 2048) return false;
+  // Same printable-ASCII and no-credential policy as the native URL gate.
+  if (!/^[\x21-\x7E]+$/.test(value) || value.includes("\\")) return false;
+  if (!/^https?:\/\//i.test(value)) return false;
+  const schemeEnd = value.indexOf("://");
+  const authorityStart = schemeEnd + 3;
+  const boundary = value.slice(authorityStart).search(/[/?#]/);
+  const authority = boundary === -1 ? value.slice(authorityStart) : value.slice(authorityStart, authorityStart + boundary);
+  if (!authority || authority.includes("@")) return false;
+  let hasPort = false, portText = "";
+  if (authority.startsWith("[")) {
+    const closing = authority.indexOf("]");
+    if (closing <= 1) return false;
+    const inside = authority.slice(1, closing);
+    if (!/^[0-9a-fA-F:.]+$/.test(inside) || !/[0-9a-fA-F]/.test(inside) || !inside.includes(":")) return false;
+    if (closing + 1 < authority.length) {
+      if (authority[closing + 1] !== ":") return false;
+      hasPort = true;
+      portText = authority.slice(closing + 2);
+    }
+  } else {
+    const colon = authority.indexOf(":");
+    const host = colon === -1 ? authority : authority.slice(0, colon);
+    if (colon !== -1) {
+      if (authority.indexOf(":", colon + 1) !== -1) return false;
+      hasPort = true;
+      portText = authority.slice(colon + 1);
+    }
+    if (!host || host.startsWith(".") || host.endsWith(".") || host.includes("..") ||
+      !/^[A-Za-z0-9.-]+$/.test(host) || !/[A-Za-z0-9]/.test(host)) return false;
+  }
+  if (hasPort) {
+    if (!/^\d{1,5}$/.test(portText)) return false;
+    const port = Number(portText);
+    if (port < 1 || port > 65535) return false;
+  }
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 function validWallpaperState(m) {
   if (!exactKeys(m,["version","type","revision","status","error","loadStatus","playerAvailable",
     "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library","player"])) return false;
@@ -101,8 +146,9 @@ function validWallpaperState(m) {
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (item.libraryId === "" || wallpaperId(item.libraryId)))) return false;
-  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder"]) &&
+  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder","webUrl"]) &&
     media(item) && typeof item.missing === "boolean" && validWallpaperMediaUrl(item.url,true) &&
+    (!Object.hasOwn(item,"webUrl") || (item.kind === "web" && validWebWallpaperUrl(item.webUrl))) &&
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (!Object.hasOwn(item,"official") || typeof item.official==="boolean") &&
@@ -126,6 +172,7 @@ function validWallpaperDownload(download) {
 }
 function validWallpaperCommand(action, fields) {
   if (["snapshot","refresh","refreshVideos","import","importWeb","stopAll","cancel","endPreview"].includes(action)) return exactKeys(fields,[]);
+  if (action === "importWebUrl") return exactKeys(fields,["url"]) && validWebWallpaperUrl(fields.url);
   if (["download","remove","preview","applyAll"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
   if (action === "apply") return exactKeys(fields,["id","display"]) && wallpaperId(fields.id) && wallpaperDisplay(fields.display);
   if (["pause","resume","stop"].includes(action)) return exactKeys(fields,["display"]) && wallpaperDisplay(fields.display);

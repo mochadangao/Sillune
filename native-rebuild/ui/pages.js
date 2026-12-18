@@ -153,6 +153,7 @@ const wallpaperIcon = (name) => {
     settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
     image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 6-5 4 3 3-4 5 6"/>',
     web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3Z"/>',
+    link:'<path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1-1"/>',
   };
   return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.image}</svg>`;
 };
@@ -200,10 +201,9 @@ export function wallpaperCard(item, source = "official", eager = false) {
 export function wallpaperPagination(page,pages,total) {
   return `<div class="wallpaper-pagination" aria-label="${t("壁纸分页","Wallpaper pages")}"><div class="wallpaper-page-list"><button class="wallpaper-page-button wallpaper-page-previous" data-wallpaper-page="${page-1}" aria-label="${t("上一页","Previous page")}"${disabled(page<=1)}>${t("上一页","Previous page")}</button>${wallpaperPages(page,pages).map(value=>value==="…"?'<span class="wallpaper-page-ellipsis">…</span>':`<button class="wallpaper-page-button${value===page?" active":""}" data-wallpaper-page="${value}" ${value===page?'aria-current="page"':""}>${value}</button>`).join("")}<button class="wallpaper-page-button wallpaper-page-next" data-wallpaper-page="${page+1}" aria-label="${t("下一页","Next page")}"${disabled(page>=pages)}>${t("下一页","Next page")}</button></div><label class="wallpaper-page-jump"><span class="wallpaper-page-summary">${t(`共 ${pages} 页，跳至`,`${pages} ${pages===1?"page":"pages"}, go to`)}</span><input id="wallpaper-page-jump" inputmode="numeric" type="number" min="1" max="${pages}" value="${page}" aria-label="${t("跳转到页码","Page number")}">${t("页","page")}</label></div>`;
 }
-function wallpaperImportCard(state, action = "import") {
-  const web=action==="importWeb";
-  const label=web?t("导入网页壁纸文件夹","Add web wallpaper folder"):t("添加壁纸","Add wallpaper");
-  return `<button class="wallpaper-card wallpaper-import-card${web?" wallpaper-import-web":""}" data-wallpaper-action="${action}" aria-label="${h(label)}" title="${h(label)}"${disabled(wallpaperBusy(state))}><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon(web?"web":"plus")}</div>${web?`<span class="wallpaper-import-label">${t("网页壁纸","Web wallpaper")}</span>`:""}</button>`;
+function wallpaperImportCard(state) {
+  const label=t("添加壁纸","Add wallpaper");
+  return `<button class="wallpaper-card wallpaper-import-card" data-wallpaper-action="chooseImport" aria-label="${h(label)}" title="${h(label)}" aria-haspopup="dialog"${disabled(wallpaperBusy(state))}><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("plus")}</div></button>`;
 }
 function wallpaperLoadingCards() {
   return Array.from({length:wallpaperPageSize},(_,index)=>
@@ -212,7 +212,7 @@ function wallpaperLoadingCards() {
 function wallpaperGrid(state,collection) {
   const {source,items,query,kind,page}=collection;
   const importCard=source==="local" && page===1 && !query && kind==="all" ?
-    wallpaperImportCard(state)+wallpaperImportCard(state,"importWeb") : "";
+    wallpaperImportCard(state) : "";
   if (source==="official" && !items.length && state.wallpaper.catalogStatus==="loading") return wallpaperLoadingCards();
   let empty="";
   // Each collection loads independently: a failed video catalog next to a
@@ -240,6 +240,49 @@ function wallpaperLibraryFooter(state,collection) {
   const feedback=notice || catalogNotice || (catalogError ? wallpaperError(state.wallpaper.catalogError) : "");
   const pagination=collection.total ? wallpaperPagination(collection.page,collection.pages,collection.total) : "";
   return `${pagination}${feedback ? `<span class="wallpaper-inline-notice${catalogError ? " error" : ""}" role="status">${h(feedback)}</span>` : ""}`;
+}
+export function wallpaperImportTypeDialog() {
+  const options=[
+    {type:"import",icon:"image",title:t("本地图片 / 视频","Local image / video"),
+      description:t("选择电脑里的图片或视频文件","Choose image or video files from your computer")},
+    {type:"importWeb",icon:"web",title:t("本地网页壁纸","Local web wallpaper"),
+      description:t("选择包含 index.html 的网页文件夹","Choose a web folder containing index.html")},
+    {type:"importWebUrl",icon:"link",title:t("URL 网页壁纸","URL web wallpaper"),
+      description:t("输入 http:// 或 https:// 网页地址","Enter an http:// or https:// web address")},
+  ];
+  const cards=options.map(option=>
+    `<button type="button" class="wallpaper-import-option" data-wallpaper-import-type="${option.type}">
+      <span class="wallpaper-import-option__icon" aria-hidden="true">${wallpaperIcon(option.icon)}</span>
+      <span class="wallpaper-import-option__text">
+        <span class="wallpaper-import-option__title">${h(option.title)}</span>
+        <span class="wallpaper-import-option__description">${h(option.description)}</span>
+      </span>
+    </button>`).join("");
+  return `<dialog class="sillune-modal wallpaper-import-dialog" aria-modal="true" aria-labelledby="wallpaper-import-title">
+    <div class="wallpaper-import-dialog__content">
+      <h2 id="wallpaper-import-title" class="sillune-modal__title">${t("添加壁纸","Add wallpaper")}</h2>
+      <p class="sillune-modal__body">${t("选择要添加的壁纸类型","Choose the type of wallpaper to add")}</p>
+      <div class="wallpaper-import-options">${cards}</div>
+      <div class="sillune-modal__actions wallpaper-import-dialog__actions">
+        <button type="button" class="sillune-modal__button" data-wallpaper-import-cancel>${t("取消","Cancel")}</button>
+      </div>
+    </div>
+  </dialog>`;
+}
+export function wallpaperUrlDialog() {
+  return `<dialog class="sillune-modal wallpaper-url-dialog" aria-modal="true" aria-labelledby="wallpaper-url-title">
+    <form class="wallpaper-url-form" data-wallpaper-url-form novalidate>
+      <h2 id="wallpaper-url-title" class="sillune-modal__title">${t("添加 URL 网页壁纸","Add web wallpaper URL")}</h2>
+      <p class="sillune-modal__body" id="wallpaper-url-help">${t("输入以 http:// 或 https:// 开头的网页地址","Enter a web address starting with http:// or https://")}</p>
+      <label class="wallpaper-url-label" for="wallpaper-url-input">${t("网页地址","Web address")}</label>
+      <input id="wallpaper-url-input" class="wallpaper-url-input" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com" aria-describedby="wallpaper-url-help wallpaper-url-error" required>
+      <p id="wallpaper-url-error" class="wallpaper-url-error" role="alert" hidden></p>
+      <div class="sillune-modal__actions wallpaper-url-actions">
+        <button type="button" class="sillune-modal__button" data-wallpaper-url-cancel>${t("取消","Cancel")}</button>
+        <button type="submit" class="sillune-modal__button sillune-modal__button--primary" data-wallpaper-url-submit>${t("添加","Add")}</button>
+      </div>
+    </form>
+  </dialog>`;
 }
 export function library(state) {
   const collection=wallpaperCollection(state);

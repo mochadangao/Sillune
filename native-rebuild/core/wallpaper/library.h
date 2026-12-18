@@ -18,9 +18,14 @@ inline constexpr unsigned kMaxWebWallpaperDepth = 16u;
 
 struct LibraryEntry {
     CatalogItem item;
-    std::string localPath; // Absolute UTF-8; always underneath this library root.
+    // Absolute UTF-8 local file underneath this library root. Empty for a
+    // remote URL web wallpaper.
+    std::string localPath;
     bool imported = false;
     bool protectedMedia = true;
+    // Set only for imported web wallpapers that point at a remote http(s) page
+    // instead of a copied local folder.
+    std::string webUrl;
 };
 
 struct LibraryResult {
@@ -43,6 +48,9 @@ public:
     // Imports a folder as a web wallpaper. The folder must contain index.html
     // and is copied recursively without following links or reparse points.
     LibraryResult ImportWeb(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
+    // Adds a remote http(s) page as a web wallpaper without copying files.
+    // Importing the exact same URL again returns the existing entry.
+    LibraryResult ImportWebUrl(const std::string& url) noexcept;
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
     LibraryResult ResolvePlayablePath(const std::string& id) const noexcept;

@@ -37,9 +37,10 @@ public:
     virtual bool Recover(std::uint64_t displayId) = 0;
 };
 
-// Hosts a local HTML folder on the desktop layer. `entryPath` is the absolute
-// path of the imported index.html, never a URL. Implementations own one browser
-// controller per display but share one browser environment process-wide.
+// Hosts a local HTML folder or a remote http(s) page on the desktop layer.
+// `entryPath` is either the absolute path of the imported index.html or a
+// validated http(s) URL. Implementations own one browser controller per display
+// but share one browser environment process-wide.
 class IWebWallpaperController {
 public:
     virtual ~IWebWallpaperController() = default;

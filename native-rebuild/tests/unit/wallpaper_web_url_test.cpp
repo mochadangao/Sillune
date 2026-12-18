@@ -1,3 +1,4 @@
+#include "core/wallpaper/web_url_policy.h"
 #include "core/wallpaper/wallpaper_types.h"
 #include "platform/windows/wallpaper/web_wallpaper_url.h"
 
@@ -78,6 +79,80 @@ void NavigationBoundary() {
         "a UNC file URL is rejected");
     Expect(!WebWallpaperNavigationAllowed(L"", directory), "an empty URI is rejected");
 }
+void UrlPolicy() {
+    Expect(wallpaper::IsValidWebWallpaperUrl("https://example.com"),
+        "a plain https URL is a valid web wallpaper");
+    Expect(wallpaper::IsValidWebWallpaperUrl("http://Example.COM:8080/wall.html?x=1#frag"),
+        "http, explicit port, path, query and fragment are accepted");
+    Expect(wallpaper::IsValidWebWallpaperUrl("https://[2001:DB8::1]:8443/watch"),
+        "an IPv6 literal with a port is accepted");
+    Expect(wallpaper::IsValidWebWallpaperUrl("https://example.com:443/"),
+        "a default https port is accepted");
+    const std::string prefix = "https://example.com/";
+    const std::string longest = prefix + std::string(2048 - prefix.size(), 'a');
+    Expect(wallpaper::IsValidWebWallpaperUrl(longest), "a 2048-char URL is accepted");
+    Expect(!wallpaper::IsValidWebWallpaperUrl(longest + "a"), "a URL over 2048 chars is rejected");
+    for (const auto* url : {
+             "", "ftp://example.com", "file:///C:/index.html", "javascript:alert(1)",
+             "data:text/html,x", "about:blank", "http://", "http:///path",
+             "http://user:pass@example.com", "http://@example.com",
+             "https://example.com/a b", "https://example.com/\n",
+             "https://example.com\\evil", "https://exa\u00e9mple.com",
+             "http://example.com:0", "http://example.com:65536", "http://example.com:",
+             "http://[bad]", "http://a..b", "http://.example.com", "http://example.com.",
+             "https://example.com:8080:90/"}) {
+        Expect(!wallpaper::IsValidWebWallpaperUrl(url), "reject an invalid web wallpaper URL");
+    }
+    Expect(wallpaper::WebWallpaperUrlOrigin("HTTPS://Example.COM:443/Path") == "https://example.com",
+        "origin lower-cases the host and drops the default https port");
+    Expect(wallpaper::WebWallpaperUrlOrigin("http://Example.com:80/a") == "http://example.com",
+        "origin drops the default http port");
+    Expect(wallpaper::WebWallpaperUrlOrigin("http://example.com:8080/a") == "http://example.com:8080",
+        "origin keeps a non-default port");
+    Expect(wallpaper::WebWallpaperUrlOrigin("https://[2001:DB8::1]:8443/x") ==
+        "https://[2001:db8::1]:8443", "origin canonicalizes an IPv6 literal");
+    Expect(wallpaper::WebWallpaperUrlOrigin("javascript:alert(1)").empty(),
+        "an invalid URL has no origin");
+    Expect(wallpaper::WebWallpaperUrlTitle("https://example.com/") == "example.com",
+        "a root URL title is its host");
+    Expect(wallpaper::WebWallpaperUrlTitle("https://example.com/watch?x=1") == "example.com/watch",
+        "a title keeps the path but not the query");
+    Expect(wallpaper::WebWallpaperUrlTitle("http://example.com:8080/demo") == "example.com:8080/demo",
+        "a title keeps an explicit port");
+    Expect(wallpaper::WebWallpaperUrlTitle("ftp://example.com").empty(),
+        "an invalid URL has no title");
+    const std::string longPath = "https://example.com/" + std::string(600, 'a');
+    Expect(wallpaper::WebWallpaperUrlTitle(longPath).size() == 512,
+        "a derived title is truncated to the library title limit");
+
+    const auto origin = wallpaper::WebWallpaperUrlOrigin("https://example.com/watch");
+    Expect(wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com/other", origin),
+        "same-origin navigation is allowed");
+    Expect(wallpaper::WebWallpaperUrlNavigationAllowed("about:blank", origin),
+        "about:blank is allowed");
+    Expect(wallpaper::WebWallpaperUrlNavigationAllowed("ABOUT:BLANK", origin),
+        "about:blank comparison is case-insensitive");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("http://example.com/", origin),
+        "an https page cannot downgrade to http");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("https://other.example/", origin),
+        "cross-origin navigation is rejected");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com.evil.test/", origin),
+        "a prefix-similar host is rejected");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("javascript:alert(1)", origin),
+        "script URLs are rejected");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("", origin),
+        "empty navigation is rejected");
+    const auto httpOrigin = wallpaper::WebWallpaperUrlOrigin("http://example.com/");
+    Expect(wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com/secure", httpOrigin),
+        "an http page may upgrade to the same https origin");
+    const auto httpPortOrigin = wallpaper::WebWallpaperUrlOrigin("http://example.com:8080/");
+    Expect(wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com:8080/x", httpPortOrigin),
+        "an upgrade keeps the same explicit port");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com/x", httpPortOrigin),
+        "an upgrade cannot change the explicit port");
+    Expect(!wallpaper::WebWallpaperUrlNavigationAllowed("https://example.com/", "not a url"),
+        "an invalid entry origin allows nothing");
+}
 void ConcurrencyCap() {
     const std::vector<std::uint64_t> none;
     Expect(wallpaper::CanActivateWebDisplay(none, 1), "the first web display may start");
@@ -92,6 +167,7 @@ void ConcurrencyCap() {
 int main() {
     EncodingAndRoundTrip();
     NavigationBoundary();
+    UrlPolicy();
     ConcurrencyCap();
     std::cout << "wallpaper web URL tests passed\n";
 }

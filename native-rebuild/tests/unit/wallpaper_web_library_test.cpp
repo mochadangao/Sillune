@@ -230,6 +230,128 @@ void DuplicateOwnedFolderIsRejected(const fs::path& base) {
     Library rejected(root.u8string());
     Expect(!rejected.Load().ok, "two entries cannot own one web folder");
 }
+void WebUrlRoundTrip(const fs::path& base) {
+    const auto root = base / "web-url";
+    Library library(root.u8string());
+    Expect(library.Load().ok, "empty library before URL import");
+    for (const auto* invalid : {"", "ftp://example.com", "file:///C:/index.html",
+             "javascript:alert(1)", "http://user:pass@example.com", "https://example.com/a b"}) {
+        const auto rejected = library.ImportWebUrl(invalid);
+        Expect(!rejected.ok && rejected.error == "WALLPAPER_IMPORT_URL_INVALID",
+            "an invalid URL import is rejected with an explicit code");
+    }
+    Expect(library.Items().empty(), "rejected URL imports add nothing");
+    const std::string url = "https://example.com/wallpaper/demo?theme=dark";
+    const auto imported = library.ImportWebUrl(url);
+    Expect(imported.ok && !imported.id.empty() && imported.path.empty(),
+        "import a valid URL without a local file path");
+    const auto entry = library.Find(imported.id);
+    Expect(entry && entry->imported && !entry->protectedMedia &&
+        entry->item.kind == MediaKind::Web && entry->webUrl == url &&
+        entry->localPath.empty() && entry->item.sizeBytes == 0,
+        "a URL entry carries only its remote address");
+    Expect(entry->item.title == "example.com/wallpaper/demo", "a URL entry derives a readable title");
+    const auto playable = library.ResolvePlayablePath(imported.id);
+    Expect(playable.ok && playable.path == url, "a URL entry resolves its remote address");
+    const auto duplicate = library.ImportWebUrl(url);
+    Expect(duplicate.ok && duplicate.id == imported.id && library.Items().size() == 1,
+        "importing the same URL again returns the existing entry");
+    const auto manifestPath = root / "library.json";
+    const auto manifest = Json::parse(ReadText(manifestPath));
+    Expect(manifest["items"][0]["file"] == "" && manifest["items"][0]["webUrl"] == url,
+        "the manifest stores an empty file and the remote URL");
+    Library reopened(root.u8string());
+    Expect(reopened.Load().ok && reopened.Items().size() == 1 &&
+        reopened.Find(imported.id)->webUrl == url &&
+        reopened.ResolvePlayablePath(imported.id).path == url,
+        "a URL entry survives a library reload");
+    Expect(reopened.Remove(imported.id).ok && reopened.Items().empty() &&
+        MediaEntries(root) == 0, "removing a URL entry leaves no local media");
+    Library finalLoad(root.u8string());
+    Expect(finalLoad.Load().ok && finalLoad.Items().empty(), "URL removal persists");
+}
+void WebUrlAndLocalCoexist(const fs::path& base) {
+    const auto root = base / "web-url-coexist";
+    const auto source = base / "coexist-page";
+    MakePage(source);
+    Library library(root.u8string());
+    Expect(library.Load().ok, "load an empty library before coexistence check");
+    const auto remote = library.ImportWebUrl("http://localhost:8080/page.html");
+    const auto local = library.ImportWeb(source.u8string());
+    Expect(remote.ok && local.ok && library.Items().size() == 2,
+        "a URL entry and a local folder entry can coexist");
+    Expect(library.Remove(remote.id).ok && library.Items().size() == 1,
+        "removing the URL entry keeps local entries");
+    Expect(library.ResolvePlayablePath(local.id).ok && fs::is_regular_file(local.path),
+        "removing a URL entry never deletes local web files");
+    Expect(library.Remove(local.id).ok && library.Items().empty(),
+        "local entry still removes normally");
+}
+void WebUrlManifestValidation(const fs::path& base) {
+    const auto root = base / "web-url-manifest";
+    Library library(root.u8string());
+    const auto imported = library.ImportWebUrl("https://example.com/page");
+    Expect(imported.ok, "prepare a URL entry for manifest checks");
+    const auto manifestPath = root / "library.json";
+    const auto original = Json::parse(ReadText(manifestPath));
+    const auto reject = [&](const Json& damaged, const char* reason) {
+        WriteText(manifestPath, damaged.dump());
+        Library rejected(root.u8string());
+        const auto loaded = rejected.Load();
+        Expect(!loaded.ok && loaded.error == "WALLPAPER_LIBRARY_URL", reason);
+    };
+    auto withFile = original;
+    withFile["items"][0]["file"] = imported.id + "/index.html";
+    reject(withFile, "a URL entry may not also claim a local file");
+    auto invalidUrl = original;
+    invalidUrl["items"][0]["webUrl"] = "javascript:alert(1)";
+    reject(invalidUrl, "a stored URL is revalidated on load");
+    auto numericUrl = original;
+    numericUrl["items"][0]["webUrl"] = 12;
+    reject(numericUrl, "a non-string stored URL is rejected");
+    auto wrongKind = original;
+    wrongKind["items"][0]["item"]["kind"] = "image";
+    reject(wrongKind, "only web entries may carry a webUrl");
+    auto duplicate = original;
+    auto copy = duplicate["items"][0];
+    copy["item"]["id"] = "another-url-id";
+    duplicate["items"].push_back(copy);
+    reject(duplicate, "two entries cannot share one remote URL");
+    auto protectedWeb = original;
+    protectedWeb["items"][0]["protectedMedia"] = true;
+    WriteText(manifestPath, protectedWeb.dump());
+    Library protectedLoad(root.u8string());
+    Expect(!protectedLoad.Load().ok, "URL entries are never protected official media");
+    auto sized = original;
+    sized["items"][0]["item"]["sizeBytes"] = 1;
+    WriteText(manifestPath, sized.dump());
+    Library sizedLoad(root.u8string());
+    Expect(!sizedLoad.Load().ok, "a URL entry cannot declare copied bytes");
+    WriteText(manifestPath, original.dump());
+    Library restored(root.u8string());
+    Expect(restored.Load().ok && restored.Items().size() == 1,
+        "the original URL manifest remains valid");
+}
+void DownloadRegistrationWithUrlEntry(const fs::path& base) {
+    const auto root = base / "web-url-download";
+    fs::create_directories(root / "media");
+    Library library(root.u8string());
+    Expect(library.Load().ok && library.ImportWebUrl("https://example.com/page").ok,
+        "prepare a library containing a URL entry");
+    const auto encrypted = root / "media" / "forest-2.apk";
+    { std::ofstream out(encrypted, std::ios::binary); out << "LUMEWP02fixture"; }
+    const Json record = {{"id", "forest-2"}, {"title", "Forest"}, {"type", "video"},
+        {"fileName", "forest.mp4"}, {"sizeBytes", 3},
+        {"sha256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+        {"width", 1920}, {"height", 1080},
+        {"thumbnailUrl", "https://static.lumedesktop.com/lume/forest.jpg"},
+        {"downloadUrl", "https://static.lumedesktop.com/lume/forest.mp4"}};
+    const auto parsed = ParseCatalog(Json{{"wallpapers", Json::array({record})}}.dump());
+    Expect(parsed.error.empty() && parsed.items.size() == 1, "prepare a catalog fixture");
+    const auto registered = library.RegisterDownload(parsed.items.front(), encrypted.u8string());
+    Expect(registered.ok && library.Items().size() == 2,
+        "downloading another wallpaper ignores the empty URL entry path");
+}
 }
 int main() {
     const auto fixtureRoot = fs::absolute(fs::current_path() / "build-artifacts" / "fixtures");
@@ -246,6 +368,10 @@ int main() {
     CancelledImportCopiesNothing(base);
     LinkedEntriesAreRejected(base);
     DuplicateOwnedFolderIsRejected(base);
+    WebUrlRoundTrip(base);
+    WebUrlAndLocalCoexist(base);
+    WebUrlManifestValidation(base);
+    DownloadRegistrationWithUrlEntry(base);
     Expect(fs::weakly_canonical(base).parent_path() == fs::weakly_canonical(fixtureRoot),
         "fixture cleanup remains in explicitly owned directory");
     fs::remove_all(base);

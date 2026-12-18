@@ -26,6 +26,17 @@ int main() {
     const auto webImport=ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"importWeb"})");
     Expect(webImport&&webImport->action==WallpaperAction::ImportWeb,
         "web folder import is a distinct, path-free action");
+    const auto webUrl=ParseWallpaperPageJson(
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"HTTPS://Example.com/Path?x=1"})");
+    Expect(webUrl&&webUrl->action==WallpaperAction::ImportWebUrl&&
+        webUrl->url=="HTTPS://Example.com/Path?x=1",
+        "URL web import carries its validated address");
+    const std::string longestUrl="https://example.com/"+std::string(2048-20,'a');
+    const std::string longestCommand=
+        R"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":")"+longestUrl+"\"}";
+    const auto longestParsed=ParseWallpaperPageJson(std::wstring(longestCommand.begin(),longestCommand.end()));
+    Expect(longestParsed&&longestParsed->url==longestUrl,
+        "a maximum-length URL still fits the page command envelope");
     Expect(ParseWallpaperPageJson(LR"({"version":1,"scope":"wallpaper","action":"applyAll","id":"official-a"})").has_value(),
         "all-display application accepts only an internal media ID");
     Expect(sillune::wallpaper::IsSafeWallpaperId("official.v2")&&ValidWallpaperId("official.v2"),
@@ -49,10 +60,25 @@ int main() {
         LR"({"version":1,"scope":"wallpaper","action":"snapshot","nested":{}})",
         LR"({"version":1,"scope":"wallpaper","action":"pauseFullscreen","value":1})",
         LR"({"version":1,"scope":"wallpaper","action":"applyAll","id":"official-a","displays":["1"]})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl"})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":12})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"file:///C:/index.html"})",
+        L"{\"version\":1,\"scope\":\"wallpaper\",\"action\":\"importWebUrl\",\"url\":\"javascript:alert(1)\"}",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"https://user:pass@example.com"})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"https://example.com/a b"})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"https://example.com","id":"ok"})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"https://example.com","url":"https://example.com"})",
+        LR"({"version":1,"scope":"wallpaper","action":"importWeb","url":"https://example.com"})",
         LR"(["wallpaper","snapshot"])"}) {
         Expect(!ParseWallpaperPageJson(input),"reject invalid or over-capable page message");
     }
+    const std::string overlongCommand=
+        R"({"version":1,"scope":"wallpaper","action":"importWebUrl","url":"https://example.com/)"+
+        std::string(2048,'a')+"\"}";
+    Expect(!ParseWallpaperPageJson(std::wstring(overlongCommand.begin(),overlongCommand.end())),
+        "a web URL over 2048 characters is rejected");
     Expect(!ParseWallpaperPageJson(std::wstring(2048,L' ')),"bounded input");
+    Expect(!ParseWallpaperPageJson(std::wstring(4097,L' ')),"command input is bounded at 4096");
     Expect(ValidWallpaperId("official-2026_a")&&!ValidWallpaperId("bad/path")&&!ValidWallpaperId(""),"bounded opaque ids");
     return 0;
 }

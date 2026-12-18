@@ -169,6 +169,22 @@ struct ImportFixture {
         session.HandlePage(command);
     }
 };
+void CancelledPickerPublishesIdle(const fs::path& base) {
+    ImportFixture fixture(base);
+    for(const auto action : {Action::Import, Action::ImportWeb}) {
+        const auto revision=State(fixture.session).value("revision",std::uint64_t{0});
+        sillune::ui::WallpaperPageCommand command;
+        command.action=action;
+        fixture.session.HandlePage(command);
+        Expect(Wait([&]{
+            return State(fixture.session).value("revision",std::uint64_t{0})>revision&&
+                !fixture.session.HasWork();
+        }),"cancelling a wallpaper picker publishes an idle state");
+        const auto state=State(fixture.session);
+        Expect(state["status"]=="idle"&&state["error"]=="",
+            "cancelling the media or web folder picker leaves the library usable");
+    }
+}
 void MultiFileImport(const fs::path& base) {
     ImportFixture fixture(base);
     const auto image=fixture.Source("photo.jpg","image payload");
@@ -306,6 +322,51 @@ void CancelAtQueueLimit(const fs::path& base) {
         "out-of-band cancellation survives a full queue and cannot be reset by queued import startup");
     fixture.Drop({source.wstring()});
     Expect(fixture.Persisted().size()==1,"new imports recover after a full-queue cancellation");
+}
+void WebUrlCommand(const fs::path& base) {
+    ImportFixture fixture(base);
+    const std::string url="https://example.com/wallpaper/page?theme=dark";
+    const auto revision=State(fixture.session).value("revision",std::uint64_t{0});
+    sillune::ui::WallpaperPageCommand command;command.action=Action::ImportWebUrl;command.url=url;
+    fixture.session.HandlePage(command);
+    Expect(Wait([&]{
+        const auto state=State(fixture.session);
+        return state.value("revision",std::uint64_t{0})>revision&&!fixture.session.HasWork()&&
+            state.contains("library")&&state["library"].size()==1;
+    }),"web URL command imports and publishes a library entry");
+    const auto state=State(fixture.session);
+    Expect(state["error"]==""&&state["library"][0]["kind"]=="web"&&
+        state["library"][0]["webUrl"]==url&&state["library"][0]["url"]==""&&
+        state["library"][0]["missing"]==false&&state["library"][0]["bytes"]==0,
+        "published URL web entry exposes webUrl and stays available");
+    const auto persisted=fixture.Persisted();
+    Expect(persisted.size()==1&&persisted[0].webUrl==url&&persisted[0].localPath.empty(),
+        "URL web import persists without local media");
+    sillune::ui::WallpaperPageCommand duplicate=command;
+    const auto beforeDuplicate=State(fixture.session).value("revision",std::uint64_t{0});
+    fixture.session.HandlePage(duplicate);
+    Expect(Wait([&]{
+        const auto next=State(fixture.session);
+        return next.value("revision",std::uint64_t{0})>beforeDuplicate&&!fixture.session.HasWork();
+    }),"duplicate URL command completes");
+    Expect(State(fixture.session)["library"].size()==1&&fixture.Persisted().size()==1,
+        "importing the same URL twice keeps one entry");
+    const auto display=State(fixture.session)["displays"][0]["id"].get<std::string>();
+    sillune::ui::WallpaperPageCommand apply;apply.action=Action::Apply;
+    apply.id=persisted[0].item.id;apply.display=std::stoull(display);
+    fixture.session.HandlePage(apply);
+    Expect(Wait([&]{
+        return State(fixture.session).dump().find("WALLPAPER_SYSTEM_EFFECTS_DISABLED")!=std::string::npos;
+    }),"apply accepts an available URL entry without attempting a download");
+    sillune::ui::WallpaperPageCommand stopAll;stopAll.action=Action::StopAll;
+    fixture.session.HandlePage(stopAll);fixture.Idle();
+    sillune::ui::WallpaperPageCommand invalid;invalid.action=Action::ImportWebUrl;
+    invalid.url="javascript:alert(1)";
+    fixture.session.HandlePage(invalid);
+    Expect(Wait([&]{
+        return State(fixture.session)["error"]=="WALLPAPER_IMPORT_URL_INVALID";
+    }),"invalid URL command reports a specific error");
+    Expect(State(fixture.session)["library"].size()==1,"invalid URL adds nothing");
 }
 void CompletionKeepsFirstError(const fs::path& base) {
     ImportFixture fixture(base);
@@ -1011,11 +1072,13 @@ int main(int argc,char** argv) {
     }
     run("session-lifecycle",SessionLifecycle);
     run("desktop-coverage",DesktopCoverage);
+    run("cancelled-picker-publishes-idle",CancelledPickerPublishesIdle);
     run("multi-file-import",MultiFileImport);
     run("duplicate-paths",DuplicatePaths);
     run("invalid-files",InvalidFiles);
     run("import-limit",[](const auto& root){ImportLimit(root);});
     run("import-clears-error",ImportClearsError);
+    run("web-url-command",WebUrlCommand);
     run("cancel-queued-import",CancelQueuedImport);
     run("cancel-at-queue-limit",CancelAtQueueLimit);
     run("cancel-partial-import",[](const auto& root){CancelPartialImport(root,false);});
