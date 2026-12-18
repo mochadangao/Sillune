@@ -15,7 +15,8 @@ bool ApplicationTray::AddIcon() {
     icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; icon.uCallbackMessage = kTrayMessage;
     icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_SILLUNE_APP));
     lstrcpynW(icon.szTip, L"Sillune", static_cast<int>(sizeof(icon.szTip)/sizeof(wchar_t)));
-    return Shell_NotifyIconW(NIM_ADD, &icon) != FALSE;
+    iconAdded_ = Shell_NotifyIconW(NIM_ADD, &icon) != FALSE;
+    return iconAdded_;
 }
 bool ApplicationTray::ShowDiagnosticNotice(bool english) {
     if(!window_)return false;
@@ -48,8 +49,11 @@ bool ApplicationTray::Create(HINSTANCE instance, std::function<void(TrayAction)>
     if (!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return false;
     window_=CreateWindowExW(WS_EX_TOOLWINDOW,kTrayClass,L"Sillune background",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,this);
     if (!window_) return false;
-    if(heartbeat_)SetTimer(window_,kHeartbeatTimer,5000,nullptr);
-    return AddIcon();
+    // A missing notification area at sign-in is transient: the message loop
+    // must start so TaskbarCreated and the heartbeat can add the icon later.
+    const bool iconAdded=AddIcon();
+    if(heartbeat_||!iconAdded)SetTimer(window_,kHeartbeatTimer,5000,nullptr);
+    return true;
 }
 ApplicationTray::~ApplicationTray() {
     if (!window_) return;
@@ -60,8 +64,21 @@ LRESULT CALLBACK ApplicationTray::WindowProc(HWND hwnd,UINT message,WPARAM wpara
     if(message==WM_NCCREATE) SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(reinterpret_cast<CREATESTRUCTW*>(lparam)->lpCreateParams));
     auto* self=reinterpret_cast<ApplicationTray*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
     if (!self) return DefWindowProcW(hwnd,message,wparam,lparam);
-    if (message == RegisterWindowMessageW(L"TaskbarCreated")) { self->AddIcon(); return 0; }
+    if (message == RegisterWindowMessageW(L"TaskbarCreated")) {
+        self->AddIcon();
+        if(!self->heartbeat_) {
+            if(self->iconAdded_)KillTimer(hwnd,kHeartbeatTimer);
+            else SetTimer(hwnd,kHeartbeatTimer,5000,nullptr);
+        }
+        return 0;
+    }
     if(message==WM_TIMER&&wparam==kHeartbeatTimer) {
+        if(!self->iconAdded_) {
+            self->AddIcon();
+            // The timer exists only for the missing-icon retry when there is no
+            // heartbeat callback; stop it once the shell accepted the icon.
+            if(self->iconAdded_&&!self->heartbeat_)KillTimer(hwnd,kHeartbeatTimer);
+        }
         if(self->heartbeat_)self->heartbeat_();
         return 0;
     }

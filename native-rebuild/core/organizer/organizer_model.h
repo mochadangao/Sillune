@@ -64,8 +64,8 @@ struct Collection {
     int glassSlot=0;
 };
 inline constexpr int MaxGlassSlot=15;
-// Desktop entries that appear after the desktop was organized go to a
-// collection of their own instead of the desktop tabs.
+// Desktop entries that appear after the desktop was organized and match no
+// custom type rule or available desktop tab go to a collection of their own.
 struct NewEntries {
     bool enabled=true;
     // False until one desktop scan has been taken as the starting point:

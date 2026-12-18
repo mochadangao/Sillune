@@ -22,6 +22,10 @@ private:
     std::function<void()> heartbeat_;
     std::function<TrayPanelState()> panelState_;
     bool AddIcon();
+    // Sign-in can start us before Explorer creates the notification area.
+    // NIM_ADD then fails, and the icon is retried on TaskbarCreated/heartbeat
+    // instead of treating the missing shell as a fatal tray failure.
+    bool iconAdded_ = false;
     static LRESULT CALLBACK WindowProc(HWND,UINT,WPARAM,LPARAM);
 };
 }

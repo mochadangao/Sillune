@@ -28,7 +28,11 @@ struct MinimizeAnimationSnapshot {
     DWORD systemError = 0;
 };
 struct MinimizeAnimationTimings {
-    DWORD readyTimeoutMs = 5000, stopTimeoutMs = 7000, finalExitTimeoutMs = 2000;
+    // Sign-in startup is disk/CPU cold: the first Host plus its DLLs must load
+    // while Explorer and the rest of the desktop are still initializing. 5s
+    // caused a false HookInstall timeout; 15s leaves room without hiding crashes
+    // (a Host that exits early still fails immediately).
+    DWORD readyTimeoutMs = 15000, stopTimeoutMs = 7000, finalExitTimeoutMs = 2000;
     DWORD waitSliceMs = 10;
 };
 struct MinimizeAnimationProcessApi {

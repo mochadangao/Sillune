@@ -177,9 +177,14 @@ struct MinimizeAnimationRuntime::Impl {
         if (!resumed) return Fail(MinimizeAnimationError::StartProcess,resumeError);
         const DWORD waited=WaitForMultipleObjects(2,waits,FALSE,timings.readyTimeoutMs);
         const LONG error=Read(s.startupError), hooks=Read(s.installedHooks);
-        if (waited != WAIT_OBJECT_0 || error || hooks!=2)
-            return Fail(MinimizeAnimationError::HookInstall,error ? static_cast<DWORD>(error) : ERROR_TIMEOUT);
-        return true;
+        if (waited == WAIT_OBJECT_0 && !error && hooks==2) return true;
+        if (error) return Fail(MinimizeAnimationError::HookInstall,static_cast<DWORD>(error));
+        // A Host that exited before Ready never reported startupError (crash or
+        // early return). Do not mislabel that as a timeout; a genuinely stalled
+        // initialization still reports ERROR_TIMEOUT.
+        if (waited == WAIT_OBJECT_0+1)
+            return Fail(MinimizeAnimationError::HookInstall,ERROR_PROCESS_ABORTED);
+        return Fail(MinimizeAnimationError::HookInstall,ERROR_TIMEOUT);
     }
     MinimizeAnimationSnapshot Snapshot() const {
         auto result=last;

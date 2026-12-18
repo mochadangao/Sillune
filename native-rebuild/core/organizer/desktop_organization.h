@@ -13,8 +13,10 @@ bool RestoreDesktopCollections(State&);
 struct DesktopSync {bool changed=false,limited=false;};
 // Only complete desktop snapshots can remove old automatically managed references.
 // No files are moved or deleted. Existing references retain IDs and user order.
+// Entries matching a custom type rule or a visible desktop tab go there first;
+// only unclaimed entries use State::newEntries.
 // newCollectionId: a fresh id for the collection of new entries, used when
-// one has to be made (State::newEntries). Without it new entries wait.
+// one has to be made. Without it new entries wait.
 DesktopSync SyncDesktop(State&,const DesktopSnapshot&,const TextKey&,const std::string& newCollectionId={});
 inline constexpr const char* NewEntriesTitle=u8"新增";
 }

@@ -671,7 +671,7 @@ public:
         window_layer::Start(protectFullscreen);
         // Sillune can start while the desktop already has the foreground; the
         // next foreground change would then be the desktop's own menu.
-        if (const HWND host = Host(); IsDesktopForegroundWindow(GetForegroundWindow(), host)) foregroundDesktop = host;
+        if (const HWND host = Host(); host && DesktopVisibleInFront(host)) foregroundDesktop = host;
         SetTimer(window_, PolicyTimer, 250, nullptr);
         Hook();
         // A clicked widget is lifted above other windows. Once the user moves on
@@ -697,6 +697,19 @@ public:
         if (current_ == this) current_ = nullptr;
     }
 private:
+    // Sign-in can start Sillune before Windows activates any window: the
+    // foreground is null (or only a shell surface) while Explorer has already
+    // raised the desktop host. Treat that as desktop interaction so a raised
+    // host takes the concrete sibling-above-host placement path; a background
+    // HWND_TOP is ignored and would leave widgets behind the host until the
+    // user clicks Sillune. Overridden by the next real foreground change.
+    static bool DesktopVisibleInFront(HWND host) {
+        if (!host) return false;
+        const HWND foreground = GetForegroundWindow();
+        if (!foreground) return true;
+        return IsDesktopForegroundWindow(foreground, host) ||
+            IsShellSurfaceOfDesktop(foreground, host) || OwnDesktopInteraction(foreground);
+    }
     static constexpr UINT_PTR SweepTimer = 1, SettleTimer = 2, DesktopTimer = 3, PolicyTimer = 4;
     static constexpr UINT PolicyMessage = WM_APP + 0x7d1;
     static void CALLBACK Location(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG, DWORD, DWORD) {
@@ -758,6 +771,15 @@ public:
         // waiting for the next foreground change or the desktop timer.
         if (!window) {
             if (foregroundDesktop) RequestAll(true);
+            // Only during the startup sweeps: a mid-session null handoff says
+            // nothing about where the user went (an application may be about to
+            // take the foreground) and must not latch the desktop state.
+            else if (current_ && current_->sweeps_ < SweepCount) {
+                if (const HWND host = Host(); host && DesktopVisibleInFront(host)) {
+                    foregroundDesktop = host;
+                    RequestAll(true);
+                }
+            }
             return;
         }
         const bool wasDesktop = foregroundDesktop != nullptr;
@@ -827,7 +849,12 @@ private:
         }
         if (message == WM_TIMER && w == SweepTimer) {
             if (!self->hookProcess_ && ShellProcess()) self->Hook();
-            RequestAll();
+            bool latched = false;
+            if (const HWND host = Host(); host && DesktopVisibleInFront(host) && foregroundDesktop != host) {
+                foregroundDesktop = host;
+                latched = true;
+            }
+            RequestAll(latched);
             if (++self->sweeps_ >= SweepCount) KillTimer(window, SweepTimer);
             return 0;
         }

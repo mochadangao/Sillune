@@ -358,7 +358,10 @@ bool PruneClosedEmpty(State& state){
             value.category==CollectionCategory::None&&value.parent.empty()&&!value.enabled&&value.items.empty()&&
             !parents.count(value.id);
     }),state.collections.end());
-    return state.collections.size()!=before;
+    if(state.collections.size()==before)return false;
+    if(!state.newEntries.collection.empty()&&!Find(state,state.newEntries.collection))
+        state.newEntries.collection.clear();
+    return true;
 }
 Change DeleteTab(State& state,std::string_view tabId){
     const auto* tab=Find(state,tabId);
@@ -376,6 +379,7 @@ Change DeleteTab(State& state,std::string_view tabId){
     else{auto* host=Find(state,tab->parent);if(host&&host->active==id)host->active.clear();}
     state.collections.erase(std::find_if(state.collections.begin(),state.collections.end(),
         [&](const auto& value){return value.id==id;}));
+    if(state.newEntries.collection==id)state.newEntries.collection.clear();
     for(const auto& path:dismissed)DismissDesktopPath(state,path);
     return Change::Changed;
 }
@@ -495,7 +499,9 @@ Change RemoveCollection(State& state,std::string_view id){
     const auto found=std::find_if(state.collections.begin(),state.collections.end(),[&](const auto& value){return value.id==id;});
     if(found==state.collections.end())return Change::Invalid;
     if(state.collections.size()==1)return Change::Invalid;
-    state.collections.erase(found);return Change::Changed;
+    state.collections.erase(found);
+    if(state.newEntries.collection==id)state.newEntries.collection.clear();
+    return Change::Changed;
 }
 Change Reset(Collection& collection){
     const auto title=collection.desktopRole==DesktopRole::Applications?u8"桌面":collection.desktopRole==DesktopRole::Files?u8"文件":

@@ -21,12 +21,23 @@ bool Visible(const State& state,const Collection& collection){
     const auto* host=Find(state,collection.parent);
     return host&&host->enabled;
 }
-Collection* CategoryTarget(State& state,CollectionCategory category){
+// A custom typed collection is the user's explicit rule for one category.
+Collection* CustomCategoryTarget(State& state,CollectionCategory category){
     if(category==CollectionCategory::None)return nullptr;
     for(auto& collection:state.collections)
         if(collection.desktopRole==DesktopRole::None&&collection.category==category&&Visible(state,collection))
             return &collection;
     return nullptr;
+}
+// Custom rules come first, then the matching desktop tab (Applications for
+// applications, Files for every other type). Only entries no collection claims
+// fall through to the new-entry inbox.
+Collection* CategoryTarget(State& state,CollectionCategory category){
+    if(category==CollectionCategory::None)return nullptr;
+    if(auto* custom=CustomCategoryTarget(state,category))return custom;
+    const auto role=category==CollectionCategory::Application?DesktopRole::Applications:DesktopRole::Files;
+    auto* tab=Role(state,role);
+    return tab&&Visible(state,*tab)?tab:nullptr;
 }
 }
 State DesktopDefaults(){
@@ -140,7 +151,11 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
     Collection* inbox=nullptr;
     if(fresh.enabled&&!fresh.collection.empty()){
         inbox=Find(next,fresh.collection);
-        if(inbox&&(inbox->desktopRole!=DesktopRole::None||inbox->category!=CollectionCategory::None)){
+        if(!inbox){
+            // Older states could keep the id after the inbox was deleted.
+            fresh.collection.clear();result.changed=true;
+        }
+        else if(inbox->desktopRole!=DesktopRole::None||inbox->category!=CollectionCategory::None){
             // The user turned the inbox into a desktop tab or gave it a type:
             // it no longer receives everything that is new.
             inbox=nullptr;fresh.collection.clear();result.changed=true;
@@ -200,10 +215,11 @@ DesktopSync SyncDesktop(State& state,const DesktopSnapshot& source,const TextKey
             const auto name=DisplayName(entry.item.path,entry.item.kind);
             if(item.kind!=entry.item.kind||item.name!=name){item.kind=entry.item.kind;item.name=name;result.changed=true;}
             // A type rule is more specific than the two desktop tabs, so what
-            // arrived before the rule existed follows it now. Entries the user
-            // already put in a custom collection stay where they are.
+            // arrived before the rule existed follows it now. Only custom
+            // collections qualify here, so the tab never migrates into itself.
+            // Entries the user already put in a custom collection stay.
             if(!custom.count(identity)){
-                if(auto* target=CategoryTarget(next,entry.category)){
+                if(auto* target=CustomCategoryTarget(next,entry.category)){
                     migrated[target->id].push_back(std::move(item));
                     retained.insert(identity);result.changed=true;continue;
                 }

@@ -53,7 +53,9 @@ int main(){
         "removal only changes in-memory reference list; domain has no filesystem delete capability");
     Expect(RemoveCollection(state,"default")==Change::Invalid,"default collection protected");
     Expect(CreateCollection(state,id(10))==Change::Changed&&Find(state,id(10))->title==u8"新建收纳","independent named collection");
-    Expect(CreateCollection(state,id(10))==Change::Invalid&&RemoveCollection(state,id(10))==Change::Changed,"duplicate collection ID rejected");
+    state.newEntries.collection=id(10);
+    Expect(CreateCollection(state,id(10))==Change::Invalid&&RemoveCollection(state,id(10))==Change::Changed&&
+        state.newEntries.collection.empty(),"duplicate collection ID rejected and removal clears the inbox id");
     Expect(Valid(state,key),"model remains valid after mixed operations");
     auto full=Defaults();auto& filled=full.collections[0];batch.clear();
     for(unsigned i=0;i<1200;++i)batch.push_back({id(i+20),"C:\\files\\"+std::to_string(i),{},ItemKind::File});
@@ -278,8 +280,10 @@ int main(){
         Find(pruned,id(401))->enabled=false;Find(pruned,id(402))->enabled=false;
         Find(pruned,id(402))->items.push_back({id(403),"C:\\x.txt","x.txt",ItemKind::File});
         Find(pruned,"default")->enabled=false;
-        Expect(PruneClosedEmpty(pruned)&&!Find(pruned,id(401))&&Find(pruned,id(402))&&Find(pruned,"default"),
-            "only empty closed non-default boxes are pruned");
+        pruned.newEntries.collection=id(401);
+        Expect(PruneClosedEmpty(pruned)&&!Find(pruned,id(401))&&Find(pruned,id(402))&&Find(pruned,"default")&&
+            pruned.newEntries.collection.empty(),
+            "only empty closed non-default boxes are pruned and a pruned inbox id is cleared");
     }
     {
         auto grouped=Defaults();const std::string host="00000000-0000-4000-8000-000000000501";
@@ -457,7 +461,8 @@ int main(){
         source.entries.push_back({{id(956),"C:\\Desktop\\fourth.txt",{},ItemKind::File},false});
         SyncDesktop(fresh,source,key,secondId);
         Expect(Find(fresh,inboxId)->enabled&&Find(fresh,inboxId)->items.size()==1&&!Find(fresh,secondId),"a closed collection opens again");
-        Expect(DeleteTab(fresh,inboxId)==Change::Changed,"delete the collection");
+        Expect(DeleteTab(fresh,inboxId)==Change::Changed&&fresh.newEntries.collection.empty(),
+            "deleting the collection clears its remembered id");
         source.entries.push_back({{id(957),"C:\\Desktop\\fifth.txt",{},ItemKind::File},false});
         SyncDesktop(fresh,source,key,secondId);
         Expect(Find(fresh,secondId)&&Find(fresh,secondId)->items.size()==1&&Find(fresh,secondId)->items[0].path=="C:\\Desktop\\fifth.txt",
@@ -593,11 +598,14 @@ int main(){
         Find(pruned,closed)->enabled=false;
         Expect(!PruneClosedEmpty(pruned)&&Find(pruned,closed),"a closed empty typed collection keeps its rule");
         // A matching new entry beats the inbox; an unmatched one still goes there.
+        // Without a Files tab, documents have no matching role target.
         auto mixed=DesktopDefaults();
         const std::string mixedImages=id(1540),inboxId="33333333-3333-4333-8333-333333333333";
+        const auto mixedFiles=mixed.collections[1].id;
         DesktopSnapshot empty;empty.complete=true;
         SyncDesktop(mixed,empty,key,inboxId);
-        Expect(CreateCollection(mixed,mixedImages,u8"图片")==Change::Changed,"inbox precedence fixture");
+        Expect(DeleteTab(mixed,mixedFiles)==Change::Changed&&mixed.filesRetired,"inbox precedence fixture");
+        Expect(CreateCollection(mixed,mixedImages,u8"图片")==Change::Changed,"inbox precedence typed rule");
         Find(mixed,mixedImages)->category=CollectionCategory::Image;
         DesktopSnapshot arrived;arrived.complete=true;
         arrived.entries={{{id(1541),"C:\\Desktop\\new.png",{},ItemKind::File},false,CollectionCategory::Image},
@@ -606,6 +614,86 @@ int main(){
         Expect(Find(mixed,mixedImages)->items.size()==1&&Find(mixed,inboxId)->items.size()==1&&
             Find(mixed,inboxId)->items[0].path=="C:\\Desktop\\note.txt",
             "a typed match goes to its collection; only the rest joins the inbox");
+    }
+    {
+        // New applications and other files follow their matching desktop tabs
+        // before the inbox, while custom typed collections remain the more
+        // specific rule.
+        const std::string inboxId=id(1700),newInboxId=id(1701);
+        DesktopSnapshot empty;empty.complete=true;
+        auto routed=DesktopDefaults();
+        const auto filesRole=routed.collections[1].id;
+        SyncDesktop(routed,empty,key,inboxId);
+        DesktopSnapshot source;source.complete=true;
+        source.entries={
+            {{id(1710),"C:\\Desktop\\NewApp.lnk",{},ItemKind::Shortcut},true,CollectionCategory::Application},
+            {{id(1711),"C:\\Desktop\\report.pdf",{},ItemKind::File},false,CollectionCategory::Document},
+            {{id(1712),"C:\\Desktop\\photo.png",{},ItemKind::File},false,CollectionCategory::Image},
+            {{id(1713),"C:\\Desktop\\archive.7z",{},ItemKind::File},false,CollectionCategory::Archive}};
+        auto result=SyncDesktop(routed,source,key,inboxId);
+        Expect(result.changed&&Find(routed,"default")->items.size()==1&&
+            Find(routed,"default")->items[0].path=="C:\\Desktop\\NewApp.lnk"&&
+            Find(routed,filesRole)->items.size()==3&&!Find(routed,inboxId)&&
+            routed.newEntries.collection.empty(),
+            "new applications follow the applications tab and other files follow the files tab before the inbox");
+        Expect(!SyncDesktop(routed,source,key,inboxId).changed,"role-routed entries settle in one scan");
+        auto custom=DesktopDefaults();
+        const auto customFiles=custom.collections[1].id;
+        SyncDesktop(custom,empty,key,inboxId);
+        Expect(DeleteTab(custom,customFiles)==Change::Changed&&custom.filesRetired,"retire the files tab");
+        const std::string documents=id(1720);
+        Expect(CreateCollection(custom,documents,u8"文档")==Change::Changed,"document rule fixture");
+        Find(custom,documents)->category=CollectionCategory::Document;
+        DesktopSnapshot later;later.complete=true;
+        later.entries={
+            {{id(1721),"C:\\Desktop\\new-app.lnk",{},ItemKind::Shortcut},true,CollectionCategory::Application},
+            {{id(1722),"C:\\Desktop\\new-report.pdf",{},ItemKind::File},false,CollectionCategory::Document},
+            {{id(1723),"C:\\Desktop\\new-photo.png",{},ItemKind::File},false,CollectionCategory::Image},
+            {{id(1724),"C:\\Desktop\\new-folder",{},ItemKind::Folder},false,CollectionCategory::Folder}};
+        result=SyncDesktop(custom,later,key,newInboxId);
+        Expect(result.changed&&Find(custom,"default")->items.size()==1&&
+            Find(custom,"default")->items[0].path=="C:\\Desktop\\new-app.lnk"&&
+            Find(custom,documents)->items.size()==1&&
+            Find(custom,documents)->items[0].path=="C:\\Desktop\\new-report.pdf"&&
+            Find(custom,newInboxId)&&Find(custom,newInboxId)->items.size()==2&&
+            custom.newEntries.collection==newInboxId,
+            "with the files tab retired a typed rule takes its type and only unclaimed entries join the inbox");
+        auto precedence=DesktopDefaults();
+        const std::string precedenceInbox=id(1730);
+        SyncDesktop(precedence,empty,key,precedenceInbox);
+        DesktopSnapshot apps;apps.complete=true;
+        apps.entries={{{id(1731),"C:\\Desktop\\tool.lnk",{},ItemKind::Shortcut},true,CollectionCategory::Application},
+            {{id(1732),"C:\\Desktop\\sheet.pdf",{},ItemKind::File},false,CollectionCategory::Document}};
+        SyncDesktop(precedence,apps,key,precedenceInbox);
+        const auto precedenceFiles=precedence.collections[1].id;
+        Expect(Find(precedence,"default")->items.size()==1&&Find(precedence,"default")->items[0].path=="C:\\Desktop\\tool.lnk"&&
+            Find(precedence,precedenceFiles)->items.size()==1,
+            "role tabs collect new apps and documents before any typed rule exists");
+        const auto pinnedId=id(1735);
+        Expect(AddItems(*Find(precedence,"default"),
+            {{pinnedId,"C:\\Desktop\\pinned.lnk",{},ItemKind::Shortcut,true,true}},key)==Change::Changed,
+            "manual entry fixture in the applications tab");
+        apps.entries.push_back({{pinnedId,"C:\\Desktop\\pinned.lnk",{},ItemKind::Shortcut},true,CollectionCategory::Application});
+        const std::string customApps=id(1733),customDocs=id(1734);
+        Expect(CreateCollection(precedence,customApps,u8"应用")==Change::Changed&&
+            CreateCollection(precedence,customDocs,u8"文档")==Change::Changed,"custom type fixtures");
+        Find(precedence,customApps)->category=CollectionCategory::Application;
+        Find(precedence,customDocs)->category=CollectionCategory::Document;
+        result=SyncDesktop(precedence,apps,key,precedenceInbox);
+        Expect(result.changed&&Find(precedence,customApps)->items.size()==1&&
+            Find(precedence,customApps)->items[0].path=="C:\\Desktop\\tool.lnk"&&
+            Find(precedence,customDocs)->items.size()==1&&
+            Find(precedence,customDocs)->items[0].path=="C:\\Desktop\\sheet.pdf"&&
+            Find(precedence,"default")->items.size()==1&&
+            Find(precedence,"default")->items[0].id==pinnedId&&Find(precedence,precedenceFiles)->items.empty(),
+            "custom typed collections outrank the desktop tabs and keep manual entries in place");
+        Expect(!SyncDesktop(precedence,apps,key,precedenceInbox).changed,
+            "role-tab entries migrating to custom rules settle without self-migration");
+        auto stale=DesktopDefaults();
+        stale.newEntries.collection=id(1740);
+        result=SyncDesktop(stale,empty,key,inboxId);
+        Expect(result.changed&&stale.newEntries.collection.empty(),
+            "a stale inbox reference is cleared on the next desktop scan");
     }
     {
         auto large=Defaults();std::vector<Item> references;
